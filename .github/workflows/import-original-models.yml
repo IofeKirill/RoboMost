@@ -1,0 +1,38 @@
+name: Import original 3D models
+
+on:
+  push:
+    branches: [macos-full]
+    paths: [.github/workflows/import-original-models.yml]
+
+permissions:
+  contents: write
+
+jobs:
+  transfer:
+    if: github.repository == 'IofeKirill/RoboMost' && github.ref == 'refs/heads/macos-full'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+
+      - name: Verify the original RoboMost model files and import them
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          commit=a9c345929d9e30605857628b804a4e66a76911b1
+          bundle="$RUNNER_TEMP/robomost-original-models.bundle"
+          gh api -H 'Accept: application/octet-stream' \
+            "repos/$GITHUB_REPOSITORY/releases/assets/817061566" > "$bundle"
+          printf '%s  %s\n' d88a266dcd9e366c47c2b354fb837bf01c1bcfb5de36635c49402adba22d1b20 "$bundle" | sha256sum -c
+          git bundle verify "$bundle"
+          git fetch "$bundle" refs/heads/macos-original-models
+          test "$(git rev-parse FETCH_HEAD)" = "$commit"
+          git -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            merge --no-ff --no-edit FETCH_HEAD
+          git push origin HEAD:macos-full
+          gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/464655248"
