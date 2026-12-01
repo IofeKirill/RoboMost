@@ -69,9 +69,14 @@ jobs:
         run: |
           cmake -S . -B build-windows -G Ninja `
             "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR" -DROBOMOST_ALPHA=ON `
-            -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
+            -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          cmake --build build-windows --target EV3Studio --parallel 2
+          cmake --build build-windows --target EV3Studio python_runner_tests --parallel 2
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Test upload preparation and Python integration
+        run: |
+          ctest --test-dir build-windows --output-on-failure -R '^python_runner_tests$'
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Deploy and check the Windows executables
@@ -86,9 +91,12 @@ jobs:
                              'libgcc_s_seh-1.dll', 'libstdc++-6.dll', 'libwinpthread-1.dll')) {
             if (-not (Test-Path "$stage/$file" -PathType Leaf)) { throw "Missing deployment file: $file" }
           }
-          $app = Start-Process -FilePath "$stage/RoboMost.exe" -ArgumentList '--version' -PassThru
+          $screen = Join-Path $env:RUNNER_TEMP 'robomost-startup.png'
+          Copy-Item "$env:QT_ROOT_DIR/plugins/platforms/qoffscreen.dll" -Destination "$stage/platforms"
+          $app = Start-Process -FilePath "$stage/RoboMost.exe" -ArgumentList '-platform', 'offscreen', '--screenshot', "`"$screen`"" -PassThru
           if (-not $app.WaitForExit(30000)) { $app.Kill(); throw 'RoboMost startup timed out' }
           if ($app.ExitCode -ne 0) { throw "RoboMost startup failed with exit code $($app.ExitCode)" }
+          if (-not (Test-Path $screen -PathType Leaf)) { throw 'RoboMost did not render its main window' }
 
       - name: Upload the compiled Windows application
         uses: actions/upload-artifact@v4

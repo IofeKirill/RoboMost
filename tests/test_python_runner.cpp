@@ -3,6 +3,7 @@
 #include "sim/World.h"
 #include "sim/ZMRobotData.h"
 #include <QGuiApplication>
+#include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QJsonArray>
@@ -153,7 +154,28 @@ int main(int argc, char **argv) {
     check(device.isConnected(), "Explicit USB-storage path connects");
     device.upload("main.py", "print('Привет')\n");
     QFile uploadedFile(directory.path() + "/main.py");
-    check(uploaded && uploadedFile.open(QIODevice::ReadOnly) && uploadedFile.readAll() == QString("print('Привет')\n").toUtf8(), "USB upload writes captured UTF-8 source and does not execute it");
+    check(until([&] { return uploaded; }) && uploadedFile.open(QIODevice::ReadOnly) &&
+          uploadedFile.readAll() == QString("print('Привет')\n").toUtf8(),
+          "USB upload writes captured UTF-8 source and does not execute it");
+#ifdef Q_OS_WIN
+    uploaded = false;
+    const QDir usb(directory.path());
+    const auto originalName = QStringLiteral("Новая программа.py");
+    device.upload(originalName, QStringLiteral("скорость = 20\ndef старт():\n    return скорость\nprint(старт(), 'Привет')\n"));
+    check(until([&] { return uploaded; }), "USB upload prepares non-ASCII names asynchronously");
+    auto programs = usb.entryList({"*.py"}, QDir::Files);
+    programs.removeAll("main.py");
+    const auto storedName = programs.value(0);
+    QFile translatedFile(usb.filePath(storedName));
+    check(programs.size() == 1 && !usb.exists(originalName) &&
+          QString::fromLatin1(storedName.toLatin1()) == storedName &&
+          translatedFile.open(QIODevice::ReadOnly), "USB upload stores the program under a Latin filename");
+    if (translatedFile.isOpen()) {
+        const auto storedCode = QString::fromUtf8(translatedFile.readAll());
+        check(storedCode.contains("def start") && !storedCode.contains("скорость") &&
+              storedCode.contains("'Привет'"), "USB upload transliterates identifiers and preserves string literals");
+    }
+#endif
     device.upload("comments.py", "# import gyro_lib\ntext = 'import gyro_lib'\n");
     check(!QFileInfo::exists(directory.path() + "/gyro_lib.py"), "Mentioning gyro library in a comment or string never overwrites device library");
     device.upload("gyro.py", "from gyro_lib import *\n");

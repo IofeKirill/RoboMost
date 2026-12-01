@@ -14,7 +14,8 @@
     "transport/controller_policy.py: omit removed H-RCU identities during BLE/USB discovery and reject explicit connections before opening transport",
     "transport/windows_usb_devices.py: native Windows PnP and storage discovery bounded by a worker timeout",
     "transport/usb_identity.py: match USB disks to COM ports by physical ancestry",
-    "transport/firmware_update.py: check and report firmware stages before publishing the update file"
+    "transport/firmware_update.py: check and report firmware stages before publishing the update file",
+    "transport/transliterate_program.py: prepare Latin file and identifier names in Windows device uploads"
   ],
   "sourceFiles": {
     "check_program.py": "b8cff7615e38fdf03cb28b83327c7bc7cbf6f4b813edffabf0809316388539bb",
@@ -45,6 +46,7 @@
     "LICENSE.md": "b4bfc2004b3102d610bb6d6f0ce3b13cfd0205029d651b3f9da97227a47572c9",
     "transport/controller_policy.py": "df59ee29440b01358a72278d5cae4622644daa568856b88ae504ecc3f5350a55",
     "transport/firmware_update.py": "94a1d263dede6f38bdaa636620b333a0cfa2b6332a4e7f428f2d1b4005cee899",
-    "transport/windows_usb_devices.py": "e1cd456ae4ffa68b8ff8f656548c36118f29779b2c39eaa219ec89940d97f49d"
+    "transport/windows_usb_devices.py": "e1cd456ae4ffa68b8ff8f656548c36118f29779b2c39eaa219ec89940d97f49d",
+    "transport/transliterate_program.py": "c2d6cdfa775b9c2fcd374ef5849bc3de7415d116e07b1baaa2a1d7d2ee55fa6d"
   }
 }

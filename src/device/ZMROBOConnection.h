@@ -52,6 +52,7 @@ class ZMROBOConnection final : public QObject {
     void operationFinished(const QString &action, bool success);
   private:
     QProcess m_process;
+    QProcess *m_programPreparation = nullptr;
     QTimer m_timeout;
     QByteArray m_buffer;
     QJsonObject m_state, m_request;
@@ -69,6 +70,9 @@ class ZMROBOConnection final : public QObject {
     void fail(const QString &reason);
     void closeBridge();
     void setState(const QJsonObject &state);
+    bool prepareProgram(const QString &filename, const QString &source, bool upload);
+    void uploadProgram(const QString &filename, const QString &source);
+    void playProgram(const QString &source);
     void uploadNext();
     bool writeFile(const QString &name, const QByteArray &data, QString *error);
 };

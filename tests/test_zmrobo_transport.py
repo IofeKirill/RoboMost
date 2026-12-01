@@ -4,6 +4,7 @@ from email.message import Message
 from io import BytesIO
 import json
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 from types import SimpleNamespace
@@ -18,9 +19,88 @@ from usb_identity import enrich_ports, match_usb_interfaces, windows_usb_interfa
 from usb_bridge import USBController
 from controller_policy import unsupported_h_device
 import firmware_update as firmware
+from transliterate_program import prepare_program
 
 
 class ProtocolTests(unittest.IsolatedAsyncioTestCase):
+    def test_device_program_transliterates_names_without_changing_program_behavior(self):
+        source = (
+            'skorost = 7\r\n'
+            'скорость = 3  # скорость\r\n'
+            'def ехать(скорость):\r\n'
+            '    def увеличить(значение):\r\n'
+            '        nonlocal скорость\r\n'
+            '        скорость += значение\r\n'
+            '        return скорость\r\n'
+            '    return увеличить(2)\r\n'
+            'output = ехать(скорость=скорость), skorost, "скорость и ехать"\r\n'
+        )
+        name, translated = prepare_program('Моя программа.py', source)
+        self.assertRegex(name, r'^Moya_programma_[a-f0-9]{10}\.py$')
+        self.assertIn('скорость и ехать', translated)
+        self.assertIn('# скорость', translated)
+        self.assertIn('skorost_2 = 3', translated)
+        self.assertEqual(translated.count('\r\n'), source.count('\r\n'))
+        namespace = {}
+        exec(translated, namespace)
+        self.assertEqual(namespace['output'], (5, 7, 'скорость и ехать'))
+
+    def test_device_program_avoids_collisions_with_normalized_latin_names(self):
+        _, translated = prepare_program('program.py', 'ｔ = 1\nт = 2\noutput = ｔ, т\n')
+        namespace = {}
+        exec(translated, namespace)
+        self.assertIn('t_2 = 2', translated)
+        self.assertEqual(namespace['output'], (1, 2))
+
+    @unittest.skipUnless(sys.version_info >= (3, 12), 'F-string expression tokenization')
+    def test_device_program_preserves_fstring_text_and_rewrites_expressions(self):
+        source = 'ширина=3\nчисло=2\noutput = f"скорость: {число:>{ширина}}"\n'
+        _, translated = prepare_program('program.py', source)
+        self.assertIn('f"скорость: {chislo:>{shirina}}"', translated)
+        namespace = {}
+        exec(translated, namespace)
+        self.assertEqual(namespace['output'], 'скорость:   2')
+
+    def test_device_program_preserves_external_names_and_rewrites_local_members(self):
+        source = (
+            'from внешний import название as внешнее\n'
+            'import модуль\n'
+            'class Робот:\n'
+            '    def ехать(self, число):\n'
+            '        self.скорость = число\n'
+            '        return self.скорость\n'
+            'result = Робот().ехать(число=внешнее())\n'
+            'модуль.функция(параметр=result)\n'
+        )
+        _, translated = prepare_program('program.py', source)
+        self.assertIn('from внешний import название as vneshnee', translated)
+        self.assertIn('import модуль\n', translated)
+        self.assertIn('модуль.функция(параметр=result)', translated)
+        self.assertIn('result = Robot().ekhat(chislo=vneshnee())', translated)
+        self.assertIn('self.skorost = chislo', translated)
+
+    def test_device_program_names_are_stable_bounded_and_distinct(self):
+        first = prepare_program('Сел.py', '')[0]
+        self.assertEqual(prepare_program('Сел.py', '')[0], first)
+        self.assertNotEqual(prepare_program('Сель.py', '')[0], first)
+        self.assertEqual(prepare_program('ASCII-name.py', 'print(1)'), ('ASCII-name.py', 'print(1)'))
+        self.assertEqual(len(prepare_program('Программа' * 40 + '.py', '')[0]), 64)
+        self.assertTrue(prepare_program('123 программа.py', '')[0].startswith('program_123_'))
+        with self.assertRaisesRegex(ValueError, 'без пути'):
+            prepare_program('../выход.py', '')
+
+    def test_device_program_cli_reads_utf8_and_keeps_bom_and_line_endings(self):
+        source = '\ufeffсчёт = 1\rprint(счёт)  # счёт\r'
+        request = json.dumps({'filename': 'Проверка.py', 'source': source}, ensure_ascii=False)
+        process = subprocess.run(
+            [sys.executable, '-I', '-B', '-u', str(ROOT / 'transliterate_program.py')],
+            input=(request + '\n').encode('utf-8'), capture_output=True, check=True, timeout=5,
+        )
+        result = json.loads(process.stdout)
+        self.assertTrue(result['ok'])
+        self.assertRegex(result['filename'], r'^Proverka_[a-f0-9]{10}\.py$')
+        self.assertEqual(result['source'], '\ufeffschyot = 1\rprint(schyot)  # счёт\r')
+
     def test_removed_controller_identity_is_bounded(self):
         for value in ('H-RCU', 'h_rcu', 'RCU H', 'Device HRCU #1', {'controller':'H'}, {'model':'H-RCU'}):
             self.assertTrue(unsupported_h_device(value), value)

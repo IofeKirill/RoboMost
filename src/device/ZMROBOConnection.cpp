@@ -62,13 +62,18 @@ ZMROBOConnection::ZMROBOConnection(QObject *parent) : QObject(parent) {
 
 ZMROBOConnection::~ZMROBOConnection() {
     m_disposing = true;
+    if (m_programPreparation) {
+        m_programPreparation->disconnect(this);
+        m_programPreparation->kill();
+        m_programPreparation->waitForFinished(1000);
+    }
     m_process.disconnect(this);
     m_process.closeWriteChannel();
     if (m_process.state() != QProcess::NotRunning) { m_process.kill(); m_process.waitForFinished(1000); }
 }
 
 bool ZMROBOConnection::isConnected() const { return !m_state["address"].toString().isEmpty(); }
-bool ZMROBOConnection::busy() const { return m_pendingId != 0 || !m_uploads.isEmpty(); }
+bool ZMROBOConnection::busy() const { return m_pendingId != 0 || m_programPreparation || !m_uploads.isEmpty(); }
 QString ZMROBOConnection::name() const { return m_state["name"].toString(); }
 QString ZMROBOConnection::address() const { return m_state["address"].toString(); }
 QString ZMROBOConnection::mountpoint() const { return m_mount; }
@@ -157,7 +162,7 @@ bool ZMROBOConnection::ensureBridge() {
 }
 
 bool ZMROBOConnection::request(const QString &action, const QJsonObject &data) {
-    if (m_pendingId) { emit errorOccurred(QStringLiteral("Дождись завершения текущей команды ZMROBO.")); return false; }
+    if (m_pendingId || m_programPreparation) { emit errorOccurred(QStringLiteral("Дождись завершения текущей команды ZMROBO.")); return false; }
     m_pendingId = m_nextId++;
     m_pendingAction = action;
     m_request = data; m_request["action"] = action; m_request["id"] = m_pendingId;
@@ -240,6 +245,71 @@ void ZMROBOConnection::upload(const QString &filename, const QString &source) {
     if (busy()) { emit errorOccurred(QStringLiteral("Дождись завершения текущей команды ZMROBO.")); return; }
     const auto validation = validFileName(filename);
     if (!isConnected() || !validation.isEmpty()) { emit errorOccurred(isConnected() ? validation : QStringLiteral("Подключись к контроллеру ZMROBO.")); emit uploadFinished(false); return; }
+#ifdef Q_OS_WIN
+    if (prepareProgram(filename, source, true)) return;
+#endif
+    uploadProgram(filename, source);
+}
+
+bool ZMROBOConnection::prepareProgram(const QString &filename, const QString &source, bool upload) {
+    static const QRegularExpression nonAscii(QStringLiteral("[^\\x00-\\x7f]"));
+    if (!nonAscii.match(filename).hasMatch() && !nonAscii.match(source).hasMatch()) return false;
+
+    const auto reportError = [this, upload](const QString &reason) {
+        emit errorOccurred(reason);
+        if (upload) emit uploadFinished(false);
+    };
+    QString reason;
+    const auto python = PythonRunner::executable(&reason);
+    const auto script = PythonRunner::runtimeDirectory() + "/transport/transliterate_program.py";
+    if (python.isEmpty() || !QFileInfo::exists(script)) {
+        reportError(python.isEmpty() ? reason : QStringLiteral("В комплекте отсутствует модуль подготовки программы ZMROBO."));
+        return true;
+    }
+
+    auto *process = new QProcess(this);
+    m_programPreparation = process;
+    process->setProcessEnvironment(PythonRunner::environment());
+    const auto finish = [this, process, upload, filename, device = address(), transport = m_transport, reportError](bool success) {
+        if (m_programPreparation != process) return;
+        m_programPreparation = nullptr;
+        const auto result = QJsonDocument::fromJson(process->readAllStandardOutput()).object();
+        diagnostic(QString::fromUtf8(process->readAllStandardError()).trimmed());
+        process->deleteLater();
+        if (!success || !result.value("ok").toBool() || !result.value("source").isString()) {
+            reportError(result.value("error").toString(QStringLiteral("Не удалось подготовить латинские имена для контроллера.")));
+            return;
+        }
+        if (!isConnected() || address() != device || m_transport != transport) {
+            reportError(QStringLiteral("При подготовке программы соединение с контроллером изменилось. Подключись и повтори отправку."));
+            return;
+        }
+        const auto deviceFilename = result.value("filename").toString();
+        const auto validation = validFileName(deviceFilename);
+        if (!validation.isEmpty()) { reportError(validation); return; }
+        const auto deviceSource = result.value("source").toString();
+        if (upload) {
+            if (deviceFilename != filename)
+                emit output(QStringLiteral("Имя программы на контроллере: %1").arg(deviceFilename));
+            uploadProgram(deviceFilename, deviceSource);
+        } else playProgram(deviceSource);
+    };
+    connect(process, qOverload<int, QProcess::ExitStatus>(&QProcess::finished), this,
+            [finish](int code, QProcess::ExitStatus status) { finish(code == 0 && status == QProcess::NormalExit); });
+    connect(process, &QProcess::errorOccurred, this, [finish](QProcess::ProcessError error) {
+        if (error == QProcess::FailedToStart) finish(false);
+    });
+    connect(process, &QProcess::started, process, [process, filename, source] {
+        const QJsonObject request{{"filename", filename}, {"source", source}};
+        process->write(QJsonDocument(request).toJson(QJsonDocument::Compact) + '\n');
+        process->closeWriteChannel();
+    });
+    QTimer::singleShot(5000, process, [process] { process->kill(); });
+    process->start(python, {"-I", "-B", "-u", script});
+    return true;
+}
+
+void ZMROBOConnection::uploadProgram(const QString &filename, const QString &source) {
     const bool gyro = usesGyroLibrary(source);
     QString gyroSource;
     if (gyro) {
@@ -272,6 +342,13 @@ void ZMROBOConnection::play(const QString &filename, const QString &source) {
     if (!isConnected() || m_transport == USBStorage) { emit errorOccurred(QStringLiteral("Для запуска подключись по Bluetooth или USB COM.")); return; }
     const auto validation = validFileName(filename);
     if (!validation.isEmpty()) { emit errorOccurred(validation); return; }
+#ifdef Q_OS_WIN
+    if (prepareProgram(filename, source, false)) return;
+#endif
+    playProgram(source);
+}
+
+void ZMROBOConnection::playProgram(const QString &source) {
     if (usesGyroLibrary(source)) {
         QFile library(PythonRunner::runtimeDirectory() + "/simulator/gyro_lib.py");
         if (!library.open(QIODevice::ReadOnly)) { emit errorOccurred(QStringLiteral("В комплекте отсутствует gyro_lib.py.")); return; }
