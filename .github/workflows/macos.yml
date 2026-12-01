@@ -1,0 +1,74 @@
+name: RoboMost macOS
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: macOS ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            runner: macos-15
+          - arch: x86_64
+            runner: macos-15-intel
+    env:
+      QT_VERSION: '6.8.3'
+      TARGET_ARCH: ${{ matrix.arch }}
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: mac
+          target: desktop
+          arch: clang_64
+          modules: qtwebengine qtwebchannel qtpositioning
+          setup-python: false
+          cache: true
+          cache-key-prefix: qt-macos-${{ matrix.arch }}
+
+      - name: Build RoboMost
+        run: |
+          test "$(uname -m)" = "$TARGET_ARCH"
+          cmake -S . -B build-macos -G Ninja \
+            -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR" \
+            -DROBOMOST_ALPHA=ON -DBUILD_TESTING=OFF \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_ARCHITECTURES="$TARGET_ARCH" \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0
+          cmake --build build-macos --parallel 2 --target EV3Studio
+
+      - name: Create and verify the preview DMG
+        run: bash scripts/ci/package-macos-preview.sh
+
+      - name: Upload DMG
+        uses: actions/upload-artifact@v4
+        with:
+          name: RoboMost-macOS-${{ matrix.arch }}-preview
+          path: dist/*.dmg
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
