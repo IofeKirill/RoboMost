@@ -1,0 +1,19 @@
+{
+  "language": "NXC",
+  "nxtExecutableFormat": ".rxe",
+  "desktopAdapter": "RoboMost NXC subset, not an EV3 source-file alias",
+  "primarySources": [
+    "https://bricxcc.sourceforge.net/nbc/nxcdoc/nxcapi/intro.html",
+    "https://bricxcc.sourceforge.net/nbc/nxcdoc/nxcapi/group___output_port_constants.html",
+    "https://bricxcc.sourceforge.net/nbc/nxcdoc/nxcapi/group___output_module_functions.html",
+    "https://bricxcc.sourceforge.net/nbc/nxcdoc/nxcapi/group___button_name_constants.html",
+    "https://bricxcc.sourceforge.net/nbc/release/index.html"
+  ],
+  "unsupportedDesktop": [
+    "NBC inline assembly and raw syscalls",
+    "multidimensional arrays",
+    "array parameters",
+    "hardware file and Bluetooth API"
+  ],
+  "nativeCompiler": "Original NBC/NXC 1.2.1.r4 bundled for Windows; physical output is RXE, never ARM ELF"
+}

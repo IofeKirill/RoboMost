@@ -1,0 +1,235 @@
+{
+  "format": "robomost-lego-geometry",
+  "version": 1,
+  "sourceModel": "Робот для ралли(1).io",
+  "sourceSha256": "bc2cafe9985216bdeac8602f9dfd4b6482c0acddbfdc3f6cb7c41d14ffcf5ab4",
+  "units": {
+    "distance": "mm",
+    "angle": "degrees clockwise",
+    "ldrawToMillimetres": 0.4,
+    "modulePitch": 8
+  },
+  "coordinates": {
+    "x": "forward",
+    "y": "right",
+    "origin": "centre of chassis footprint, excluding separate sensors"
+  },
+  "body": {
+    "bodyLength": 311.6,
+    "bodyWidth": 180,
+    "normalRobotLength": 124,
+    "normalRobotWidth": 164
+  },
+  "drive": {
+    "type": "car",
+    "tractionPort": "B",
+    "steeringPort": "A",
+    "wheelBase": 216,
+    "rearAxleX": -127.8,
+    "frontAxleX": 88.2,
+    "frontTrack": 151.488,
+    "rearTrack": 134.456,
+    "wheelDiameter": 56,
+    "wheelWidth": 28,
+    "tractionRatio": 0.6,
+    "steeringRatio": 1,
+    "steeringLimit": 35,
+    "differential": true
+  },
+  "measuredFromModel": [
+    "wheelBase",
+    "rearAxleX",
+    "frontAxleX",
+    "frontTrack",
+    "rearTrack",
+    "wheelDiameter",
+    "wheelWidth",
+    "tractionRatio",
+    "bodyLength",
+    "bodyWidth"
+  ],
+  "tractionTransmission": {
+    "motorGearPart": "3649",
+    "motorGearTeeth": 40,
+    "differentialPart": "6573",
+    "differentialGearTeeth": 24,
+    "motorTurnsPerWheelTurn": 0.6
+  },
+  "editablePendingVerification": [
+    "steeringRatio",
+    "steeringLimit",
+    "tractionPort",
+    "steeringPort"
+  ],
+  "artwork": {
+    "sourceRect": [
+      307,
+      152,
+      1338,
+      794
+    ],
+    "preserveAspectRatio": true,
+    "originalPngs": {
+      "rally_ev3.png": "4e3a631b422e569a049df1420d9224f90b725b46776b2db32c768a0c02997b0e",
+      "lego_beam_short.png": "c147debcad284e867e738663a112be8268687d61d49eb66c06f424b36b6e29bf",
+      "lego_beam_medium.png": "f48df0c576e28c477b262e256dc96ba23d8984bba3862e53fe76c26743f07f54",
+      "lego_beam_long.png": "ad6d74361f95bfe29d2eaba92d91f1490db85dd82231881268423100edcd1104",
+      "lego_beam_extra_long.png": "ef65af51807fad1de16e1c8afd9c29048a5ac4cd819aa029252dd503e9c54078",
+      "lego_gripper.png": "7d86fac50c928081e8ab00f8e584664fb394de4a7abbbfe6ffcd259096ba7c15"
+    }
+  },
+  "beams": {
+    "short": {
+      "pivotPixels": [
+        111,
+        329.5
+      ],
+      "pixelsPerModule": 109.2,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          48,
+          0
+        ],
+        [
+          57.6,
+          12.8
+        ]
+      ]
+    },
+    "medium": {
+      "pivotPixels": [
+        138,
+        237
+      ],
+      "pixelsPerModule": 96,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          48,
+          0
+        ],
+        [
+          64,
+          16
+        ],
+        [
+          64,
+          32
+        ]
+      ]
+    },
+    "long": {
+      "pivotPixels": [
+        422,
+        311
+      ],
+      "pixelsPerModule": 65,
+      "points": [
+        [
+          -40,
+          0
+        ],
+        [
+          48,
+          0
+        ],
+        [
+          64,
+          16
+        ],
+        [
+          64,
+          32
+        ]
+      ]
+    },
+    "extraLong": {
+      "pivotPixels": [
+        525,
+        333
+      ],
+      "pixelsPerModule": 49,
+      "points": [
+        [
+          -72,
+          0
+        ],
+        [
+          48,
+          0
+        ],
+        [
+          64,
+          16
+        ],
+        [
+          64,
+          32
+        ]
+      ]
+    }
+  },
+  "gripper": {
+    "gearAxleSeparation": 24,
+    "gearRadius": 12,
+    "beamWidth": 8,
+    "defaultMaxOpening": 120,
+    "jawPointsRight": [
+      [
+        0,
+        0
+      ],
+      [
+        48,
+        0
+      ],
+      [
+        64,
+        -16
+      ],
+      [
+        64,
+        -32
+      ]
+    ]
+  },
+  "sensorPlacementsWithoutPorts": [
+    {
+      "type": "color",
+      "x": 138.8,
+      "y": 16,
+      "angle": 0,
+      "direction": "down",
+      "heightModules": 2
+    },
+    {
+      "type": "color",
+      "x": 138.8,
+      "y": -16,
+      "angle": 0,
+      "direction": "down",
+      "heightModules": 2
+    },
+    {
+      "type": "ultrasonic",
+      "x": 60.8,
+      "y": -93.4,
+      "angle": -55,
+      "direction": "forward"
+    },
+    {
+      "type": "ultrasonic",
+      "x": 61.2,
+      "y": 93.1,
+      "angle": 55,
+      "direction": "forward"
+    }
+  ]
+}

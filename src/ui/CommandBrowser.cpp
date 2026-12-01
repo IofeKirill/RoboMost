@@ -1,0 +1,298 @@
+#include "CommandBrowser.h"
+#include "../editor/CommandCatalog.h"
+
+#include <QApplication>
+#include <QAction>
+#include <QDockWidget>
+#include <QCloseEvent>
+#include <QHash>
+#include <QImage>
+#include <QMainWindow>
+#include <QPalette>
+#include <QPixmap>
+#include <QPointer>
+#include <QPushButton>
+#include <QRegularExpression>
+#include <QSettings>
+#include <QScrollBar>
+#include <QSet>
+#include <QTextBrowser>
+#include <QTextBlock>
+#include <QTextBlockFormat>
+#include <QTextCursor>
+#include <QTextOption>
+#include <QTreeWidget>
+#include <utility>
+
+namespace studio::CommandBrowser {
+namespace {
+constexpr int CategoryPathRole = Qt::UserRole + 43;
+
+class CommandDock final : public QDockWidget {
+  public:
+    CommandDock(const QString &title, QMainWindow *window) : QDockWidget(title, window) {
+        setObjectName(QStringLiteral("commandsDock"));
+        setFeatures(QDockWidget::DockWidgetMovable | QDockWidget::DockWidgetFloatable);
+        toggleViewAction()->setVisible(false);
+        toggleViewAction()->setEnabled(false);
+    }
+  protected:
+    void closeEvent(QCloseEvent *event) override { event->ignore(); }
+};
+
+class HelpDock final : public QDockWidget {
+  public:
+    explicit HelpDock(QMainWindow *window) : QDockWidget(window) {}
+    std::function<QString()> renderHtml;
+    void refreshHtml(bool resetPosition = false) {
+        auto *browser = findChild<QTextBrowser *>(QStringLiteral("commandHelpBrowser"));
+        if (!browser || !renderHtml) return;
+        const int vertical = browser->verticalScrollBar()->value();
+        const int horizontal = browser->horizontalScrollBar()->value();
+        const auto previousCursor = browser->textCursor();
+        browser->setHtml(renderHtml());
+        // QTextDocument marks <pre> paragraphs as non-wrapping. Keep their
+        // whitespace while allowing examples and long signatures to fit a dock.
+        for (auto block = browser->document()->begin(); block.isValid(); block = block.next()) {
+            if (!block.blockFormat().nonBreakableLines()) continue;
+            auto format = block.blockFormat();
+            format.setNonBreakableLines(false);
+            QTextCursor cursor(block);
+            cursor.setBlockFormat(format);
+        }
+        if (resetPosition) browser->moveCursor(QTextCursor::Start);
+        else {
+            auto cursor = browser->textCursor();
+            const int end = browser->document()->characterCount() - 1;
+            cursor.setPosition(qMin(previousCursor.anchor(), end));
+            cursor.setPosition(qMin(previousCursor.position(), end), QTextCursor::KeepAnchor);
+            browser->setTextCursor(cursor);
+            browser->verticalScrollBar()->setValue(vertical);
+            browser->horizontalScrollBar()->setValue(horizontal);
+        }
+    }
+  protected:
+    void closeEvent(QCloseEvent *event) override {
+        setProperty("helpRequested", false);
+        QDockWidget::closeEvent(event);
+    }
+};
+
+QString semanticCategory(const QString &path) {
+    const auto name = path.toLower();
+    if (name.contains("математ") || name.contains("math") || name == "операторы" || name == "operators") return QStringLiteral("Математика");
+    if (name.contains("серво") || name.contains("мотор") || name.contains("колёс") || name.contains("колес") || name == "motors" || name == "drive") return QStringLiteral("Моторы");
+    if (name.contains("гироскоп") || name.contains("gyro")) return QStringLiteral("Гироскоп");
+    if (name.contains("ультразв") || name.contains("расстоян") || name.contains("distance")) return QStringLiteral("Ультразвук");
+    if (name.contains("касани") || name.contains("force")) return QStringLiteral("Касание");
+    if (name.contains("инфракрас") || name.contains("ик-")) return QStringLiteral("ИК");
+    if (name.contains("датчик") || name.contains("sensor")) return QStringLiteral("Датчики");
+    if (name.contains("экран") || name == "display") return QStringLiteral("Экран");
+    if (name.contains("звук") || name == "sound") return QStringLiteral("Звук");
+    if (name.contains("bluetooth") || name.contains("радио") || name.contains("wifi") || name.contains("iot")) return QStringLiteral("Bluetooth");
+    if (name.contains("цикл") || name.contains("услов")) return QStringLiteral("Управление");
+    if (name.contains("функц") || name.contains("мои блок")) return QStringLiteral("Функции");
+    if (name.contains("задач")) return QStringLiteral("Параллельные задачи");
+    if (name.contains("переменн")) return QStringLiteral("Переменные");
+    if (name.contains("врем") || name == "time") return QStringLiteral("Время");
+    if (name.contains("контроллер") || name == "hub" || name == "rcu") return QStringLiteral("Контроллер");
+    if (name.contains("питани")) return QStringLiteral("Питание");
+    if (name.contains("файл")) return QStringLiteral("Файлы");
+    return path.section('/', 0, 0).trimmed();
+}
+
+QString label(const QString &name) {
+    const auto lower = name.toLower();
+    if (lower == "math" || lower == "mathematics" || lower == "operators" ||
+        lower == "математика c++" || lower == "математика" || lower == "операторы")
+        return QStringLiteral("Математика");
+    if (name == "motors") return QStringLiteral("Моторы");
+    if (name == "drive") return QStringLiteral("Колёсная база");
+    if (name == "sensors") return QStringLiteral("Датчики");
+    if (name == "hub") return QStringLiteral("Контроллер");
+    if (name == "display") return QStringLiteral("Экран");
+    if (name == "sound") return QStringLiteral("Звук");
+    if (name == "time") return QStringLiteral("Время");
+    return name;
+}
+
+QIcon neutralIcon(const QIcon &icon) {
+    auto image = icon.pixmap(20, 20).toImage().convertToFormat(QImage::Format_ARGB32);
+    const auto ink = QApplication::palette().color(QPalette::Text);
+    for (int y = 0; y < image.height(); ++y)
+        for (int x = 0; x < image.width(); ++x) {
+            auto pixel = image.pixelColor(x, y);
+            pixel.setRed(ink.red()); pixel.setGreen(ink.green()); pixel.setBlue(ink.blue());
+            image.setPixelColor(x, y, pixel);
+        }
+    return QIcon(QPixmap::fromImage(image));
+}
+} // namespace
+
+bool coloured() { return QSettings().value("commands/coloured", true).toBool(); }
+
+QDockWidget *createCommandDock(QMainWindow *window, const QString &title) {
+    return new CommandDock(title, window);
+}
+
+QPushButton *createScopeButton(QWidget *parent) {
+    auto *button = new QPushButton(parent);
+    button->setCheckable(true);
+    const auto updateText = [button](bool showAll) {
+        button->setText(showAll ? QObject::tr("Только основные команды") : QObject::tr("Показать все команды"));
+    };
+    QObject::connect(button, &QPushButton::toggled, button, updateText);
+    button->setChecked(true);
+    return button;
+}
+
+bool isBasicTextCommand(const QString &platform, const QString &id) {
+    static const QHash<QString, QSet<QString>> basics{
+        {"EV3", {"SetMotorSpeed", "SetMotorPower", "SetMotorDegrees", "StopMotor", "StopAllMotors", "GetMotorEncoder",
+                 "ResetMotorEncoder", "GetColorReflected", "GetColor", "GetUltrasonicDistance", "GetTouch", "GetGyroAngle",
+                 "ResetGyro", "Wait", "ButtonPressed", "SetLED", "ScreenTextLine", "ClearScreen", "PlayTone", "StopSound"}},
+        {"NXT", {"OnFwd", "OnRev", "Off", "RotateMotor", "MotorTachoCount", "ResetTachoCount", "SetSensorTouch",
+                 "SetSensorLight", "SetSensorLowspeed", "SetSensorColorFull", "Sensor", "SensorUS", "Wait",
+                 "ButtonPressed", "ClearScreen", "TextOut", "NumOut", "PlayTone"}},
+        {"SPIKE", {"motor.run", "motor.stop", "motor.run_for_degrees", "motor.relative_position",
+                   "motor_pair.pair", "motor_pair.move_tank", "motor_pair.stop", "color_sensor.reflection",
+                   "color_sensor.color", "distance_sensor.distance", "force_sensor.pressed", "button.pressed",
+                   "motion_sensor.tilt_angles", "light_matrix.write", "sound.beep", "runloop.sleep_ms"}},
+        {"ZMROBO", {"rcu.SetWaitForTime", "motor.SetMotor", "motor.SetMotorConstSpeed", "motor.SetMotorStop",
+                    "motor.SetMotorAngle", "motor.GetMotorCode", "motor.SetMotorCode", "move.SetMoveInitialize",
+                    "move.SetMoveSpeed", "move.SetMoveStop", "sensor.GetLightSensor", "sensor.GetColorSensor",
+                    "sensor.GetTouch", "sensor.GetUltrasound", "rcu.GetLeftButton", "rcu.GetRightButton",
+                    "rcu.GetData", "rcu.SetData", "rcu.SetLCDClear", "rcu.SetDisplayString", "rcu.SetInBeep",
+                    "aicam.SetAICamCmd", "aicam.GetAICam", "control.if", "control.ifelse", "control.while", "control.for"}},
+        {"Arduino", {"setup", "loop", "pinMode", "digitalRead", "digitalWrite", "HIGH", "LOW",
+                     "analogRead", "analogWrite", "delay", "Serial.begin", "Serial.println"}}
+    };
+    const auto entry = basics.constFind(platform);
+    return entry != basics.cend() && entry->contains(id);
+}
+
+QString categoryPath(const QJsonObject &command, const QString &controller) {
+    if (command["id"].toString() == "control.sgn") return QStringLiteral("Циклы, условия и функции");
+    auto path = command["categories"].toObject()[controller].toString(command["category"].toString());
+    // Catalogues separate hierarchy levels with a spaced slash; a slash inside a
+    // sensor name (for example «света/цвета») remains part of that name.
+    auto parts = path.split(QRegularExpression(QStringLiteral("\\s+/\\s+")), Qt::SkipEmptyParts);
+    for (auto &part : parts) part = label(part.trimmed());
+    for (int i = parts.size() - 1; i > 0; --i)
+        if (parts[i] == QStringLiteral("Математика") && parts[i - 1] == parts[i]) parts.removeAt(i);
+    return parts.isEmpty() ? QStringLiteral("Прочее") : parts.join(QStringLiteral(" / "));
+}
+
+QString title(const QJsonObject &command) {
+    const auto id = command["id"].toString();
+    if (id == "control.if") return QStringLiteral("if …:");
+    if (id == "control.ifelse") return QStringLiteral("if …: / else:");
+    if (id == "control.ifelifelse") return QStringLiteral("if …: / elif …: / else:");
+    if (id == "control.while") return QStringLiteral("while …:");
+    if (id == "control.whiletrue") return QStringLiteral("while True:");
+    if (id == "control.for") return QStringLiteral("for … in range(…):");
+    if (id == "control.sgn") return QStringLiteral("sgn(value) — знак числа");
+    auto result = command["signature"].toString();
+    if (result.trimmed().isEmpty()) result = command["title"].toString(id);
+    result.replace(QStringLiteral("\\n"), QStringLiteral("\n"));
+    return result.section('\n', 0, 0).trimmed();
+}
+
+void applyAppearance(QTreeWidgetItem *item, const QString &path, const QColor &color) {
+    if (!item) return;
+    const auto semantic = semanticCategory(path);
+    const auto base = color.isValid() ? color : CommandCatalog::categoryColor(semantic);
+    item->setData(0, Qt::UserRole + 1, base.name());
+    const bool useColors = coloured();
+    item->setForeground(0, useColors ? CommandCatalog::displayColor(base, CommandCatalog::isLightTheme()) : QApplication::palette().color(QPalette::Text));
+    const auto icon = CommandCatalog::categoryIcon(semantic);
+    item->setIcon(0, useColors ? icon : neutralIcon(icon));
+}
+
+QTreeWidgetItem *category(QTreeWidget *tree, const QString &path, bool inheritSectionColour) {
+    QTreeWidgetItem *parent = nullptr;
+    QString partial;
+    const auto parts = path.split(QStringLiteral(" / "), Qt::SkipEmptyParts);
+    for (const auto &part : parts) {
+        if (!partial.isEmpty()) partial += QStringLiteral(" / ");
+        partial += part;
+        QTreeWidgetItem *found = nullptr;
+        const int count = parent ? parent->childCount() : tree->topLevelItemCount();
+        for (int i = 0; i < count; ++i) {
+            auto *candidate = parent ? parent->child(i) : tree->topLevelItem(i);
+            if (candidate->data(0, CategoryPathRole).toString() == partial) { found = candidate; break; }
+        }
+        if (!found) {
+            found = parent ? new QTreeWidgetItem(parent, {part}) : new QTreeWidgetItem(tree, {part});
+            found->setData(0, CategoryPathRole, partial);
+            applyAppearance(found, inheritSectionColour ? parts.first() : partial);
+        }
+        parent = found;
+    }
+    return parent;
+}
+
+QString example(const QJsonObject &command) {
+    auto result = command["example"].toString();
+    if (result.trimmed().isEmpty()) result = command["snippet"].toString();
+    result.replace(QRegularExpression(QStringLiteral("\\$\\{[0-9]+:([^}]+)\\}")), QStringLiteral("\\1"));
+    result.replace(QStringLiteral("\\n"), QStringLiteral("\n"));
+    result.replace(QStringLiteral("\\t"), QStringLiteral("\t"));
+    return result;
+}
+
+QString helpHtml(const QJsonObject &command) {
+    return QStringLiteral("<h2>") + title(command).toHtmlEscaped() + QStringLiteral("</h2><p>") +
+        command["description"].toString().toHtmlEscaped().replace('\n', "<br>") + QStringLiteral("</p><h3>Пример</h3><pre>") +
+        CommandCatalog::highlightedCode(example(command)) + QStringLiteral("</pre>");
+}
+
+void showHelp(QMainWindow *window, const QString &title, const QString &html) {
+    showHelp(window, title, [html] { return html; });
+}
+
+void showHelp(QMainWindow *window, const QString &title, std::function<QString()> renderHtml) {
+    if (!window) return;
+    QPointer<QWidget> focused = QApplication::focusWidget();
+    auto *dock = dynamic_cast<HelpDock *>(window->findChild<QDockWidget *>(QStringLiteral("commandHelpDock")));
+    const bool created = !dock;
+    if (!dock) {
+        dock = new HelpDock(window);
+        dock->setObjectName(QStringLiteral("commandHelpDock"));
+        dock->setAllowedAreas(Qt::AllDockWidgetAreas);
+        auto *browser = new QTextBrowser(dock);
+        browser->setObjectName(QStringLiteral("commandHelpBrowser"));
+        browser->setOpenExternalLinks(true);
+        browser->setMinimumWidth(320);
+        browser->setLineWrapMode(QTextEdit::WidgetWidth);
+        browser->setWordWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
+        browser->setFocusPolicy(Qt::ClickFocus);
+        dock->setWidget(browser);
+        window->addDockWidget(Qt::RightDockWidgetArea, dock);
+    }
+    dock->setProperty("helpRequested", true);
+    dock->setWindowTitle(title);
+    dock->renderHtml = std::move(renderHtml);
+    dock->refreshHtml(true);
+    dock->show();
+    dock->raise();
+    if (created) window->resizeDocks({dock}, {420}, Qt::Horizontal);
+    if (focused) focused->setFocus(Qt::OtherFocusReason);
+}
+
+void refreshHelpTheme(QMainWindow *window) {
+    if (!window) return;
+    auto *dock = dynamic_cast<HelpDock *>(window->findChild<QDockWidget *>(QStringLiteral("commandHelpDock")));
+    if (dock && dock->property("helpRequested").toBool()) dock->refreshHtml();
+}
+void clearHelp(QMainWindow *window) {
+    if (!window) return;
+    auto *dock = dynamic_cast<HelpDock *>(window->findChild<QDockWidget *>(QStringLiteral("commandHelpDock")));
+    if (!dock) return;
+    dock->renderHtml = {};
+    dock->setProperty("helpRequested", false);
+    dock->setWindowTitle(QStringLiteral("Подсказка"));
+    if (auto *browser = dock->findChild<QTextBrowser *>(QStringLiteral("commandHelpBrowser"))) browser->clear();
+    dock->hide();
+}
+} // namespace studio::CommandBrowser

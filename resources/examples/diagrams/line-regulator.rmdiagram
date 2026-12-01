@@ -1,0 +1,115 @@
+{
+  "format": "robomost-diagram",
+  "version": 1,
+  "platform": "ev3",
+  "controller": "EV3",
+  "language": "cpp",
+  "main": {
+    "nodes": [
+      {
+        "id": "start",
+        "kind": "start",
+        "x": 96,
+        "y": 216,
+        "fields": {}
+      },
+      {
+        "id": "init",
+        "kind": "text",
+        "x": 216,
+        "y": 216,
+        "fields": {
+          "text": "speed = 70\nkP = 0.7;"
+        }
+      },
+      {
+        "id": "calculate",
+        "kind": "text",
+        "x": 384,
+        "y": 216,
+        "fields": {
+          "text": "dev = GetColorReflected(S1) - GetColorReflected(S2)\ncorrection = dev * kP\nleftSpeed = speed + correction\nrightSpeed = speed - correction"
+        }
+      },
+      {
+        "id": "left",
+        "kind": "command",
+        "x": 552,
+        "y": 216,
+        "fields": {
+          "commandId": "SetMotorSpeed",
+          "args": [
+            "B",
+            "leftSpeed"
+          ]
+        }
+      },
+      {
+        "id": "right",
+        "kind": "command",
+        "x": 696,
+        "y": 216,
+        "fields": {
+          "commandId": "SetMotorSpeed",
+          "args": [
+            "C",
+            "rightSpeed"
+          ]
+        }
+      },
+      {
+        "id": "wait",
+        "kind": "command",
+        "x": 840,
+        "y": 216,
+        "fields": {
+          "commandId": "Wait",
+          "args": [
+            "1"
+          ]
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "start-next-init",
+        "from": "start",
+        "to": "init",
+        "output": "next"
+      },
+      {
+        "id": "init-next-calculate",
+        "from": "init",
+        "to": "calculate",
+        "output": "next"
+      },
+      {
+        "id": "calculate-next-left",
+        "from": "calculate",
+        "to": "left",
+        "output": "next"
+      },
+      {
+        "id": "left-next-right",
+        "from": "left",
+        "to": "right",
+        "output": "next"
+      },
+      {
+        "id": "right-next-wait",
+        "from": "right",
+        "to": "wait",
+        "output": "next"
+      },
+      {
+        "id": "wait-next-calculate",
+        "from": "wait",
+        "to": "calculate",
+        "output": "next",
+        "bends": [{"x": 864, "y": 144}, {"x": 408, "y": 144}]
+      }
+    ]
+  },
+  "functions": [],
+  "tasks": []
+}

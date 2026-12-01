@@ -1,0 +1,9 @@
+<RCC>
+  <qresource prefix="/">
+    <file alias="images/lego_beam_extra_long.png">images/lego_beam_extra_long.png</file>
+    <file alias="images/lego_gripper.png">images/lego_gripper.png</file>
+    <file alias="images/ev3_robot.png">images/ev3_robot.png</file>
+    <file alias="images/ev3_brick.png">images/ev3_brick.png</file>
+    <file alias="images/sensor_color_down.png">images/sensor_color_down.png</file>
+  </qresource>
+</RCC>

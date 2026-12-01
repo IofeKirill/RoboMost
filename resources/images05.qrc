@@ -1,0 +1,7 @@
+<RCC>
+  <qresource prefix="/">
+    <file alias="images/sensor_ir.png">images/sensor_ir.png</file>
+    <file alias="images/sensor_irseeker.png">images/sensor_irseeker.png</file>
+    <file alias="images/sensor_compass.png">images/sensor_compass.png</file>
+  </qresource>
+</RCC>

@@ -1,0 +1,27 @@
+{
+  "application": "RoboMost 0.5.0",
+  "backend": "Qt5 WebEngine, embedded offline document",
+  "nativeExecutionPlatform": "Linux offscreen",
+  "windowsNativeExecution": false,
+  "hostChecks": 26,
+  "browserChecks": 194,
+  "mainWindowPasses": 2,
+  "mainWindowChecks": [
+    "real .iofe open",
+    "named motor alias LEFT_DRIVE",
+    "live Scratch field edit before change debounce",
+    "browser Ctrl+S",
+    "saved workspace XML and generated C++ declaration/call",
+    "bundle reopen",
+    "full application light and dark themes",
+    "native fullscreen enter and restore",
+    "native QFileDialog C++ export content"
+  ],
+  "resourcesOffline": true,
+  "sourceSha256": {
+    "src/blocks/BlocksEditor.cpp": "1b7787a30a3cc7913a841f99da3d1e04299b5aec2dff4f97a363d545fb08180e",
+    "src/blocks/BlocksWebView.cpp": "78afe01112643d32f943f5718eec504e685cb9685b3a271490631372301f8f4d",
+    "resources/blocks/app.js": "1692883ca601a98879404eb80eb2b23999832c23415f666d20cbf60bea1118bb",
+    "resources/blocks/style.css": "769f6810d002a688ae6c9a2b764e0390f28a487ee33db35409d9b3620d469920"
+  }
+}

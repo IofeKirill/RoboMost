@@ -1,0 +1,36 @@
+.panel-splitter {
+    position: relative;
+    touch-action: none;
+    background: var(--surface, var(--panel));
+}
+.panel-splitter::after {
+    content: "";
+    position: absolute;
+    background: var(--line);
+}
+.panel-splitter[aria-orientation="vertical"] { cursor: col-resize; }
+.panel-splitter[aria-orientation="vertical"]::after { inset: 0 3px; }
+.panel-splitter[aria-orientation="horizontal"] {
+    flex: 0 0 7px;
+    height: 7px;
+    cursor: row-resize;
+}
+.panel-splitter[aria-orientation="horizontal"]::after { inset: 3px 0; }
+.panel-splitter:hover::after, .panel-splitter:focus-visible::after {
+    background: var(--accent);
+}
+.panel-splitter:focus-visible { outline: 1px solid var(--accent); outline-offset: -2px; }
+.resizing-horizontal-panel *, .resizing-vertical-panel * { user-select: none !important; }
+.resizing-horizontal-panel, .resizing-horizontal-panel * { cursor: col-resize !important; }
+.resizing-vertical-panel, .resizing-vertical-panel * { cursor: row-resize !important; }
+
+#diagramLayout { grid-template-columns: minmax(140px, 1fr) 7px var(--diagram-sidebar-size, clamp(235px, 22vw, 280px)); }
+.show-code #diagramLayout { grid-template-columns: minmax(140px, 1fr) 7px var(--diagram-sidebar-size, clamp(270px, 32vw, 520px)); }
+#diagramSidebar, #diagramProperties { border: 0; }
+#diagramProperties { flex-basis: var(--diagram-properties-size, clamp(115px, 33%, 340px)); }
+.show-code #diagramPropertiesResize { display: none; }
+
+@media (max-width: 850px) {
+    #diagramLayout { grid-template-columns: minmax(115px, 1fr) 7px var(--diagram-sidebar-size, clamp(175px, 30vw, 235px)); }
+    .show-code #diagramLayout { grid-template-columns: minmax(115px, 1fr) 7px var(--diagram-sidebar-size, clamp(205px, 36vw, 270px)); }
+}

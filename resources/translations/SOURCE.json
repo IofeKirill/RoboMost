@@ -1,0 +1,16 @@
+{
+  "component": "Qt Russian standard-dialog translation catalogue",
+  "qtVersion": "6.8.3",
+  "file": "qtbase_ru.qm",
+  "sha256": "3da6605668f9178d11a838c4515478084dcfb4f9cf22f99d7a92b492db9c224b",
+  "sdkArchive": {
+    "url": "https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/qt6_683/qt6_683/qt.qt6.683.win64_mingw/6.8.3-0-202503201308qttranslations-Windows-Windows_10_22H2-Mingw-Windows-Windows_10_22H2-X86_64.7z",
+    "sha256": "9ed0e5c77d00a33aacf1dffbfca4e31f2dd1a06a56e909810ece57f39d9411fa"
+  },
+  "upstreamSource": {
+    "url": "https://download.qt.io/archive/qt/6.8/6.8.3/submodules/qttranslations-everywhere-src-6.8.3.tar.xz",
+    "sha256": "c3c61d79c3d8fe316a20b3617c64673ce5b5519b2e45535f49bee313152fa531"
+  },
+  "licenseFiles": "licenses/",
+  "modified": false
+}

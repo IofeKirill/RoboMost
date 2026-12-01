@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="155" height="277" viewBox="0 0 155 277"><defs>
+<linearGradient id="blue" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#60b6e8"/><stop offset=".42" stop-color="#278ac9"/><stop offset="1" stop-color="#145d91"/></linearGradient>
+<linearGradient id="shell" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#b0c0c8"/><stop offset=".25" stop-color="#f4f6f4"/><stop offset="1" stop-color="#83959e"/></linearGradient>
+<linearGradient id="plastic" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffffff"/><stop offset=".6" stop-color="#e8ece9"/><stop offset="1" stop-color="#c2cdd0"/></linearGradient>
+</defs>
+<defs><linearGradient id="yellow" x1="0" x2="1"><stop stop-color="#e9ac16"/><stop offset=".3" stop-color="#ffe333"/><stop offset=".82" stop-color="#f5cd16"/><stop offset="1" stop-color="#c58c12"/></linearGradient><linearGradient id="lug" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f3d28b"/><stop offset=".5" stop-color="#b7803d"/><stop offset="1" stop-color="#eac783"/></linearGradient></defs>
+<g stroke-linejoin="round">
+ <!-- Fixed gearbox, transverse output axles and motor rear. -->
+ <rect x="71" y="2" width="12" height="28" rx="2" fill="#eeeede" stroke="#829399" stroke-width="1.5"/>
+ <rect x="3" y="55" width="149" height="20" rx="3" fill="url(#plastic)" stroke="#7d929d" stroke-width="1.8"/>
+ <path d="M12 59 H31 M123 59 H144" stroke="#ffffff" stroke-width="2"/>
+ <path d="M44 19 H111 Q118 19 118 26 V173 Q118 196 103 202 H51 Q37 194 37 173 V26 Q37 19 44 19Z" fill="url(#yellow)" stroke="#b68718" stroke-width="2"/>
+ <rect x="42" y="25" width="71" height="132" rx="5" fill="none" stroke="#f8e25c" stroke-width="1.5"/>
+ <path d="M40 160 Q78 144 115 160 V179 Q78 194 40 179Z" fill="#efbf18" stroke="#be961e" stroke-width="1.4"/>
+ <g fill="#b48425" stroke="#ffe98e" stroke-width="1"><circle cx="47" cy="34" r="3.4"/><circle cx="107" cy="34" r="3.4"/><circle cx="47" cy="144" r="3.4"/><circle cx="107" cy="144" r="3.4"/></g>
+ <path d="M50 195 H106 V234 L101 246 H54 L47 234 V201Z" fill="url(#shell)" stroke="#73858f" stroke-width="2"/>
+ <path d="M52 202 V231 M101 202 V231" stroke="#eef2ee" stroke-width="2"/>
+ <rect x="47" y="232" width="60" height="17" rx="3" fill="#2d363c" stroke="#7b8a90" stroke-width="1.5"/>
+ <rect x="72" y="249" width="11" height="26" rx="1" fill="#b7c3c8" stroke="#75878f" stroke-width="1.5"/>
+ <!-- Two separate visible solder lugs at the motor rear, not empty canvas. -->
+ <path d="M48 209 H25 Q21 209 21 214 Q21 219 25 219 H48Z" fill="url(#lug)" stroke="#8d693e" stroke-width="1.4"/>
+ <path d="M48 227 H25 Q21 227 21 232 Q21 237 25 237 H48Z" fill="url(#lug)" stroke="#8d693e" stroke-width="1.4"/>
+ <circle cx="29" cy="214" r="2.5" fill="#594e3e" stroke="#f5dfad" stroke-width="1"/><circle cx="29" cy="232" r="2.5" fill="#594e3e" stroke="#f5dfad" stroke-width="1"/>
+</g></svg>

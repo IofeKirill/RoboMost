@@ -1,0 +1,2 @@
+globalThis.ControllerProfile=globalThis.NXT_CATALOG;
+globalThis.ControllerGenerator=globalThis.NXTGenerator;

@@ -1,0 +1,26 @@
+{
+  "name": "NBC/NXC",
+  "version": "1.2.1.r4",
+  "compilerFile": "nbc.exe",
+  "compilerSha256": "91fbaf196da52dc360ddf6a7d5cc2bc6a85b65a7512a9b38b3e313c990992a54",
+  "upstreamRelease": "https://bricxcc.sourceforge.net/nbc/release/index.html",
+  "download": "https://sourceforge.net/projects/bricxcc/files/NBC_NXC/NBC%20release%201.2.1%20r4/nbc-1.2.1.r4.zip/download",
+  "license": "MPL-1.1",
+  "modified": false,
+  "physicalOutput": ".rxe",
+  "sourceArchiveIncluded": true,
+  "sourceArchive": "nbc-1.2.1.r4.src.tgz",
+  "sourceSha256": "d74f44ae703292c925b470b5ad2c7bcb7c379e49dd8b26083748c922a18f8097",
+  "sourceDownload": "https://sourceforge.net/projects/bricxcc/files/NBC_NXC/NBC%20release%201.2.1%20r4/nbc-1.2.1.r4.src.tgz/download",
+  "windowsSystemImports": [
+    "kernel32.dll",
+    "user32.dll",
+    "advapi32.dll",
+    "oleaut32.dll",
+    "version.dll",
+    "gdi32.dll",
+    "SHFolder.dll",
+    "winmm.dll"
+  ],
+  "validation": "PE import inspection; native Windows execution is not claimed"
+}

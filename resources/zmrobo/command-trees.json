@@ -1,0 +1,1619 @@
+{
+  "E6": [
+    {
+      "label": "Контроллер",
+      "children": [
+        {
+          "label": "Wait()",
+          "commandId": "rcu.SetWaitForTime"
+        },
+        {
+          "label": "GetData()",
+          "commandId": "rcu.GetData"
+        },
+        {
+          "label": "SetData()",
+          "commandId": "rcu.SetData"
+        },
+        {
+          "label": "SetRcuStop()",
+          "commandId": "rcu.SetRcuStop"
+        },
+        {
+          "label": "GetRandom()",
+          "commandId": "rcu.GetRandom"
+        },
+        {
+          "label": "GetLeftButton()",
+          "commandId": "rcu.GetLeftButton"
+        },
+        {
+          "label": "GetRightButton()",
+          "commandId": "rcu.GetRightButton"
+        },
+        {
+          "label": "WaitLeftButtonPressed()",
+          "commandId": "rcu.WaitLeftButtonPressed"
+        },
+        {
+          "label": "WaitRightButtonPressed()",
+          "commandId": "rcu.WaitRightButtonPressed"
+        },
+        {
+          "label": "WaitRightButtonReleased()",
+          "commandId": "rcu.WaitRightButtonReleased"
+        },
+        {
+          "label": "WaitLeftButtonReleased()",
+          "commandId": "rcu.WaitLeftButtonReleased"
+        },
+        {
+          "label": "SetSysTime()",
+          "commandId": "rcu.SetSysTime"
+        },
+        {
+          "label": "GetSysTime()",
+          "commandId": "rcu.GetSysTime"
+        },
+        {
+          "label": "GetInVoltage()",
+          "commandId": "rcu.GetInVotage"
+        },
+        {
+          "label": "SetInSound()",
+          "commandId": "rcu.SetInSound"
+        },
+        {
+          "label": "SetUartData()",
+          "commandId": "rcu.SetUartData"
+        },
+        {
+          "label": "GetUartData()",
+          "commandId": "rcu.GetUartData"
+        },
+        {
+          "label": "GetInMic()",
+          "commandId": "rcu.GetInMic"
+        },
+        {
+          "label": "GetMcuID()",
+          "commandId": "rcu.GetMcuID"
+        },
+        {
+          "label": "GetSysVersion()",
+          "commandId": "rcu.GetSysVersion"
+        },
+        {
+          "label": "GetSysLanguage()",
+          "commandId": "rcu.GetSysLanguage"
+        },
+        {
+          "label": "GetRGB()",
+          "commandId": "rcu.GetRGB"
+        }
+      ]
+    },
+    {
+      "label": "Моторы",
+      "children": [
+        {
+          "label": "SetMotor()",
+          "commandId": "motor.SetMotor"
+        },
+        {
+          "label": "SetMotorStop()",
+          "commandId": "motor.SetMotorStop"
+        },
+        {
+          "label": "SetMotorCode()",
+          "commandId": "motor.SetMotorCode"
+        },
+        {
+          "label": "GetMotorCode()",
+          "commandId": "motor.GetMotorCode"
+        },
+        {
+          "label": "SetMotorSecond()",
+          "commandId": "motor.SetMotorSecond"
+        },
+        {
+          "label": "SetMotorAngleDelay()",
+          "commandId": "motor.SetMotorAngleDelay"
+        },
+        {
+          "label": "SetMotorConstSpeed()",
+          "commandId": "motor.SetMotorConstSpeed"
+        },
+        {
+          "label": "SetMotorAngle()",
+          "commandId": "motor.SetMotorAngle"
+        },
+        {
+          "label": "SetMotorDirection()",
+          "commandId": "motor.SetMotorDirection"
+        }
+      ]
+    },
+    {
+      "label": "Датчики",
+      "children": [
+        {
+          "label": "Датчики света/цвета",
+          "children": [
+            {
+              "label": "Set3CLED()",
+              "commandId": "sensor.Set3CLed"
+            },
+            {
+              "label": "SetLightSensorLED()",
+              "commandId": "sensor.SetLightSensorLed"
+            },
+            {
+              "label": "GetLightSensorData()",
+              "commandId": "sensor.GetLightSensorData"
+            },
+            {
+              "label": "GetLightSensor()",
+              "commandId": "sensor.GetLightSensor"
+            },
+            {
+              "label": "GetColorSensor()",
+              "commandId": "sensor.GetColorSensor"
+            }
+          ]
+        },
+        {
+          "label": "Датчики расстояния",
+          "children": [
+            {
+              "label": "GetTouch()",
+              "commandId": "sensor.GetTouch"
+            },
+            {
+              "label": "GetUltrasound()",
+              "commandId": "sensor.GetUltrasound"
+            },
+            {
+              "label": "SetUltrasoundled()",
+              "commandId": "sensor.SetUltrasoundled"
+            },
+            {
+              "label": "GetShortIRDist()",
+              "commandId": "sensor.GetShortIRDist"
+            },
+            {
+              "label": "GetLaserDist()",
+              "commandId": "sensor.GetLaserDist"
+            }
+          ]
+        },
+        {
+          "label": "Камера",
+          "children": [
+            {
+              "label": "SetAICamData()",
+              "commandId": "ai.SetAICamData"
+            },
+            {
+              "label": "SetWaitForAICamData()",
+              "commandId": "ai.SetWaitForAICamData"
+            },
+            {
+              "label": "SetAICamLED()",
+              "commandId": "ai.SetAICamLED"
+            },
+            {
+              "label": "GetAICamVoice()",
+              "commandId": "ai.GetAICamVoice"
+            },
+            {
+              "label": "GetAICamData()",
+              "commandId": "ai.GetAICamData"
+            }
+          ]
+        },
+        {
+          "label": "Модуль линии",
+          "children": [
+            {
+              "label": "LineSetInitialize()",
+              "commandId": "trace.LineSetInitialize"
+            },
+            {
+              "label": "LineIntersectionStop()",
+              "commandId": "trace.LineIntersectionStop"
+            },
+            {
+              "label": "LineMillisecond()",
+              "commandId": "trace.LineMillisecond"
+            },
+            {
+              "label": "LineForBmp()",
+              "commandId": "trace.LineForBmp"
+            },
+            {
+              "label": "LineTurnEncounterline()",
+              "commandId": "trace.LineTurnEncounterline"
+            },
+            {
+              "label": "LineBasis()",
+              "commandId": "trace.LineBasis"
+            },
+            {
+              "label": "GetTraceV2I2C()",
+              "commandId": "trace.GetTraceV2I2C"
+            },
+            {
+              "label": "GetTraceV2I2CState()",
+              "commandId": "trace.GetTraceV2I2CState"
+            },
+            {
+              "label": "GetTraceV2I2CChxState()",
+              "commandId": "trace.GetTraceV2I2CChxState"
+            },
+            {
+              "label": "SetTraceV2I2AllColor()",
+              "commandId": "trace.SetTraceV2I2AllColor"
+            },
+            {
+              "label": "SetTraceV2I2Color()",
+              "commandId": "trace.SetTraceV2I2Color"
+            },
+            {
+              "label": "SetTraceV2I2Threshold()",
+              "commandId": "trace.SetTraceV2I2Threshold"
+            }
+          ]
+        },
+        {
+          "label": "Гироскоп",
+          "children": [
+            {
+              "label": "SetAHRS()",
+              "commandId": "sensor.SetAHRS"
+            },
+            {
+              "label": "GetAHRS()",
+              "commandId": "sensor.GetAHRS"
+            }
+          ]
+        },
+        {
+          "label": "Gyro",
+          "children": [
+            {
+              "label": "Create object gyro",
+              "commandId": "Create_object_gyro"
+            },
+            {
+              "label": "ReadGyro()",
+              "commandId": "gyro.ReadGyro"
+            }
+          ]
+        },
+        {
+          "label": "Датчик жестов",
+          "children": [
+            {
+              "label": "GetGesture()",
+              "commandId": "sensor.GetGesture"
+            }
+          ]
+        },
+        {
+          "label": "Барометр",
+          "children": [
+            {
+              "label": "GetAirPressure()",
+              "commandId": "sensor.GetAirPressure"
+            }
+          ]
+        },
+        {
+          "label": "Датчик температуры и влажности",
+          "children": [
+            {
+              "label": "GetSht30()",
+              "commandId": "sensor.GetSht30"
+            }
+          ]
+        },
+        {
+          "label": "Датчик магнитного поля",
+          "children": [
+            {
+              "label": "GetMagnetic()",
+              "commandId": "sensor.GetMagnetic"
+            }
+          ]
+        },
+        {
+          "label": "Умный глаз",
+          "children": [
+            {
+              "label": "SetSmartEyeMode()",
+              "commandId": "sensor.SetSmartEyeMode"
+            },
+            {
+              "label": "SetSmartEyeAllLed()",
+              "commandId": "sensor.SetSmartEyeAllLed"
+            },
+            {
+              "label": "SetSmartEyeIRcode()",
+              "commandId": "sensor.SetSmartEyeIRcode"
+            },
+            {
+              "label": "GetSmartEyeIRcode()",
+              "commandId": "sensor.GetSmartEyeIRcode"
+            },
+            {
+              "label": "GetSmartEyeDist()",
+              "commandId": "sensor.GetSmartEyeDist"
+            }
+          ]
+        },
+        {
+          "label": "NFC метка",
+          "children": [
+            {
+              "label": "SetNFC()",
+              "commandId": "sensor.SetNFC"
+            },
+            {
+              "label": "GetNFCStatus()",
+              "commandId": "sensor.GetNFCStatus"
+            }
+          ]
+        },
+        {
+          "label": "Датчик дождя",
+          "children": [
+            {
+              "label": "GetRainfall()",
+              "commandId": "sensor.GetRainfall"
+            }
+          ]
+        },
+        {
+          "label": "Датчик качества воздуха",
+          "children": [
+            {
+              "label": "GetAirQuality()",
+              "commandId": "sensor.GetAirQuality"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Экран",
+      "children": [
+        {
+          "label": "SetLCDClear()",
+          "commandId": "rcu.SetLCDClear"
+        },
+        {
+          "label": "SetDisplayString()",
+          "commandId": "rcu.SetDisplayString"
+        },
+        {
+          "label": "GetTouchScreen()",
+          "commandId": "rcu.GetTouchScreen"
+        },
+        {
+          "label": "GetTouchScreenX()",
+          "commandId": "rcu.GetTouchScreenX"
+        },
+        {
+          "label": "GetTouchScreenY()",
+          "commandId": "rcu.GetTouchScreenY"
+        },
+        {
+          "label": "SetFontSize()",
+          "commandId": "rcu.SetFontSize"
+        },
+        {
+          "label": "SetDisplayVar()",
+          "commandId": "rcu.SetDisplayVar"
+        },
+        {
+          "label": "SetDisplayPicture()",
+          "commandId": "rcu.SetDisplayPicture"
+        },
+        {
+          "label": "SetDisplayVarXY()",
+          "commandId": "rcu.SetDisplayVarXY"
+        },
+        {
+          "label": "SetDisplayStringXY()",
+          "commandId": "rcu.SetDisplayStringXY"
+        },
+        {
+          "label": "SetDisplayVarU32()",
+          "commandId": "rcu.SetDisplayVarU32"
+        },
+        {
+          "label": "SetLCDDot()",
+          "commandId": "rcu.SetLCDDot"
+        },
+        {
+          "label": "SetLCDSolidCircle()",
+          "commandId": "rcu.SetLCDSolidCircle"
+        },
+        {
+          "label": "SetLCDLine()",
+          "commandId": "rcu.SetLCDLine"
+        },
+        {
+          "label": "SetLCDFilledRectangle2()",
+          "commandId": "rcu.SetLCDFilledRectangle2"
+        },
+        {
+          "label": "SetLCDRectangle2()",
+          "commandId": "rcu.SetLCDRectangle2"
+        }
+      ]
+    },
+    {
+      "label": "Сервоприводы",
+      "children": [
+        {
+          "label": "Малый сервопривод",
+          "children": [
+            {
+              "label": "SetSeeringEngine()",
+              "commandId": "servo.SetSeeringEngine"
+            },
+            {
+              "label": "SetSeeringEngineTime()",
+              "commandId": "servo.SetSeeringEngineTime"
+            },
+            {
+              "label": "SetServoMotor()",
+              "commandId": "servo.SetServoMotor"
+            }
+          ]
+        },
+        {
+          "label": "Обычный сервопривод",
+          "children": [
+            {
+              "label": "SetServo()",
+              "commandId": "servo.SetServo"
+            },
+            {
+              "label": "SetServoTime()",
+              "commandId": "servo.SetServoTime"
+            }
+          ]
+        },
+        {
+          "label": "Многофункциональный сервопривод",
+          "children": [
+            {
+              "label": "SetMagneticServoPowerDown()",
+              "commandId": "servo.SetMagneticServoPowerDown"
+            },
+            {
+              "label": "GetMagneticServoDegree()",
+              "commandId": "servo.GetMagneticServoDegree"
+            },
+            {
+              "label": "SetMagneticServoEncoder()",
+              "commandId": "servo.SetMagneticServoEncoder"
+            },
+            {
+              "label": "GetMagneticServoEncoder()",
+              "commandId": "servo.GetMagneticServoEncoder"
+            },
+            {
+              "label": "SetMagneticServoMotor()",
+              "commandId": "servo.SetMagneticServoMotor"
+            },
+            {
+              "label": "SetMagneticServoCodeMotor()",
+              "commandId": "servo.SetMagneticServoCodeMotor"
+            },
+            {
+              "label": "SetMagneticServoDegreeSpeed()",
+              "commandId": "servo.SetMagneticServoDegreeSpeed"
+            },
+            {
+              "label": "SetMagneticServoDegreeTime()",
+              "commandId": "servo.SetMagneticServoDegreeTime"
+            },
+            {
+              "label": "SetMagneticServoState()",
+              "commandId": "servo.SetMagneticServoState"
+            },
+            {
+              "label": "SetMagneticServoSoftReset()",
+              "commandId": "servo.SetMagneticServoSoftReset"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Bluetooth",
+      "children": [
+        {
+          "label": "SetBluetoothData()",
+          "commandId": "rcu.SetBluetoothData"
+        },
+        {
+          "label": "GetBluetoothData()",
+          "commandId": "rcu.GetBluetoothData"
+        },
+        {
+          "label": "GetBluetoothControl()",
+          "commandId": "rcu.GetBluetoothControl"
+        },
+        {
+          "label": "GetBluetoothControlData()",
+          "commandId": "rcu.GetBluetoothControlData"
+        },
+        {
+          "label": "GetBTModuleRemoteButton()",
+          "commandId": "rcu.GetBTModuleRemoteButton"
+        },
+        {
+          "label": "GetBTModuleRemoteCode()",
+          "commandId": "rcu.GetBTModuleRemoteCode"
+        },
+        {
+          "label": "GetBTModuleRemoteRocker()",
+          "commandId": "rcu.GetBTModuleRemoteRocker"
+        },
+        {
+          "label": "GetComVoice()",
+          "commandId": "rcu.GetComVoice"
+        }
+      ]
+    },
+    {
+      "label": "Звуки",
+      "children": [
+        {
+          "label": "SoundStartBeep()",
+          "commandId": "rcu.SoundStartBeep"
+        },
+        {
+          "label": "SetInSound()",
+          "commandId": "rcu.SetInSound"
+        },
+        {
+          "label": "SetInBeep()",
+          "commandId": "rcu.SetInBeep"
+        },
+        {
+          "label": "SoundMp3()",
+          "commandId": "rcu.SoundMp3"
+        },
+        {
+          "label": "SetMp3Play()",
+          "commandId": "rcu.SetMp3Play"
+        },
+        {
+          "label": "SetMp3Suspend()",
+          "commandId": "rcu.SetMp3Suspend"
+        },
+        {
+          "label": "SetMp3Sound()",
+          "commandId": "rcu.SetMp3Sound"
+        }
+      ]
+    },
+    {
+      "label": "Матричный экран",
+      "children": [
+        {
+          "label": "SetDisplayLatticePic()",
+          "commandId": "display.SetDisplayLatticePic"
+        },
+        {
+          "label": "SetDisplayLattice()",
+          "commandId": "display.SetDisplayLattice"
+        },
+        {
+          "label": "SetDisplayLatticeXY()",
+          "commandId": "display.SetDisplayLatticeXY"
+        },
+        {
+          "label": "SetDisplayLatticeString()",
+          "commandId": "display.SetDisplayLatticeString"
+        },
+        {
+          "label": "SetDisplayLatticeClear()",
+          "commandId": "display.SetDisplayLatticeClear"
+        }
+      ]
+    },
+    {
+      "label": "Исполнительные устройства",
+      "children": [
+        {
+          "label": "SetPump()",
+          "commandId": "actuator.SetPump"
+        },
+        {
+          "label": "SetElectromagnet() — вкл/выкл",
+          "commandId": "actuator.SetElectromagnet"
+        },
+        {
+          "label": "SetElectromagnet() — мощность",
+          "commandId": "actuator.SetElectromagnetPower"
+        }
+      ]
+    },
+    {
+      "label": "Радиосвязь",
+      "children": [
+        {
+          "label": "GetRFModuleRemoteBit()",
+          "commandId": "rf.GetRFModuleRemoteBit"
+        },
+        {
+          "label": "GetRFModuleRemoteButton()",
+          "commandId": "rf.GetRFModuleRemoteButton"
+        },
+        {
+          "label": "GetRFModuleRemoteCode()",
+          "commandId": "rf.GetRFModuleRemoteCode"
+        },
+        {
+          "label": "GetRFModuleRemoteGravity()",
+          "commandId": "rf.GetRFModuleRemoteGravity"
+        },
+        {
+          "label": "GetRFModuleRemoteRocker()",
+          "commandId": "rf.GetRFModuleRemoteRocker"
+        },
+        {
+          "label": "GetRFModuleRemoteKnob()",
+          "commandId": "rf.GetRFModuleRemoteKnob"
+        },
+        {
+          "label": "GetRFModuleByte()",
+          "commandId": "rf.GetRFModuleByte"
+        },
+        {
+          "label": "SetRFPassWord()",
+          "commandId": "rf.SetRFPassWord"
+        },
+        {
+          "label": "SetRFModuleByte()",
+          "commandId": "rf.SetRFModuleByte"
+        },
+        {
+          "label": "SetRFModuleRemoteKnob()",
+          "commandId": "rf.SetRFModuleRemoteKnob"
+        }
+      ]
+    },
+    {
+      "label": "IoT",
+      "children": [
+        {
+          "label": "SetIOTConfig()",
+          "commandId": "iot.SetIOTConfig"
+        },
+        {
+          "label": "SetIOTTopic()",
+          "commandId": "iot.SetIOTTopic"
+        },
+        {
+          "label": "SetIOTData()",
+          "commandId": "iot.SetIOTData"
+        },
+        {
+          "label": "SetIOTDataStr()",
+          "commandId": "iot.SetIOTDataStr"
+        },
+        {
+          "label": "GetIOTData()",
+          "commandId": "iot.GetIOTData"
+        }
+      ]
+    },
+    {
+      "label": "Колёсная база",
+      "children": [
+        {
+          "label": "SetMoveInitialize()",
+          "commandId": "move.SetMoveInitialize"
+        },
+        {
+          "label": "SetMoveRunSecond()",
+          "commandId": "move.SetMoveRunSecond"
+        },
+        {
+          "label": "SetMoveRunAngle()",
+          "commandId": "move.SetMoveRunAngle"
+        },
+        {
+          "label": "SetMoveRun()",
+          "commandId": "move.SetMoveRun"
+        },
+        {
+          "label": "SetMoveStop()",
+          "commandId": "move.SetMoveStop"
+        },
+        {
+          "label": "SetMoveSpeedSecond()",
+          "commandId": "move.SetMoveSpeedSecond"
+        },
+        {
+          "label": "SetMoveSpeed()",
+          "commandId": "move.SetMoveSpeed"
+        },
+        {
+          "label": "SetMovePower()",
+          "commandId": "move.SetMovePower"
+        },
+        {
+          "label": "SetMotorPower()",
+          "commandId": "move.SetMotorPower"
+        }
+      ]
+    },
+    {
+      "label": "Циклы, условия и функции",
+      "children": [
+        {
+          "label": "If",
+          "commandId": "control.if"
+        },
+        {
+          "label": "If-Else",
+          "commandId": "control.ifelse"
+        },
+        {
+          "label": "If-Elif-Else",
+          "commandId": "control.ifelifelse"
+        },
+        {
+          "label": "While",
+          "commandId": "control.while"
+        },
+        {
+          "label": "While True",
+          "commandId": "control.whiletrue"
+        },
+        {
+          "label": "For",
+          "commandId": "control.for"
+        },
+        {
+          "label": "sgn() — знак числа",
+          "commandId": "control.sgn"
+        }
+      ]
+    }
+  ],
+  "E7": [
+    {
+      "label": "Контроллер",
+      "children": [
+        {
+          "label": "Wait()",
+          "commandId": "rcu.SetWaitForTime"
+        },
+        {
+          "label": "GetData()",
+          "commandId": "rcu.GetData"
+        },
+        {
+          "label": "SetData()",
+          "commandId": "rcu.SetData"
+        },
+        {
+          "label": "SetRcuStop()",
+          "commandId": "rcu.SetRcuStop"
+        },
+        {
+          "label": "GetRandom()",
+          "commandId": "rcu.GetRandom"
+        },
+        {
+          "label": "GetLeftButton()",
+          "commandId": "rcu.GetLeftButton"
+        },
+        {
+          "label": "GetRightButton()",
+          "commandId": "rcu.GetRightButton"
+        },
+        {
+          "label": "WaitLeftButtonPressed()",
+          "commandId": "rcu.WaitLeftButtonPressed"
+        },
+        {
+          "label": "WaitRightButtonPressed()",
+          "commandId": "rcu.WaitRightButtonPressed"
+        },
+        {
+          "label": "WaitRightButtonReleased()",
+          "commandId": "rcu.WaitRightButtonReleased"
+        },
+        {
+          "label": "WaitLeftButtonReleased()",
+          "commandId": "rcu.WaitLeftButtonReleased"
+        },
+        {
+          "label": "SetSysTime()",
+          "commandId": "rcu.SetSysTime"
+        },
+        {
+          "label": "GetSysTime()",
+          "commandId": "rcu.GetSysTime"
+        },
+        {
+          "label": "GetInVoltage()",
+          "commandId": "rcu.GetInVotage"
+        },
+        {
+          "label": "SetInSound()",
+          "commandId": "rcu.SetInSound"
+        },
+        {
+          "label": "SetUartData()",
+          "commandId": "rcu.SetUartData"
+        },
+        {
+          "label": "GetUartData()",
+          "commandId": "rcu.GetUartData"
+        },
+        {
+          "label": "GetInMic()",
+          "commandId": "rcu.GetInMic"
+        },
+        {
+          "label": "GetMcuID()",
+          "commandId": "rcu.GetMcuID"
+        },
+        {
+          "label": "GetSysVersion()",
+          "commandId": "rcu.GetSysVersion"
+        },
+        {
+          "label": "GetSysLanguage()",
+          "commandId": "rcu.GetSysLanguage"
+        },
+        {
+          "label": "GetRGB()",
+          "commandId": "rcu.GetRGB"
+        }
+      ]
+    },
+    {
+      "label": "Моторы",
+      "children": [
+        {
+          "label": "SetMotor()",
+          "commandId": "motor.SetMotor"
+        },
+        {
+          "label": "SetMotorStop()",
+          "commandId": "motor.SetMotorStop"
+        },
+        {
+          "label": "SetMotorCode()",
+          "commandId": "motor.SetMotorCode"
+        },
+        {
+          "label": "GetMotorCode()",
+          "commandId": "motor.GetMotorCode"
+        },
+        {
+          "label": "SetMotorSecond()",
+          "commandId": "motor.SetMotorSecond"
+        },
+        {
+          "label": "SetMotorAngleDelay()",
+          "commandId": "motor.SetMotorAngleDelay"
+        },
+        {
+          "label": "SetMotorConstSpeed()",
+          "commandId": "motor.SetMotorConstSpeed"
+        },
+        {
+          "label": "SetMotorAngle()",
+          "commandId": "motor.SetMotorAngle"
+        },
+        {
+          "label": "SetMotorDirection()",
+          "commandId": "motor.SetMotorDirection"
+        }
+      ]
+    },
+    {
+      "label": "Датчики",
+      "children": [
+        {
+          "label": "Датчики света/цвета",
+          "children": [
+            {
+              "label": "Set3CLED()",
+              "commandId": "sensor.Set3CLed"
+            },
+            {
+              "label": "SetLightSensorLED()",
+              "commandId": "sensor.SetLightSensorLed"
+            },
+            {
+              "label": "GetLightSensorData()",
+              "commandId": "sensor.GetLightSensorData"
+            },
+            {
+              "label": "GetLightSensor()",
+              "commandId": "sensor.GetLightSensor"
+            },
+            {
+              "label": "GetColorSensor()",
+              "commandId": "sensor.GetColorSensor"
+            }
+          ]
+        },
+        {
+          "label": "Датчики расстояния",
+          "children": [
+            {
+              "label": "GetTouch()",
+              "commandId": "sensor.GetTouch"
+            },
+            {
+              "label": "GetUltrasound()",
+              "commandId": "sensor.GetUltrasound"
+            },
+            {
+              "label": "SetUltrasoundled()",
+              "commandId": "sensor.SetUltrasoundled"
+            },
+            {
+              "label": "GetShortIRDist()",
+              "commandId": "sensor.GetShortIRDist"
+            },
+            {
+              "label": "GetLaserDist()",
+              "commandId": "sensor.GetLaserDist"
+            }
+          ]
+        },
+        {
+          "label": "Модуль линии",
+          "children": [
+            {
+              "label": "LineSetInitialize()",
+              "commandId": "trace.LineSetInitialize"
+            },
+            {
+              "label": "LineIntersectionStop()",
+              "commandId": "trace.LineIntersectionStop"
+            },
+            {
+              "label": "LineMillisecond()",
+              "commandId": "trace.LineMillisecond"
+            },
+            {
+              "label": "LineForBmp()",
+              "commandId": "trace.LineForBmp"
+            },
+            {
+              "label": "LineTurnEncounterline()",
+              "commandId": "trace.LineTurnEncounterline"
+            },
+            {
+              "label": "LineBasis()",
+              "commandId": "trace.LineBasis"
+            },
+            {
+              "label": "GetTraceV2I2C()",
+              "commandId": "trace.GetTraceV2I2C"
+            },
+            {
+              "label": "GetTraceV2I2CState()",
+              "commandId": "trace.GetTraceV2I2CState"
+            },
+            {
+              "label": "GetTraceV2I2CChxState()",
+              "commandId": "trace.GetTraceV2I2CChxState"
+            },
+            {
+              "label": "SetTraceV2I2AllColor()",
+              "commandId": "trace.SetTraceV2I2AllColor"
+            },
+            {
+              "label": "SetTraceV2I2Color()",
+              "commandId": "trace.SetTraceV2I2Color"
+            },
+            {
+              "label": "SetTraceV2I2Threshold()",
+              "commandId": "trace.SetTraceV2I2Threshold"
+            }
+          ]
+        },
+        {
+          "label": "Гироскоп",
+          "children": [
+            {
+              "label": "SetAHRS()",
+              "commandId": "sensor.SetAHRS"
+            },
+            {
+              "label": "GetAHRS()",
+              "commandId": "sensor.GetAHRS"
+            }
+          ]
+        },
+        {
+          "label": "Gyro",
+          "children": [
+            {
+              "label": "Create object gyro",
+              "commandId": "Create_object_gyro"
+            },
+            {
+              "label": "ReadGyro()",
+              "commandId": "gyro.ReadGyro"
+            }
+          ]
+        },
+        {
+          "label": "Датчик жестов",
+          "children": [
+            {
+              "label": "GetGesture()",
+              "commandId": "sensor.GetGesture"
+            }
+          ]
+        },
+        {
+          "label": "Барометр",
+          "children": [
+            {
+              "label": "GetAirPressure()",
+              "commandId": "sensor.GetAirPressure"
+            }
+          ]
+        },
+        {
+          "label": "Датчик температуры и влажности",
+          "children": [
+            {
+              "label": "GetSht30()",
+              "commandId": "sensor.GetSht30"
+            }
+          ]
+        },
+        {
+          "label": "Датчик магнитного поля",
+          "children": [
+            {
+              "label": "GetMagnetic()",
+              "commandId": "sensor.GetMagnetic"
+            }
+          ]
+        },
+        {
+          "label": "Умный глаз",
+          "children": [
+            {
+              "label": "SetSmartEyeMode()",
+              "commandId": "sensor.SetSmartEyeMode"
+            },
+            {
+              "label": "SetSmartEyeAllLed()",
+              "commandId": "sensor.SetSmartEyeAllLed"
+            },
+            {
+              "label": "SetSmartEyeIRcode()",
+              "commandId": "sensor.SetSmartEyeIRcode"
+            },
+            {
+              "label": "GetSmartEyeIRcode()",
+              "commandId": "sensor.GetSmartEyeIRcode"
+            },
+            {
+              "label": "GetSmartEyeDist()",
+              "commandId": "sensor.GetSmartEyeDist"
+            }
+          ]
+        },
+        {
+          "label": "NFC метка",
+          "children": [
+            {
+              "label": "SetNFC()",
+              "commandId": "sensor.SetNFC"
+            },
+            {
+              "label": "GetNFCStatus()",
+              "commandId": "sensor.GetNFCStatus"
+            }
+          ]
+        },
+        {
+          "label": "Датчик дождя",
+          "children": [
+            {
+              "label": "GetRainfall()",
+              "commandId": "sensor.GetRainfall"
+            }
+          ]
+        },
+        {
+          "label": "Датчик качества воздуха",
+          "children": [
+            {
+              "label": "GetAirQuality()",
+              "commandId": "sensor.GetAirQuality"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Экран",
+      "children": [
+        {
+          "label": "SetLCDClear()",
+          "commandId": "rcu.SetLCDClear"
+        },
+        {
+          "label": "SetDisplayString()",
+          "commandId": "rcu.SetDisplayString"
+        },
+        {
+          "label": "GetTouchScreen()",
+          "commandId": "rcu.GetTouchScreen"
+        },
+        {
+          "label": "GetTouchScreenX()",
+          "commandId": "rcu.GetTouchScreenX"
+        },
+        {
+          "label": "GetTouchScreenY()",
+          "commandId": "rcu.GetTouchScreenY"
+        },
+        {
+          "label": "SetFontSize()",
+          "commandId": "rcu.SetFontSize"
+        },
+        {
+          "label": "SetDisplayVar()",
+          "commandId": "rcu.SetDisplayVar"
+        },
+        {
+          "label": "SetDisplayPicture()",
+          "commandId": "rcu.SetDisplayPicture"
+        },
+        {
+          "label": "SetDisplayVarXY()",
+          "commandId": "rcu.SetDisplayVarXY"
+        },
+        {
+          "label": "SetDisplayStringXY()",
+          "commandId": "rcu.SetDisplayStringXY"
+        },
+        {
+          "label": "SetDisplayVarU32()",
+          "commandId": "rcu.SetDisplayVarU32"
+        },
+        {
+          "label": "SetLCDDot()",
+          "commandId": "rcu.SetLCDDot"
+        },
+        {
+          "label": "SetLCDSolidCircle()",
+          "commandId": "rcu.SetLCDSolidCircle"
+        },
+        {
+          "label": "SetLCDLine()",
+          "commandId": "rcu.SetLCDLine"
+        },
+        {
+          "label": "SetLCDFilledRectangle2()",
+          "commandId": "rcu.SetLCDFilledRectangle2"
+        },
+        {
+          "label": "SetLCDRectangle2()",
+          "commandId": "rcu.SetLCDRectangle2"
+        }
+      ]
+    },
+    {
+      "label": "Сервоприводы",
+      "children": [
+        {
+          "label": "Малый сервопривод",
+          "children": [
+            {
+              "label": "SetSeeringEngine()",
+              "commandId": "servo.SetSeeringEngine"
+            },
+            {
+              "label": "SetSeeringEngineTime()",
+              "commandId": "servo.SetSeeringEngineTime"
+            },
+            {
+              "label": "SetServoMotor()",
+              "commandId": "servo.SetServoMotor"
+            }
+          ]
+        },
+        {
+          "label": "Обычный сервопривод",
+          "children": [
+            {
+              "label": "SetServo()",
+              "commandId": "servo.SetServo"
+            },
+            {
+              "label": "SetServoTime()",
+              "commandId": "servo.SetServoTime"
+            }
+          ]
+        },
+        {
+          "label": "Многофункциональный сервопривод",
+          "children": [
+            {
+              "label": "SetMagneticServoPowerDown()",
+              "commandId": "servo.SetMagneticServoPowerDown"
+            },
+            {
+              "label": "GetMagneticServoDegree()",
+              "commandId": "servo.GetMagneticServoDegree"
+            },
+            {
+              "label": "SetMagneticServoEncoder()",
+              "commandId": "servo.SetMagneticServoEncoder"
+            },
+            {
+              "label": "GetMagneticServoEncoder()",
+              "commandId": "servo.GetMagneticServoEncoder"
+            },
+            {
+              "label": "SetMagneticServoMotor()",
+              "commandId": "servo.SetMagneticServoMotor"
+            },
+            {
+              "label": "SetMagneticServoCodeMotor()",
+              "commandId": "servo.SetMagneticServoCodeMotor"
+            },
+            {
+              "label": "SetMagneticServoDegreeSpeed()",
+              "commandId": "servo.SetMagneticServoDegreeSpeed"
+            },
+            {
+              "label": "SetMagneticServoDegreeTime()",
+              "commandId": "servo.SetMagneticServoDegreeTime"
+            },
+            {
+              "label": "SetMagneticServoState()",
+              "commandId": "servo.SetMagneticServoState"
+            },
+            {
+              "label": "SetMagneticServoSoftReset()",
+              "commandId": "servo.SetMagneticServoSoftReset"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Камера BE-1743",
+      "children": [
+        {
+          "label": "SetAICamData()",
+          "commandId": "ai.SetAICamData"
+        },
+        {
+          "label": "SetWaitForAICamData()",
+          "commandId": "ai.SetWaitForAICamData"
+        },
+        {
+          "label": "SetAICamLED()",
+          "commandId": "ai.SetAICamLED"
+        },
+        {
+          "label": "GetAICamVoice()",
+          "commandId": "ai.GetAICamVoice"
+        },
+        {
+          "label": "GetAICamData()",
+          "commandId": "ai.GetAICamData"
+        }
+      ]
+    },
+    {
+      "label": "Камера BE-1756",
+      "children": [
+        {
+          "label": "Руководство и примеры",
+          "commandId": "aicam.guide"
+        },
+        {
+          "label": "SetAICamCmd()",
+          "commandId": "aicam.SetAICamCmd"
+        },
+        {
+          "label": "SetWaitAICamCmd()",
+          "commandId": "aicam.SetWaitAICamCmd"
+        },
+        {
+          "label": "GetAICam()",
+          "commandId": "aicam.GetAICam"
+        },
+        {
+          "label": "GetAICamStr()",
+          "commandId": "aicam.GetAICamStr"
+        },
+        {
+          "label": "GetAICamIDData()",
+          "commandId": "aicam.GetAICamIDData"
+        },
+        {
+          "label": "GetAICamIDStr()",
+          "commandId": "aicam.GetAICamIDStr"
+        }
+      ]
+    },
+    {
+      "label": "Bluetooth",
+      "children": [
+        {
+          "label": "SetBluetoothData()",
+          "commandId": "rcu.SetBluetoothData"
+        },
+        {
+          "label": "GetBluetoothData()",
+          "commandId": "rcu.GetBluetoothData"
+        },
+        {
+          "label": "GetBluetoothControl()",
+          "commandId": "rcu.GetBluetoothControl"
+        },
+        {
+          "label": "GetBluetoothControlData()",
+          "commandId": "rcu.GetBluetoothControlData"
+        },
+        {
+          "label": "GetBTModuleRemoteButton()",
+          "commandId": "rcu.GetBTModuleRemoteButton"
+        },
+        {
+          "label": "GetBTModuleRemoteCode()",
+          "commandId": "rcu.GetBTModuleRemoteCode"
+        },
+        {
+          "label": "GetBTModuleRemoteRocker()",
+          "commandId": "rcu.GetBTModuleRemoteRocker"
+        },
+        {
+          "label": "GetComVoice()",
+          "commandId": "rcu.GetComVoice"
+        }
+      ]
+    },
+    {
+      "label": "Звуки",
+      "children": [
+        {
+          "label": "SoundStartBeep()",
+          "commandId": "rcu.SoundStartBeep"
+        },
+        {
+          "label": "SetInSound()",
+          "commandId": "rcu.SetInSound"
+        },
+        {
+          "label": "SetInBeep()",
+          "commandId": "rcu.SetInBeep"
+        },
+        {
+          "label": "SoundMp3()",
+          "commandId": "rcu.SoundMp3"
+        },
+        {
+          "label": "SetMp3Play()",
+          "commandId": "rcu.SetMp3Play"
+        },
+        {
+          "label": "SetMp3Suspend()",
+          "commandId": "rcu.SetMp3Suspend"
+        },
+        {
+          "label": "SetMp3Sound()",
+          "commandId": "rcu.SetMp3Sound"
+        }
+      ]
+    },
+    {
+      "label": "Матричный экран",
+      "children": [
+        {
+          "label": "SetDisplayLatticePic()",
+          "commandId": "display.SetDisplayLatticePic"
+        },
+        {
+          "label": "SetDisplayLattice()",
+          "commandId": "display.SetDisplayLattice"
+        },
+        {
+          "label": "SetDisplayLatticeXY()",
+          "commandId": "display.SetDisplayLatticeXY"
+        },
+        {
+          "label": "SetDisplayLatticeString()",
+          "commandId": "display.SetDisplayLatticeString"
+        },
+        {
+          "label": "SetDisplayLatticeClear()",
+          "commandId": "display.SetDisplayLatticeClear"
+        }
+      ]
+    },
+    {
+      "label": "Исполнительные устройства",
+      "children": [
+        {
+          "label": "SetPump()",
+          "commandId": "actuator.SetPump"
+        },
+        {
+          "label": "SetElectromagnet() — вкл/выкл",
+          "commandId": "actuator.SetElectromagnet"
+        },
+        {
+          "label": "SetElectromagnet() — мощность",
+          "commandId": "actuator.SetElectromagnetPower"
+        }
+      ]
+    },
+    {
+      "label": "Радиосвязь",
+      "children": [
+        {
+          "label": "GetRFModuleRemoteBit()",
+          "commandId": "rf.GetRFModuleRemoteBit"
+        },
+        {
+          "label": "GetRFModuleRemoteButton()",
+          "commandId": "rf.GetRFModuleRemoteButton"
+        },
+        {
+          "label": "GetRFModuleRemoteCode()",
+          "commandId": "rf.GetRFModuleRemoteCode"
+        },
+        {
+          "label": "GetRFModuleRemoteGravity()",
+          "commandId": "rf.GetRFModuleRemoteGravity"
+        },
+        {
+          "label": "GetRFModuleRemoteRocker()",
+          "commandId": "rf.GetRFModuleRemoteRocker"
+        },
+        {
+          "label": "GetRFModuleRemoteKnob()",
+          "commandId": "rf.GetRFModuleRemoteKnob"
+        },
+        {
+          "label": "GetRFModuleByte()",
+          "commandId": "rf.GetRFModuleByte"
+        },
+        {
+          "label": "SetRFPassWord()",
+          "commandId": "rf.SetRFPassWord"
+        },
+        {
+          "label": "SetRFModuleByte()",
+          "commandId": "rf.SetRFModuleByte"
+        },
+        {
+          "label": "SetRFModuleRemoteKnob()",
+          "commandId": "rf.SetRFModuleRemoteKnob"
+        }
+      ]
+    },
+    {
+      "label": "IoT",
+      "children": [
+        {
+          "label": "SetIOTConfig()",
+          "commandId": "iot.SetIOTConfig"
+        },
+        {
+          "label": "SetIOTTopic()",
+          "commandId": "iot.SetIOTTopic"
+        },
+        {
+          "label": "SetIOTData()",
+          "commandId": "iot.SetIOTData"
+        },
+        {
+          "label": "SetIOTDataStr()",
+          "commandId": "iot.SetIOTDataStr"
+        },
+        {
+          "label": "GetIOTData()",
+          "commandId": "iot.GetIOTData"
+        }
+      ]
+    },
+    {
+      "label": "Колёсная база",
+      "children": [
+        {
+          "label": "SetMoveInitialize()",
+          "commandId": "move.SetMoveInitialize"
+        },
+        {
+          "label": "SetMoveRunSecond()",
+          "commandId": "move.SetMoveRunSecond"
+        },
+        {
+          "label": "SetMoveRunAngle()",
+          "commandId": "move.SetMoveRunAngle"
+        },
+        {
+          "label": "SetMoveRun()",
+          "commandId": "move.SetMoveRun"
+        },
+        {
+          "label": "SetMoveStop()",
+          "commandId": "move.SetMoveStop"
+        },
+        {
+          "label": "SetMoveSpeedSecond()",
+          "commandId": "move.SetMoveSpeedSecond"
+        },
+        {
+          "label": "SetMoveSpeed()",
+          "commandId": "move.SetMoveSpeed"
+        },
+        {
+          "label": "SetMovePower()",
+          "commandId": "move.SetMovePower"
+        },
+        {
+          "label": "SetMotorPower()",
+          "commandId": "move.SetMotorPower"
+        }
+      ]
+    },
+    {
+      "label": "Циклы, условия и функции",
+      "children": [
+        {
+          "label": "If",
+          "commandId": "control.if"
+        },
+        {
+          "label": "If-Else",
+          "commandId": "control.ifelse"
+        },
+        {
+          "label": "If-Elif-Else",
+          "commandId": "control.ifelifelse"
+        },
+        {
+          "label": "While",
+          "commandId": "control.while"
+        },
+        {
+          "label": "While True",
+          "commandId": "control.whiletrue"
+        },
+        {
+          "label": "For",
+          "commandId": "control.for"
+        },
+        {
+          "label": "sgn() — знак числа",
+          "commandId": "control.sgn"
+        }
+      ]
+    }
+  ]
+}

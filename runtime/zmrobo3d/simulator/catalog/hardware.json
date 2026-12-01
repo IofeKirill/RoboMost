@@ -1,0 +1,1077 @@
+{
+  "version": 1,
+  "sources": [
+    "Моторы ZMROBO.pdf",
+    "Контроллеры ZMROBO.pdf",
+    "Electic.io",
+    "Колеса и шестерни.io",
+    "Car.io"
+  ],
+  "controllers": {
+    "M6": {
+      "title": "M6-RCU",
+      "massKg": 0.124,
+      "sizeMm": [
+        70,
+        70,
+        32
+      ],
+      "motorPorts": 4,
+      "sensorPorts": 5,
+      "voltage": 7.4,
+      "servoPorts": [
+        3,
+        4,
+        5
+      ]
+    },
+    "E6": {
+      "title": "E6-RCU",
+      "massKg": 0.251,
+      "sizeMm": [
+        110,
+        70,
+        44
+      ],
+      "motorPorts": 4,
+      "sensorPorts": 8,
+      "voltage": 7.4,
+      "servoPorts": [
+        4,
+        5,
+        6
+      ]
+    },
+    "E7": {
+      "title": "E7-RCU",
+      "massKg": 0.242,
+      "sizeMm": [
+        110,
+        70,
+        40
+      ],
+      "motorPorts": 8,
+      "sensorPorts": 8,
+      "voltage": 8.4,
+      "servoPorts": null
+    },
+    "M5": {
+      "title": "M5-RCU",
+      "massKg": 0.085,
+      "sizeMm": [
+        70,
+        70,
+        29
+      ],
+      "motorPorts": 2,
+      "sensorPorts": 3,
+      "voltage": 3.7,
+      "servoPorts": [
+        1,
+        2
+      ]
+    },
+    "C6": {
+      "title": "C6-RCU",
+      "massKg": 0.115,
+      "sizeMm": [
+        70,
+        70,
+        29
+      ],
+      "motorPorts": 3,
+      "sensorPorts": 4,
+      "voltage": 3.7,
+      "servoPorts": [
+        2,
+        3,
+        4
+      ]
+    },
+    "H": {
+      "title": "H-RCU",
+      "massKg": 0.293,
+      "sizeMm": [
+        110,
+        70,
+        40
+      ],
+      "motorPorts": null,
+      "sensorPorts": null,
+      "sharedPorts": 12,
+      "voltage": 8.4,
+      "servoPorts": null
+    }
+  },
+  "motors": {
+    "be-3570": {
+      "title": "Большой BE-3570A",
+      "rpm": 180,
+      "rpmRange": [
+        170,
+        190
+      ],
+      "workingTorqueNm": 0.21,
+      "stallTorqueNm": null,
+      "encoderCpr": 360,
+      "voltage": [
+        4.8,
+        8.4
+      ],
+      "sizeMm": [
+        120,
+        55,
+        40
+      ],
+      "drive": true
+    },
+    "be-9523": {
+      "title": "Соревновательный BE-9523",
+      "rpm": 190,
+      "ratedRpm": 200,
+      "stallTorqueNm": 0.2,
+      "workingTorqueNm": null,
+      "encoderCpr": 2048,
+      "voltage": [
+        4.8,
+        8.4
+      ],
+      "ratedVoltage": 8.4,
+      "sizeMm": [
+        70,
+        50,
+        30
+      ],
+      "drive": true
+    },
+    "be-3571": {
+      "title": "Средний BE-3571A",
+      "rpm": 280,
+      "rpmRange": [
+        260,
+        280
+      ],
+      "workingTorqueNm": 0.1,
+      "stallTorqueNm": null,
+      "encoderCpr": 360,
+      "voltage": [
+        5,
+        7.2
+      ],
+      "sizeMm": [
+        80,
+        40,
+        30
+      ],
+      "drive": true
+    },
+    "be-3578": {
+      "title": "BE-3578A без энкодера",
+      "rpm": 132,
+      "encoderCpr": null,
+      "workingTorqueNm": null,
+      "stallTorqueNm": null,
+      "voltage": [
+        3,
+        4.2
+      ],
+      "sizeMm": [
+        70,
+        40,
+        30
+      ],
+      "drive": true,
+      "note": "В исходной таблице моменты 18 и 4 Н·см противоречат порядку рабочего и момента остановки; не используются.",
+      "encoderPresent": false
+    },
+    "be-3579": {
+      "title": "BE-3579A с энкодером",
+      "rpm": 180,
+      "rpmRange": [
+        160,
+        180
+      ],
+      "encoderCpr": 360,
+      "workingTorqueNm": null,
+      "stallTorqueNm": null,
+      "voltage": [
+        7.4,
+        8.4
+      ],
+      "sizeMm": [
+        70,
+        40,
+        30
+      ],
+      "drive": true,
+      "note": "В исходной таблице рабочий момент ≥34, остановки 8,53 Н·см; требуют уточнения."
+    },
+    "be-3568a": {
+      "title": "Высокоскоростной BE-3568A",
+      "rpm": 340,
+      "ratedRpm": 300,
+      "workingTorqueNm": 0.1,
+      "stallTorqueNm": null,
+      "encoderCpr": 780,
+      "voltage": [
+        5,
+        7.2
+      ],
+      "sizeMm": [
+        90,
+        40,
+        30
+      ],
+      "drive": true
+    },
+    "be-3569a": {
+      "title": "Низкооборотный BE-3569A",
+      "rpm": 100,
+      "workingTorqueNm": 0.25,
+      "stallTorqueNm": null,
+      "encoderCpr": null,
+      "voltage": [
+        5,
+        7.2
+      ],
+      "sizeMm": [
+        90,
+        40,
+        30
+      ],
+      "drive": true,
+      "note": "2048 CPR в документе отмечены вопросом."
+    },
+    "be-3568b": {
+      "title": "Высокоскоростной BE-3568B",
+      "rpm": 340,
+      "ratedRpm": 300,
+      "workingTorqueNm": 0.1,
+      "stallTorqueNm": null,
+      "encoderCpr": 780,
+      "voltage": [
+        5,
+        7.2
+      ],
+      "sizeMm": [
+        90,
+        50,
+        30
+      ],
+      "drive": true
+    },
+    "be-3569b": {
+      "title": "Низкооборотный BE-3569B",
+      "rpm": 100,
+      "workingTorqueNm": 0.25,
+      "stallTorqueNm": null,
+      "encoderCpr": null,
+      "voltage": [
+        5,
+        7.2
+      ],
+      "sizeMm": [
+        90,
+        50,
+        30
+      ],
+      "drive": true,
+      "note": "2048 CPR в документе отмечены вопросом."
+    },
+    "be-9520": {
+      "title": "Цифровой сервопривод BE-9520",
+      "rpm": 68,
+      "workingTorqueNm": 0.79,
+      "stallTorqueNm": null,
+      "encoderCpr": 4096,
+      "voltage": [
+        5,
+        9
+      ],
+      "sizeMm": [
+        70,
+        50,
+        30
+      ],
+      "angleRange": [
+        0,
+        359
+      ],
+      "drive": false
+    },
+    "be-9524": {
+      "title": "Малый сервопривод BE-9524",
+      "rpm": null,
+      "workingTorqueNm": 0.18,
+      "stallTorqueNm": null,
+      "encoderCpr": null,
+      "voltage": [
+        5,
+        5
+      ],
+      "sizeMm": [
+        50,
+        40,
+        30
+      ],
+      "angleRange": [
+        0,
+        270
+      ],
+      "drive": false
+    },
+    "be-9519": {
+      "title": "Мини-сервопривод BE-9519A",
+      "rpm": null,
+      "workingTorqueNm": 0.18,
+      "stallTorqueNm": null,
+      "encoderCpr": null,
+      "voltage": [
+        5,
+        5
+      ],
+      "sizeMm": [
+        40,
+        50,
+        40
+      ],
+      "angleRange": [
+        0,
+        270
+      ],
+      "drive": false
+    },
+    "be-2115": {
+      "title": "Мотор-помпа BE-2115",
+      "rpm": null,
+      "workingTorqueNm": null,
+      "stallTorqueNm": null,
+      "encoderCpr": null,
+      "voltage": [
+        5,
+        5
+      ],
+      "sizeMm": [
+        70,
+        50,
+        30
+      ],
+      "drive": false
+    },
+    "be-3582": {
+      "title": "BE-3582 · параметры уточняются",
+      "rpm": 180,
+      "rpmEstimated": true,
+      "workingTorqueNm": null,
+      "stallTorqueNm": null,
+      "encoderCpr": null,
+      "drive": true,
+      "note": "Модель мотора определена по сборке RoboBuilder E7. Обороты и момент временные; паспортные характеристики и CPR не подтверждены. Настрой обороты и ограничение момента по реальному роботу."
+    }
+  },
+  "parts": {
+    "be-5148.dat": {
+      "role": "controller",
+      "title": "E6 RCU",
+      "controller": "E6"
+    },
+    "be-5147.dat": {
+      "role": "controller",
+      "title": "M6 RCU",
+      "controller": "M6"
+    },
+    "bp-7097.dat": {
+      "title": "Tyre 65mm",
+      "role": "wheel",
+      "diameter": 0.065,
+      "axis": [
+        0,
+        0,
+        1
+      ]
+    },
+    "bp-7085.dat": {
+      "title": "Hub 65mm",
+      "role": "hub"
+    },
+    "bp-8840(06)+bp-9126.dat": {
+      "role": "caster",
+      "title": "Шаровая опора"
+    },
+    "be-1146.dat": {
+      "role": "light",
+      "title": "Датчик света",
+      "point": [
+        0,
+        -30,
+        -38
+      ],
+      "direction": [
+        0,
+        0,
+        -1
+      ]
+    },
+    "be-6311.dat": {
+      "role": "sonar",
+      "title": "Ультразвук",
+      "point": [
+        0,
+        -30,
+        -51.293
+      ],
+      "direction": [
+        0,
+        0,
+        -1
+      ]
+    },
+    "be-1534.dat": {
+      "role": "unsupported",
+      "title": "16X16 Blue Dot Matrix",
+      "note": "Геометрия распознана; работа устройства пока не моделируется."
+    },
+    "be-3578.dat": {
+      "role": "motor",
+      "title": "BE-3578A без энкодера",
+      "motor": "be-3578"
+    },
+    "be-2625.dat": {
+      "role": "gyro",
+      "title": "AHRS Sensor",
+      "point": [
+        0.0,
+        -29.91,
+        -38.0
+      ],
+      "direction": [
+        0,
+        0,
+        -1
+      ],
+      "poseEstimated": true
+    },
+    "be-1743.dat": {
+      "role": "camera",
+      "title": "ИИ-камера BE-1743",
+      "cameraModel": "be-1743",
+      "point": [0, -50, -37],
+      "direction": [0, 0, -1],
+      "up": [0, -1, 0],
+      "poseEstimated": true
+    },
+    "be-1756.dat": {
+      "role": "camera",
+      "title": "ИИ-камера BE-1756",
+      "cameraModel": "be-1756",
+      "point": [0, -54, -38],
+      "direction": [0, 0, -1],
+      "up": [0, -1, 0],
+      "poseEstimated": true
+    },
+    "be-2020.dat": {
+      "role": "unsupported",
+      "title": "Barometric Sensor",
+      "note": "Геометрия распознана; работа устройства пока не моделируется."
+    },
+    "be-9520.dat": {
+      "role": "actuator",
+      "title": "Цифровой сервопривод BE-9520",
+      "motor": "be-9520"
+    },
+    "be-1536.dat": {
+      "role": "led",
+      "title": "Color Light",
+      "point": [
+        0.0,
+        -29.9,
+        -38.0
+      ],
+      "direction": [
+        0,
+        0,
+        -1
+      ],
+      "poseEstimated": true
+    },
+    "be-1147.dat": {
+      "role": "color",
+      "title": "Color Sensor",
+      "point": [
+        0.0,
+        -29.9,
+        -38.0
+      ],
+      "direction": [
+        0,
+        0,
+        -1
+      ],
+      "poseEstimated": true
+    },
+    "be-2628.dat": {
+      "role": "unsupported",
+      "title": "Gesture Sensor",
+      "note": "Геометрия распознана; работа устройства пока не моделируется."
+    },
+    "be-9523.dat": {
+      "role": "motor",
+      "title": "Соревновательный BE-9523",
+      "motor": "be-9523"
+    },
+    "be-9254.dat": {
+      "role": "unsupported",
+      "title": "IC Card Reader",
+      "note": "Геометрия распознана; работа устройства пока не моделируется."
+    },
+    "be-1246.dat": {
+      "role": "ir",
+      "title": "Infrared Sensor",
+      "point": [
+        0.0,
+        -29.9,
+        -38.009
+      ],
+      "direction": [
+        0,
+        0,
+        -1
+      ],
+      "poseEstimated": true
+    },
+    "be-6205.dat": {
+      "role": "laser",
+      "title": "Laser Sensor",
+      "point": [
+        0.0,
+        -29.9,
+        -38.0
+      ],
+      "direction": [
+        0,
+        0,
+        -1
+      ],
+      "poseEstimated": true
+    },
+    "be-1643.dat": {
+      "role": "unsupported",
+      "title": "Magnetic Sensor",
+      "note": "Геометрия распознана; работа устройства пока не моделируется."
+    },
+    "be-3579.dat": {
+      "role": "motor",
+      "title": "BE-3579A с энкодером",
+      "motor": "be-3579"
+    },
+    "be-3571.dat": {
+      "role": "motor",
+      "title": "Средний BE-3571A",
+      "motor": "be-3571"
+    },
+    "be-3582.dat": {
+      "role": "unsupported",
+      "title": "New Servo",
+      "note": "Геометрия распознана; работа устройства пока не моделируется."
+    },
+    "be-1158.dat": {
+      "role": "light",
+      "title": "Photoelectric Sensor",
+      "point": [
+        0.0,
+        -29.9,
+        -37.7
+      ],
+      "direction": [
+        0,
+        0,
+        -1
+      ],
+      "poseEstimated": true
+    },
+    "be-1744.dat": {
+      "role": "unsupported",
+      "title": "Scanning Camera",
+      "note": "Геометрия распознана; работа устройства пока не моделируется."
+    },
+    "be-9524.dat": {
+      "role": "actuator",
+      "title": "Малый сервопривод BE-9524",
+      "motor": "be-9524"
+    },
+    "be-1943.dat": {
+      "role": "unsupported",
+      "title": "Temperature&Humidity Sensor",
+      "note": "Геометрия распознана; работа устройства пока не моделируется."
+    },
+    "be-1621.dat": {
+      "role": "touch",
+      "title": "Touch Sensor",
+      "point": [
+        0.0,
+        -29.9,
+        -41.5
+      ],
+      "direction": [
+        0,
+        0,
+        -1
+      ],
+      "poseEstimated": true
+    },
+    "be-3570.dat": {
+      "role": "motor",
+      "title": "Большой BE-3570A",
+      "motor": "be-3570"
+    },
+    "be-3570a.dat": {
+      "role": "motor",
+      "title": "Большой BE-3570A",
+      "motor": "be-3570"
+    },
+    "be-9523a.dat": {
+      "role": "motor",
+      "title": "Соревновательный BE-9523",
+      "motor": "be-9523"
+    },
+    "be-3571a.dat": {
+      "role": "motor",
+      "title": "Средний BE-3571A",
+      "motor": "be-3571"
+    },
+    "be-3578a.dat": {
+      "role": "motor",
+      "title": "BE-3578A без энкодера",
+      "motor": "be-3578"
+    },
+    "be-3579a.dat": {
+      "role": "motor",
+      "title": "BE-3579A с энкодером",
+      "motor": "be-3579"
+    },
+    "be-3568a.dat": {
+      "role": "motor",
+      "title": "Высокоскоростной BE-3568A",
+      "motor": "be-3568a"
+    },
+    "be-3569a.dat": {
+      "role": "motor",
+      "title": "Низкооборотный BE-3569A",
+      "motor": "be-3569a"
+    },
+    "be-3568b.dat": {
+      "role": "motor",
+      "title": "Высокоскоростной BE-3568B",
+      "motor": "be-3568b"
+    },
+    "be-3569b.dat": {
+      "role": "motor",
+      "title": "Низкооборотный BE-3569B",
+      "motor": "be-3569b"
+    },
+    "be-9520a.dat": {
+      "role": "actuator",
+      "title": "Цифровой сервопривод BE-9520",
+      "motor": "be-9520"
+    },
+    "be-9524a.dat": {
+      "role": "actuator",
+      "title": "Малый сервопривод BE-9524",
+      "motor": "be-9524"
+    },
+    "be-9519.dat": {
+      "role": "actuator",
+      "title": "Мини-сервопривод BE-9519A",
+      "motor": "be-9519"
+    },
+    "be-9519a.dat": {
+      "role": "actuator",
+      "title": "Мини-сервопривод BE-9519A",
+      "motor": "be-9519"
+    },
+    "be-2115.dat": {
+      "role": "actuator",
+      "title": "Мотор-помпа BE-2115",
+      "motor": "be-2115"
+    },
+    "be-2115a.dat": {
+      "role": "actuator",
+      "title": "Мотор-помпа BE-2115",
+      "motor": "be-2115"
+    },
+    "bp-7025.dat": {
+      "title": "40mm steel",
+      "role": "structure"
+    },
+    "bp-8000.dat": {
+      "title": "6520 wheel",
+      "role": "unsupported",
+      "note": "Нужна отдельная контактная модель."
+    },
+    "bp-9123.dat": {
+      "title": "6520 wheel",
+      "role": "unsupported",
+      "note": "Нужна отдельная контактная модель."
+    },
+    "bp-7621.dat": {
+      "title": "Ball Beaning",
+      "role": "casterMount",
+      "ballRadius": 0.011
+    },
+    "bp-7052.dat": {
+      "title": "Belvel Gear 12T",
+      "role": "gear",
+      "teeth": 12,
+      "axis": [
+        0,
+        0,
+        1
+      ],
+      "moduleMm": 1.25
+    },
+    "bp-7627.dat": {
+      "title": "Belvel Gear 20T",
+      "role": "gear",
+      "teeth": 20,
+      "axis": [
+        0,
+        0,
+        1
+      ],
+      "moduleMm": 1.25
+    },
+    "bp-3035.dat": {
+      "title": "Belt 30mm",
+      "role": "structure"
+    },
+    "bp-7046.dat": {
+      "title": "Double Belvel Gear 36T",
+      "role": "gear",
+      "teeth": 36,
+      "axis": [
+        0,
+        0,
+        1
+      ],
+      "moduleMm": 1.25
+    },
+    "bp-7048(02).dat": {
+      "title": "Double Belvel Gear 20T",
+      "role": "gear",
+      "teeth": 20,
+      "axis": [
+        0,
+        0,
+        1
+      ],
+      "moduleMm": 1.25
+    },
+    "bp-7053.dat": {
+      "title": "Double Belvel Gear 12T",
+      "role": "gear",
+      "teeth": 12,
+      "axis": [
+        0,
+        0,
+        1
+      ],
+      "moduleMm": 1.25
+    },
+    "bp-7640.dat": {
+      "title": "Gear 16T",
+      "role": "gear",
+      "teeth": 16,
+      "axis": [
+        0,
+        0,
+        1
+      ],
+      "moduleMm": 1.25
+    },
+    "bp-7047.dat": {
+      "title": "Gear 24T",
+      "role": "gear",
+      "teeth": 24,
+      "axis": [
+        0,
+        0,
+        1
+      ],
+      "moduleMm": 1.25
+    },
+    "bp-7045.dat": {
+      "title": "Gear 40T",
+      "role": "gear",
+      "teeth": 40,
+      "axis": [
+        0,
+        0,
+        1
+      ],
+      "moduleMm": 1.25
+    },
+    "bp-7054.dat": {
+      "title": "Gear 8T",
+      "role": "gear",
+      "teeth": 8,
+      "axis": [
+        0,
+        0,
+        1
+      ],
+      "moduleMm": 1.25
+    },
+    "bp-7095.dat": {
+      "title": "Hub 30mm",
+      "role": "hub"
+    },
+    "bp-7695.dat": {
+      "title": "Hub 30mm",
+      "role": "hub"
+    },
+    "bp-7694.dat": {
+      "title": "Hub 43mm",
+      "role": "hub"
+    },
+    "bp-8841(06).dat": {
+      "title": "Hub 50mm",
+      "role": "hub"
+    },
+    "bp-7086.dat": {
+      "title": "Hub 56mm",
+      "role": "hub"
+    },
+    "bp-3956.dat": {
+      "title": "Hub 65mm",
+      "role": "hub"
+    },
+    "bp-7713.dat": {
+      "title": "Hub 65x30mm",
+      "role": "hub"
+    },
+    "bp-7229.dat": {
+      "title": "Mecanum wheel-L(60mm)",
+      "role": "unsupported",
+      "note": "Для роликов mecanum нужна отдельная контактная модель."
+    },
+    "bp-7125.dat": {
+      "title": "Mecanum wheel-L(95mm)",
+      "role": "wheel",
+      "drive": "mecanum",
+      "diameter": 0.095,
+      "axis": [
+        0,
+        0,
+        1
+      ],
+      "handedness": "L",
+      "rollerTopAxis": [
+        1,
+        0,
+        1
+      ]
+    },
+    "bp-7228.dat": {
+      "title": "Mecanum wheel-R(60mm)",
+      "role": "unsupported",
+      "note": "Для роликов mecanum нужна отдельная контактная модель."
+    },
+    "bp-7124.dat": {
+      "title": "Mecanum wheel-R(95mm)",
+      "role": "wheel",
+      "drive": "mecanum",
+      "diameter": 0.095,
+      "axis": [
+        0,
+        0,
+        1
+      ],
+      "handedness": "R",
+      "rollerTopAxis": [
+        1,
+        0,
+        -1
+      ]
+    },
+    "bm-3045.dat": {
+      "title": "Steel Ball",
+      "role": "supportBall",
+      "ballRadius": 0.011
+    },
+    "bm-3035.dat": {
+      "title": "Steel Ball(10mm)",
+      "role": "supportBall",
+      "ballRadius": 0.005
+    },
+    "bp-9126.dat": {
+      "title": "Steel Ball(25.4mm)",
+      "role": "supportBall",
+      "ballRadius": 0.0127
+    },
+    "bp-3961.dat": {
+      "title": "Track Wheels",
+      "role": "unsupported",
+      "note": "Нужна отдельная контактная модель."
+    },
+    "bp-7667.dat": {
+      "title": "Turntable Big Bottom",
+      "role": "structure"
+    },
+    "bp-7666.dat": {
+      "title": "Turntable Big Top",
+      "role": "structure"
+    },
+    "bp-7618.dat": {
+      "title": "Turntable Small Bottom",
+      "role": "structure"
+    },
+    "bp-7619.dat": {
+      "title": "Turntable Small Top",
+      "role": "structure"
+    },
+    "bp-7121.dat": {
+      "title": "Tyre 43.2x22mm",
+      "role": "wheel",
+      "diameter": 0.0432,
+      "axis": [
+        0,
+        0,
+        1
+      ]
+    },
+    "bp-8850(16).dat": {
+      "title": "Tyre 50mm",
+      "role": "wheel",
+      "diameter": 0.05,
+      "axis": [
+        1,
+        0,
+        0
+      ]
+    },
+    "bp-7098.dat": {
+      "title": "Tyre 56mm",
+      "role": "wheel",
+      "diameter": 0.056,
+      "axis": [
+        0,
+        0,
+        1
+      ]
+    },
+    "bp-7120.dat": {
+      "title": "Tyre 56x28mm",
+      "role": "wheel",
+      "diameter": 0.056,
+      "axis": [
+        0,
+        0,
+        1
+      ]
+    },
+    "bp-3953.dat": {
+      "title": "Tyre 65mm",
+      "role": "wheel",
+      "diameter": 0.065,
+      "axis": [
+        0,
+        0,
+        1
+      ]
+    },
+    "bp-3046.dat": {
+      "title": "Tyre 65x30mm",
+      "role": "wheel",
+      "diameter": 0.065,
+      "axis": [
+        0,
+        0,
+        1
+      ]
+    },
+    "bp-7125a.dat": {
+      "title": "bp-7125a",
+      "role": "structure"
+    },
+    "bp-7125b.dat": {
+      "title": "bp-7125b",
+      "role": "structure"
+    },
+    "bp-7125c.dat": {
+      "title": "bp-7125c",
+      "role": "structure"
+    },
+    "bp-7125d.dat": {
+      "title": "bp-7125d",
+      "role": "structure"
+    },
+    "bp-7125e.dat": {
+      "title": "bp-7125e",
+      "role": "structure"
+    },
+    "bp-7125f.dat": {
+      "title": "bp-7125f",
+      "role": "structure"
+    },
+    "bp-7125_line.dat": {
+      "title": "Mecanum wheel-L(95mm)",
+      "role": "unsupported",
+      "note": "Для роликов mecanum нужна отдельная контактная модель."
+    },
+    "bp-7124_line.dat": {
+      "title": "Mecanum wheel-R(95mm)",
+      "role": "unsupported",
+      "note": "Для роликов mecanum нужна отдельная контактная модель."
+    },
+    "bp-7124a.dat": {
+      "title": "bp-7124a",
+      "role": "structure"
+    },
+    "bp-7124b.dat": {
+      "title": "bp-7124b",
+      "role": "structure"
+    },
+    "bp-7124c.dat": {
+      "title": "bp-7124c",
+      "role": "structure"
+    },
+    "bp-7124d.dat": {
+      "title": "bp-7124e",
+      "role": "structure"
+    },
+    "bp-7124e.dat": {
+      "title": "bp-7124f",
+      "role": "structure"
+    },
+    "bp-7124f.dat": {
+      "title": "bp-7124g",
+      "role": "structure"
+    },
+    "be-1145.dat": {
+      "role": "line",
+      "title": "Линейка BE-1145 · 7 каналов",
+      "point": [
+        0,
+        24.838,
+        0
+      ],
+      "direction": [
+        0,
+        1,
+        0
+      ],
+      "channels": 7
+    },
+    "bp-7051.dat": {
+      "role": "gear",
+      "title": "Кулачковая шестерня BP-7051 · 4 зуба",
+      "axis": [
+        0,
+        0,
+        1
+      ],
+      "teeth": 4,
+      "moduleMm": 1.25
+    }
+  }
+}

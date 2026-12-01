@@ -1,0 +1,42 @@
+{
+  "retrieved": "2026-11-19",
+  "files": [
+    {
+      "path": "tools/NeXTTool.exe",
+      "source": "https://bricxcc.sourceforge.net/nexttool.zip",
+      "bytes": 301568,
+      "sha256": "ae6a1aef7faf5f4a07b73f0822c32e6b83c8d50a0eebf3b4d1359828cb8f30a0"
+    },
+    {
+      "path": "firmware/lms_arm_nbcnxc_107.rfw",
+      "source": "https://bricxcc.sourceforge.net/lms_arm_nbcnxc.zip",
+      "bytes": 262144,
+      "sha256": "546bb8e8d8139eb3c99082511dbaf514d8c89a670b4b72c67523e0138c06937b"
+    },
+    {
+      "path": "firmware/lms_arm_nbcnxc_132.rfw",
+      "source": "https://bricxcc.sourceforge.net/lms_arm_nbcnxc.zip",
+      "bytes": 262144,
+      "sha256": "b84a7600225111a2a300ef21078040442e6f239a9c57bb1f624922b24a1f1f9c"
+    },
+    {
+      "path": "drivers/LegoMindstormsNXTdriver64.msi",
+      "source": "https://www.robotc.net/files/download/lego/NXTUSBDriver_64bit.zip",
+      "bytes": 1642496,
+      "sha256": "e20652ce9554448bb407f87ad753a2c7f0caef6818b197ef9d8d544cb30c50dc"
+    },
+    {
+      "path": "drivers/LegoMindstormsNXTdriver64_mft.cab",
+      "source": "https://www.robotc.net/files/download/lego/NXTUSBDriver_64bit.zip",
+      "bytes": 1291,
+      "sha256": "608211198da674d4cbb5a590b2132d95bb381fc705e42f407b5fac9ed1698eb9"
+    },
+    {
+      "path": "drivers/NXT_D00.cab",
+      "source": "https://www.robotc.net/files/download/lego/NXTUSBDriver_64bit.zip",
+      "bytes": 1354628,
+      "sha256": "c7fb900f92f404cb041e478cba1e59c82462700816351136e4b5ca01021f1098"
+    }
+  ],
+  "firmwareSource": "https://sourceforge.net/p/mindboards/code/HEAD/tree/"
+}
