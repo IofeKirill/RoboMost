@@ -295,7 +295,7 @@ void ZMROBOConnection::stopProgram() {
 
 void ZMROBOConnection::checkFirmware() {
     if (!isConnected() || m_transport != USBSerial) {
-        emit errorOccurred(QStringLiteral("Подключи контроллер ZMROBO по USB для проверки прошивки."));
+        emit errorOccurred(QStringLiteral("Связь с контроллером по USB прервана. Подключись и повтори проверку."));
         return;
     }
     request("check_firmware");
@@ -343,6 +343,9 @@ void ZMROBOConnection::receive() {
         else if (event == "disconnected") { setState({}); emit output(message["message"].toString()); }
         else if (event == "pairing") emit pairingRequired(message["message"].toString());
         else if (event == "progress") emit progress(message["percent"].toInt());
+        else if (event == "firmwareStatus" && (m_pendingAction == "check_firmware" || m_pendingAction == "install_firmware")) {
+            emit firmwareStatus(message);
+        }
         else if (event == "log") diagnostic(message["message"].toString());
         else if (event == "devicesUpdated" && m_transport == USBSerial) {
             m_devices = {};

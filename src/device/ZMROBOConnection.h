@@ -46,6 +46,7 @@ class ZMROBOConnection final : public QObject {
     void uploadFinished(bool success);
     void firmwareChecked(const QJsonObject &update);
     void firmwareInstalled(const QJsonObject &update);
+    void firmwareStatus(const QJsonObject &status);
     void progress(int percent);
     void pairingRequired(const QString &message);
     void operationFinished(const QString &action, bool success);

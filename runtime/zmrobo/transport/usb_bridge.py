@@ -23,6 +23,7 @@ def serial_modules():
 
 
 MODEL = re.compile(r'(?<![A-Z0-9])(E6|E7|M6)(?=V[0-9]|[-_ ]?RCU|[^A-Z0-9]|$)', re.I)
+VOLUME_MODEL = re.compile(r'(E6|E7|M6)[- _]?RCU\Z', re.I)
 
 
 def controller_model(*values):
@@ -30,6 +31,18 @@ def controller_model(*values):
         if isinstance(value, bytes):
             value = value.decode('ascii', errors='ignore')
         match = MODEL.search(value or '')
+        if match:
+            return match[1].upper()
+    return ''
+
+
+def matched_disk_model(row):
+    # The label supplies a name for the picker. The actual connection still
+    # takes its model from the controller's serial response.
+    mounts = row.get('mountpoints') or []
+    labels = row.get('volumeLabels') or []
+    if len(mounts) == len(labels) == 1:
+        match = VOLUME_MODEL.fullmatch(labels[0].strip())
         if match:
             return match[1].upper()
     return ''
@@ -46,7 +59,7 @@ def probe_model(serial, address):
         with probe:
             probe.reset_input_buffer()
             probe.write(command(0x81))
-            deadline = time.monotonic() + .23
+            deadline = time.monotonic() + (.6 if sys.platform == 'win32' else .23)
             response = b''
             header = b'\x86\xAB\x14\xE8\x81'
             while time.monotonic() < deadline:
@@ -56,6 +69,7 @@ def probe_model(serial, address):
                     frame = response[index:index + 20]
                     if firmware_version(frame):
                         return controller_model(frame[6:18])
+                    response = response[index + 1:]
     except (OSError, ValueError):
         pass
     return ''
@@ -95,13 +109,16 @@ class USBController(ControllerBLE):
             rows.append(dict(address=port.device, name=description or 'USB COM', controller=model,
                              serialNumber=port.serial_number, vid=port.vid, pid=port.pid,
                              location=getattr(port, 'location', None), present=True))
+            if sys.platform == 'win32' and not model:
+                rows[-1]['identifying'] = True
         self.scan_results = {row['address']: row for row in rows}
         self.identity_task = asyncio.create_task(self.enrich(rows, serial))
         return rows
 
     async def enrich(self, rows, serial):
         async def identify(row):
-            return row['controller'] or await asyncio.to_thread(probe_model, serial, row['address'])
+            return (row['controller'] or matched_disk_model(row)
+                    or await asyncio.to_thread(probe_model, serial, row['address']))
 
         async def volumes():
             try:
@@ -121,6 +138,8 @@ class USBController(ControllerBLE):
         valid = [row for row in with_volumes if row['address'] not in self.hidden_addresses]
         models = await asyncio.gather(*(identify(row) for row in valid))
         enriched = [dict(row, controller=model) for row, model in zip(valid, models)]
+        for row in enriched:
+            row.pop('identifying', None)
         self.scan_results = {row['address']: row for row in enriched}
         event('devicesUpdated', devices=enriched)
 
@@ -190,19 +209,31 @@ class USBController(ControllerBLE):
         self.firmware_offer = None
         identity = await self.firmware_identity()
         address, model, current = identity
+        windows = sys.platform == 'win32'
+        if windows:
+            event('firmwareStatus', stage='server', update=dict(controller=model, currentVersion=current))
         manifest = await asyncio.to_thread(official_manifest, model)
         available = firmware_version_key(manifest[0]) > firmware_version_key(current)
         result = dict(controller=model, currentVersion=current, latestVersion=manifest[0], updateAvailable=available)
         offer = None
         if available:
+            if windows:
+                event('firmwareStatus', stage='disk', update=result)
+            disk_error = None
             try:
                 volume = await asyncio.to_thread(firmware_volume, address)
             except (OSError, RuntimeError, ValueError) as error:
                 event('log', message='Сопоставление диска для прошивки: ' + str(error))
+                disk_error = str(error)
                 volume = None
             if volume is None:
-                result['installError'] = ('Не найден USB-диск этого контроллера. Открой режим загрузки на блоке, '
-                                          'подключись по USB и проверь снова.')
+                if windows:
+                    details = disk_error or 'Не удалось сопоставить USB-диск с COM-портом контроллера.'
+                    result['installError'] = (details + '\nПроверь, виден ли диск контроллера в Проводнике, '
+                                              'и повтори проверку.')
+                else:
+                    result['installError'] = ('Не найден USB-диск этого контроллера. Открой режим загрузки на блоке, '
+                                              'подключись по USB и проверь снова.')
             else:
                 offer = (identity, manifest, volume)
                 result['mountpoint'] = volume.mount
@@ -220,10 +251,30 @@ class USBController(ControllerBLE):
         address, model, _ = identity
         if await self.firmware_identity() != identity:
             raise ValueError('Контроллер изменился. Проверь обновление снова.')
-        data = await asyncio.to_thread(download_confirmed_firmware, model, manifest)
+        windows = sys.platform == 'win32'
+        if windows:
+            loop = asyncio.get_running_loop()
+            last_progress = None
+
+            def progress(stage, done=0, total=0):
+                nonlocal last_progress
+                percent = min(100, 100 * done // total) if total else -1
+                if last_progress != (stage, percent):
+                    last_progress = (stage, percent)
+                    loop.call_soon_threadsafe(lambda: event('firmwareStatus', stage=stage, percent=percent))
+
+            event('firmwareStatus', stage='download')
+            data = await asyncio.to_thread(download_confirmed_firmware, model, manifest,
+                                           lambda done, total: progress('download', done, total))
+        else:
+            data = await asyncio.to_thread(download_confirmed_firmware, model, manifest)
         if await self.firmware_identity() != identity:
             raise ValueError('Контроллер изменился. Проверь обновление снова.')
-        await asyncio.to_thread(stage_firmware, volume, data, lambda: firmware_volume(address))
+        if windows:
+            event('firmwareStatus', stage='verifyDisk')
+            await asyncio.to_thread(stage_firmware, volume, data, lambda: firmware_volume(address), progress)
+        else:
+            await asyncio.to_thread(stage_firmware, volume, data, lambda: firmware_volume(address))
         try:
             await self.disconnect(stop=False)
         except OSError as error:

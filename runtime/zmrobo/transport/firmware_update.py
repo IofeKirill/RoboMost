@@ -25,6 +25,7 @@ FILENAME = 'UPDATE.DAT'
 VERSION = re.compile(r'[0-9]{1,3}(?:\.[0-9]{1,3}){2}\Z')
 MAX_MANIFEST = 16 * 1024
 MAX_FIRMWARE = 16 * 1024 * 1024
+TRANSFER_CHUNK = 64 * 1024
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -38,7 +39,7 @@ def firmware_version_key(version):
     return tuple(int(part) for part in version.split('.'))
 
 
-def _read(url, limit):
+def _read(url, limit, on_progress=None):
     try:
         with build_opener(NoRedirect()).open(
                 Request(url, headers={'Cache-Control': 'no-cache', 'Accept-Encoding': 'identity'}),
@@ -46,7 +47,19 @@ def _read(url, limit):
             size = reply.headers.get('Content-Length')
             if size is not None and (not size.isdecimal() or not 0 < int(size) <= limit):
                 raise ValueError('Сервер ZMROBO вернул недопустимый размер файла.')
-            data = reply.read(limit + 1)
+            if on_progress is None:
+                data = reply.read(limit + 1)
+            else:
+                received = bytearray()
+                total = int(size) if size is not None else 0
+                on_progress(0, total)
+                while len(received) <= limit:
+                    chunk = reply.read1(min(TRANSFER_CHUNK, limit + 1 - len(received)))
+                    if not chunk:
+                        break
+                    received.extend(chunk)
+                    on_progress(len(received), total)
+                data = bytes(received)
             if not 0 < len(data) <= limit or (size is not None and int(size) != len(data)):
                 raise ValueError('Не удалось полностью загрузить данные с сервера ZMROBO.')
             if limit == MAX_FIRMWARE and reply.headers.get_content_type() in ('text/html', 'application/json'):
@@ -71,10 +84,13 @@ def official_manifest(model):
     return version, manifest['url']
 
 
-def download_confirmed_firmware(model, confirmed):
+def download_confirmed_firmware(model, confirmed, on_progress=None):
     if official_manifest(model) != confirmed:
         raise ValueError('На сервере появилась другая прошивка. Проверь обновления снова.')
-    data = _read(confirmed[1], MAX_FIRMWARE)
+    if on_progress is None:
+        data = _read(confirmed[1], MAX_FIRMWARE)
+    else:
+        data = _read(confirmed[1], MAX_FIRMWARE, on_progress)
     # UPDATE.DAT is a mutable filename on the vendor's server.
     if official_manifest(model) != confirmed:
         raise ValueError('На сервере появилась другая прошивка. Проверь обновления снова.')
@@ -309,7 +325,7 @@ def _stage_darwin_firmware(volume, data, verify):
         os.close(directory)
 
 
-def stage_firmware(volume, data, verify_volume):
+def stage_firmware(volume, data, verify_volume, on_progress=None):
     def verify():
         if verify_volume() != volume:
             raise OSError('USB-диск контроллера изменился. Подключи его заново и проверь обновление.')
@@ -325,9 +341,20 @@ def stage_firmware(volume, data, verify_volume):
         descriptor, temporary = tempfile.mkstemp(prefix='rmfw-', suffix='.part', dir=root)
         try:
             with os.fdopen(descriptor, 'wb') as output:
-                output.write(data)
+                if on_progress is None:
+                    output.write(data)
+                else:
+                    on_progress('write', 0, len(data))
+                    for offset in range(0, len(data), TRANSFER_CHUNK):
+                        chunk = data[offset:offset + TRANSFER_CHUNK]
+                        written = output.write(chunk)
+                        if written != len(chunk):
+                            raise OSError('Не удалось полностью записать файл прошивки.')
+                        on_progress('write', offset + written, len(data))
                 output.flush()
                 os.fsync(output.fileno())
+            if on_progress is not None:
+                on_progress('commit')
             verify()
             try:
                 _publish_new_file(temporary, destination)

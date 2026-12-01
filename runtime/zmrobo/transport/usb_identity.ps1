@@ -49,23 +49,24 @@ function Get-UsbIdentity([string]$instance) {
 $disks = @()
 foreach ($disk in @(Get-CimInstance Win32_DiskDrive)) {
     # Internal disks have unrelated containers and do not belong to a controller.
-    if ($disk.InterfaceType -ne 'USB' -and $disk.PNPDeviceID -notmatch '^(USB|USBSTOR)\\' -and $disk.Model -notmatch 'MicroPy|Joinmax|ZMROBO|E[67]-RCU') { continue }
+    if ($disk.InterfaceType -ne 'USB' -and $disk.PNPDeviceID -notmatch '^(USB|USBSTOR)\\' -and $disk.Model -notmatch 'MicroPy|Joinmax|ZMROBO|(?:E[67]|M6)-RCU') { continue }
     $identity = Get-UsbIdentity $disk.PNPDeviceID
     if (-not $identity.rootId -and -not $identity.containerId) { continue }
     $mounts = @()
+    $labels = @()
     foreach ($partition in @(Get-CimAssociatedInstance -InputObject $disk -Association Win32_DiskDriveToDiskPartition)) {
         foreach ($logical in @(Get-CimAssociatedInstance -InputObject $partition -Association Win32_LogicalDiskToPartition)) {
             $mounts += ([string]$logical.DeviceID + '\')
+            if ($logical.VolumeName) { $labels += [string]$logical.VolumeName }
         }
     }
     $disks += @{rootId=$identity.rootId; containerId=$identity.containerId; instanceId=$identity.instanceId;
-        device=[string]$disk.DeviceID; mountpoints=@($mounts); parentChain=$identity.parentChain}
+        device=[string]$disk.DeviceID; mountpoints=@($mounts); volumeLabels=@($labels); parentChain=$identity.parentChain}
 }
 $ports = @()
 foreach ($port in @(Get-PnpDevice -PresentOnly -Class Ports -ErrorAction SilentlyContinue)) {
     if ($port.FriendlyName -notmatch '\((COM[0-9]+)\)') { continue }
     $address = $Matches[1]
-    if ($wantedPorts.Count -gt 0 -and $wantedPorts -notcontains $address) { continue }
     $identity = Get-UsbIdentity $port.InstanceId
     $ports += @{address=$address; name=[string]$port.FriendlyName; rootId=$identity.rootId; containerId=$identity.containerId;
         instanceId=$identity.instanceId; parentChain=$identity.parentChain}
@@ -73,27 +74,30 @@ foreach ($port in @(Get-PnpDevice -PresentOnly -Class Ports -ErrorAction Silentl
 $rows = @()
 $notes = @()
 foreach ($port in $ports) {
+    if ($wantedPorts.Count -gt 0 -and $wantedPorts -notcontains $port.address) { continue }
     $matched = @($disks | Where-Object { $port.rootId -and $_.rootId -eq $port.rootId })
-    $byContainer = @()
-    if ($port.containerId) {
-        $portRoots = @($ports | Where-Object { $_.containerId -eq $port.containerId } | ForEach-Object { if ($_.rootId) { $_.rootId } else { $_.instanceId } } | Sort-Object -Unique)
-        $containerDisks = @($disks | Where-Object { $_.containerId -eq $port.containerId -and $_.mountpoints.Count -gt 0 })
-        $diskRoots = @($containerDisks | ForEach-Object { if ($_.rootId) { $_.rootId } else { $_.instanceId } } | Sort-Object -Unique)
-        # Reject shared/conflicting containers instead of merging different classroom robots.
-        if ($portRoots.Count -eq 1 -and $diskRoots.Count -eq 1) { $byContainer = $containerDisks }
-        elseif ($portRoots.Count -gt 1 -or $diskRoots.Count -gt 1) { $notes += "Ambiguous ContainerId for $($port.address): $($port.containerId)" }
-    }
     $physical = $port.rootId
     $method = 'USB parent'
-    if ($matched.Count -eq 0 -and $byContainer.Count -gt 0) {
-        $matched = $byContainer
-        $physical = 'CONTAINER:' + $port.containerId
-        $method = 'ContainerId'
+    if ($matched.Count -eq 0 -and $port.containerId) {
+        $containerPorts = @($ports | Where-Object { $_.containerId -eq $port.containerId })
+        $containerDisks = @($disks | Where-Object { $_.containerId -eq $port.containerId })
+        if ($containerPorts.Count -eq 1 -and $containerDisks.Count -eq 1) {
+            if (-not $port.rootId -or -not $containerDisks[0].rootId) {
+                $matched = $containerDisks
+                $physical = 'CONTAINER:' + $port.containerId
+                $method = 'ContainerId'
+            }
+        } elseif ($containerDisks.Count -gt 0) {
+            $notes += "Ambiguous ContainerId for $($port.address): $($port.containerId)"
+        }
     }
-    if ($matched.Count -gt 0 -and $byContainer.Count -gt 0) { $physical = 'CONTAINER:' + $port.containerId }
-    if ($matched.Count -eq 0) { $notes += "No disk match for $($port.address)" }
+    if ($matched.Count -ne 1) {
+        $notes += "No unique USB disk match for $($port.address)"
+        $matched = @()
+    }
     $rows += @{address=$port.address; physicalId=$physical; rootId=$port.rootId; containerId=$port.containerId;
         matchMethod=$method; mountpoints=@($matched | ForEach-Object { $_.mountpoints });
+        volumeLabels=@($matched | ForEach-Object { $_.volumeLabels });
         diskDevices=@($matched | ForEach-Object { $_.device })}
 }
 ConvertTo-Json -InputObject @{ports=@($rows); diskDiagnostics=@($disks); portDiagnostics=@($ports); notes=@($notes); elapsedMs=$timer.ElapsedMilliseconds} -Depth 8 -Compress

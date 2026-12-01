@@ -2,20 +2,26 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 const Canvas = require('../resources/blocks/ev3-diagram-canvas.js');
 
-test('new diagram connections route around block faces along the grid', () => {
+test('new diagram connections remain straight with grid snapping', () => {
     const canvas = Object.create(Canvas.prototype);
     canvas.snapToGrid = true;
-    const start = { x: 120, y: 120 };
-    assert.deepEqual(canvas.connectionBends(start, { x: 312, y: 240 }),
-        [{ x: 216, y: 120 }, { x: 216, y: 240 }]);
-    assert.deepEqual(canvas.connectionBends(start, { x: 72, y: 312 }),
-        [{ x: 120, y: 216 }, { x: 72, y: 216 }]);
-    assert.deepEqual(canvas.connectionBends(start, { x: 144, y: 144 }),
-        [{ x: 144, y: 120 }]);
-    assert.deepEqual(canvas.connectionBends(start, { x: 312, y: 120 }), []);
-    assert.deepEqual(canvas.connectionBends(start, start), []);
-    canvas.snapToGrid = false;
-    assert.deepEqual(canvas.connectionBends(start, { x: 312, y: 240 }), []);
+    const from = { id: 'from', x: 96, y: 120 };
+    const to = { id: 'to', x: 288, y: 240 };
+    canvas.nodes = new Map([[from.id, from], [to.id, to]]);
+    canvas.gesture = { pointer: 1, kind: 'arrow', moved: true, node: from.id, output: 'next' };
+    canvas.pointerMove = () => {};
+    canvas.clearGesture = () => { canvas.gesture = null; };
+    canvas.connectionTarget = () => to;
+    const events = [];
+    canvas.emit = (...event) => events.push(event);
+
+    canvas.pointerUp({ pointerId: 1, clientX: 312, clientY: 264 });
+
+    assert.deepEqual(events, [['onConnect', from.id, to.id, 'next']]);
+    assert.deepEqual(canvas.wireGeometry({}, from, to, 0), {
+        points: [{ x: 144, y: 159 }, { x: 288, y: 249 }],
+        bends: []
+    });
 });
 
 test('paste uses the pointer in world coordinates and centers the anchor block', () => {

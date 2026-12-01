@@ -129,6 +129,7 @@
     let ready = !bridge.embedded, revision = '0', busy = false, timer = null, frame = null;
     let scene3D = new URLSearchParams(location.search).get('scene') === '3d';
     let result = {code:'',errors:[],warnings:[],sourceMap:[]}, statusText = '', selectionPanel = 'properties';
+    let renderedCode = null;
     let definitionKind = 'function';
     let showAll = false, inlineEditor = null;
     let undoStack = [], redoStack = [];
@@ -395,17 +396,16 @@
                 selected={type:'bend',id,index};
             });
         },
-        onConnect(from,to,output,bends=[]) {
+        onConnect(from,to,output) {
             edit(() => {
                 const id = newId();
-                const edge={id,from,to,output:output || 'next'};
-                if (bends.length) edge.bends=bends;
-                graph().edges.push(edge);
+                graph().edges.push({id,from,to,output:output || 'next'});
                 selected = {type:'edge',id};
                 selectionPanel = 'properties';
             });
         },
         onEditNode(id) {
+            if (openCall(nodeById(id))) return;
             if (!$('codePanel').hidden) $('toggleCode').click();
             select({type:'node',id});
             $('inspector').querySelector('textarea,input,select')?.focus();
@@ -504,24 +504,36 @@
     function paintCode() {
         if ($('codePanel').hidden) return;
         const pre = $('code');
-        const scrollTop = pre.scrollTop;
-        const map = new Map(result.sourceMap.map(item=>[item.line,item]));
-        const fragment = document.createDocumentFragment();
-        for (const [index,text] of (result.code || '').split('\n').entries()) {
-            const row = document.createElement('span');
-            const at = map.get(index+1);
-            row.classList.add('code-line');
-            if (isZm()) globalThis.RoboPythonHighlight.render(row,text);
-            else row.innerHTML = globalThis.RoboMostCppHighlight(text);
-            if (at?.nodeId) {
-                row.dataset.node = at.nodeId;
-                if (at.diagramId === active && selected?.id===at.nodeId) row.classList.add('selected');
-                row.addEventListener('click',()=>focusLocation({...at,line:at.sourceLine}));
+        if (renderedCode !== result) {
+            const scrollTop = pre.scrollTop;
+            const map = new Map(result.sourceMap.map(item=>[item.line,item]));
+            const fragment = document.createDocumentFragment();
+            for (const [index,text] of (result.code || '').split('\n').entries()) {
+                const row = document.createElement('span');
+                const at = map.get(index+1);
+                row.classList.add('code-line');
+                if (isZm()) globalThis.RoboPythonHighlight.render(row,text);
+                else row.innerHTML = globalThis.RoboMostCppHighlight(text);
+                if (at?.nodeId) {
+                    row.dataset.node = at.nodeId;
+                    row.dataset.diagram = at.diagramId;
+                    row.addEventListener('click',()=>focusLocation({...at,line:at.sourceLine}));
+                    row.addEventListener('dblclick',event=>{
+                        const target = getGraph(at.diagramId);
+                        if (target && openCall(nodeById(at.nodeId,target))) {
+                            event.preventDefault();
+                            getSelection()?.removeAllRanges();
+                        }
+                    });
+                }
+                fragment.append(row);
             }
-            fragment.append(row);
+            pre.replaceChildren(fragment);
+            pre.scrollTop = scrollTop;
+            renderedCode = result;
         }
-        pre.replaceChildren(fragment);
-        pre.scrollTop = scrollTop;
+        for (const row of pre.querySelectorAll('[data-node]'))
+            row.classList.toggle('selected',row.dataset.diagram===active && selected?.id===row.dataset.node);
     }
     function publish(type='change',extra={}) {
         const state = flushCompile();
@@ -656,12 +668,15 @@
     function closePaletteMenu(restoreFocus=false) {
         $('paletteCommandMenu').hidden=true;
         $('paletteCommandInfo').onclick=null;
+        $('paletteDeleteDefinition').onclick=null;
         if (restoreFocus) paletteMenuAnchor?.focus({preventScroll:true});
         paletteMenuAnchor=null;
     }
     function openPaletteMenu(event,row,item) {
-        const menu=$('paletteCommandMenu'), info=$('paletteCommandInfo');
+        const menu=$('paletteCommandMenu'), info=$('paletteCommandInfo'), remove=$('paletteDeleteDefinition');
+        const definition=item.id.startsWith('call:') ? definitionFor(item.id.slice(5)) : undefined;
         const anchor=row.getBoundingClientRect();
+        remove.hidden=!definition;
         menu.hidden=false;
         paletteMenuAnchor=row;
         const x=event.clientX || anchor.left, y=event.clientY || anchor.bottom;
@@ -669,9 +684,9 @@
         menu.style.top=Math.max(4,Math.min(y,innerHeight-menu.offsetHeight-4))+'px';
         info.onclick=()=>{
             closePaletteMenu(true);
-            commandReference.openCommand(project.controller,item.id,item.title,
-                item.id.startsWith('call:') ? definitionFor(item.id.slice(5)) : undefined);
+            commandReference.openCommand(project.controller,item.id,item.title,definition);
         };
+        if (definition) remove.onclick=()=>deleteDefinition(definition.id);
         info.focus({preventScroll:true});
     }
     function addNode(id,x,y,drop) {
@@ -804,7 +819,7 @@
             selectionPanel='properties';
         });
     }
-    function removeNodes(target,removed) {
+    function removeNodes(target,removed,reconnectMultipleInputs=false) {
         const connections=new Map([...removed].map(id=>[id,{incoming:[],outgoing:[]}]));
         const surviving=[];
         for (const edge of target.edges) {
@@ -819,7 +834,8 @@
             const bends=[...(first.bends || [])];
             while (removed.has(next.to)) {
                 const point=connections.get(next.to);
-                if (visited.has(next.to) || point.incoming.length!==1 || point.outgoing.length!==1) break;
+                if (visited.has(next.to) || point.outgoing.length!==1 ||
+                    (!reconnectMultipleInputs && point.incoming.length!==1)) break;
                 visited.add(next.to);
                 next=point.outgoing[0];
                 bends.push(...(next.bends || []));
@@ -848,6 +864,12 @@
         paintCanvas();
         paintCode();
         canvas.resetView();
+    }
+    function openCall(node) {
+        const definition=node?.kind==='call' && definitionFor(node.fields.functionId);
+        if (!definition) return false;
+        switchGraph(definition.id);
+        return true;
     }
     function paintTabs() {
         const root=$('diagrams');
@@ -1191,15 +1213,26 @@
         paintPalette();
         switchGraph(id);
     }
-    function deleteDefinition() {
-        if (!editingDefinition) return;
-        const id=editingDefinition.id;
+    function deleteDefinition(id) {
+        const target=getGraph(id);
+        if (!target || target===project.main) return;
+        inlineEditor?.apply();
+        const current=graph();
+        const isFunction=project.functions.includes(target);
         edit(()=>{
             project.functions=project.functions.filter(item=>item.id!==id);
             project.tasks=project.tasks.filter(item=>item.id!==id);
             if (active===id) {active='main';selected=null;}
-        });
-        $('definition').close();
+            if (isFunction) {
+                for (const diagram of [project.main,...definitions()]) {
+                    const calls=diagram.nodes.filter(node=>node.kind==='call' && node.fields.functionId===id);
+                    if (!calls.length) continue;
+                    removeNodes(diagram,new Set(calls.map(node=>node.id)),true);
+                    if (diagram===current) selected=null;
+                }
+            }
+        },false);
+        if ($('definition').open) $('definition').close();
         refresh();
     }
 
@@ -1380,7 +1413,7 @@
     $('definitionKind').onchange=changeDefinitionKind;
     $('definitionForm').onsubmit=saveDefinition;
     $('cancelDefinition').onclick=()=>$('definition').close();
-    $('deleteDefinition').onclick=deleteDefinition;
+    $('deleteDefinition').onclick=()=>deleteDefinition(editingDefinition?.id);
     $('addParameter').onclick=()=>addParameter();
     document.addEventListener('keydown',event=>{
         if ($('reference').open) return;

@@ -116,6 +116,21 @@
         return point(start.x + (next.x - start.x) * progress + 6, start.y + (next.y - start.y) * progress - 7);
     }
 
+    function midpoint(points) {
+        const lengths = points.slice(1).map((end, index) => distance(points[index], end));
+        let remaining = lengths.reduce((sum, length) => sum + length, 0) / 2;
+        for (const [index, length] of lengths.entries()) {
+            if (length && remaining <= length) {
+                const start = points[index];
+                const end = points[index + 1];
+                const progress = remaining / length;
+                return point(start.x + (end.x - start.x) * progress, start.y + (end.y - start.y) * progress);
+            }
+            remaining -= length;
+        }
+        return points[0];
+    }
+
     function downwardLabelPosition(points, source, labels) {
         const ordinary = labelPosition(points);
         const right = source.x + halfNode + labels.offsetWidth / 2 + 7;
@@ -445,11 +460,14 @@
                 );
                 const label = edge.label === undefined ? port.output.label : edge.label;
                 if (label && this.showLabels) {
+                    const centered = from.kind === 'if' && ['yes', 'no'].includes(edge.output);
                     const nodeLabels = this.nodeElements.get(String(from.id)).querySelector('.ev3-diagram-node-labels-bottom');
-                    const position = points[1].y > points[0].y && nodeLabels
-                        ? downwardLabelPosition(points, this.nodePosition(from), nodeLabels) : labelPosition(points);
+                    const position = centered ? midpoint(points)
+                        : points[1].y > points[0].y && nodeLabels
+                            ? downwardLabelPosition(points, this.nodePosition(from), nodeLabels) : labelPosition(points);
                     const text = svgElement('text', {
-                        x: position.x, y: position.y, class: 'ev3-diagram-wire-label', tabindex: '0', role: 'button',
+                        x: position.x, y: position.y - (centered ? 7 : 0), 'text-anchor': centered ? 'middle' : 'start',
+                        class: 'ev3-diagram-wire-label', tabindex: '0', role: 'button',
                         'aria-label': `Выбрать стрелку «${label}»`
                     });
                     text.textContent = label;
@@ -531,7 +549,7 @@
                 ? point(position.x + nodeSize + 8, position.y + halfNode + this.outputGeometry(node, output).offset)
                 : splitBody ? cursor : centerOf(position);
             this.select('node', node.id);
-            this.capture(event, { kind: handle ? 'arrow' : 'stroke', node: node.id, output, points: [from] });
+            this.capture(event, { kind: handle ? 'arrow' : 'stroke', node: node.id, output, from });
             this.root.classList.add('is-connecting');
         }
 
@@ -672,21 +690,11 @@
                 element.classList.toggle('is-drop-target', id === targetId);
             }
 
-            const points = gesture.points;
-            let current;
-            if (this.snapToGrid) {
-                const from = this.nodes.get(String(gesture.node));
-                if (!from) return;
-                const origin = centerOf(this.nodePosition(from));
-                const end = target ? centerOf(this.nodePosition(target)) : this.snapPoint(destination);
-                const bends = this.connectionBends(origin, end);
-                const port = this.outputGeometry(from, gesture.output);
-                current = target ? this.wireGeometry({ bends }, from, target, port.offset).points
-                    : [points[0], ...bends, end];
-            } else {
-                current = gesture.kind === 'stroke' ? points : [points[0]];
-                if (distance(current[current.length - 1], destination) >= 1) current.push(destination);
-            }
+            const from = this.nodes.get(String(gesture.node));
+            if (!from) return;
+            const port = this.outputGeometry(from, gesture.output);
+            const current = target ? this.wireGeometry({}, from, target, port.offset).points
+                : [gesture.from, this.snapToGrid ? this.snapPoint(destination) : destination];
             this.preview.setAttribute('d', pathData(current));
             this.preview.removeAttribute('display');
             this.preview.classList.toggle('is-sketch', gesture.kind === 'stroke');
@@ -694,27 +702,6 @@
                 this.previewArrow.setAttribute('d', arrowData(current));
                 this.previewArrow.removeAttribute('display');
             }
-        }
-
-        connectionBends(origin, end) {
-            if (!this.snapToGrid) return [];
-            const start = this.snapPoint(origin);
-            const finish = this.snapPoint(end);
-            if (start.x === finish.x || start.y === finish.y) return [];
-            const horizontal = Math.abs(finish.x - start.x) >= Math.abs(finish.y - start.y);
-            const axis = horizontal ? 'x' : 'y';
-            const middle = Math.round((origin[axis] + end[axis]) / (2 * cell)) * cell;
-            const min = Math.min(origin[axis], end[axis]) + halfNode;
-            const max = Math.max(origin[axis], end[axis]) - halfNode;
-            if (middle >= min && middle <= max) {
-                return horizontal ? [point(middle, start.y), point(middle, finish.y)]
-                    : [point(start.x, middle), point(finish.x, middle)];
-            }
-            // Closely placed blocks may have no grid line between their faces.
-            if (Math.abs(origin.x - end.x) >= halfNode && Math.abs(origin.y - end.y) >= halfNode) {
-                return [horizontal ? point(finish.x, start.y) : point(start.x, finish.y)];
-            }
-            return [];
         }
 
         pointerUp(event) {
@@ -731,12 +718,8 @@
             } else if (gesture.kind === 'bend' && gesture.moved) {
                 this.emit('onBendEdge', gesture.edge, gesture.previewBends, gesture.index);
             } else if ((gesture.kind === 'arrow' || gesture.kind === 'stroke') && gesture.moved) {
-                const from = this.nodes.get(String(gesture.node));
                 const target = this.connectionTarget(event.clientX, event.clientY);
-                if (from && target) {
-                    const bends = this.connectionBends(centerOf(this.nodePosition(from)), centerOf(this.nodePosition(target)));
-                    this.emit('onConnect', gesture.node, target.id, gesture.output, bends);
-                }
+                if (target && this.nodes.has(String(gesture.node))) this.emit('onConnect', gesture.node, target.id, gesture.output);
             }
         }
 

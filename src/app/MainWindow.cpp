@@ -829,7 +829,7 @@ MainWindow::MainWindow(QWidget *p)
         if (activePlatform() == "zmrobo") m_blocks->setDeviceConnected(on, name);
         m_stateLabel->setText(on ? "ZMROBO подключён: " + name : "ZMROBO отключён");
         refreshHardwareControls();
-        if (on && !m_zmPendingUpload.isEmpty()) QTimer::singleShot(0, this, &MainWindow::connectZMROBO);
+        if (on && !m_zmPendingUpload.isEmpty()) QTimer::singleShot(0, this, [this] { connectZMROBO(); });
     });
     connect(m_zmDevice, &ZMROBOConnection::operationFinished, this, [this] { refreshHardwareControls(); });
     connect(m_zmDevice, &ZMROBOConnection::uploadFinished, this, [this](bool ok) {

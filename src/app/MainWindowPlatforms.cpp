@@ -380,8 +380,8 @@ void MainWindow::removeSelectedRobot() {
     refreshConfiguration();
 }
 
-void MainWindow::connectZMROBO() {
-    if (m_zmDevice->isConnected()) {
+void MainWindow::connectZMROBO(bool usbOnly) {
+    if (!usbOnly && m_zmDevice->isConnected()) {
         if (!m_zmPendingUpload.isEmpty()) {
             const auto filename = QFileInfo(m_zmPendingUpload).fileName(), source = m_zmPendingSource;
             const bool play = m_zmPendingPlay;
@@ -407,9 +407,19 @@ void MainWindow::connectZMROBO() {
         const auto component = InstalledComponents::Component::Zmrobo;
         const bool installed = InstalledComponents::available(component);
         const bool serial = m_zmDevice->transport() == ZMROBOConnection::USBSerial;
+#ifdef Q_OS_WIN
+        firmwareButton->setEnabled(installed && !m_zmDevice->busy());
+#else
         firmwareButton->setEnabled(installed && serial && !m_zmDevice->busy());
+#endif
         if (!installed) firmwareButton->setToolTip(InstalledComponents::unavailableReason(component));
-        else if (!serial) firmwareButton->setToolTip("Подключи контроллер по USB для проверки прошивки.");
+        else if (!serial) {
+#ifdef Q_OS_WIN
+            firmwareButton->setToolTip("Для прошивки выбери COM-порт контроллера.");
+#else
+            firmwareButton->setToolTip("Подключи контроллер по USB для проверки прошивки.");
+#endif
+        }
         connection.exec();
         if (connection.clickedButton() == disconnectButton)
             m_zmDevice->disconnectDevice();
@@ -426,11 +436,13 @@ void MainWindow::connectZMROBO() {
     auto *pages = new QStackedWidget(&dialog);
     auto *methods = new QWidget(pages);
     auto *choices = new QVBoxLayout(methods);
-    choices->addWidget(new QLabel("Выбери способ подключения", methods));
+    choices->addWidget(new QLabel(usbOnly ? "Для обновления прошивки выбери COM-порт контроллера."
+                                         : "Выбери способ подключения", methods));
     auto *tiles = new QHBoxLayout;
     auto *usb = new QPushButton("USB", methods);
     auto *bluetooth = new QPushButton("Bluetooth", methods);
     for (auto *tile : {usb, bluetooth}) { tile->setMinimumHeight(76); tiles->addWidget(tile); }
+    bluetooth->setVisible(!usbOnly);
     choices->addLayout(tiles);
     choices->addStretch();
     pages->addWidget(methods);
@@ -471,7 +483,7 @@ void MainWindow::connectZMROBO() {
         scan->setEnabled(ready);
         devices->setEnabled(ready && devices->count() > 0);
         connectButton->setEnabled(ready && devices->currentIndex() >= 0);
-        storage->setVisible(transport == ZMROBOConnection::USBSerial);
+        storage->setVisible(!usbOnly && transport == ZMROBOConnection::USBSerial);
         storage->setEnabled(ready);
     };
     const auto discover = [&](ZMROBOConnection::Transport method) {
@@ -510,9 +522,11 @@ void MainWindow::connectZMROBO() {
             if (address.isEmpty()) continue;
             const auto model = device.value("controller").toString();
             auto title = device.value("name").toString(address);
-            if (method == ZMROBOConnection::USBSerial)
-                title = ZMRobotData::supportedController(model) ? "ZMROBO " + model + " · " + address
-                                                               : address + " · модель не определена";
+            if (method == ZMROBOConnection::USBSerial) {
+                if (ZMRobotData::supportedController(model)) title = "ZMROBO " + model + " · " + address;
+                else title = address + (device.value("identifying").toBool() ? " · определяем модель…"
+                                                                             : " · модель не определена");
+            }
             devices->addItem(title, address);
         }
         devices->setCurrentIndex(qMax(0, devices->findData(previous)));
@@ -554,17 +568,26 @@ void MainWindow::checkZMROBOFirmware() {
         QMessageBox::information(this, title, InstalledComponents::unavailableReason(component));
         return;
     }
-    if (!m_zmDevice->isConnected()) connectZMROBO();
-    if (!m_zmDevice->isConnected()) return;
-    if (m_zmDevice->transport() != ZMROBOConnection::USBSerial) {
-        QMessageBox::information(this, title, "Для проверки прошивки подключи контроллер по USB.");
-        return;
-    }
+#ifdef Q_OS_WIN
+    constexpr bool usbOnly = true;
+#else
+    constexpr bool usbOnly = false;
+#endif
+    const auto usbConnected = [&] {
+        return m_zmDevice->isConnected() && m_zmDevice->transport() == ZMROBOConnection::USBSerial;
+    };
     if (m_zmDevice->busy()) {
         QMessageBox::information(this, title, "Дождись завершения текущей команды ZMROBO.");
         return;
     }
-
+    if (!m_zmDevice->isConnected() || (usbOnly && !usbConnected()))
+        connectZMROBO(usbOnly);
+    if (!m_zmDevice->isConnected()) return;
+    if (!usbConnected()) {
+        if (usbOnly) return;
+        QMessageBox::information(this, title, "Для проверки прошивки подключи контроллер по USB.");
+        return;
+    }
     class FirmwareDialog : public QDialog {
       public:
         explicit FirmwareDialog(QWidget *parent) : QDialog(parent) {}
@@ -588,61 +611,114 @@ void MainWindow::checkZMROBOFirmware() {
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dialog);
     auto *close = buttons->button(QDialogButtonBox::Close);
     auto *install = buttons->addButton("Загрузить прошивку", QDialogButtonBox::ActionRole);
+    auto *retry = buttons->addButton("Повторить проверку", QDialogButtonBox::ActionRole);
     install->setObjectName("zmInstallFirmware");
     install->setAutoDefault(false);
     install->setEnabled(false);
+    retry->setAutoDefault(false);
+    retry->hide();
     close->setDefault(true);
     layout->addWidget(buttons);
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
-    const auto finish = [&] {
+    QJsonObject versions;
+    bool checking = false;
+    const auto showStatus = [&](const QString &message) {
+        QStringList details;
+        if (!versions.isEmpty()) {
+            details << QStringLiteral("Контроллер %1-RCU").arg(versions["controller"].toString())
+                    << QStringLiteral("Установлена версия %1").arg(versions["currentVersion"].toString());
+            const auto latest = versions["latestVersion"].toString();
+            if (!latest.isEmpty()) details << QStringLiteral("Версия на сервере %1").arg(latest);
+            details << QString();
+        }
+        details << message;
+        status->setText(details.join('\n'));
+    };
+    const auto showProgress = [&](int percent = -1) {
+        progress->setRange(0, percent < 0 ? 0 : 100);
+        if (percent >= 0) progress->setValue(percent);
+        progress->show();
+    };
+    const auto finish = [&](bool canRetry) {
+        checking = false;
         dialog.installing = false;
         progress->hide();
         close->setEnabled(true);
         install->setEnabled(false);
+        retry->setVisible(usbOnly && canRetry);
     };
+    const auto startCheck = [&] {
+        if (!usbConnected() && usbOnly && !m_zmDevice->busy())
+            connectZMROBO(true);
+        if (!usbConnected()) return;
+        versions = {};
+        checking = true;
+        retry->hide();
+        install->setEnabled(false);
+        showStatus(QStringLiteral("Проверяем версию подключённого контроллера…"));
+        showProgress();
+        m_zmDevice->checkFirmware();
+    };
+    connect(retry, &QPushButton::clicked, &dialog, startCheck);
     connect(m_zmDevice, &ZMROBOConnection::errorOccurred, &dialog, [&](const QString &error) {
-        finish();
-        status->setText(error);
+        finish(true);
+        showStatus(error);
     });
     connect(m_zmDevice, &ZMROBOConnection::connectedChanged, &dialog, [&](bool connected) {
-        if (!connected && !dialog.installing) {
-            finish();
-            status->setText("USB-подключение потеряно. Подключись и проверь обновление снова.");
+        if (!connected && !dialog.installing && (checking || install->isEnabled())) {
+            finish(true);
+            showStatus(QStringLiteral("USB-подключение потеряно. Повтори проверку после подключения."));
         }
     });
+    connect(m_zmDevice, &ZMROBOConnection::firmwareStatus, &dialog, [&](const QJsonObject &update) {
+        const auto nextVersions = update["update"].toObject();
+        if (!nextVersions.isEmpty()) versions = nextVersions;
+        const auto stage = update["stage"].toString();
+        QString message;
+        if (stage == "server") message = QStringLiteral("Проверяем версию на сервере ZMROBO…");
+        else if (stage == "disk") message = QStringLiteral("Ищем USB-диск контроллера…");
+        else if (stage == "download") message = QStringLiteral("Скачиваем прошивку…");
+        else if (stage == "verifyDisk") message = QStringLiteral("Проверяем USB-диск перед записью…");
+        else if (stage == "write") message = QStringLiteral("Записываем прошивку на USB-диск…");
+        else if (stage == "commit") message = QStringLiteral("Проверяем USB-диск и завершаем запись…");
+        else return;
+        if (dialog.installing) message += QStringLiteral("\nОставь кабель подключённым.");
+        showStatus(message);
+        showProgress(update["percent"].toInt(-1));
+    });
     connect(m_zmDevice, &ZMROBOConnection::firmwareChecked, &dialog, [&](const QJsonObject &update) {
-        finish();
-        auto details = QStringLiteral("Контроллер %1-RCU\nУстановлена версия %2\nВерсия на сервере %3")
-                           .arg(update["controller"].toString(), update["currentVersion"].toString(),
-                                update["latestVersion"].toString());
+        versions = update;
         const auto mount = update["mountpoint"].toString();
-        if (!update["updateAvailable"].toBool()) {
-            details += "\n\nОбновление не требуется.";
+        const bool available = update["updateAvailable"].toBool();
+        finish(available && mount.isEmpty());
+        if (!available) {
+            showStatus(QStringLiteral("Обновление не требуется."));
         } else if (mount.isEmpty()) {
-            details += "\n\n" + update["installError"].toString();
+            showStatus(update["installError"].toString());
         } else {
-            details += QStringLiteral("\n\nФайл будет записан на USB-диск %1. Оставь кабель подключённым до окончания записи.")
-                           .arg(mount);
-            install->setEnabled(m_zmDevice->isConnected());
+            showStatus(QStringLiteral("Файл будет записан на USB-диск %1. Оставь кабель подключённым до окончания записи.")
+                           .arg(mount));
+            install->setEnabled(usbConnected());
         }
-        status->setText(details);
     });
     connect(install, &QPushButton::clicked, &dialog, [&] {
         dialog.installing = true;
-        progress->show();
         close->setEnabled(false);
         install->setEnabled(false);
-        status->setText("Скачиваем и записываем прошивку. Оставь кабель подключённым.");
+        retry->hide();
+        showStatus(usbOnly ? QStringLiteral("Проверяем подключённый контроллер перед скачиванием прошивки…")
+                           : QStringLiteral("Скачиваем и записываем прошивку. Оставь кабель подключённым."));
+        showProgress();
         m_zmDevice->installFirmware();
     });
     connect(m_zmDevice, &ZMROBOConnection::firmwareInstalled, &dialog, [&](const QJsonObject &update) {
-        finish();
+        finish(false);
         status->setText(QStringLiteral("Прошивка %1 для %2-RCU записана на %3. Извлеки USB-диск средствами "
                                        "системы, затем выключи и снова включи контроллер. Дождись завершения обновления.")
                             .arg(update["version"].toString(), update["controller"].toString(),
                                  update["mountpoint"].toString()));
     });
-    QTimer::singleShot(0, &dialog, [this] { m_zmDevice->checkFirmware(); });
+    QTimer::singleShot(0, &dialog, startCheck);
     dialog.exec();
 }
 

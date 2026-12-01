@@ -250,7 +250,7 @@ class MainWindow : public QMainWindow {
     void compileNXCBrick(bool uploadAfterBuild = false);
     void refreshPlatformCommands();
     void filterPlatformCommands();
-    void connectZMROBO();
+    void connectZMROBO(bool usbOnly = false);
     void checkZMROBOFirmware();
     bool editingSpike() const;
     void initializeSpikeConnection();

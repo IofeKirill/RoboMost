@@ -1,5 +1,7 @@
 """Exercise the actual reused controller protocol without claiming hardware execution."""
 import asyncio
+from email.message import Message
+from io import BytesIO
 import json
 from pathlib import Path
 import sys
@@ -12,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1] / 'runtime' / 'zmrobo' / 'transport'
 sys.path.insert(0, str(ROOT))
 import bluetooth_bridge as ble
 from bluetooth_protocol import Replies, command, file_header, pages, firmware_version
-from usb_identity import enrich_ports
+from usb_identity import enrich_ports, match_usb_interfaces, windows_usb_interfaces
 from usb_bridge import USBController
 from controller_policy import unsupported_h_device
 import firmware_update as firmware
@@ -59,6 +61,22 @@ class ProtocolTests(unittest.IsolatedAsyncioTestCase):
                 with self.assertRaisesRegex(ValueError, 'H-RCU'):
                     await backend.connect(address)
         self.assertFalse(opened, 'removed USB identities are rejected before opening serial')
+
+    async def test_usb_scan_names_all_supported_models_from_their_paired_volumes(self):
+        models = {'COM12': 'E6', 'COM13': 'M6', 'COM14': 'E7'}
+        ports = [SimpleNamespace(device=address, description='USB Serial Device', serial_number=None,
+                                 vid=0xF055, pid=0x9800) for address in models]
+        identities = [dict(address=address, physicalId=f'USB {address}', mountpoints=[f'{letter}:\\'],
+                           volumeLabels=[f'{model}-RCU'])
+                      for (address, model), letter in zip(models.items(), 'DEF')]
+        with patch('usb_bridge.serial_modules', return_value=(None, SimpleNamespace(comports=lambda: ports))), \
+                patch('usb_bridge.windows_usb_interfaces', return_value={'ports': identities}), \
+                patch('usb_bridge.probe_model') as probe:
+            backend = USBController()
+            self.assertTrue(all(not row['controller'] for row in await backend.scan()))
+            await backend.identity_task
+            self.assertEqual({key: row['controller'] for key, row in backend.scan_results.items()}, models)
+            probe.assert_not_called()
 
     async def test_split_and_noise_frames(self):
         replies = Replies()
@@ -160,6 +178,40 @@ class ProtocolTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result[1]['physicalId'], 'USB_B')
         self.assertNotIn('mountpoints', enrich_ports([{'address': 'COM7'}], [])[0])
 
+    def test_windows_usb_identity_matches_composite_root_with_a_shared_container(self):
+        ports = [dict(address='COM12', rootId='root A', containerId='shared'),
+                 dict(address='COM13', rootId='root B', containerId='shared')]
+        disk_a = dict(rootId='root A', containerId='shared', device='disk A', mountpoints=['D:\\'],
+                      volumeLabels=['E6-RCU'])
+        disk_b = dict(rootId='root B', containerId='shared', device='disk B', mountpoints=['E:\\'],
+                      volumeLabels=['M6-RCU'])
+        matches, _ = match_usb_interfaces(ports, [disk_b, disk_a])
+        self.assertEqual([row['mountpoints'] for row in matches], [['D:\\'], ['E:\\']])
+        self.assertEqual(matches[1]['volumeLabels'], ['M6-RCU'])
+        self.assertEqual(matches[1]['physicalId'], 'root B')
+        matches, _ = match_usb_interfaces(ports, [disk_b, dict(disk_a, rootId='root B')])
+        self.assertEqual(matches[1]['mountpoints'], [])
+
+    def test_windows_container_fallback_rejects_conflicts_with_unselected_devices(self):
+        port = dict(address='COM13', rootId='', containerId='shared')
+        disk = dict(rootId='root B', containerId='shared', device='disk B', mountpoints=['D:\\'])
+        matches, _ = match_usb_interfaces([port], [disk], ['COM13'])
+        self.assertEqual(matches[0]['physicalId'], 'CONTAINER:shared')
+        self.assertEqual(matches[0]['mountpoints'], ['D:\\'])
+        matches, _ = match_usb_interfaces([port, dict(port, address='COM12')], [disk], ['COM13'])
+        self.assertEqual(matches[0]['mountpoints'], [])
+        matches, _ = match_usb_interfaces([port], [disk, dict(disk, device='disk C', mountpoints=[])])
+        self.assertEqual(matches[0]['mountpoints'], [])
+        matches, _ = match_usb_interfaces([dict(port, rootId='root C')], [disk])
+        self.assertEqual(matches[0]['mountpoints'], [])
+
+    @unittest.skipUnless(sys.platform == 'win32', 'Native Windows PnP snapshot')
+    def test_native_windows_usb_snapshot_starts_without_a_robot(self):
+        result = windows_usb_interfaces(['COM0'])
+        self.assertEqual(result['strategy'], 'SetupAPI')
+        self.assertEqual(result['ports'], [])
+        self.assertIsInstance(result['diskDiagnostics'], list)
+
     async def test_real_firmware_version_shape(self):
         self.assertEqual(firmware_version(b'xxxxE6V123xxxx'), '1.2.3')
         self.assertEqual(firmware_version(b'E7V210'), '2.1.0')
@@ -184,6 +236,27 @@ class ProtocolTests(unittest.IsolatedAsyncioTestCase):
             with self.assertRaisesRegex(ValueError, 'другая прошивка'):
                 firmware.download_confirmed_firmware('E6', confirmed)
         read.assert_called_once_with(confirmed[1], firmware.MAX_FIRMWARE)
+
+    def test_firmware_download_reports_bytes_and_rejects_truncation(self):
+        data = b'a' * firmware.TRANSFER_CHUNK + b'b'
+        headers = Message()
+        headers['Content-Length'] = str(len(data))
+        headers['Content-Type'] = 'application/octet-stream'
+        url = firmware.ORIGIN + 'E6RCU/UPDATE.DAT'
+        for content in (data, data[:-1]):
+            progress = Mock()
+            reply = BytesIO(content)
+            reply.headers = headers
+            opener = Mock()
+            opener.open.return_value = reply
+            with patch.object(firmware, 'build_opener', return_value=opener):
+                if content == data:
+                    self.assertEqual(firmware._read(url, firmware.MAX_FIRMWARE, progress), data)
+                else:
+                    with self.assertRaisesRegex(ValueError, 'полностью загрузить'):
+                        firmware._read(url, firmware.MAX_FIRMWARE, progress)
+            self.assertEqual(progress.call_args_list[0].args, (0, len(data)))
+            self.assertEqual(progress.call_args_list[-1].args, (len(content), len(data)))
 
     def test_firmware_volume_does_not_use_ambiguous_drive_mapping(self):
         row = {'address':'COM7', 'physicalId':'USB device', 'mountpoints':['D:\\', 'E:\\'],
@@ -218,10 +291,15 @@ class ProtocolTests(unittest.IsolatedAsyncioTestCase):
             with self.assertRaisesRegex(OSError, 'изменился'):
                 firmware.stage_firmware(volume, b'firmware', Mock(side_effect=(volume, None)))
             self.assertEqual(list(path.iterdir()), [])
-            firmware.stage_firmware(volume, b'confirmed firmware', lambda: volume)
+            progress = Mock()
+            data = b'confirmed firmware'
+            firmware.stage_firmware(volume, data, lambda: volume, progress)
+            if sys.platform != 'darwin':
+                self.assertEqual([call.args for call in progress.call_args_list],
+                                 [('write', 0, len(data)), ('write', len(data), len(data)), ('commit',)])
             with self.assertRaisesRegex(FileExistsError, 'уже есть'):
                 firmware.stage_firmware(volume, b'other firmware', lambda: volume)
-            self.assertEqual(destination.read_bytes(), b'confirmed firmware')
+            self.assertEqual(destination.read_bytes(), data)
             self.assertEqual(list(path.iterdir()), [destination])
 
     @unittest.skipUnless(sys.platform in ('win32', 'linux', 'darwin'), 'Supported firmware write platforms')
@@ -251,7 +329,8 @@ class ProtocolTests(unittest.IsolatedAsyncioTestCase):
                 patch('usb_bridge.official_manifest', return_value=manifest), \
                 patch('usb_bridge.firmware_volume', return_value=volume), \
                 patch('usb_bridge.download_confirmed_firmware', return_value=b'firmware') as download, \
-                patch('usb_bridge.stage_firmware') as stage, patch.object(backend, 'disconnect', AsyncMock()):
+                patch('usb_bridge.stage_firmware') as stage, patch('usb_bridge.event'), \
+                patch.object(backend, 'disconnect', AsyncMock()):
             with self.assertRaisesRegex(ValueError, 'Сначала проверь'):
                 await backend.install_firmware()
             result = await backend.check_firmware()
@@ -268,8 +347,43 @@ class ProtocolTests(unittest.IsolatedAsyncioTestCase):
             probe.return_value = identity
             await backend.check_firmware()
             self.assertEqual((await backend.install_firmware())['version'], manifest[0])
-            download.assert_called_once_with('E6', manifest)
+            download.assert_called_once()
+            self.assertEqual(download.call_args.args[:2], ('E6', manifest))
             self.assertEqual(stage.call_args.args[:2], (volume, b'firmware'))
+
+    async def test_windows_firmware_shows_versions_before_usb_disk_and_retries_safely(self):
+        backend = USBController()
+        manifest = ('2.1.7', firmware.ORIGIN + 'E7RCU/UPDATE.DAT')
+        volume = firmware.FirmwareVolume('G:/', 'G:/', 'controller', 'drive')
+        stages = []
+
+        def find_disk(address):
+            self.assertEqual(address, 'COM7')
+            self.assertEqual(stages[-1]['stage'], 'disk')
+            self.assertEqual(stages[-1]['update']['latestVersion'], manifest[0])
+            if len(stages) == 2:
+                raise TimeoutError('Сопоставление USB-интерфейсов заняло больше 25 секунд.')
+            return volume
+
+        def on_event(name, **fields):
+            if name == 'firmwareStatus':
+                stages.append({**fields, 'update': fields['update'].copy()})
+
+        with patch.object(sys, 'platform', 'win32'), \
+                patch.object(backend, 'firmware_identity', AsyncMock(return_value=('COM7', 'E7', '2.1.6'))), \
+                patch('usb_bridge.official_manifest', return_value=manifest), \
+                patch('usb_bridge.firmware_volume', side_effect=find_disk), \
+                patch('usb_bridge.stage_firmware') as stage, patch('usb_bridge.event', side_effect=on_event):
+            result = await backend.check_firmware()
+            self.assertEqual(stages[0]['update']['currentVersion'], '2.1.6')
+            self.assertIn('25 секунд', result['installError'])
+            self.assertNotIn('режим загрузки', result['installError'])
+            self.assertNotIn('mountpoint', result)
+            with self.assertRaisesRegex(ValueError, 'Сначала проверь'):
+                await backend.install_firmware()
+            result = await backend.check_firmware()
+            self.assertEqual(result['mountpoint'], 'G:/')
+            stage.assert_not_called()
 
 if __name__ == '__main__':
     unittest.main()

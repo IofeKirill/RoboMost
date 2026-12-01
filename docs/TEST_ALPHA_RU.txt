@@ -1,4 +1,4 @@
-RoboMost 0.3.3 Alpha
+RoboMost 0.3.4 Alpha для Windows
 
 Установка
 

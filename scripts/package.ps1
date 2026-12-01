@@ -22,8 +22,8 @@ if ($OutputDirectory.TrimEnd('\','/') -eq $sourceFull -or
 }
 $executables = @(Get-ChildItem -LiteralPath $BuildDirectory -Filter RoboMost.exe -Recurse -File)
 if (-not $executables.Count) { throw 'RoboMost.exe not found. Build the Windows app first, or pass -BuildDirectory containing the prebuilt Windows app.' }
-$versionMatch = [regex]::Match([IO.File]::ReadAllText((Join-Path $projectRoot 'CMakeLists.txt')), 'project\(\s*EV3Studio\s+VERSION\s+([0-9.]+)')
-if (-not $versionMatch.Success) { throw 'Could not read the RoboMost version from CMakeLists.txt.' }
+$versionMatch = [regex]::Match([IO.File]::ReadAllText((Join-Path $projectRoot 'CMakeLists.txt')), 'set\(\s*ROBOMOST_WINDOWS_VERSION\s+"([0-9.]+)"\s*\)')
+if (-not $versionMatch.Success) { throw 'Could not read the RoboMost Windows version from CMakeLists.txt.' }
 $packageVersion = $versionMatch.Groups[1].Value
 $exe = $executables[0].FullName
 $exeDirectory = Split-Path $exe -Parent
