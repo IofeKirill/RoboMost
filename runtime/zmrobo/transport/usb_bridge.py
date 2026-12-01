@@ -24,6 +24,8 @@ def serial_modules():
 
 MODEL = re.compile(r'(?<![A-Z0-9])(E6|E7|M6)(?=V[0-9]|[-_ ]?RCU|[^A-Z0-9]|$)', re.I)
 VOLUME_MODEL = re.compile(r'(E6|E7|M6)[- _]?RCU\Z', re.I)
+USB_IDS = {(0x1A86, 0x7523), (0x0483, 0x5740), (0xF055, 0x9800),
+           (0xF055, 0x5740), (0x303A, 0x4012)}
 
 
 def controller_model(*values):
@@ -46,6 +48,35 @@ def matched_disk_model(row):
         if match:
             return match[1].upper()
     return ''
+
+
+def usb_candidates(ports, hidden):
+    rows = []
+    for port in ports:
+        description = port.description or ''
+        metadata = (description, getattr(port, 'manufacturer', None), getattr(port, 'product', None))
+        model = controller_model(*metadata)
+        labelled = model or any(word in description.lower() for word in ('zmrobo', 'joinmax'))
+        if not labelled and (port.vid, port.pid) not in USB_IDS:
+            continue
+        if unsupported_h_device(*metadata):
+            hidden.add(port.device)
+            continue
+        if 'arduino' in description.lower():
+            continue
+        rows.append(dict(address=port.device, name=description or 'USB COM', controller=model,
+                         serialNumber=port.serial_number, vid=port.vid, pid=port.pid,
+                         location=getattr(port, 'location', None), present=True))
+    return rows
+
+
+def same_usb_device(previous, current):
+    physical = previous.get('physicalId')
+    if physical and current.get('physicalId'):
+        return physical == current['physicalId']
+    serial_number = previous.get('serialNumber')
+    return bool(serial_number and all(previous.get(field) == current.get(field)
+                                      for field in ('serialNumber', 'vid', 'pid')))
 
 
 def probe_model(serial, address):
@@ -83,34 +114,21 @@ class USBController(ControllerBLE):
         self.identity_task = None
         self.firmware_offer = None
         self.hidden_addresses = set()
+        self.connected_usb = {}
+        self.previous_usb = {}
         self.prepare_opcodes = ()  # USB uses SwitchPython 80/10, not Bluetooth-only UI 90.
 
     async def scan(self):
         serial, ports = serial_modules()
-        known = {(0x1A86, 0x7523), (0x0483, 0x5740), (0xF055, 0x9800),
-                 (0xF055, 0x5740), (0x303A, 0x4012)}
         if self.identity_task is not None:
             self.identity_task.cancel()
         found = await asyncio.to_thread(ports.comports)
         self.hidden_addresses.clear()
-        rows = []
-        for port in found:
-            description = port.description or ''
-            metadata = (description, getattr(port, 'manufacturer', None), getattr(port, 'product', None))
-            model = controller_model(*metadata)
-            labelled = model or any(word in description.lower() for word in ('zmrobo', 'joinmax'))
-            if not labelled and (port.vid, port.pid) not in known:
-                continue
-            if unsupported_h_device(*metadata):
-                self.hidden_addresses.add(port.device)
-                continue
-            if 'arduino' in description.lower():
-                continue
-            rows.append(dict(address=port.device, name=description or 'USB COM', controller=model,
-                             serialNumber=port.serial_number, vid=port.vid, pid=port.pid,
-                             location=getattr(port, 'location', None), present=True))
-            if sys.platform == 'win32' and not model:
-                rows[-1]['identifying'] = True
+        rows = usb_candidates(found, self.hidden_addresses)
+        if sys.platform == 'win32':
+            for row in rows:
+                if not row['controller']:
+                    row['identifying'] = True
         self.scan_results = {row['address']: row for row in rows}
         self.identity_task = asyncio.create_task(self.enrich(rows, serial))
         return rows
@@ -143,12 +161,80 @@ class USBController(ControllerBLE):
         self.scan_results = {row['address']: row for row in enriched}
         event('devicesUpdated', devices=enriched)
 
-    async def connect(self, address):
+    def info(self):
+        state = super().info()
+        if self.connected_usb:
+            state.update(controller=self.connected_usb['controller'],
+                         mountpoints=self.connected_usb.get('mountpoints', []))
+        return state
+
+    def connected_to(self, address):
+        return (self.serial is not None and self.serial.is_open and self.client is not None
+                and self.client.is_connected and self.reader is not None and not self.reader.done()
+                and address == self.address)
+
+    async def auto_candidate(self, serial, ports, controller, previous):
+        self.hidden_addresses.clear()
+        rows = usb_candidates(await asyncio.to_thread(ports.comports), self.hidden_addresses)
+        if not rows:
+            return None
+        try:
+            identity = await asyncio.to_thread(windows_usb_interfaces, [row['address'] for row in rows], 1.5)
+            rows = enrich_ports(rows, identity['ports'] if isinstance(identity, dict) else identity)
+        except (OSError, RuntimeError, ValueError) as error:
+            event('log', message='Автоподключение USB: ' + str(error))
+        self.hidden_addresses.update(row['address'] for row in rows if unsupported_h_device(row))
+        valid = [(row, row['controller'] or matched_disk_model(row))
+                 for row in rows if row['address'] not in self.hidden_addresses]
+        matching = [row for row, model in valid
+                    if model == controller or (not model and same_usb_device(previous, row))]
+        if not matching:
+            generic = [row for row, model in valid if not model]
+            detected = await asyncio.gather(*(asyncio.to_thread(probe_model, serial, row['address'])
+                                              for row in generic))
+            matching = [row for row, model in zip(generic, detected) if model == controller]
+        prior = [row for row in matching if same_usb_device(previous, row)]
+        if len(prior) == 1:
+            return prior[0]
+        if len(matching) > 1:
+            raise ValueError(f'Найдено несколько контроллеров ZMROBO {controller}. Выбери нужный в окне «Подключить».')
+        return matching[0] if matching else None
+
+    async def connect_usb(self, controller, preferred_address=None):
+        if sys.platform != 'win32' or controller not in ('E6', 'E7', 'M6'):
+            raise ValueError('Укажи модель контроллера ZMROBO для автоподключения по USB.')
+        if self.connected_to(self.address) and self.connected_usb.get('controller') == controller:
+            return self.info()
+        if self.identity_task is not None:
+            self.identity_task.cancel()
+            await asyncio.gather(self.identity_task, return_exceptions=True)
+            self.identity_task = None
+        await self.disconnect(stop=False)
+        serial, ports = serial_modules()
+        previous = self.previous_usb
+        if previous.get('controller') != controller or (preferred_address and preferred_address != previous.get('address')):
+            previous = {}
+
+        deadline = time.monotonic() + 1.5
+        while True:
+            row = await self.auto_candidate(serial, ports, controller, previous)
+            if row:
+                self.scan_results = {row['address']: row}
+                try:
+                    return await self.connect(row['address'], expected_model=controller)
+                except (OSError, asyncio.TimeoutError) as error:
+                    if time.monotonic() >= deadline:
+                        raise ConnectionError(f'Контроллер ZMROBO {controller} не ответил по USB.') from error
+            if time.monotonic() >= deadline:
+                raise ConnectionError(f'Контроллер ZMROBO {controller} не найден по USB.')
+            await asyncio.sleep(.2)
+
+    async def connect(self, address, expected_model=None):
         if not isinstance(address, str) or not address:
             raise ValueError('Выберите COM-порт контроллера.')
         reject_unsupported_h_device(address, self.scan_results.get(address, {}),
                                     self.name if address == self.address else None)
-        if self.serial is not None and self.serial.is_open and self.client is not None and self.client.is_connected and address == self.address:
+        if self.connected_to(address):
             return self.info()
         await self.disconnect()
         if self.identity_task is not None:
@@ -159,6 +245,8 @@ class USBController(ControllerBLE):
         available = await asyncio.to_thread(ports.comports)
         found = next((p for p in available if p.device == address), None)
         if found is None:
+            if expected_model:
+                raise ConnectionError('COM-порт контроллера исчез во время USB-подключения.')
             raise ValueError('COM-порт больше не доступен. Повторите поиск по USB.')
         reject_unsupported_h_device(found.description, getattr(found, 'manufacturer', None),
                                     getattr(found, 'product', None))
@@ -169,26 +257,33 @@ class USBController(ControllerBLE):
         self.client = SimpleNamespace(is_connected=True)
         self.reader = asyncio.create_task(self.read_loop())
         try:
-            usb = await self.switch_python()
-            frame = await self.request(0x81, 6)
+            usb = await self.switch_python(1.5 if expected_model else 5)
+            frame = await self.request(0x81, 1.5 if expected_model else 6)
             self.version = firmware_version(frame)
             if not self.version:
                 raise ValueError('COM-порт открыт, но ответ контроллера не распознан. Проверьте выбранный порт.')
             model = controller_model(frame[6:18], usb[6:18])
+            if expected_model and model != expected_model:
+                raise ValueError(f'Подключённый контроллер не подтвердил модель {expected_model}.')
             if model:
                 self.name = 'ZMROBO ' + model
             row = self.scan_results.get(address, {})
-            info = dict(self.info(), controller=model, mountpoints=row.get('mountpoints', []))
+            self.connected_usb = dict(row, address=address, controller=model,
+                                      serialNumber=getattr(found, 'serial_number', None),
+                                      vid=getattr(found, 'vid', None), pid=getattr(found, 'pid', None))
+            if model:
+                self.previous_usb = self.connected_usb
+            info = self.info()
             event('state', **info)
             return info
         except BaseException:
             await self.disconnect(stop=False)
             raise
 
-    async def switch_python(self):
+    async def switch_python(self, timeout=5):
         packet = bytearray(command(0x80))
         packet[5] = 0x10
-        reply = await self.exchange(bytes(packet), b'\x86\xAB\x14\xE8\x80', 20)
+        reply = await self.exchange(bytes(packet), b'\x86\xAB\x14\xE8\x80', 20, timeout)
         if not any(model in reply[6:18] for model in (b'E6', b'E7', b'M6')) or b'USB' not in reply[6:18]:
             raise ValueError('Выбранный COM-порт не подтвердил USB-режим контроллера.')
         return reply
@@ -290,12 +385,28 @@ class USBController(ControllerBLE):
 
     async def write(self, data):
         self.require_connection()
-        if self.serial is None or not self.serial.is_open:
+        serial = self.serial
+        if serial is None or not serial.is_open:
             raise ConnectionError('USB COM-порт отключён.')
-        written = await asyncio.to_thread(self.serial.write, data)
-        if written != len(data):
-            raise IOError('COM-порт принял не все байты команды.')
-        await asyncio.to_thread(self.serial.flush)
+        try:
+            written = await asyncio.to_thread(serial.write, data)
+            if written != len(data):
+                raise IOError('COM-порт принял не все байты команды.')
+            await asyncio.to_thread(serial.flush)
+        except OSError as error:
+            if sys.platform == 'win32' and serial is self.serial:
+                self.usb_lost(error, reject_reply=False)
+            raise
+
+    def usb_lost(self, error, reject_reply=True):
+        if not self.client or not self.client.is_connected or self.closing:
+            return
+        self.client.is_connected = False
+        self.running = self.raw = False
+        pending = self.replies.pending
+        if reject_reply and pending is not None and not pending.done():
+            pending.set_exception(ConnectionError('COM-порт отключён: ' + str(error)))
+        event('disconnected', address=self.address, message='USB-отладка отключена: ' + str(error))
 
     async def read_loop(self):
         try:
@@ -306,13 +417,7 @@ class USBController(ControllerBLE):
         except asyncio.CancelledError:
             raise
         except Exception as error:
-            if self.client is not None:
-                self.client.is_connected = False
-            self.running = False
-            if self.replies.pending is not None and not self.replies.pending.done():
-                self.replies.pending.set_exception(ConnectionError('COM-порт отключён: ' + str(error)))
-            if not self.closing:
-                event('disconnected', address=self.address, message='USB-отладка отключена: ' + str(error))
+            self.usb_lost(error)
 
     async def disconnect(self, stop=True):
         self.firmware_offer = None
@@ -328,6 +433,7 @@ class USBController(ControllerBLE):
             finally:
                 self.serial = self.reader = self.client = None
                 self.address = self.name = self.version = None
+                self.connected_usb = {}
                 self.running = self.raw = False
                 self.closing = False
                 event('state', **self.info())
@@ -350,6 +456,8 @@ async def main():
                     result = await backend.scan()
                 elif action == 'connect':
                     result = await backend.connect(request.get('address'))
+                elif action == 'connect_usb':
+                    result = await backend.connect_usb(request.get('controller'), request.get('address'))
                 elif action == 'play':
                     result = await backend.play(request.get('source'))
                 elif action == 'stop':

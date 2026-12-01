@@ -9,6 +9,11 @@
 #include <QRegularExpression>
 #include <QSaveFile>
 #include <QStorageInfo>
+#ifdef Q_OS_WIN
+#include <cstddef>
+#include <qt_windows.h>
+#include <winioctl.h>
+#endif
 
 namespace studio {
 namespace {
@@ -35,6 +40,52 @@ int commandTimeout(const QString &action) {
     if (action == "scan") return 35000;
     return 15000;
 }
+
+bool validControllerModel(const QString &model) {
+    return model == "E6" || model == "M6" || model == "E7";
+}
+
+#ifdef Q_OS_WIN
+bool isUsbVolume(const QString &mount) {
+    static const QRegularExpression driveRoot(QStringLiteral("^[a-zA-Z]:[/\\\\]$"));
+    if (!driveRoot.match(mount).hasMatch()) return false;
+    const auto root = QDir::toNativeSeparators(mount);
+    const auto type = GetDriveTypeW(reinterpret_cast<LPCWSTR>(root.utf16()));
+    if (type == DRIVE_REMOVABLE) return true;
+    if (type != DRIVE_FIXED) return false;
+    const auto path = QStringLiteral(R"(\\.\)") + mount.left(2);
+    const auto handle = CreateFileW(reinterpret_cast<LPCWSTR>(path.utf16()), 0,
+                                    FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
+                                    OPEN_EXISTING, 0, nullptr);
+    if (handle == INVALID_HANDLE_VALUE) return false;
+    STORAGE_PROPERTY_QUERY query{};
+    query.PropertyId = StorageDeviceProperty;
+    query.QueryType = PropertyStandardQuery;
+    struct {
+        STORAGE_DEVICE_DESCRIPTOR descriptor;
+        char properties[512];
+    } result{};
+    DWORD read = 0;
+    const bool ok = DeviceIoControl(handle, IOCTL_STORAGE_QUERY_PROPERTY, &query, sizeof(query),
+                                    &result, sizeof(result), &read, nullptr);
+    CloseHandle(handle);
+    return ok && read >= offsetof(STORAGE_DEVICE_DESCRIPTOR, RawPropertiesLength) &&
+           result.descriptor.BusType == BusTypeUsb;
+}
+
+QString controllerLabelModel(const QString &label) {
+    static const QRegularExpression modelLabel(
+        QStringLiteral("^(E6|M6|E7)[- _]?RCU$"), QRegularExpression::CaseInsensitiveOption);
+    return modelLabel.match(label.trimmed()).captured(1).toUpper();
+}
+
+QString usbVolumeModel(const QStorageInfo &volume) {
+    if (!volume.isValid() || !volume.isReady() || volume.isReadOnly() ||
+        !volume.device().startsWith(R"(\\?\Volume{)")) return {};
+    const auto model = controllerLabelModel(volume.name());
+    return !model.isEmpty() && isUsbVolume(volume.rootPath()) ? model : QString();
+}
+#endif
 }
 ZMROBOConnection::ZMROBOConnection(QObject *parent) : QObject(parent) {
     m_timeout.setSingleShot(true);
@@ -75,6 +126,18 @@ ZMROBOConnection::~ZMROBOConnection() {
 bool ZMROBOConnection::isConnected() const { return !m_state["address"].toString().isEmpty(); }
 bool ZMROBOConnection::busy() const { return m_pendingId != 0 || m_programPreparation || !m_uploads.isEmpty(); }
 QString ZMROBOConnection::name() const { return m_state["name"].toString(); }
+QString ZMROBOConnection::controllerModel() const {
+    if (!isConnected()) return {};
+    if (m_transport == USBSerial) {
+        const auto model = m_state["controller"].toString();
+        return validControllerModel(model) ? model : QString();
+    }
+#ifdef Q_OS_WIN
+    if (m_transport == USBStorage && m_mountVolume.isValid())
+        return controllerLabelModel(m_mountVolume.name());
+#endif
+    return {};
+}
 QString ZMROBOConnection::address() const { return m_state["address"].toString(); }
 QString ZMROBOConnection::mountpoint() const { return m_mount; }
 QStringList ZMROBOConnection::mountCandidates() const {
@@ -85,10 +148,10 @@ QStringList ZMROBOConnection::mountCandidates() const {
     return paths;
 }
 void ZMROBOConnection::selectMountpoint(const QString &path) {
-    if (mountCandidates().contains(path)) m_mount = path;
+    if (mountCandidates().contains(path)) setMount(path);
 }
 void ZMROBOConnection::cancelConnectionAttempt() {
-    if (m_pendingAction == "scan" || m_pendingAction == "connect") closeBridge();
+    if (m_pendingAction == "scan" || m_pendingAction == "connect" || m_pendingAction == "connect_usb") closeBridge();
 }
 ZMROBOConnection::Transport ZMROBOConnection::transport() const { return m_transport; }
 
@@ -126,13 +189,22 @@ QJsonArray ZMROBOConnection::storageDevices() {
     return result;
 }
 
+void ZMROBOConnection::setMount(const QString &path) {
+    m_mount = path;
+#ifdef Q_OS_WIN
+    m_mountVolume = path.isEmpty() ? QStorageInfo() : QStorageInfo(path);
+#endif
+}
+
 void ZMROBOConnection::setState(const QJsonObject &state) {
     const bool previous = isConnected();
     const auto previousName = name();
     m_state = state;
-    if (m_transport == USBSerial && m_mount.isEmpty()) {
+    if (!isConnected()) {
+        setMount({});
+    } else if (m_transport == USBSerial && m_mount.isEmpty()) {
         const auto candidates = mountCandidates();
-        if (candidates.size() == 1) m_mount = candidates.first();
+        if (candidates.size() == 1) setMount(candidates.first());
     }
     if (previous != isConnected() || previousName != name()) emit connectedChanged(isConnected(), name());
 }
@@ -182,7 +254,7 @@ void ZMROBOConnection::sendRequest() {
 void ZMROBOConnection::scan(Transport transport) {
     if (busy()) { emit errorOccurred(QStringLiteral("Дождись завершения текущей команды ZMROBO.")); return; }
     if (transport == USBStorage) { emit devicesFound(storageDevices(), transport); return; }
-    if (transport != m_transport) { closeBridge(); m_transport = transport; m_mount.clear(); }
+    if (transport != m_transport) { closeBridge(); m_transport = transport; }
     request("scan");
 }
 
@@ -196,12 +268,13 @@ void ZMROBOConnection::connectDevice(Transport transport, const QString &address
     }
     if (busy()) { emit errorOccurred(QStringLiteral("Дождись завершения текущей команды ZMROBO.")); return; }
     if (transport != m_transport) closeBridge();
-    m_transport = transport; m_mount = mount;
+    m_transport = transport;
+    setMount(mount);
     if (transport == USBStorage) {
         if (address.trimmed().isEmpty() || !QFileInfo(address).isAbsolute()) {
             emit errorOccurred(QStringLiteral("Выбери USB-диск контроллера из найденных устройств.")); return;
         }
-        m_mount = QDir(address).absolutePath();
+        setMount(QDir(address).absolutePath());
         const QFileInfo info(m_mount);
         if (!info.isDir() || !info.isWritable()) { emit errorOccurred(QStringLiteral("USB-диск контроллера недоступен для записи.")); return; }
         setState({{"address", m_mount}, {"name", QStringLiteral("USB-диск ZMROBO")}});
@@ -212,33 +285,109 @@ void ZMROBOConnection::connectDevice(Transport transport, const QString &address
             const auto device = row.toObject();
             if (device["address"].toString() != address) continue;
             const auto mounts = device["mountpoints"].toArray();
-            if (mounts.size() == 1) m_mount = mounts[0].toString();
+            if (mounts.size() == 1) setMount(mounts[0].toString());
         }
     }
     request("connect", {{"address", address}});
 }
 
+bool ZMROBOConnection::connectUsb(const QString &controller) {
+#ifdef Q_OS_WIN
+    const auto model = controller.trimmed().toUpper();
+    if (!validControllerModel(model) || busy()) return false;
+    if (m_transport != USBSerial) {
+        closeBridge();
+        m_transport = USBSerial;
+    }
+    return request("connect_usb", {{"controller", model}, {"address", m_preferredUsbAddresses.value(model)}});
+#else
+    Q_UNUSED(controller);
+    return false;
+#endif
+}
+
 void ZMROBOConnection::disconnectDevice() {
     if (busy()) { emit errorOccurred(QStringLiteral("Дождись завершения текущей команды ZMROBO.")); return; }
-    if (m_transport == USBStorage || !isConnected()) { setState({}); m_mount.clear(); return; }
+    if (m_transport == USBStorage || !isConnected()) { setState({}); return; }
     request("disconnect");
 }
 
-bool ZMROBOConnection::writeFile(const QString &name, const QByteArray &data, QString *error) {
+bool ZMROBOConnection::writeFile(const QString &name, const QByteArray &data, QString *error,
+                                const QStorageInfo &volume) {
     const auto validation = validFileName(name);
     if (!validation.isEmpty()) { if (error) *error = validation; return false; }
-    if (m_mount.isEmpty() || !QFileInfo(m_mount).isDir()) {
+    const auto mount = volume.isValid() ? volume.rootPath() : m_mount;
+    const auto &expectedVolume = volume.isValid() ? volume : m_mountVolume;
+    const auto sameVolume = [&] {
+#ifdef Q_OS_WIN
+        if (!expectedVolume.isValid() || !expectedVolume.isReady() || expectedVolume.device().isEmpty()) return false;
+#else
+        if (!expectedVolume.isValid()) return true;
+#endif
+        const QStorageInfo current(mount);
+        return current.isValid() && current.isReady() && !current.isReadOnly() &&
+               current.device() == expectedVolume.device() && current.name() == expectedVolume.name();
+    };
+    if (mount.isEmpty() || !QFileInfo(mount).isDir() || !sameVolume()) {
         if (error) *error = QStringLiteral("Не найден USB-диск выбранного контроллера. Подключи его и повтори поиск устройств.");
         return false;
     }
-    const auto destination = QDir(m_mount).filePath(name);
+    const auto destination = QDir(mount).filePath(name);
     if (QFileInfo(destination).isSymLink()) { if (error) *error = QStringLiteral("Файл назначения является ссылкой. Выбери другое имя."); return false; }
     QSaveFile file(destination);
-    if (!file.open(QIODevice::WriteOnly) || file.write(data) != data.size() || !file.commit()) {
+    if (!file.open(QIODevice::WriteOnly) || file.write(data) != data.size()) {
+        if (error) *error = QStringLiteral("Не удалось записать файл на USB-диск: ") + file.errorString();
+        return false;
+    }
+    if (!sameVolume()) {
+        file.cancelWriting();
+        if (error) *error = QStringLiteral("USB-диск контроллера изменился. Подключи его заново и повтори загрузку.");
+        return false;
+    }
+    if (!file.commit()) {
         if (error) *error = QStringLiteral("Не удалось записать файл на USB-диск: ") + file.errorString();
         return false;
     }
     return true;
+}
+
+bool ZMROBOConnection::uploadToUsb(const QString &filename, const QString &source, const QString &controller) {
+#ifdef Q_OS_WIN
+    // The disk transport does not own the active COM or BLE session.
+    if (busy() || (isConnected() && m_transport == Bluetooth)) return false;
+    const auto expectedModel = controller.trimmed().toUpper();
+    if (!expectedModel.isEmpty() && !validControllerModel(expectedModel)) return false;
+    const auto mount = isConnected() ? m_mount : QString();
+    if (!mount.isEmpty() && !m_mountVolume.isValid()) return false;
+    QStorageInfo target;
+    for (const auto &volume : QStorageInfo::mountedVolumes()) {
+        const auto model = usbVolumeModel(volume);
+        if (model.isEmpty() || (!expectedModel.isEmpty() && model != expectedModel)) continue;
+        if (!mount.isEmpty()) {
+            const auto path = QDir::fromNativeSeparators(volume.rootPath());
+            if (path.compare(QDir::fromNativeSeparators(mount), Qt::CaseInsensitive) != 0 ||
+                volume.device() != m_mountVolume.device()) continue;
+            target = volume;
+            break;
+        }
+        if (target.isValid()) return false;
+        target = volume;
+    }
+    if (!target.isValid()) return false;
+    const auto validation = validFileName(filename);
+    if (!validation.isEmpty()) {
+        emit errorOccurred(validation);
+        emit uploadFinished(false);
+    } else if (!prepareProgram(filename, source, true, target)) {
+        uploadProgram(filename, source, target);
+    }
+    return true;
+#else
+    Q_UNUSED(filename);
+    Q_UNUSED(source);
+    Q_UNUSED(controller);
+    return false;
+#endif
 }
 
 void ZMROBOConnection::upload(const QString &filename, const QString &source) {
@@ -251,7 +400,8 @@ void ZMROBOConnection::upload(const QString &filename, const QString &source) {
     uploadProgram(filename, source);
 }
 
-bool ZMROBOConnection::prepareProgram(const QString &filename, const QString &source, bool upload) {
+bool ZMROBOConnection::prepareProgram(const QString &filename, const QString &source, bool upload,
+                                      const QStorageInfo &volume) {
     static const QRegularExpression nonAscii(QStringLiteral("[^\\x00-\\x7f]"));
     if (!nonAscii.match(filename).hasMatch() && !nonAscii.match(source).hasMatch()) return false;
 
@@ -270,7 +420,8 @@ bool ZMROBOConnection::prepareProgram(const QString &filename, const QString &so
     auto *process = new QProcess(this);
     m_programPreparation = process;
     process->setProcessEnvironment(PythonRunner::environment());
-    const auto finish = [this, process, upload, filename, device = address(), transport = m_transport, reportError](bool success) {
+    const auto finish = [this, process, upload, filename, volume, device = address(), transport = m_transport,
+                         reportError](bool success) {
         if (m_programPreparation != process) return;
         m_programPreparation = nullptr;
         const auto result = QJsonDocument::fromJson(process->readAllStandardOutput()).object();
@@ -280,7 +431,7 @@ bool ZMROBOConnection::prepareProgram(const QString &filename, const QString &so
             reportError(result.value("error").toString(QStringLiteral("Не удалось подготовить латинские имена для контроллера.")));
             return;
         }
-        if (!isConnected() || address() != device || m_transport != transport) {
+        if (!volume.isValid() && (!isConnected() || address() != device || m_transport != transport)) {
             reportError(QStringLiteral("При подготовке программы соединение с контроллером изменилось. Подключись и повтори отправку."));
             return;
         }
@@ -291,7 +442,7 @@ bool ZMROBOConnection::prepareProgram(const QString &filename, const QString &so
         if (upload) {
             if (deviceFilename != filename)
                 emit output(QStringLiteral("Имя программы на контроллере: %1").arg(deviceFilename));
-            uploadProgram(deviceFilename, deviceSource);
+            uploadProgram(deviceFilename, deviceSource, volume);
         } else playProgram(deviceSource);
     };
     connect(process, qOverload<int, QProcess::ExitStatus>(&QProcess::finished), this,
@@ -309,7 +460,7 @@ bool ZMROBOConnection::prepareProgram(const QString &filename, const QString &so
     return true;
 }
 
-void ZMROBOConnection::uploadProgram(const QString &filename, const QString &source) {
+void ZMROBOConnection::uploadProgram(const QString &filename, const QString &source, const QStorageInfo &volume) {
     const bool gyro = usesGyroLibrary(source);
     QString gyroSource;
     if (gyro) {
@@ -317,9 +468,10 @@ void ZMROBOConnection::uploadProgram(const QString &filename, const QString &sou
         if (!file.open(QIODevice::ReadOnly)) { emit errorOccurred(QStringLiteral("В комплекте отсутствует gyro_lib.py.")); emit uploadFinished(false); return; }
         gyroSource = QString::fromUtf8(file.readAll());
     }
-    if (m_transport != Bluetooth) {
+    if (volume.isValid() || m_transport != Bluetooth) {
         QString reason;
-        if ((gyro && !writeFile("gyro_lib.py", gyroSource.toUtf8(), &reason)) || !writeFile(filename, source.toUtf8(), &reason)) {
+        if ((gyro && !writeFile("gyro_lib.py", gyroSource.toUtf8(), &reason, volume)) ||
+            !writeFile(filename, source.toUtf8(), &reason, volume)) {
             emit errorOccurred(reason); emit uploadFinished(false); return;
         }
         diagnostic(QStringLiteral("На USB-диск загружен %1").arg(filename));
@@ -410,7 +562,7 @@ void ZMROBOConnection::receive() {
         if (event == "ready") { m_ready = true; sendRequest(); }
         else if (event == "fatal") { fail(message["message"].toString()); closeBridge(); return; }
         else if (event == "state") {
-            if (m_pendingAction == "connect") continue;
+            if (m_pendingAction == "connect" || m_pendingAction == "connect_usb") continue;
             if (!isSupportedDevice(message)) {
                 fail(QStringLiteral("Контроллер H-RCU больше не поддерживается в RoboMost."));
                 closeBridge(); return;
@@ -457,13 +609,20 @@ void ZMROBOConnection::receive() {
                     }
                 }
                 emit devicesFound(m_devices, m_transport);
-            } else if (action == "connect" || action == "disconnect") {
+            } else if (action == "connect" || action == "connect_usb" || action == "disconnect") {
                 const auto state = message["result"].toObject();
                 if (!isSupportedDevice(state)) {
                     m_pendingAction = action;
                     fail(QStringLiteral("Контроллер H-RCU больше не поддерживается в RoboMost."));
                     closeBridge(); return;
                 }
+                if (m_transport == USBSerial && action != "disconnect") {
+                    const auto model = state["controller"].toString();
+                    const auto address = state["address"].toString();
+                    if (validControllerModel(model) && !address.isEmpty())
+                        m_preferredUsbAddresses.insert(model, address);
+                }
+                if (action == "connect_usb") setMount({});
                 setState(state);
             } else if (action == "check_firmware") {
                 emit firmwareChecked(message["result"].toObject());

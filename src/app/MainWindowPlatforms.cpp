@@ -32,6 +32,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QSaveFile>
+#include <QSettings>
 #include <algorithm>
 #include <cmath>
 
@@ -381,23 +382,66 @@ void MainWindow::removeSelectedRobot() {
 }
 
 void MainWindow::connectZMROBO(bool usbOnly) {
-    if (!usbOnly && m_zmDevice->isConnected()) {
-        if (!m_zmPendingUpload.isEmpty()) {
-            const auto filename = QFileInfo(m_zmPendingUpload).fileName(), source = m_zmPendingSource;
-            const bool play = m_zmPendingPlay;
-            m_zmPendingUpload.clear();
-            m_zmPendingSource.clear();
-            m_zmPendingPlay = false;
+    bool waitingForUsbDisk = false;
+#ifdef Q_OS_WIN
+    const QString preferredMethodKey = QStringLiteral("zmrobo/preferredConnection");
+    const auto preferredMethod = QSettings().value(preferredMethodKey).toString();
+    const bool sendingProgram = !usbOnly && !m_zmPendingProgram.path.isEmpty();
+    const bool uploadOverUsb = sendingProgram && !m_zmPendingProgram.play && preferredMethod != "bluetooth" &&
+        (!m_zmDevice->isConnected() || m_zmDevice->transport() != ZMROBOConnection::Bluetooth);
+    const auto sendOnUsbDisk = [this] {
+        const auto program = m_zmPendingProgram;
+        if (program.path.isEmpty() || program.play ||
+            !m_zmDevice->uploadToUsb(QFileInfo(program.path).fileName(), program.source, program.controller)) return false;
+        m_zmPendingProgram = {};
+        return true;
+    };
+    if (uploadOverUsb) {
+        if (sendOnUsbDisk()) return;
+        if (preferredMethod == "usb" && !m_zmDevice->busy() && m_zmPendingProgram.usbWaits < 4) {
+            ++m_zmPendingProgram.usbWaits;
+            statusBar()->showMessage(QStringLiteral("Ждём USB-диск контроллера…"), 1200);
+            m_zmUsbRetry.start(250);
+            return;
+        }
+        waitingForUsbDisk = preferredMethod == "usb" && !QFileInfo(m_zmDevice->mountpoint()).isDir();
+    }
+    if (sendingProgram && m_zmPendingProgram.play && preferredMethod == "usb" && !m_zmPendingProgram.usbConnectRequested &&
+        (!m_zmDevice->isConnected() || m_zmDevice->transport() != ZMROBOConnection::Bluetooth)) {
+        m_zmPendingProgram.usbConnectRequested = true;
+        if (m_zmDevice->connectUsb(m_zmPendingProgram.controller)) {
+            statusBar()->showMessage(QStringLiteral("Подключаем контроллер по USB…"), 3000);
+            return;
+        }
+        m_zmPendingProgram.usbConnectRequested = false;
+    }
+#endif
+    if (!usbOnly && m_zmDevice->isConnected() && !waitingForUsbDisk) {
+        if (!m_zmPendingProgram.path.isEmpty()) {
+            const auto program = m_zmPendingProgram;
+            m_zmPendingProgram = {};
+            const auto filename = QFileInfo(program.path).fileName();
+#ifdef Q_OS_WIN
+            const auto transport = m_zmDevice->transport();
+            if (!program.play && transport != ZMROBOConnection::Bluetooth && ZMRobotData::supportedController(program.controller)) {
+                const auto model = m_zmDevice->controllerModel();
+                if ((!model.isEmpty() && model != program.controller) ||
+                    (model.isEmpty() && transport == ZMROBOConnection::USBSerial)) {
+                    statusBar()->showMessage(QStringLiteral("Выбери USB-диск контроллера %1 для этой программы.").arg(program.controller), 9000);
+                    return;
+                }
+            }
+#endif
             const auto mounts = m_zmDevice->mountCandidates();
-            if (!play && m_zmDevice->mountpoint().isEmpty() && mounts.size() > 1) {
+            if (!program.play && m_zmDevice->mountpoint().isEmpty() && mounts.size() > 1) {
                 bool accepted = false;
                 const auto path = QInputDialog::getItem(this, "USB-диск робота", "Выбери диск контроллера",
                                                        mounts, 0, false, &accepted);
                 if (!accepted) return;
                 m_zmDevice->selectMountpoint(path);
             }
-            if (play) m_zmDevice->play(filename, source);
-            else m_zmDevice->upload(filename, source);
+            if (program.play) m_zmDevice->play(filename, program.source);
+            else m_zmDevice->upload(filename, program.source);
             return;
         }
         QMessageBox connection(QMessageBox::Information, "ZMROBO",
@@ -444,6 +488,16 @@ void MainWindow::connectZMROBO(bool usbOnly) {
     for (auto *tile : {usb, bluetooth}) { tile->setMinimumHeight(76); tiles->addWidget(tile); }
     bluetooth->setVisible(!usbOnly);
     choices->addLayout(tiles);
+#ifdef Q_OS_WIN
+    auto *rememberMethod = new QCheckBox("Запомнить способ подключения", methods);
+    rememberMethod->setObjectName("zmRememberConnectionMethod");
+    rememberMethod->setChecked(true);
+    rememberMethod->setVisible(!usbOnly);
+    choices->addWidget(rememberMethod);
+    connect(rememberMethod, &QCheckBox::toggled, &dialog, [preferredMethodKey](bool checked) {
+        if (!checked) QSettings().remove(preferredMethodKey);
+    });
+#endif
     choices->addStretch();
     pages->addWidget(methods);
 
@@ -488,6 +542,10 @@ void MainWindow::connectZMROBO(bool usbOnly) {
     };
     const auto discover = [&](ZMROBOConnection::Transport method) {
         transport = method;
+        if (transport != ZMROBOConnection::USBStorage) m_zmPendingProgram.usbWaits = 0;
+#ifdef Q_OS_WIN
+        else if (uploadOverUsb && m_zmPendingProgram.usbWaits == 0) m_zmPendingProgram.usbWaits = 1;
+#endif
         searching = true;
         devices->clear();
         pages->setCurrentWidget(results);
@@ -497,8 +555,19 @@ void MainWindow::connectZMROBO(bool usbOnly) {
         updateControls();
         m_zmDevice->scan(transport);
     };
-    connect(usb, &QPushButton::clicked, &dialog, [&] { discover(ZMROBOConnection::USBSerial); });
-    connect(bluetooth, &QPushButton::clicked, &dialog, [&] { discover(ZMROBOConnection::Bluetooth); });
+    connect(usb, &QPushButton::clicked, &dialog, [&] {
+#ifdef Q_OS_WIN
+        if (!usbOnly && rememberMethod->isChecked()) QSettings().setValue(preferredMethodKey, "usb");
+        if (uploadOverUsb) { discover(ZMROBOConnection::USBStorage); return; }
+#endif
+        discover(ZMROBOConnection::USBSerial);
+    });
+    connect(bluetooth, &QPushButton::clicked, &dialog, [&] {
+#ifdef Q_OS_WIN
+        if (rememberMethod->isChecked()) QSettings().setValue(preferredMethodKey, "bluetooth");
+#endif
+        discover(ZMROBOConnection::Bluetooth);
+    });
     connect(storage, &QPushButton::clicked, &dialog, [&] { discover(ZMROBOConnection::USBStorage); });
     connect(scan, &QPushButton::clicked, &dialog, [&] { discover(transport); });
     connect(back, &QPushButton::clicked, &dialog, [&] {
@@ -522,6 +591,15 @@ void MainWindow::connectZMROBO(bool usbOnly) {
             if (address.isEmpty()) continue;
             const auto model = device.value("controller").toString();
             auto title = device.value("name").toString(address);
+#ifdef Q_OS_WIN
+            if (transport == ZMROBOConnection::USBStorage && uploadOverUsb &&
+                ZMRobotData::supportedController(m_zmPendingProgram.controller)) {
+                static const QRegularExpression volumeLabel(QStringLiteral("^(E6|M6|E7)[- _]?RCU$"),
+                                                             QRegularExpression::CaseInsensitiveOption);
+                const auto storageModel = volumeLabel.match(title.trimmed()).captured(1).toUpper();
+                if (!storageModel.isEmpty() && storageModel != m_zmPendingProgram.controller) continue;
+            }
+#endif
             if (method == ZMROBOConnection::USBSerial) {
                 if (ZMRobotData::supportedController(model)) title = "ZMROBO " + model + " · " + address;
                 else title = address + (device.value("identifying").toBool() ? " · определяем модель…"
@@ -532,6 +610,10 @@ void MainWindow::connectZMROBO(bool usbOnly) {
         devices->setCurrentIndex(qMax(0, devices->findData(previous)));
         searching = false;
         status->setText(devices->count() ? "Выбери робота" : "Роботы не найдены. Проверь подключение и повтори поиск.");
+#ifdef Q_OS_WIN
+        if (uploadOverUsb && transport == ZMROBOConnection::USBStorage && !devices->count())
+            status->setText("Ждём USB-диск контроллера. Подключи кабель, отправка начнётся автоматически.");
+#endif
         updateControls();
     });
     connect(m_zmDevice, &ZMROBOConnection::errorOccurred, &dialog, [&](const QString &error) {
@@ -553,11 +635,24 @@ void MainWindow::connectZMROBO(bool usbOnly) {
         updateControls();
         m_zmDevice->connectDevice(transport, address);
     });
+#ifdef Q_OS_WIN
+    QTimer usbDiskWatch;
+    if (uploadOverUsb) {
+        connect(&usbDiskWatch, &QTimer::timeout, &dialog, [&] {
+            if (transport != ZMROBOConnection::USBStorage || pages->currentWidget() != results ||
+                searching || connecting || m_zmPendingProgram.path.isEmpty() || m_zmDevice->busy() || devices->count() > 1) return;
+            if (sendOnUsbDisk()) dialog.accept();
+            else if (!devices->count()) discover(ZMROBOConnection::USBStorage);
+        });
+        usbDiskWatch.start(500);
+    }
+    if (usbOnly) discover(ZMROBOConnection::USBSerial);
+    else if (preferredMethod == "usb") discover(uploadOverUsb ? ZMROBOConnection::USBStorage : ZMROBOConnection::USBSerial);
+    else if (preferredMethod == "bluetooth") discover(ZMROBOConnection::Bluetooth);
+#endif
     if (dialog.exec() != QDialog::Accepted) {
         m_zmDevice->cancelConnectionAttempt();
-        m_zmPendingUpload.clear();
-        m_zmPendingSource.clear();
-        m_zmPendingPlay = false;
+        m_zmPendingProgram = {};
     }
 }
 
@@ -737,7 +832,8 @@ void MainWindow::runOnZMROBO() {
     if (!input.open(QIODevice::ReadOnly)) { log(input.errorString()); return; }
     const auto source = QString::fromUtf8(input.readAll());
     if (!m_python->check(filename, source, &error)) { log(error); return; }
-    m_zmPendingUpload = filename; m_zmPendingSource = source; m_zmPendingPlay = true; connectZMROBO();
+    m_zmPendingProgram = {filename, source, editorRobotProfile(editor()).value("controller").toString(), true};
+    connectZMROBO();
 }
 
 void MainWindow::configureProgramMemory() {

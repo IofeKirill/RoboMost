@@ -186,8 +186,15 @@ class MainWindow : public QMainWindow {
     std::shared_ptr<FolderWorkspaceState> m_folderWorkspace;
     int m_contextRobot = -1;
     QPointer<QProcess> m_nxcBuilder;
-    QString m_zmPendingUpload, m_zmPendingSource;
-    bool m_zmPendingPlay = false;
+    struct ZMROBOProgram {
+        QString path, source, controller;
+        bool play = false, usbConnectRequested = false;
+        int usbWaits = 0;
+    };
+    ZMROBOProgram m_zmPendingProgram;
+#ifdef Q_OS_WIN
+    QTimer m_zmUsbRetry;
+#endif
     QMap<int, QProcess *> m_processes;
     QMap<int, QString> m_binaries;
     QQueue<QPair<int, QString>> m_buildQueue;

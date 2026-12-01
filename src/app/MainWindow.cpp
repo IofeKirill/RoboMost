@@ -824,17 +824,34 @@ MainWindow::MainWindow(QWidget *p)
         refreshHardwareControls();
     });
     connect(m_zmDevice, &ZMROBOConnection::output, this, &MainWindow::log);
-    connect(m_zmDevice, &ZMROBOConnection::errorOccurred, this, [this](const QString &error) { log(error); statusBar()->showMessage(error, 9000); m_zmPendingUpload.clear(); m_zmPendingSource.clear(); m_zmPendingPlay = false; });
+    connect(m_zmDevice, &ZMROBOConnection::errorOccurred, this, [this](const QString &error) {
+        log(error);
+        statusBar()->showMessage(error, 9000);
+        if (m_zmPendingProgram.usbWaits == 0) m_zmPendingProgram = {};
+    });
     connect(m_zmDevice, &ZMROBOConnection::connectedChanged, this, [this](bool on, const QString &name) {
         if (activePlatform() == "zmrobo") m_blocks->setDeviceConnected(on, name);
         m_stateLabel->setText(on ? "ZMROBO подключён: " + name : "ZMROBO отключён");
         refreshHardwareControls();
-        if (on && !m_zmPendingUpload.isEmpty()) QTimer::singleShot(0, this, [this] { connectZMROBO(); });
+        if (on && !m_zmPendingProgram.path.isEmpty() && !m_zmPendingProgram.usbConnectRequested) QTimer::singleShot(0, this, [this] {
+            if (!m_zmPendingProgram.path.isEmpty()) connectZMROBO();
+        });
     });
-    connect(m_zmDevice, &ZMROBOConnection::operationFinished, this, [this] { refreshHardwareControls(); });
+    connect(m_zmDevice, &ZMROBOConnection::operationFinished, this, [this](const QString &action, bool ok) {
+        refreshHardwareControls();
+        if (ok && action == "connect_usb" && m_zmPendingProgram.usbConnectRequested) QTimer::singleShot(0, this, [this] {
+            if (!m_zmPendingProgram.path.isEmpty()) connectZMROBO();
+        });
+    });
     connect(m_zmDevice, &ZMROBOConnection::uploadFinished, this, [this](bool ok) {
         if (ok) showUploadToast();
     });
+#ifdef Q_OS_WIN
+    m_zmUsbRetry.setSingleShot(true);
+    connect(&m_zmUsbRetry, &QTimer::timeout, this, [this] {
+        if (!m_zmPendingProgram.path.isEmpty()) connectZMROBO();
+    });
+#endif
     connect(m_server, &SimulationServer::log, this, &MainWindow::log);
     initializeSpikeConnection();
     if (!m_server->listen())
@@ -5135,7 +5152,7 @@ void MainWindow::launchPrograms() {
 void MainWindow::stop() {
     if (m_arduino && m_stack->currentWidget() == m_arduino) m_arduino->setSimulationRunning(false);
     if (m_nxcBuilder && m_nxcBuilder->state() != QProcess::NotRunning) { m_nxcBuilder->setProperty("cancelled", true); m_nxcBuilder->kill(); }
-    m_zmPendingUpload.clear(); m_zmPendingSource.clear(); m_zmPendingPlay = false;
+    m_zmPendingProgram = {};
     m_python->stopAll();
     stopUnoProcesses();
     if (m_audio)
@@ -5209,7 +5226,8 @@ void MainWindow::buildBrick(bool uploadAfterBuild) {
         }
         if (uploadAfterBuild && editingSpike()) { sendSpikeProgram(file, snapshotSource, false); return; }
         if (uploadAfterBuild) {
-            m_zmPendingUpload = file; m_zmPendingSource = snapshotSource; m_zmPendingPlay = false; connectZMROBO();
+            m_zmPendingProgram = {file, snapshotSource, controller, false};
+            connectZMROBO();
         }
         else { log("Python: синтаксис проверен."); m_stateLabel->setText("Python: проверка завершена"); }
         return;

@@ -7,6 +7,7 @@
 #include <QHash>
 #include <QSet>
 #include <QStringList>
+#include <QStorageInfo>
 #include <QTimer>
 
 namespace studio {
@@ -20,11 +21,13 @@ class ZMROBOConnection final : public QObject {
     ~ZMROBOConnection() override;
     void scan(Transport transport);
     void connectDevice(Transport transport, const QString &address, const QString &mountpoint = {});
+    bool connectUsb(const QString &controller);
     void disconnectDevice();
     void cancelConnectionAttempt();
     QStringList mountCandidates() const;
     void selectMountpoint(const QString &path);
     void upload(const QString &filename, const QString &source);
+    bool uploadToUsb(const QString &filename, const QString &source, const QString &controller = {});
     void play(const QString &filename, const QString &source);
     void stopProgram();
     void checkFirmware();
@@ -32,6 +35,7 @@ class ZMROBOConnection final : public QObject {
     bool isConnected() const;
     bool busy() const;
     QString name() const;
+    QString controllerModel() const;
     QString address() const;
     QString mountpoint() const;
     Transport transport() const;
@@ -58,8 +62,10 @@ class ZMROBOConnection final : public QObject {
     QJsonObject m_state, m_request;
     QJsonArray m_devices;
     QHash<int, QSet<QString>> m_rejectedAddresses;
+    QHash<QString, QString> m_preferredUsbAddresses;
     QQueue<QJsonObject> m_uploads;
     QString m_mount, m_pendingAction;
+    QStorageInfo m_mountVolume;
     Transport m_transport = USBSerial;
     int m_nextId = 1, m_pendingId = 0;
     bool m_ready = false, m_disposing = false;
@@ -69,11 +75,12 @@ class ZMROBOConnection final : public QObject {
     void receive();
     void fail(const QString &reason);
     void closeBridge();
+    void setMount(const QString &path);
     void setState(const QJsonObject &state);
-    bool prepareProgram(const QString &filename, const QString &source, bool upload);
-    void uploadProgram(const QString &filename, const QString &source);
+    bool prepareProgram(const QString &filename, const QString &source, bool upload, const QStorageInfo &volume = {});
+    void uploadProgram(const QString &filename, const QString &source, const QStorageInfo &volume = {});
     void playProgram(const QString &source);
     void uploadNext();
-    bool writeFile(const QString &name, const QByteArray &data, QString *error);
+    bool writeFile(const QString &name, const QByteArray &data, QString *error, const QStorageInfo &volume = {});
 };
 } // namespace studio

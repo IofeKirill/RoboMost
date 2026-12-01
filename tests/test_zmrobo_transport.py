@@ -158,6 +158,62 @@ class ProtocolTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual({key: row['controller'] for key, row in backend.scan_results.items()}, models)
             probe.assert_not_called()
 
+    async def test_usb_auto_connect_reuses_the_live_confirmed_session_without_a_scan(self):
+        backend = USBController()
+        backend.serial = SimpleNamespace(is_open=True)
+        backend.client = SimpleNamespace(is_connected=True)
+        backend.reader = Mock(done=Mock(return_value=False))
+        backend.address = 'COM14'
+        backend.connected_usb = {'controller': 'E7', 'mountpoints': ['D:\\']}
+        with patch('usb_bridge.sys', SimpleNamespace(platform='win32')), patch('usb_bridge.serial_modules') as modules:
+            state = await backend.connect_usb('E7')
+        self.assertEqual((state['address'], state['controller'], state['mountpoints']), ('COM14', 'E7', ['D:\\']))
+        modules.assert_not_called()
+
+    async def test_usb_auto_connect_reuses_the_confirmed_robot_after_com_number_changes(self):
+        backend = USBController()
+        backend.previous_usb = {'address': 'COM14', 'controller': 'E7', 'physicalId': 'original'}
+        ports = [SimpleNamespace(device=address, description='USB Serial Device', serial_number=None,
+                                 vid=0xF055, pid=0x9800) for address in ('COM14', 'COM15')]
+        identities = [dict(address=address, physicalId=physical, mountpoints=[f'{letter}:\\'], volumeLabels=['E7-RCU'])
+                      for address, physical, letter in [('COM14', 'other', 'D'), ('COM15', 'original', 'E')]]
+        with patch('usb_bridge.sys', SimpleNamespace(platform='win32')), \
+                patch('usb_bridge.serial_modules', return_value=(None, SimpleNamespace(comports=lambda: ports))), \
+                patch('usb_bridge.windows_usb_interfaces', return_value={'ports': identities}), \
+                patch.object(backend, 'connect', AsyncMock(return_value={'address': 'COM15'})) as connect:
+            self.assertEqual((await backend.connect_usb('E7', 'COM14'))['address'], 'COM15')
+            connect.assert_awaited_once_with('COM15', expected_model='E7')
+            backend.previous_usb = {}
+            with self.assertRaisesRegex(ValueError, 'несколько контроллеров'):
+                await backend.connect_usb('E7', 'COM14')
+            connect.assert_awaited_once()
+
+    async def test_usb_auto_connect_waits_briefly_for_the_serial_port_to_reappear(self):
+        backend = USBController()
+        e7 = SimpleNamespace(device='COM15', description='ZMROBO E7', serial_number=None, vid=0xF055, pid=0x9800)
+        ports = SimpleNamespace(comports=Mock(side_effect=([], [e7])))
+        with patch('usb_bridge.sys', SimpleNamespace(platform='win32')), \
+                patch('usb_bridge.serial_modules', return_value=(None, ports)), \
+                patch('usb_bridge.windows_usb_interfaces', return_value=[]) as identity, \
+                patch.object(backend, 'connect', AsyncMock(return_value={'address': 'COM15'})) as connect:
+            await backend.connect_usb('E7')
+            identity.assert_called_once_with(['COM15'], 1.5)
+            connect.assert_awaited_once_with('COM15', expected_model='E7')
+
+    async def test_usb_auto_connect_validates_the_model_reported_by_the_serial_device(self):
+        backend = USBController()
+        port = SimpleNamespace(device='COM15', description='generic', serial_number=None, vid=0xF055, pid=0x9800)
+        serial = Mock(Serial=Mock(return_value=Mock()))
+        response = b'\x00' * 6 + b'E6V202\x00' * 2
+        with patch('usb_bridge.serial_modules', return_value=(serial, SimpleNamespace(comports=lambda: [port]))), \
+                patch.object(backend, 'switch_python', AsyncMock(return_value=response)), \
+                patch.object(backend, 'request', AsyncMock(return_value=response)), \
+                patch.object(backend, 'read_loop', AsyncMock()):
+            with self.assertRaisesRegex(ValueError, 'не подтвердил модель E7'):
+                await backend.connect('COM15', expected_model='E7')
+        self.assertIsNone(backend.address)
+        self.assertFalse(backend.previous_usb)
+
     async def test_split_and_noise_frames(self):
         replies = Replies()
         wait = replies.expect(0x81)

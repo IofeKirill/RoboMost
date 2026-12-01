@@ -48,7 +48,7 @@ def match_usb_interfaces(ports, disks, addresses=None):
     return rows, notes
 
 
-def windows_usb_interfaces(addresses=None):
+def windows_usb_interfaces(addresses=None, timeout=WINDOWS_TIMEOUT):
     if (addresses is not None and not addresses) or sys.platform != 'win32':
         return []
     worker = Path(__file__).resolve()
@@ -60,8 +60,8 @@ def windows_usb_interfaces(addresses=None):
         except subprocess.TimeoutExpired as error:
             raise RuntimeError(f'Сопоставление USB-интерфейсов заняло больше {timeout} секунд.') from error
 
-    result = run([sys.executable, '-I', '-B', str(worker), targets], WINDOWS_TIMEOUT)
-    if result.returncode == UNAVAILABLE:
+    result = run([sys.executable, '-I', '-B', str(worker), targets], timeout)
+    if result.returncode == UNAVAILABLE and timeout >= WINDOWS_TIMEOUT:
         # The old PowerShell implementation is only for systems without the native API.
         result = run(['powershell.exe', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass',
                       '-File', str(worker.with_suffix('.ps1')), '-PortAddresses', targets], WINDOWS_TIMEOUT)
