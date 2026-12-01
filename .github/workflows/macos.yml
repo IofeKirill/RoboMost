@@ -2,7 +2,7 @@ name: RoboMost macOS
 
 on:
   push:
-    branches: [main, macos-full]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
