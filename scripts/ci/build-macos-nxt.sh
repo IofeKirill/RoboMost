@@ -58,6 +58,11 @@ tar -xzf "$nbc_archive" -C "$work/nbc"
     # Keep USB transport in its own process. This compiler needs no Fantom library.
     fpc_options=(-n -S2cdghi -dRELEASE -Fu../ -Fu. -Fu../bricktools
         "-Fu$fpc_root/units/$fpc_cpu-darwin/*" "-XR$(xcrun --show-sdk-path)" "-WM$MACOSX_DEPLOYMENT_TARGET")
+    # FPC 3.2.2 emits 4-byte-aligned pointers in its packed threadvar table.
+    # The current arm64 linker needs classic dyld relocations for that table.
+    if [[ "$host_arch" == arm64 ]]; then
+        fpc_options+=(-k-no_fixup_chains)
+    fi
     "$fpc" "${fpc_options[@]}" -omkdata mkdata.dpr
     ./mkdata NBCCommon.h NBCCommonData.pas nbc_common_data
     ./mkdata NXTDefs.h NXTDefsData.pas nxt_defs_data
