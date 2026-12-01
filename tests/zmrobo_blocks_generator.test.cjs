@@ -58,7 +58,11 @@ test('native bridge stamps queued and immediate messages with this document sess
     assert.equal(queued.length, 1);
     assert.equal(queued[0].documentSession, 'queued-page');
 });
-function py(source, tail = '') { const r = spawnSync(process.env.PYTHON || 'python3', ['-c', source + '\n' + tail], { encoding: 'utf8', timeout: 5000 }); assert.equal(r.status, 0, r.stderr || String(r.error)); return r.stdout; }
+function py(source, tail = '') {
+    const r = spawnSync(process.env.PYTHON || 'python3', ['-c', source + '\n' + tail], { encoding: 'utf8', timeout: 5000 });
+    assert.equal(r.status, 0, r.stderr || String(r.error));
+    return r.stdout.replace(/\r\n/g, '\n');
+}
 function check(program, expected) { const r = generate(program, catalog); const text = py(r.source, 'import json; print(json.dumps({' + program.variables.map(v => JSON.stringify(v.name) + ':' + v.name).join(',') + '}))'); assert.deepEqual(JSON.parse(text), expected); return r; }
 test('variables retain names, Unicode names and values; repeat evaluates count once', () => {
     const code = check(p([{ type: 'repeat', count: v('n'), body: [{ type: 'change', id: 'r', value: l(1) }, { type: 'set', id: 'n', value: l(0) }] }], [variable('n', 'count', 3), variable('r', 'результат')]), { count: 0, результат: 3 }).source;
