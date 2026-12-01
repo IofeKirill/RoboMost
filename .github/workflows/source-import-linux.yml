@@ -1,0 +1,45 @@
+name: Transfer reviewed RoboMost sources
+
+on:
+  push:
+    branches: [initial-source-import]
+    paths: [.github/workflows/source-import-linux.yml]
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    if: github.repository == 'IofeKirill/RoboMost' && github.ref == 'refs/heads/initial-source-import'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          ref: main
+
+      - name: Verify and import the source snapshot
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          commit=94faf9974da0e3cd2e06c3564e3a9c12b15553b5
+          if git merge-base --is-ancestor "$commit" HEAD 2>/dev/null; then
+            exit 0
+          fi
+          bundle="$RUNNER_TEMP/robomost-initial.bundle"
+          gh api -H 'Accept: application/octet-stream' \
+            "repos/$GITHUB_REPOSITORY/releases/assets/816887836" > "$bundle"
+          printf '%s  %s\n' 3cf2e26c5938be163775631c3f4f8f0ca4b8d4916f95732b55c62b4144f451a6 "$bundle" \
+            | sha256sum -c
+          git bundle verify "$bundle"
+          git fetch "$bundle" refs/heads/robomost-source-import
+          test "$(git rev-parse FETCH_HEAD)" = "$commit"
+          git -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            merge --no-ff --no-edit FETCH_HEAD
+          if ! git push origin HEAD:main; then
+            git fetch origin main
+            git merge-base --is-ancestor "$commit" FETCH_HEAD
+          fi
