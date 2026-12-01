@@ -1,0 +1,6 @@
+<RCC>
+  <qresource prefix="/">
+    <file alias="images/zm_beam_angle.png">images/zm_beam_angle.png</file>
+    <file alias="images/zm_beam_straight.png">images/zm_beam_straight.png</file>
+  </qresource>
+</RCC>

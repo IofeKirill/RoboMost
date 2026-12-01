@@ -1,0 +1,10 @@
+<RCC>
+  <qresource prefix="/">
+    <file>arduino/uno-robot-wiring.json</file>
+    <file alias="icons/robomost.ico">icons/robomost.ico</file>
+    <file alias="icons/robomost.png">icons/robomost.png</file>
+    <file alias="icons/robomost-mark.png">icons/robomost-mark.png</file>
+    <file alias="fonts/JetBrainsMonoNL-Regular.ttf">blocks/fonts/JetBrainsMonoNL-Regular.ttf</file>
+    <file alias="translations/qtbase_ru.qm">translations/qtbase_ru.qm</file>
+  </qresource>
+</RCC>

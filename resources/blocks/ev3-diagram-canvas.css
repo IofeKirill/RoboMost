@@ -1,0 +1,395 @@
+.ev3-diagram-canvas {
+    --diagram-background: var(--canvas, #ebf1f4);
+    --diagram-card: var(--panel, var(--surface, #fff));
+    --diagram-text: var(--ink, var(--text, #213744));
+    --diagram-border: var(--line, #b5c3ce);
+    --diagram-highlight: var(--accent, #075caa);
+    --diagram-error: var(--error, #a42d42);
+    --diagram-grid-step: 24px;
+    --diagram-grid-major-step: 120px;
+    --diagram-grid-x: 0px;
+    --diagram-grid-y: 0px;
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    touch-action: none;
+    user-select: none;
+    background-color: var(--diagram-background);
+    background-image:
+        linear-gradient(to right, var(--diagram-major-grid) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--diagram-major-grid) 1px, transparent 1px),
+        linear-gradient(to right, var(--diagram-minor-grid) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--diagram-minor-grid) 1px, transparent 1px);
+    background-position: var(--diagram-grid-x) var(--diagram-grid-y);
+    background-size:
+        var(--diagram-grid-major-step) var(--diagram-grid-major-step),
+        var(--diagram-grid-major-step) var(--diagram-grid-major-step),
+        var(--diagram-grid-step) var(--diagram-grid-step),
+        var(--diagram-grid-step) var(--diagram-grid-step);
+    outline: none;
+}
+
+.dark .ev3-diagram-canvas {
+    --diagram-background: var(--canvas, #202c3a);
+    --diagram-card: var(--panel, var(--surface, #2c3b4b));
+    --diagram-text: var(--ink, var(--text, #e7eef4));
+    --diagram-border: var(--line, #516274);
+    --diagram-highlight: var(--accent, #81c6ff);
+    --diagram-error: var(--error, #ff8b9b);
+}
+
+.ev3-diagram-canvas.ev3-diagram-grid-hidden {
+    background-image: none;
+}
+
+.ev3-diagram-canvas.is-pan-ready,
+.ev3-diagram-canvas.is-pan-ready button {
+    cursor: grab;
+}
+
+.ev3-diagram-canvas.is-panning,
+.ev3-diagram-canvas.is-panning button {
+    cursor: grabbing;
+}
+
+.ev3-diagram-canvas.is-connecting,
+.ev3-diagram-canvas.is-connecting button {
+    cursor: crosshair;
+}
+
+.ev3-diagram-world,
+.ev3-diagram-wires {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1px;
+    height: 1px;
+    overflow: visible;
+    pointer-events: none;
+}
+
+.ev3-diagram-world {
+    transform-origin: top left;
+}
+
+.ev3-diagram-wires {
+    color: var(--diagram-wire);
+}
+
+.ev3-diagram-wire-line,
+.ev3-diagram-wire-preview,
+.ev3-diagram-wire-hit {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.ev3-diagram-wire-line,
+.ev3-diagram-wire-preview {
+    stroke: currentColor;
+    stroke-width: 1.75;
+    vector-effect: non-scaling-stroke;
+}
+
+.ev3-diagram-wire-hit {
+    stroke: transparent;
+    stroke-width: 13;
+    vector-effect: non-scaling-stroke;
+    pointer-events: stroke;
+    cursor: grab;
+}
+
+.ev3-diagram-wire.is-invalid {
+    color: var(--diagram-error);
+}
+
+.ev3-diagram-wire:hover,
+.ev3-diagram-wire.is-selected,
+.ev3-diagram-wire.is-drop-target {
+    color: var(--diagram-highlight);
+}
+
+.ev3-diagram-wire.is-selected .ev3-diagram-wire-line,
+.ev3-diagram-wire.is-drop-target .ev3-diagram-wire-line,
+.ev3-diagram-wire:hover .ev3-diagram-wire-line {
+    stroke-width: 2.8;
+}
+
+.ev3-diagram-bend-handle {
+    display: none;
+    fill: var(--diagram-card);
+    stroke: var(--diagram-highlight);
+    stroke-width: 2;
+    vector-effect: non-scaling-stroke;
+    pointer-events: all;
+    cursor: grab;
+}
+
+.ev3-diagram-wire.is-selected .ev3-diagram-bend-handle {
+    display: inline;
+}
+
+.ev3-diagram-bend-handle:hover,
+.ev3-diagram-bend-handle.is-selected {
+    fill: var(--diagram-highlight);
+}
+
+.ev3-diagram-selection-box {
+    position: absolute;
+    z-index: 2;
+    border: 1px solid var(--diagram-highlight);
+    background: var(--diagram-highlight);
+    opacity: .22;
+    pointer-events: none;
+}
+
+.ev3-diagram-selection-box[hidden] {
+    display: none;
+}
+
+.ev3-diagram-wire-label {
+    fill: currentColor;
+    stroke: var(--diagram-background);
+    stroke-width: 4px;
+    stroke-linejoin: round;
+    paint-order: stroke;
+    font-size: 12px;
+    font-weight: 600;
+    pointer-events: auto;
+    pointer-events: bounding-box;
+    cursor: pointer;
+}
+
+.ev3-diagram-wire-label:focus-visible {
+    outline: 1px solid var(--diagram-highlight);
+    outline-offset: 2px;
+}
+
+.ev3-diagram-wire-preview {
+    color: var(--diagram-highlight);
+    stroke-width: 2.5;
+}
+
+.ev3-diagram-wire-preview.is-sketch {
+    stroke-dasharray: 6 3;
+}
+
+.ev3-diagram-node {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 48px;
+    height: 48px;
+    pointer-events: auto;
+}
+
+.ev3-diagram-node.is-selected,
+.ev3-diagram-node:hover {
+    z-index: 1;
+}
+
+.ev3-diagram-node.is-moving,
+.ev3-diagram-palette-preview {
+    z-index: 2;
+    pointer-events: none;
+}
+
+.ev3-diagram-node.is-moving > .ev3-diagram-node-labels {
+    display: none;
+}
+
+.ev3-diagram-palette-preview {
+    opacity: .85;
+}
+
+.ev3-diagram-node > .ev3-diagram-node-body {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 1px solid var(--diagram-border);
+    border-radius: 9px;
+    background: var(--diagram-node-fill, #17675d);
+    color: #fff;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, .13);
+    font: 700 22px/1 "Segoe UI Symbol", "DejaVu Sans", Arial, sans-serif;
+    font-variant-emoji: text;
+    cursor: grab;
+}
+
+.ev3-diagram-node > .ev3-diagram-node-body:active {
+    cursor: grabbing;
+}
+
+.ev3-diagram-node > .ev3-diagram-node-body img {
+    width: 31px;
+    height: 31px;
+    pointer-events: none;
+}
+
+.ev3-diagram-node-body .ev3-diagram-icon-wide {
+    font-size: 15px;
+}
+
+.ev3-diagram-node.is-invalid > .ev3-diagram-node-body {
+    box-shadow: 0 0 0 2px var(--diagram-error);
+}
+
+.ev3-diagram-node.is-selected > .ev3-diagram-node-body,
+.ev3-diagram-node.is-drop-target > .ev3-diagram-node-body {
+    box-shadow: 0 0 0 2px var(--diagram-highlight);
+}
+
+.ev3-diagram-node.is-invalid.is-selected > .ev3-diagram-node-body {
+    box-shadow: 0 0 0 2px var(--diagram-error), 0 0 0 4px var(--diagram-highlight);
+}
+
+.ev3-diagram-node > .ev3-diagram-node-output {
+    position: absolute;
+    left: 46px;
+    display: none;
+    width: 20px;
+    height: 15px;
+    padding: 0;
+    background: transparent;
+    border: none;
+    transform: translateY(-50%);
+    cursor: crosshair;
+}
+
+.ev3-diagram-node:not(.is-moving):hover > .ev3-diagram-node-output,
+.ev3-diagram-node:not(.is-moving).is-selected > .ev3-diagram-node-output {
+    display: block;
+}
+
+.ev3-diagram-node-output::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 5px;
+    width: 10px;
+    height: 10px;
+    border: 1px solid var(--diagram-card);
+    border-radius: 50%;
+    background: var(--diagram-highlight);
+}
+
+.ev3-diagram-node-output:hover::after {
+    box-shadow: 0 0 0 2px var(--diagram-highlight);
+}
+
+.ev3-diagram-node-labels {
+    position: absolute;
+    left: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    width: max-content;
+    max-width: 185px;
+    transform: translateX(-50%);
+    color: var(--diagram-text);
+    font-size: 11px;
+    line-height: 1.27;
+    text-align: center;
+    pointer-events: none;
+}
+
+.ev3-diagram-node-labels-bottom { top: 52px; }
+.ev3-diagram-node-labels-top { bottom: 52px; }
+
+.ev3-diagram-node-labels > * {
+    max-width: 100%;
+    padding: 1px 4px;
+    border-radius: 3px;
+    background: var(--diagram-background);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.ev3-diagram-node-labels > span,
+.ev3-diagram-parameter-label > span {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+}
+
+.ev3-diagram-node-labels > .ev3-diagram-parameter-label {
+    border: 1px solid transparent;
+    color: inherit;
+    font: inherit;
+    line-height: inherit;
+    text-align: center;
+    pointer-events: auto;
+    cursor: text;
+}
+
+.ev3-diagram-node-labels > .ev3-diagram-parameter-label:hover,
+.ev3-diagram-node-labels > .ev3-diagram-parameter-label:focus-visible {
+    border-color: var(--diagram-highlight);
+    background: var(--diagram-card);
+}
+
+.ev3-diagram-node-labels-code { max-width: none; }
+.ev3-diagram-node-labels-code > .ev3-diagram-parameter-label,
+.ev3-diagram-node-labels-code > .inline-property {
+    font-family: var(--code-font);
+    tab-size: 4;
+    text-align: left;
+}
+
+.ev3-diagram-node-labels-code > .ev3-diagram-parameter-label > span {
+    display: block;
+    overflow: visible;
+    white-space: pre;
+    overflow-wrap: normal;
+}
+
+.ev3-diagram-node-labels > .inline-property {
+    display: grid;
+    padding: 0;
+    pointer-events: auto;
+    user-select: text;
+}
+
+.ev3-diagram-node-labels-code > .inline-property {
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 32ch;
+    max-width: 68ch;
+}
+
+.inline-property > * { grid-area: 1 / 1; }
+
+.inline-property > .inline-size {
+    visibility: hidden;
+    border: 1px solid transparent;
+    padding: 1px 5px;
+    white-space: pre;
+}
+
+.inline-property:has(select) > .inline-size { padding-right: 20px; }
+
+.ev3-diagram-node-labels > .inline-property > :is(input, select, textarea) {
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    margin: 0;
+    padding: 1px 4px;
+    border: 1px solid var(--diagram-highlight);
+    border-radius: 3px;
+    outline: none;
+    background: var(--diagram-card);
+    font: inherit;
+    tab-size: inherit;
+}
+
+.inline-property > textarea { resize: none; }
+
+.ev3-diagram-node-labels-code > .inline-property > textarea {
+    min-height: 4.25em;
+    overflow: auto;
+}

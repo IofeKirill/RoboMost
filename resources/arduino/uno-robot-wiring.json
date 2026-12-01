@@ -1,0 +1,38 @@
+{
+  "groups": [
+    {
+      "key": "drive:0", "label": "Левый мотор · JGA25-371 / L298N",
+      "signals": [
+        {"id": "leftEnable", "label": "ENA", "mode": "pwm", "pin": "D5", "constant": "LEFT_EN"},
+        {"id": "leftIn1", "label": "IN1", "pin": "D2", "constant": "LEFT_IN1"},
+        {"id": "leftIn2", "label": "IN2", "pin": "D4", "constant": "LEFT_IN2"}
+      ]
+    },
+    {
+      "key": "drive:1", "label": "Правый мотор · JGA25-371 / L298N",
+      "signals": [
+        {"id": "rightEnable", "label": "ENB", "mode": "pwm", "pin": "D6", "constant": "RIGHT_EN"},
+        {"id": "rightIn1", "label": "IN3", "pin": "D7", "constant": "RIGHT_IN1"},
+        {"id": "rightIn2", "label": "IN4", "pin": "D8", "constant": "RIGHT_IN2"}
+      ]
+    },
+    {"key": "joint:jaw-drive", "label": "Сервопривод захвата", "signals": [
+      {"id": "grip", "label": "Сигнал", "pin": "D9", "constant": "GRIP"}
+    ]},
+    {"key": "joint:lift", "label": "Сервопривод подъёма", "signals": [
+      {"id": "lift", "label": "Сигнал", "pin": "D10", "constant": "LIFT"}
+    ]},
+    {"key": "sensor:1", "label": "Ультразвук · HC-SR04", "signals": [
+      {"id": "trigger", "label": "TRIG", "pin": "D11", "constant": "SONAR_TRIG"},
+      {"id": "echo", "label": "ECHO", "pin": "D12", "constant": "SONAR_ECHO"}
+    ]},
+    {"key": "sensor:2", "label": "Пятиканальная линейка · слева направо", "signals": [
+      {"id": "line0", "label": "Канал 1", "mode": "line", "pin": "A0", "constant": "LINE_1", "waterConstant": "WATER_RED"},
+      {"id": "line1", "label": "Канал 2", "mode": "line", "pin": "A1", "constant": "LINE_2", "waterConstant": "WATER_GREEN"},
+      {"id": "line2", "label": "Канал 3", "mode": "line", "pin": "A2", "constant": "LINE_3", "waterConstant": "WATER_BLUE"},
+      {"id": "line3", "label": "Канал 4", "mode": "line", "pin": "A3", "constant": "LINE_4"},
+      {"id": "line4", "label": "Канал 5", "mode": "line", "pin": "A4", "constant": "LINE_5"}
+    ]}
+  ],
+  "pwm": ["D3", "D5", "D6", "D9", "D10", "D11"]
+}

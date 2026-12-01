@@ -1,0 +1,9 @@
+<RCC>
+  <qresource prefix="/">
+    <file alias="images/nxt_brick.png">images/nxt_brick.png</file>
+    <file alias="images/nxt_motor.png">images/nxt_motor.png</file>
+    <file alias="images/nxt_sensor_color.png">images/nxt_sensor_color.png</file>
+    <file alias="images/nxt_sensor_light.png">images/nxt_sensor_light.png</file>
+    <file alias="images/nxt_sensor_sound.png">images/nxt_sensor_sound.png</file>
+  </qresource>
+</RCC>

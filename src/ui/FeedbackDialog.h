@@ -1,0 +1,45 @@
+#pragma once
+
+#include <QByteArray>
+#include <QDialog>
+#include <QList>
+#include <QUrl>
+
+class QImage;
+class QLabel;
+class QListWidget;
+class QNetworkAccessManager;
+class QNetworkReply;
+class QPlainTextEdit;
+class QPushButton;
+
+namespace studio {
+
+class FeedbackDialog final : public QDialog {
+public:
+    FeedbackDialog(const QUrl &endpoint, const QString &mode, const QString &controller, QWidget *parent);
+
+protected:
+    bool eventFilter(QObject *object, QEvent *event) override;
+
+private:
+    struct Screenshot { QByteArray bytes; QString mime; };
+    void addFiles();
+    void pasteScreenshot();
+    void addScreenshot(const QByteArray &bytes, const QString &mime, const QImage &image);
+    void updateAttachmentControls();
+    void send();
+    void finishReply(QNetworkReply *reply);
+
+    QUrl m_endpoint;
+    QString m_mode, m_controller;
+    QList<Screenshot> m_screenshots;
+    QNetworkAccessManager *m_network;
+    QWidget *m_contents;
+    QPlainTextEdit *m_description;
+    QLabel *m_status;
+    QListWidget *m_attachments;
+    QPushButton *m_attach, *m_paste, *m_remove, *m_send;
+};
+
+} // namespace studio

@@ -1,0 +1,7 @@
+<RCC>
+  <qresource prefix="/">
+    <file alias="images/spike_motor_large.png">images/spike_motor_large.png</file>
+    <file alias="images/spike_hub.png">images/spike_hub.png</file>
+    <file alias="images/spike_robot.png">images/spike_robot.png</file>
+  </qresource>
+</RCC>

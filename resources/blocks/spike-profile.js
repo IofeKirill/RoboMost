@@ -1,0 +1,2 @@
+globalThis.ControllerProfile=globalThis.SPIKE_CATALOG;
+globalThis.ControllerGenerator=globalThis.SPIKEGenerator;

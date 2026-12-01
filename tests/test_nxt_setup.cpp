@@ -1,0 +1,14 @@
+#include "device/NXTSetupDialog.h"
+#include <QApplication>
+#include <QTemporaryDir>
+#include <QElapsedTimer>
+#include <QThread>
+#include <iostream>
+int main(int argc,char **argv){QApplication app(argc,argv);QTemporaryDir fixture;int checks=0;auto check=[&](bool b,const char *m){++checks;if(!b)qFatal("%s",m);};
+ QDir().mkpath(fixture.path()+"/tools");auto log=fixture.path()+"/calls.txt";qputenv("NXT_TEST_LOG",log.toUtf8());
+ auto script=[&](bool fail){QFile f(fixture.path()+"/tools/NeXTTool.exe");check(f.open(QIODevice::WriteOnly),"mock opens");f.write("#!/bin/sh\nprintf '%s\\n' \"$@\" >> \"$NXT_TEST_LOG\"\n");if(fail)f.write("echo 'Error: simulated USB failure'\nexit 0\n");else f.write("echo 'Firmware version = 1.32'\nexit 0\n");f.close();f.setPermissions(QFile::ReadOwner|QFile::WriteOwner|QFile::ExeOwner);};
+ script(false);studio::NXTSetupDialog dialog(nullptr,{},fixture.path());auto *output=dialog.findChild<QPlainTextEdit*>("nxtDeviceOutput");auto *resource=dialog.findChild<QLineEdit*>("nxtResource");check(output&&resource,"provision UI exists");resource->setText("usb fixture with spaces");
+ auto click=[&](const QString &text){for(auto *b:dialog.findChildren<QPushButton*>())if(b->text()==text){b->setEnabled(true);b->click();return;}qFatal("Missing action");};
+ auto wait=[&]{QElapsedTimer timer;timer.start();bool started=true;while(timer.elapsed()<5000){app.processEvents();if(!resource->isEnabled())started=true;if(started&&resource->isEnabled())return;QThread::msleep(2);}qFatal("USB mock timed out");};
+ click("Проверить блок и версию прошивки");wait();check(dialog.firmwareChecked&&dialog.verifiedEnhanced,"successful firmware query selects Enhanced");QFile calls(log);check(calls.open(QIODevice::ReadOnly),"call log readable");auto text=calls.readAll();calls.close();check(text.contains("/COM=usb fixture with spaces\n-versions\n"),"USB resource preserved as one process argument");check(text.contains("-battery"),"queued checks complete");
+ script(true);QFile::remove(log);dialog.firmwareChecked=false;dialog.verifiedEnhanced=false;click("Проверить блок и версию прошивки");wait();check(!dialog.firmwareChecked&&!dialog.verifiedEnhanced,"failed query cannot verify firmware");check(calls.open(QIODevice::ReadOnly),"failed command log readable");text=calls.readAll();check(!text.contains("-deviceinfo")&&!text.contains("-battery"),"zero-exit tool errors cancel subsequent commands");check(output->toPlainText().contains("не завершена успешно"),"readable USB failure");{QFile tool(fixture.path()+"/tools/NeXTTool.exe");check(tool.open(QIODevice::WriteOnly),"suffix-failure mock opens");tool.write("#!/bin/sh\necho 'Firmware download failed'\nexit 0\n");}dialog.firmwareChecked=false;click("Проверить блок и версию прошивки");wait();check(!dialog.firmwareChecked,"trailing failed text cannot verify firmware");std::cout<<checks<<" NXT setup process checks passed\n";}

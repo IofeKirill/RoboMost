@@ -1,0 +1,10 @@
+{
+  "api": "LEGO SPIKE Python 3",
+  "sources": [
+    "https://education.lego.com/en-us/lessons/get-moving-with-motors/making-moves-with-motors/",
+    "https://education.lego.com/en-us/lessons/spike-python-u3-sensor-control/spike-python-u3l3/",
+    "https://lego.github.io/spike-prime-docs/enums.html",
+    "https://lego.github.io/spike-prime-docs/messages.html"
+  ],
+  "notes": "Descriptions are original Russian paraphrases. The simulator uses the official module names, ports and asynchronous program form."
+}

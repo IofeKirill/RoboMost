@@ -1,0 +1,2465 @@
+<!DOCTYPE html>
+<html lang="ru">
+<!-- #region Параметры страницы -->
+
+<head>
+    <meta charset="UTF-8">
+    <title>Команды RCU</title>
+
+    <style>body{font-family:var(--vscode-font-family,sans-serif);color:var(--vscode-editor-foreground);background:var(--vscode-editor-background);padding:16px;line-height:1.5}pre{padding:12px;overflow:auto;background:var(--vscode-textCodeBlock-background);border:1px solid var(--vscode-panel-border);white-space:pre-wrap}code{font-family:var(--vscode-editor-font-family,monospace)}h1{font-size:1.4em}h2{margin-top:28px}table{border-collapse:collapse;width:100%;margin:16px 0}td,th{border:1px solid var(--vscode-panel-border,#888);padding:8px;text-align:left}</style>
+</head>
+
+<body>
+    <!-- #endregion -->
+    <!-- #region Системные команды -->
+    <div id="extension.uploadFile" style="display: none;">
+        <h1>Загрузка файла на устройство</h1>
+        <p>Команда создаёт копию текущего открытого файла на подключённом устройстве.<br>
+            Чтобы использовать эту функцию, обнаружьте устройство при помощи команды в нижней левой панели и выберите его
+            в качестве активного.<br>
+            <strong>Подсказка</strong>: при выполнении команд для работы с устройствами в правом нижнем углу экрана
+            появляются уведомления об успешности операции.
+        </p>
+    </div>
+    <div id="extension.openExamples" style="display: none;">
+        <h1>Открыть примеры</h1>
+        <p>Команда открывает страницу с примерами готовых программ, протестированных на роботе. Их можно загрузить на
+            устройство так же, как и собственные программы.</p>
+    </div>
+    <div id="extension.createPythonTemplate" style="display: none;">
+        <h1>Создать файл проекта</h1>
+        <p>Команда создаёт файл проекта на языке Python с готовым шаблоном. Для использования должна быть открыта папка
+            проекта.</p>
+    </div>
+    <!-- #endregion -->
+    <!-- #region Команды моторов E6 -->
+    <div id="motor.SetMotor" style="display: none;">
+        <h1>Установка скорости для мотора</h1>
+        <p><strong>Параметры:</strong> № порта, скорость в %.<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+motor.SetMotor(2, 50)
+# устанавливаем скорость на левом моторе
+motor.SetMotor(4, 50)
+# устанавливаем скорость на правом моторе
+rcu.SetWaitForTime(5)
+# даем моторам время для движения
+</code></pre>
+        </p>
+    </div>
+
+    <div id="motor.SetMotorStop" style="display: none;">
+        <h1>Остановка выбранного мотора</h1>
+        <p><strong>Параметры:</strong> № порта<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+motor.SetMotor(2, 50)
+# устанавливаем скорость на левом моторе
+motor.SetMotor(4, 50)
+# устанавливаем скорость на правом моторе
+rcu.SetWaitForTime(5)
+# даем моторам время для движения
+motor.SetMotorStop(2)
+# останавливаем левый мотор
+motor.SetMotorStop(4)
+# останавливаем правый мотор
+</code></pre>
+        </p>
+    </div>
+
+    <div id="motor.SetMotorCode" style="display: none;">
+        <h1>Сброс показаний энкодера</h1>
+        <p><strong>Параметры:</strong> № порта.<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+motor.SetMotorCode(1) 
+# обнуляем показания энкодера
+rcu.SetDisplayString(1, str(motor.GetMotorCode(1)), 0xFFE0, 0x0000) 
+# выводим показания энкодера на экран
+rcu.SetWaitForTime(5)
+# даем время для чтения
+</code></pre>
+        </p>
+    </div>
+
+    <div id="motor.GetMotorCode" style="display: none;">
+        <h1>Прочтение показаний энкодера</h1>
+        <p><strong>Параметры:</strong> № порта.<br>
+            Считывает показания с выбранного энкодера. Результат можно сохранить в переменную или передать другой функции, например для вывода на экран.<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+motor.SetMotorCode(1) 
+# обнуляем показания энкодера
+rcu.SetDisplayString(1, str(motor.GetMotorCode(1)), 0xFFE0, 0x0000) 
+# выводим показания энкодера на экран
+rcu.SetWaitForTime(5)
+# даем время для чтения
+</code></pre>
+        </p>
+    </div>
+
+    <div id="motor.SetMotorSecond" style="display: none;">
+        <h1>Включение мотора с указанной скоростью на определённое время</h1>
+        <p><strong>Параметры:</strong> № мотора, скорость, время<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+motor.SetMotorSecond(2, 50, 2)
+# поворачиваем 2 мотор со скоростью 50 в течении 2 секунд
+motor.SetMotorStop(2)
+# останавливаем 2 мотор
+</code></pre>
+        </p>
+    </div>
+
+    <div id="motor.SetMotorAngleDelay" style="display: none;">
+        <h1>Включение мотора с указанной скоростью до определённого угла поворота с зависанием, пока не достигнут угол
+        </h1>
+        <p><strong>Параметры:</strong> № порта, скорость, угол<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+motor.SetMotorAngleDelay(2, 50, 90)
+# система ожидает поворота 2 мотора на угол в 90 градусов со скоростью 50
+</code></pre>
+        </p>
+    </div>
+
+    <div id="motor.SetMotorConstSpeed" style="display: none;">
+        <h1>Установка неизменной скорости мотора</h1>
+        <p><strong>Параметры:</strong> № порта, скоростью<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+motor.SetMotorConstSpeed(2, 70)
+# запускаем 2 мотор со скоростью 70
+</code></pre>
+        </p>
+    </div>
+
+    <div id="motor.SetMotorAngle" style="display: none;">
+        <h1>Включение мотора с указанной скоростью до определённого угла поворота</h1>
+        <p><strong>Параметры:</strong> № порта, скорость, энкодер<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+motor.SetMotorAngle(2, 50, 200)
+# включаем 2 мотор со скоростью 50 на 200 по энкодеру
+</code></pre>
+        </p>
+    </div>
+
+    <div id="motor.SetMotorDirection" style="display: none;">
+        <h1>Установка вращения мотора в конкретную сторону</h1>
+        <p><strong>Параметры:</strong> № порта, сторона(0 - по часовой, 1 - против часовой стрелки)<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+motor.SetMotorDirection(2, 1)
+# Запускаем 2 моторо против часовой стрелки
+</code></pre>
+        </p>
+    </div>
+    <!-- #endregion -->
+    <!-- #region Команды Move E6 -->
+
+    <div id="move.SetMoveInitialize" style="display: none;">
+        <h1>Инициализация системы управления двумя моторами</h1>
+        <p><strong>Параметры:</strong> № левого мотора, № правого мотора, реверс<br>
+            Основная команда библиотеки move. Её необходимо выполнить в начале программы однократно, если планируется
+            использование системы управления двумя моторами.<br>
+            Параметры для реверса (писать кавычки <b>обязательно</b>):<br>
+            "left_reversal" - левый мотор развёрнут<br>
+            "right_reversal" - правый мотор развёрнут<br>
+            "all_reversal" - оба мотора развёрнуты<br>
+            "no_reversal" - моторы не развёрнуты<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+move.SetMoveInitialize(2, 4, "no_reversal")
+# Инициализируем систему управления двумя моторами move. Левый мотор на порту 2, правый мотор на порту 4, реверс отключен
+</code></pre>
+        </p>
+    </div>
+
+    <div id="move.SetMoveRunSecond" style="display: none;">
+        <h1>Запуск двух моторов в указанную сторону с выбранной скоростью на определённое время</h1>
+        <p><strong>Параметры:</strong> направление движения, скорость, время<br>
+            Параметры для направления (писать кавычки <b>обязательно</b>):<br>
+            "turnleft" - поворот налево<br>
+            "turnright" - проворот направо<br>
+            "backward" - движение назад<br>
+            "forward" - движение вперёд<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+move.SetMoveRunSecond("forward", 50, 1)
+# Запускаем робота вперёд со скоростью 50 на 1 секунду
+</code></pre>
+        </p>
+    </div>
+
+    <div id="move.SetMoveRunAngle" style="display: none;">
+        <h1>Запуск двух моторов в указанную сторону с выбранной скоростью на определённый градус поворота</h1>
+        <p><strong>Параметры:</strong> направление движения, скорость, расстояние<br>
+            Параметры для направления (писать кавычки <b>обязательно</b>):<br>
+            "turnleft" - поворот налево<br>
+            "turnright" - проворот направо<br>
+            "backward" - движение назад<br>
+            "forward" - движение вперёд<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+move.SetMoveRunAngle("forward", 50, 180)
+# Запускаем робота вперёд со скоростью 50 на 180 по энкодеру
+</code></pre>
+        </p>
+    </div>
+
+    <div id="move.SetMoveRun" style="display: none;">
+        <h1>Запуск двух моторов в указанную сторону с выбранной скоростью</h1>
+        <p><strong>Параметры:</strong> направление движения, скорость<br>
+            Параметры для направления (писать кавычки <b>обязательно</b>):<br>
+            "turnleft" - поворот налево<br>
+            "turnright" - проворот направо<br>
+            "backward" - движение назад<br>
+            "forward" - движение вперёд<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+move.SetMoveRun("forward", 50)
+# Запускаем робота вперёд со скоростью 50
+</code></pre>
+        </p>
+    </div>
+
+    <div id="move.SetMoveSpeedSecond" style="display: none;">
+        <h1>Запуск двух моторов с различной скоростью на определённое время</h1>
+        <p><strong>Параметры:</strong> скорость левого мотора, скорость правого мотора, время<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+move.SetMoveSpeedSecond(30, 50, 1)
+# Запускаем моторы со скоростью 30 на левом, 50 на правом на 1 секунду
+</code></pre>
+        </p>
+    </div>
+
+    <div id="move.SetMoveSpeed" style="display: none;">
+        <h1>Запуск двух моторов с различной скоростью</h1>
+        <p><strong>Параметры:</strong> скорость левого мотора, скорость правого мотора<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+move.SetMoveSpeed(30, 50)
+# Запускаем моторы со скоростью 30 на левом, 50 на правом
+</code></pre>
+        </p>
+    </div>
+
+    <div id="move.SetMovePower" style="display: none;">
+        <h1>Запуск двух моторов с различной мощностью</h1>
+        <p><strong>Параметры:</strong> мощность левого мотора, мощность правого мотора<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+move.SetMovePower(30, 50)
+# Запускаем моторы с мощность 30% на левом, 50% на правом
+</code></pre>
+        </p>
+    </div>
+
+    <div id="move.SetMotorPower" style="display: none;">
+        <h1>Установка ограничений мощности для моторов</h1>
+        <p><strong>Параметры:</strong> мощность 1 мотора, мощность 2 мотора, мощность 3 мотора, мощность 4 мотора<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+move.SetMotorPower(30, 50, 10, 90)
+# Ограничевам мощность на моторах. 30% на 1, 50% на 2, 10% на 3, 90% на 4 
+</code></pre>
+        </p>
+    </div>
+
+    <div id="move.SetMoveStop" style="display: none;">
+        <h1>Остановка робота</h1>
+        <br><strong>Пример:</strong><br>
+        <pre><code>
+move.SetMoveStop()
+# Останавливаем робота
+</code></pre>
+        </p>
+    </div>
+    <!-- #endregion -->
+    <!-- #region Команды контроллера E6 -->
+
+    <div id="rcu.SetData" style="display: none;">
+        <h1>Запись данных</h1>
+        <p><strong>Параметры:</strong> адрес, данные<br>
+            Записать в указанную ячейку памяти указанное число.<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+rcu.SetData(10, 50)
+# записывает в 10 ячейку число 50<br>
+</code></pre>
+        </p>
+    </div>
+
+    <div id="rcu.GetData" style="display: none;">
+        <h1>Чтение данных</h1>
+        <p><strong>Параметры:</strong> адрес<br>
+            Прочитывает число из указанной ячейки.<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+rcu.GetData(10)
+# читает данные из 10 ячейки<br>
+</code></pre>
+        </p>
+    </div>
+
+    <div id="rcu.SetUartData" style="display: none;">
+        <h1>Отправка Serial-данных</h1>
+        <p><strong>Параметры:</strong> данные, скорость в бод<br>
+            Записывает число на указанной скорости через Serial-порт.<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+rcu.SetUartData(255, 9600)
+# отправляет число 255 на скорости 9600 через Serial-порт<br>
+</code></pre>
+        </p>
+    </div>
+
+    <div id="rcu.GetUartData" style="display: none;">
+        <h1>Приём Serial-данных</h1>
+        <p><strong>Параметры:</strong> скорость в бод<br>
+            Прочитывает данные на указанной скорости через Serial-порт.<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+rcu.GetUartData(9600)
+# читает данные на скорости 9600 через Serial-порт<br>
+</code></pre>
+        </p>
+    </div>
+
+    <div id="rcu.GetInMic" style="display: none;">
+        <h1>Чтение данных с мирофона</h1>
+        Чтение уровня громкости микрофона от 0 до 4096.<br>
+        <br><strong>Пример:</strong><br>
+        <pre><code>
+rcu.SetDisplayString(1,str(rcu.GetInMic()),0xFFE0,0x0000) 
+# выводим показания громкости микрофона на экран
+rcu.SetWaitForTime(5)
+# даем время для чтения
+</code></pre>
+        </p>
+    </div>
+
+    <div id="rcu.GetInVotage" style="display: none;">
+        <h1>Чтение данных с батареи</h1>
+        Чтение уровня заряда батареи в вольтах.<br>
+        <br><strong>Пример:</strong><br>
+        <pre><code>
+rcu.SetDisplayString(1,str(rcu.GetInVotage()),0xFFE0,0x0000) 
+# выводим показания заряда батареи на экран
+rcu.SetWaitForTime(5)
+# даем время для чтения
+</code></pre>
+        </p>
+    </div>
+
+    <div id="rcu.GetLeftButton" style="display: none;">
+        <h1>Чтение данных с левой кнопки</h1>
+        Проверка нажатия левой кнопки.<br>
+        <br><strong>Пример:</strong><br>
+        <pre><code>
+while True:
+    if rcu.GetLeftButton() == 1:
+        rcu.SetInBeep(1)
+# если левая кнопка нажата, включаем пищалку
+    else:
+        rcu.SetInBeep(0)
+# иначе выключаем пищалку
+    SetWaitForTime(0.001)
+# задержка в цикле
+</code></pre>
+        </p>
+    </div>
+
+    <div id="rcu.WaitLeftButtonPressed" style="display: none;">
+        <h1>Ожидание нажатия левой кнопки</h1>
+        Дождитесь отпускания левой кнопки контроллера.<br>
+        <br><strong>Пример:</strong><br>
+        <pre><code>
+rcu.WaitLeftButtonPressed()
+rcu.SetDisplayString(1,'pressed',0xFFE0,0x0000)
+</code></pre>
+        </p>
+    </div>
+
+    <div id="rcu.WaitLeftButtonReleased" style="display: none;">
+        <h1>Ожидание отпускания левой кнопки</h1>
+        Дождитесь отпускания левой кнопки контроллера.<br>
+        <br><strong>Пример:</strong><br>
+        <pre><code>
+while True:
+    if rcu.GetLeftButton():
+        rcu.SetDisplayString(1,'pressed',0xFFE0,0x0000)
+        rcu.WaitLeftButtonReleased()
+        rcu.SetDisplayString(1,'released',0xFFE0,0x0000)
+</code></pre>
+        </p>
+    </div>
+
+    <div id="rcu.GetRightButton" style="display: none;">
+        <h1>Чтение данных с правой кнопки</h1>
+        Проверка нажатия правой кнопки.<br>
+        <br><strong>Пример:</strong><br>
+        <pre><code>
+while True:
+    if rcu.GetRightButton() == 1:
+        rcu.SetInBeep(1)
+# если правая кнопка нажата, включаем пищалку
+    else:
+        rcu.SetInBeep(0)
+# иначе выключаем пищалку
+    SetWaitForTime(0.001)  
+# задержка в цикле
+</code></pre>
+        </p>
+    </div>
+
+
+    <div id="rcu.WaitRightButtonPressed" style="display: none;">
+        <h1>Ожидание нажатия правой кнопки</h1>
+        Дождитесь отпускания правой кнопки контроллера.<br>
+        <br><strong>Пример:</strong><br>
+        <pre><code>
+rcu.WaitRightButtonPressed()
+rcu.SetDisplayString(1,'pressed',0xFFE0,0x0000)
+</code></pre>
+        </p>
+    </div>
+
+    <div id="rcu.WaitRightButtonReleased" style="display: none;">
+        <h1>Ожидание отпускания правой кнопки</h1>
+        Дождитесь отпускания правой кнопки контроллера.<br>
+        <br><strong>Пример:</strong><br>
+        <pre><code>
+while True:
+    if rcu.GetRightButton():
+        rcu.SetDisplayString(1,'pressed',0xFFE0,0x0000)
+        rcu.WaitRightButtonReleased()
+        rcu.SetDisplayString(1,'released',0xFFE0,0x0000)
+</code></pre>
+        </p>
+    </div>
+
+    <div id="rcu.SetSysTime" style="display: none;">
+        <h1>Обнуление времени контроллера</h1>
+        Сбрасывает системный таймер.<br>
+        <br><strong>Пример:</strong><br>
+        <pre><code>
+rcu.SetSysTime()
+# сбрасывает таймер
+while rcu.GetSysTime() < 2000:
+# пока таймер меньше 2 секунд
+    rcu.SetMotor(2, 50)
+    rcu.SetMotor(4, 50)
+# едем вперёд
+    SetWaitForTime(0.001)  
+# задержка в цикле
+rcu.SetMotor(2, 0)
+rcu.SetMotor(4, 0)
+# выключаем моторы после цикла
+</code></pre>
+        </p>
+    </div>
+
+    <div id="rcu.GetSysTime" style="display: none;">
+        <h1>Прочтение времени контроллера</h1>
+        Прочитывает системный таймер.<br>
+        <br><strong>Пример:</strong><br>
+        <pre><code>
+rcu.SetSysTime()
+# сбрасывает таймер
+while rcu.GetSysTime() < 2000:
+# пока таймер меньше 2 секунд
+    rcu.SetMotor(2, 50)
+    rcu.SetMotor(4, 50)
+# едем вперёд
+    SetWaitForTime(0.001)  
+# задержка в цикле
+rcu.SetMotor(2, 0)
+rcu.SetMotor(4, 0)
+# выключаем моторы после цикла
+</code></pre>
+        </p>
+    </div>
+
+    <div id="rcu.SetWaitForTime" style="display: none;">
+        <h1>Таймер в секундах</h1>
+        Дает время на исполнение роботом любых действий.<br>
+        <br><strong>Пример:</strong><br>
+        <pre><code>
+rcu.SetWaitForTime(0.555)
+# жди 555 миллисекунд
+</code></pre>
+        </p>
+    </div>
+
+    <div id="rcu.SetRcuStop" style="display: none;">
+        <h1>Остановка всех функций контроллера</h1>
+        <br><strong>Пример:</strong><br>
+        <pre><code>
+rcu.SetDisplayString(1, 'ZM', 0xFFE0, 0x0000)
+rcu.SetWaitForTime(1)
+rcu.SetRcuStop()
+</code></pre>
+        </p>
+    </div>
+
+    <div id="rcu.GetRandom" style="display: none;">
+        <h1>Рандом</h1>
+        <p><strong>Параметры:</strong> мин, макс<br>
+            Генерация случайного числа в указанном диапазоне<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+data = rcu.GetRandom(1,100)
+rcu.SetDisplayVar(1, data, 0xFFE0, 0x0000)
+</code></pre>
+        </p>
+    </div>
+
+    <div id="rcu.GetRGB" style="display: none;">
+        <h1>Получить цвет</h1>
+        <p><strong>Параметры:</strong> красный, зелёный, синий<br>
+            Задайте три цвета в диапазоне от 0 до 255 и получите любой оттенок<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+data = rcu.GetRGB(255,255,255)
+rcu.SetDisplayVar(1, data, 0xFFE0, 0x0000)
+</code></pre>
+        </p>
+    </div>
+
+    <div id="rcu.GetSysLanguage" style="display: none;">
+        <h1>Получить язык системы контроллера</h1>
+        <br><strong>Пример:</strong><br>
+        <pre><code>
+data = rcu.GetSysLanguage()
+rcu.SetDisplayString(1,data,0xFFE0,0x0000)
+</code></pre>
+        </p>
+    </div>
+
+    <div id="rcu.GetSysVersion" style="display: none;">
+        <h1>Получить номер версии прошивки контроллера</h1>
+        <br><strong>Пример:</strong><br>
+        <pre><code>
+data = rcu.GetSysVersion()
+rcu.SetDisplayString(1,data,0xFFE0,0x0000)
+</code></pre>
+        </p>
+    </div>
+
+    <div id="rcu.GetMcuID" style="display: none;">
+        <h1>Получить идентификатор чипа контроллера</h1>
+        <br><strong>Пример:</strong><br>
+        <pre><code>
+data = rcu.GetMcuID()
+rcu.SetDisplayString(1,data,0xFFE0,0x0000)
+</code></pre>
+        </p>
+    </div>
+    <!-- #endregion -->
+    <!-- Команды датчиков E6 -->
+    <!-- #region Команды датчиков света -->
+    <div id="sensor.Set3CLed" style="display: none;">
+        <h1>Управление лампой</h1>
+        <p><strong>Параметры:</strong> порт, цвет<br>
+            Включает лампу на определенный цвет.<br>
+            <br><strong>Цвета:</strong><br>
+            0 - Выкл<br>
+            1 - Красный<br>
+            2 - Зеленый<br>
+            3 - Синий<br>
+            4 - Жёлтый<br>
+            5 - Фиолетовый<br>
+            6 - Голубой<br>
+            7 - Белый<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+    sensor.Set3CLed(3, 2)
+# включает на лампе зеленый свет<br>
+</code></pre>
+        </p>
+    </div>
+
+    <div id="sensor.SetLightSensorLed" style="display: none;">
+        <h1>Подстветка на датчике освещенности</h1>
+        <p><strong>Параметры:</strong> порт, состояние<br>
+            Включает или отключает подсветку на датчике освещенности.<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+    sensor.SetLightSensorLed(2, 1)
+# включаем подсветку на датчике, установленном на 2 порту
+</code></pre>
+        </p>
+    </div>
+
+    <div id="sensor.GetLightSensor" style="display: none;">
+        <h1>Датчик света</h1>
+        <p><strong>Параметры:</strong> порт<br>
+            Читает показания с датчика света. Показания от 0 до +- 4000.<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+while True:
+    if sensor.GetLightSensor(2) > 900:
+        motor.SetMotor(1, 50)
+        motor.SetMotor(2, 0)
+# если датчик света видит больше, чем серый, то включаем первый мотор, выключаем второй
+    else:
+        motor.SetMotor(1, 0)
+        motor.SetMotor(2, 50)
+# иначе наоборот
+    rcu.SetWaitForTime(0.001)  
+# задержка в цикле
+</code></pre>
+        </p>
+    </div>
+
+    <div id="sensor.GetLightSensorData" style="display: none;">
+        <h1>Пороговые показания датчика света</h1>
+        <p><strong>Параметры:</strong> порт<br>
+            Определяет, меньше ли глубина цвета объекта, обнаруженного датчиком, порогового значения.<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+while True:
+    if sensor.GetLightSensorData(1):
+        rcu.SetInBeep(1)
+# если меньше, включаем пищалку
+    else:
+        rcu.SetInBeep(0)
+# иначе выключаем пищалку
+    rcu.SetWaitForTime(0.001)  
+# задержка в цикле     
+</code></pre>
+        </p>
+    </div>
+
+    <div id="sensor.GetColorSensor" style="display: none;">
+        <h1>Датчик цвета</h1>
+        <p><strong>Параметры:</strong> порт, режим<br>
+            Читает показание с датчика цвета в нужном режиме.<br>
+            <strong>Режимы:</strong><br>
+            1~3: Считать значения RGB (по отдельности).<br>
+            4: Распознанный цвет (соответствие результата и цвета): 1 — красный, 2 — зелёный, 3 — синий, 4 — жёлтый, 5 —
+            чёрный, 6 — белый<br>
+            5: Прочитать данные в формате RGB888.<br>
+            6~8: Прочитать исходные данные RGB.<br>
+            9~11: Значение имитированного освещения RGB.<br>
+            12~14: Значения соотношения баланса белого.<br>
+            15: Оттенок (Hue).<br>
+            16: Насыщенность (Saturation).<br>
+            17: Яркость (Brightness).<br>
+            18: Зарезервировано.<br>
+            19: Максимальное выходное значение.<br>
+            20~60: Команды настройки.<br>
+            61~66: Эталонные значения расширения цвета.<br>
+            67: Эталонное значение белого.<br>
+            68: Эталонное значение чёрного.<br>
+            Значение 999 означает, что данные не считаны или произошла ошибка при считывании.<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+while True:
+    if sensor.GetColorSensor(2, 4) == 2:
+        rcu.SetInBeep(1)
+# если в режиме цвета виден зелёный, включаем пищалку
+    else:
+        rcu.SetInBeep(0)
+# иначе выключаем пищалку
+    rcu.SetWaitForTime(0.001)  
+# задержка в цикле     
+</code></pre>
+        </p>
+    </div>
+    <!-- #endregion -->
+    <!-- #region Команды датчиков расстояния -->
+    <div id="sensor.GetTouch" style="display: none;">
+        <h1>Датчик нажатия</h1>
+        <p><strong>Параметры:</strong> порт<br>
+            Читает показания с датчика нажатия.<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+while True:
+    if sensor.GetTouch(6) == 1:
+        rcu.SetInBeep(1)
+# если датчик нажат, включаем пищалку
+    else:
+        rcu.SetInBeep(0)
+# иначе выключаем пищалку
+    rcu.SetWaitForTime(0.001)  
+# задержка в цикле   
+</code></pre>
+        </p>
+    </div>
+
+    <div id="sensor.GetUltrasound" style="display: none;">
+        <h1>Ультразвуковой датчик расстояния</h1>
+        <p><strong>Параметры:</strong> порт<br>
+            Читает показания с ультразвукового датчика расстояния. Показания в см.<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+while True:
+    if sensor.GetUltrasound(4) < 20:
+        rcu.SetInBeep(1)
+# если расстояние меньше 20 см, включаем пищалку
+    else:
+        rcu.SetInBeep(0)
+# иначе выключаем пищалку
+    rcu.SetWaitForTime(0.001)  
+# задержка в цикле   
+</code></pre>
+        </p>
+    </div>
+
+    <div id="sensor.SetUltrasoundled" style="display: none;">
+        <h1>Установка цвета УЗ датчика расстояния</h1>
+        <p><strong>Параметры:</strong> порт, цвет (1-8)<br>
+            Изменяет подсветку датчика<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+sensor.SetUltrasoundled(1,1) 
+</code></pre>
+        </p>
+    </div>
+
+    <div id="sensor.GetShortIRDist" style="display: none;">
+        <h1>Инфракрасный датчик расстояния</h1>
+        <p><strong>Параметры:</strong> порт<br>
+            Читает показания с инфракрасного датчика расстояния. Показания в см.<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+while True:
+    if sensor.GetShortIRDist(4) < 20:
+        rcu.SetInBeep(1)
+# если расстояние меньше 20 см, включаем пищалку
+    else:
+        rcu.SetInBeep(0)
+# иначе выключаем пищалку
+    rcu.SetWaitForTime(0.001)  
+# задержка в цикле   
+</code></pre>
+        </p>
+    </div>
+
+    <div id="sensor.GetLaserDist" style="display: none;">
+        <h1>Лазерный датчик расстояния</h1>
+        <p><strong>Параметры:</strong> порт, режим<br>
+            Читает показания с лазерного датчика расстояния. Показания в мм.<br>
+            <strong>Режимы:</strong><br>
+            1 - Обычное расстояние<br>
+            2 - Большое расстояние<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+while True:
+    if sensor.GetLaserDist(4) < 200:
+        rcu.SetInBeep(1)
+# если датчик нажат, включаем пищалку
+    else:
+        rcu.SetInBeep(0)
+# иначе выключаем пищалку
+    rcu.SetWaitForTime(0.001)  
+# задержка в цикле   
+</code></pre>
+        </p>
+    </div>
+    <!-- #endregion -->
+    <!-- #region Команды гироскопа -->
+
+    <div id="sensor.GetAHRS" style="display: none;">
+        <h1>Чтение гироскопа</h1>
+        <p><strong>Параметры:</strong> порт, режим, пустой<br>
+            Чтение показаний гироскопа с выбранной оси.<br>
+            <strong>ВАЖНО!</strong> Поворот на 90 градусов - это 900, а не 90.<br>
+            <strong>Режимы:</strong><br>
+            1 - Крен<br>
+            2 - Наклон<br>
+            3 - Рысканье<br>
+            4 - aX<br>
+            5 - aY<br>
+            6 - aZ<br>
+            7 - gX<br>
+            8 - gY<br>
+            9 - gZ<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+sensor.SetAHRS(4, 1)
+# сброс показаний перед циклом
+while sensor.GetAHRS(4, 3, 0) < 900:
+    motor.SetMotor(1, 50)
+    motor.SetMotor(2, -50)
+# Пока на гироскопе меньше 90 градусов поворачивай
+    rcu.SetWaitForTime(0.001)
+# задержка в цикле 
+motor.SetMotor(1, 0)
+motor.SetMotor(2, 0)
+# обязательная остановка после поворота!
+</code></pre>
+        </p>
+    </div>
+
+    <div id="sensor.SetAHRS" style="display: none;">
+        <h1>Калибровка гироскопа</h1>
+        <p><strong>Параметры:</strong> порт, режим<br>
+            Обнуление показаний гироскопа<br>
+            <strong>Режимы:</strong><br>
+            1 - Исправление<br>
+            2 - Сброс<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+sensor.SetAHRS(4, 1)
+# сброс показаний перед циклом
+rcu.SetWaitForTime(2)
+# 2 секунды нужно гироскопу, чтобы совершить калибровку
+while sensor.GetAHRS(4, 3, 0) < 900:
+    motor.SetMotor(1, 50)
+    motor.SetMotor(2, -50)
+# Пока на гироскопе меньше 90 градусов поворачивай
+    rcu.SetWaitForTime(0.001)
+# задержка в цикле 
+motor.SetMotor(1, 0)
+motor.SetMotor(2, 0)
+# обязательная остановка после поворота!
+</code></pre>
+        </p>
+    </div>
+    <!-- #endregion -->
+    <!-- #region Команды альтрнативного гироскопа -->
+
+    <div id="Create_object_gyro" style="display: none;">
+        <h1>Создание объекта для гироскопа</h1>
+        Создаёт объект класса gyro_lib. Вызывает калибровку гироскопа<br>
+        <strong>ВАЖНО!</strong> Это не родная библиотека ZMROBO, а созданная мной для увеличения точности прочтения
+        гироскопа.<br>
+        Для использования библиотеки необходимо в начале программы её вызвать командой import gyro_lib. Тогда система
+        загрузит библиотку в корневую папку Вашего робота.<br>
+        Команда CalibrateGyro() проводит 100 измерений гироскопа при старте и высчитывает погрешность работы датчика,
+        после чего вносит её во все измерения, за счет чего он работает намного лучше.<br>
+        Команда ReadGyro() читает угловую скорость гироскопа, вычитает погрешность, после чего преобразует данные в
+        точный угол поворота.<br>
+        <br><strong>Пример:</strong><br>
+        <pre><code>
+import rcu
+import gyro_lib
+import motor
+
+gyro = gyro_lib.Gyro(1)          # гироскоп на 1-м порту
+gyro.CalibrateGyro()          # калибровка
+
+def task1():
+    while True:
+        angle = gyro.ReadGyro()   # чтение угла
+        rcu.SetDisplayString(1, "Angle = " + str(angle), 0xFFE0, 0x0000)
+        rcu.SetWaitForTime(0.05)
+
+task1()
+</code></pre>
+        </p>
+    </div>
+
+    <div id="gyro.ReadGyro" style="display: none;">
+        <h1>Чтение показания с гироскопа</h1>
+        <strong>ВАЖНО!</strong> Это не родная библиотека ZMROBO, а созданная мной для увеличения точности прочтения
+        гироскопа.<br>
+        Команда CalibrateGyro() проводит 100 измерений гироскопа при старте и высчитывает погрешность работы датчика,
+        после чего вносит её во все измерения, за счет чего он работает намного лучше.<br>
+        Команда ReadGyro() читает угловую скорость гироскопа, вычитает погрешность, после чего преобразует данные в
+        точный угол поворота.<br>
+        <br><strong>Пример:</strong><br>
+        <pre><code>
+import rcu
+import gyro_lib
+import motor
+
+gyro = gyro_lib.Gyro(1)          # гироскоп на 1-м порту
+gyro.CalibrateGyro()          # калибровка
+
+while True:
+    angle = gyro.ReadGyro()   # чтение угла
+    rcu.SetDisplayString(1, "Angle = " + str(angle), 0xFFE0, 0x0000)
+    rcu.SetWaitForTime(0.05)
+</code></pre>
+        </p>
+    </div>
+    <!-- #endregion -->
+    <!-- #region Команды датчика жестов-->
+
+    <div id="sensor.GetGesture" style="display: none;">
+        <h1>Показания с датчика жестов</h1>
+        <p><strong>Параметры:</strong> порт<br>
+            <strong>Жесты:</strong><br>
+            1 - Взмах вверх<br>
+            2 - Взмах вниз<br>
+            3 - Взмах влево<br>
+            4 - Взмах вправо<br>
+            5 - Взмах вперед<br>
+            6 - Взмах назад<br>
+            7 - По часовой стрелке<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+while True:
+    if sensor.GetGesture(4) == 2:
+        rcu.SetInBeep(1)
+# Если увидел взмах вниз, включи зуммер
+    rcu.SetWaitForTime(0.001)  
+# Задержка в цикле   
+</code></pre>
+        </p>
+    </div>
+    <!-- #endregion -->
+    <!-- #region Команды датчика давления -->
+    <div id="sensor.GetAirPressure" style="display: none;">
+        <h1>Показания с датчика давления воздуха</h1>
+        <p><strong>Параметры:</strong> порт<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+while True:
+    if sensor.GetAirPressure(2) > 500:
+    # Если давление больше 500
+        rcu.SetInBeep(1)
+        # Включи зуммер
+    else:
+        rcu.SetInBeep(0)
+        # Иначе выключи зуммер
+    rcu.SetWaitForTime(0.001)  
+# задержка в цикле   
+</code></pre>
+        </p>
+    </div>
+    <!-- #endregion -->
+    <!-- #region Команды датчика температуры и влажности -->
+    <div id="sensor.GetSht30" style="display: none;">
+        <h1>Показания с датчика влажности и температуры воздуха</h1>
+        <p><strong>Параметры:</strong> порт, режим<br>
+            <strong>Режимы:</strong><br>
+            0 - Температура<br>
+            1 - Влажность<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+while True:
+    if sensor.GetSht30(3, 0) < 40 or sensor.GetSht30(3, 1) < 30:
+    # Если температура воздуха меньше 40 градусов или влажность почвы меньше 30%
+        rcu.SetInBeep(1)
+        # Включи зуммер
+    else:
+        rcu.SetInBeep(0)
+        # Иначе выключи зуммер
+    rcu.SetWaitForTime(0.001)  
+# задержка в цикле   
+</code></pre>
+        </p>
+    </div>
+
+    <!-- #endregion -->
+    <!-- #region Команды датчика магнитного поля -->
+    <div id="sensor.GetMagnetic" style="display: none;">
+        <h1>Показания с датчика магнитного поля</h1>
+        <p><strong>Параметры:</strong> порт, режим<br>
+            <strong>Режимы:</strong><br>
+            0 - сила магнитного поля<br>
+            1 - направление магнитного поля (0 - отсутствует, 1 - N pole, 2 - S pole)<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+while True:
+    if sensor.GetMagnetic(1, 0) > 0.5 and sensor.GetMagnetic(1, 1) == 1:
+    # Если сила магнитного поля больше 0.5 и оно направлено на север
+        rcu.SetInBeep(1)
+        # Включи зуммер
+    else:
+        rcu.SetInBeep(0)
+        # Иначе выключи зуммер
+    rcu.SetWaitForTime(0.001)  
+# задержка в цикле   
+</code></pre>
+        </p>
+    </div>
+    <!-- #endregion -->
+    <!-- #region Команды для умного глаза -->
+    <div id="sensor.SetSmartEyeMode" style="display: none;">
+        <h1>Режим подсветки Умного глаза</h1>
+        <p><strong>Параметры:</strong> порт, режим(1-9), цвет<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+sensor.SetSmartEyeMode(1, 9, 0xFF0000)
+# Включение на Умном глазу 9 режима подсветки красным цветом
+</code></pre>
+        </p>
+    </div>
+
+    <div id="sensor.SetSmartEyeAllLed" style="display: none;">
+        <h1>Режим подсветки Умного глаза</h1>
+        <p><strong>Параметры:</strong> порт, цвет 1, цвет 2, цвет 3, цвет 4, цвет 5, цвет 6, цвет 7, цвет 8<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+sensor.SetSmartEyeAllLed(1, 0xEE000, 0xF00000, 0xFFF000, 0xFFFF00, 0xFFFFF0, 0xFFFFFF, 0xFFEE00, 0xFF00EE)
+# Включение на Умном глазу разных цветов на 8 светодиодах
+</code></pre>
+        </p>
+    </div>
+
+    <div id="sensor.SetSmartEyeIRcode" style="display: none;">
+        <h1>Отправка кода через ИК светодиод Умного глаза</h1>
+        <p><strong>Параметры:</strong> порт, код<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+sensor.SetSmartEyeIRcode(1, 50)
+# Отправка числа 50
+</code></pre>
+        </p>
+    </div>
+
+    <div id="sensor.GetSmartEyeIRcode" style="display: none;">
+        <h1>Приём кода через ИК приёмник Умного глаза</h1>
+        <p><strong>Параметры:</strong> порт, код<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+while sensor.GetSmartEyeIRcode(1) != 50:
+    rcu.SetWaitForTime(0.001)
+# Ожидание получения числа 50 через ИК приёмник
+</code></pre>
+        </p>
+    </div>
+
+    <div id="sensor.GetSmartEyeDist" style="display: none;">
+        <h1>Приём кода через ИК приёмник Умного глаза</h1>
+        <p><strong>Параметры:</strong> порт, код<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+while sensor.GetSmartEyeDist(1) > 100:
+    rcu.SetWaitForTime(0.001)
+# Ожидание, пока расстояние до источника ИК сигнала больше 50
+</code></pre>
+        </p>
+    </div>
+    <!-- #endregion -->
+    <!-- #region Команды для камеры -->
+    <div id="ai.SetAICamData" style="display: none;">
+        <h1>Управление режимами</h1>
+        <p>
+            <strong>Основная команда управления режимами работы камеры</strong><br>
+            <strong>Параметры:</strong> режим, параметр выбранного режима<br>
+            <br><strong>Режимы камеры (режми, параметры):</strong><br>
+            1 - <b>Пустой</b>, 0 - вкл. режим<br>
+            2 - <b>Распознание цвета</b>, 0 - вкл. режим<br>
+            3 - <b>Распознание QR-кода</b>, 0 - вкл. режим<br>
+            4 - <b>Распознание мяча</b>, 0 - красный / 1 - зелёный / 2 - синий / 3 - жёлтый<br>
+            5 - <b>Распознание линии</b>, 0 <br>
+            6 - <b>Распознание лиц</b>, 0 - вкл. режим<br>
+            7 - <b>Классификация изображений</b>, 0 - вкл. режим<br>
+            8 - <b>Идентификация кода метки</b>, 0 - вкл. режим<br>
+            9 - <b>Обучение распознанию цвета</b>, 0 - вкл. режим, 1 - учиться один раз, 2 - очистить данные<br>
+            10 - <b>Обучение распознанию лиц</b>, 0 - вкл. режим, 1 - учиться один раз, 2 - очистить данные<br>
+            11 - <b>Распознание жестов</b>, 0 - вкл. режим<br>
+            12 - <b>Изучение классификации изображений</b>, 0 - вкл. режим, 1 - учиться один раз, 2 - очистить данные, 3
+            - начинаем тренировки<br>
+            13 - <b>Распознание дорожных знаков</b>, 0 - вкл. режим<br>
+            14 - <b>Пятиканальный поиск линии</b>, 0 - вкл. режим<br>
+        </p>
+    </div>
+
+    <div id="ai.SetWaitForAICamData" style="display: none;">
+        <h1>Ожидание переключения камеры в новый режим</h1>
+        <p>
+            <strong>Параметры:</strong> режим, параметр выбранного режима<br>
+            Ожидание, пока камера переключится в указанный режим<br>
+            <br><strong>Режимы камеры:</strong><br>
+            1 - Пустой<br>
+            2 - Распознание цвета<br>
+            3 - Распознание QR-кода<br>
+            4 - Распознание мяча<br>
+            5 - Распознание линии <br>
+            6 - Распознание лиц<br>
+            7 - Классификация изображений<br>
+            8 - Идентификация кода метки<br>
+            9 - Обучение распознанию цвета<br>
+            10 - Обучение распознанию лиц<br>
+            11 - Распознание жестов<br>
+            12 - Обучение классификации изображений <br>
+            13 - Распознание дорожных знаков<br>
+            14 - Пятиканальный поиск линии<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+ai.SetAICamData(5,0)
+# переключаем камеру в режим движения по линии
+ai.SetWaitForAICamData(5,0) 
+# ожидаем завершения переключения режима камеры
+</code></pre>
+        </p>
+    </div>
+
+    <div id="ai.SetAICamLED" style="display: none;">
+        <h1>Подстветка камеры</h1>
+        <p><strong>Параметры:</strong> Режим<br>
+            Включение и отключение подсветки на камере.<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+ai.SetAICamData(5,0)
+# переключаем камеру в режим движения по линии
+ai.SetWaitForAICamData(5,0) 
+# ожидаем завершения переключения режима камеры
+ai.SetAICamLED(1)
+# включаем подсветку, чтобы лучше видеть линию
+</code></pre>
+        </p>
+    </div>
+
+    <div id="ai.GetAICamVoice" style="display: none;">
+        <h1>Распознание речи</h1>
+        <p><strong>Параметры:</strong> Код<br>
+            Распознание речи. При распознание возвращает True, иначе False. Код - заложенный звук. Список звуков можно
+            найти в оригинальной программе ZMROBO3.<br>
+            <strong>У меня эта команда не работает!</strong><br>
+        </p>
+    </div>
+
+    <div id="ai.GetAICamData" style="display: none;">
+        <h1>Чтения показаний с камеры</h1>
+        <p>
+            Полученные данные напрямую зависят от того, какой режим установлен командой SetAICamData()<br>
+            <strong>Параметр:</strong> <br>
+            В данном случае параметр указывает, что именно читать с камеры в каждом из режимов:<br>
+            1 - <b>Пустой</b><br>
+            2 - <b>Распознание цвета</b> (количество объектов каждого цвета): 1 - Красный, 2 - Зеленый, 3 - Синий, 4 -
+            Жёлтый<br>
+            3 - <b>Распознание QR-кода</b>: 1 - Идентификатор QR-кода, 2 - Координата Х (0 - 240), 3 - Координата У(0 -
+            240), 4 - Размер (0 - 100)<br>
+            4 - <b>Распознание мяча</b>: 1 - Координата Х (0 - 240), 2 - Координата У (0 - 240), 3 - Размер (0 -
+            100)<br>
+            5 - <b>Распознание линии</b>: 1 - Значение смещения (0 - 240), центральное положение линии 120<br>
+            6 - <b>Распознание лиц</b>: 1 - Координата Х (0 - 240), 2 - Координата У (0 - 240), 3 - Размер (0 - 100)<br>
+            7 - <b>Классификация изображений</b> (нужно заранее записать изображения): 1 - ID(0/1/2/3)<br>
+            8 - <b>Идентификация кода метки</b>: 1 - ID, 2 - Координата Х (0 - 240), 3 - Координата У(0 - 240), 4 -
+            Размер (0 - 100)<br>
+            9 - <b>Обучение распознанию цвета</b>(нужно заранее изучить цвета): 1 - ID1, 2 - ID2, 3 - ID3, 4 - ID4<br>
+            10 - <b>Обучение распознанию лиц</b>(нужно заранее записать лица): 1 - ID, 2 - Координата Х, 3 - Координата
+            У, 4 - Размер<br>
+            11 - <b>Распознание жестов</b>: 1 - ID(1 - бумага, 2 - камень, 3 - ножницы), 2 - Координата Х, 3 -
+            Координата У, 4 - Размер<br>
+            12 - <b>Обучение классификации изображений</b>(нужно заранее записать изображения): 1 - ID
+            13 - <b>Распознание дорожных знаков</b>: 1 - ID, 2 - Координата Х, 3 - Координата У, 4 - Размер<br>
+            14 - <b>Пятиканальный поиск линии</b>: 1 канал, 2 канал, 3 канал, 4 канал, 5 канал<br>
+            Подробные данные о работе камеры можно прочитать в ТГ канале <b>ZMROBO Russia</b>(<u>t.me/zmrobo</u>), чат
+            <b>Инструкции</b>, файл <b>BE-1743_module_AI_firmawre_RUS.pdf</b>
+        </p>
+    </div>
+
+    <!-- #endregion -->
+    <!-- #region Команды дял модуля линии -->
+    <div id="trace.GetTraceV2I2C" style="display: none;">
+        <h1>Получение показаний с конкретного датчика модуля линии</h1>
+        <p><strong>Параметры:</strong> порт, целевой датчик<br>
+            Читает показания с конкретного датчика модуля линии. Датчики считаются слева направо с 1 по 7.<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+while True:
+    if trace.GetTraceV2I2C(4, 2) < 50:
+        rcu.SetInBeep(1)
+# если 2 датчик модуля видит меньше серого цвета включаем пищалку
+    else:
+        rcu.SetInBeep(0)
+# иначе выключаем пищалку
+    rcu.SetWaitForTime(0.001)  
+# задержка в цикле   
+</code></pre>
+        </p>
+    </div>
+
+    <div id="trace.GetTraceV2I2CState" style="display: none;">
+        <h1>Получение состояний с конкретного датчика модуля линии</h1>
+        <p><strong>Параметры:</strong> порт, целевой датчик<br>
+            Читает состояния с конкретного датчика модуля линии. Датчики считаются слева направо с 1 по 7.<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+while True:
+    if trace.GetTraceV2I2CState(4, 2) == 1:
+        rcu.SetInBeep(1)
+# если 2 датчик модуля видит линию включаем пищалку
+    else:
+        rcu.SetInBeep(0)
+# иначе выключаем пищалку
+    rcu.SetWaitForTime(0.001)  
+# задержка в цикле   
+</code></pre>
+        </p>
+    </div>
+
+    <div id="trace.GetTraceV2I2CChxState" style="display: none;">
+        <h1>Получение состояний модуля линии</h1>
+        <p><strong>Параметры:</strong> порт, режим<br>
+            Читает показания нужного режима модуля линии.<br>
+            <br><strong>Режимы:</strong><br>
+            1 - Боковые датчики<br>
+            2 - Слева<br>
+            3 - Справа<br>
+            4 - В центре<br>
+            5 - 11 конкретные датчики слева направо <br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+while True:
+    if trace.GetTraceV2I2CChxState(4, 2):
+        motor.SetMotor(1, 50)
+        motor.SetMotor(2, 0)
+# если слева видна линия, то включаем левый мотор, отключаем правый
+    elif trace.GetTraceV2I2CChxState(4, 3):
+        motor.SetMotor(1, 0)
+        motor.SetMotor(2, 50)
+# если справа видна линия, то включаем правый мотор, отключаем левый
+    else:
+        motor.SetMotor(1,50)
+        motor.SetMotor(2,50)
+# иначе включаем оба мотора
+    rcu.SetWaitForTime(0.001)
+# задержка в цикле   
+</code></pre>
+        </p>
+    </div>
+
+    <div id="trace.SetTraceV2I2Color" style="display: none;">
+        <h1>Включение подсветки на каждом из датчиков модуля линии</h1>
+        <p><strong>Параметры:</strong> порт, цвет1, цвет2, цвет3, цвет4, цвет5, цвет6, цвет7<br>
+            Устанавливает подсветку на каждом из датчиков модуля линии.<br>
+            <strong>Цвета:</strong><br>
+            1 - Красный<br>
+            2 - Зеленый<br>
+            3 - Синий<br>
+            4 - Жёлтый<br>
+            5 - Фиолетовый<br>
+            6 - Голубой<br>
+            7 - Белый<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+trace.SetTraceV2I2Color(4, 1, 2, 3, 4, 5, 6, 7)
+# включаем на всей линейке разные цвета
+</code></pre>
+        </p>
+    </div>
+
+    <div id="trace.SetTraceV2I2AllColor" style="display: none;">
+        <h1>Общая подсветка модуля линии</h1>
+        <p><strong>Параметры:</strong> порт, цвет<br>
+            Устанавливает подсветку сразу на всех датчиках модуля линии.<br>
+            <strong>Цвета:</strong><br>
+            1 - Красный<br>
+            2 - Зеленый<br>
+            3 - Синий<br>
+            4 - Жёлтый<br>
+            5 - Фиолетовый<br>
+            6 - Голубой<br>
+            7 - Белый<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+trace.SetTraceV2I2AllColor(4, 2)
+# включаем на всей линейке зелёный цвет
+</code></pre>
+        </p>
+    </div>
+
+    <div id="trace.SetTraceV2I2Threshold" style="display: none;">
+        <h1>Автоматическая установка порога на заданное время</h1>
+        <p><strong>Параметры:</strong> порт, время<br>
+            Автоматическая установка порога на заданное время.<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+trace.SetTraceV2I2Threshold(4, 5)
+# калибруем порог в течение 5 секунд
+</code></pre>
+        </p>
+    </div>
+
+    <div id="trace.LineIntersectionStop" style="display: none;">
+        <h1>Движение по линии на заданной скорости до перекрёстка определённого типа</h1>
+        Требует предварительной настройки командой LineSetInitialize()!<br>
+        <p><strong>Параметры:</strong> скорость, тип перекрёстка<br>
+            Типы перекрёстков:<br>
+            1 - правый "Т"-образный<br>
+            7 - левый "Т"-образный<br>
+            17 - "Т"-образный<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+trace.LineIntersectionStop(70, 17)
+# движение по линии со скоростью 70 до Т-образного перекрёстка
+</code></pre>
+        </p>
+    </div>
+
+    <div id="trace.LineMillisecond" style="display: none;">
+        <h1>Движение по линии на заданной скорости определённое время</h1>
+        Требует предварительной настройки командой LineSetInitialize()!<br>
+        <p><strong>Параметры:</strong> скорость, время<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+trace.LineMillisecond(70, 5000)
+# движение по линии со скоростью 70 в течении 5 секунд
+</code></pre>
+        </p>
+    </div>
+
+    <div id="trace.LineForBmp" style="display: none;">
+        <h1>Движение по линии на заданной скорости до угла поворота энкодера</h1>
+        Требует предварительной настройки командой LineSetInitialize()!<br>
+        <p><strong>Параметры:</strong> скорость, угол энкодера<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+trace.LineForBmp(70, 360)
+# движение по линии со скоростью 70 до поворота энкодера на 360 градусов
+</code></pre>
+        </p>
+    </div>
+
+    <div id="trace.LineTurnEncounterline" style="display: none;">
+        <h1>Поворот по линейке датчиков, пока конкретный датчик не увидит линию</h1>
+        Требует предварительной настройки командой LineSetInitialize()!<br>
+        <p><strong>Параметры:</strong> скорость левого мотора, скорость правого мотора, № датчика<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+trace.LineTurnEncounterline(70, 20, 1)
+# поворачивайся со скоростью 70/20, пока 1 датчик на линейке не увидит линию
+</code></pre>
+        </p>
+    </div>
+
+    <div id="trace.LineBasis" style="display: none;">
+        <h1>Движение по линии на заданной скорости</h1>
+        Требует предварительной настройки командой LineSetInitialize()!<br>
+        <p><strong>Параметры:</strong> скорость<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+trace.LineBasis(70)
+# движение по линии со скоростью 70
+</code></pre>
+        </p>
+    </div>
+
+    <div id="trace.LineSetInitialize" style="display: none;">
+        <h1>Инициализация линейки датчиков света</h1>
+        Основная команда для работы с линейкой датчиков света. Однократно вызывается в начале программы.<br>
+        <p><strong>Параметры:</strong> порт, цвет линии, тип колёс<br>
+            Цвет линии (кавычки писать обязательно):<br>
+            "black"<br>
+            "white"<br>
+            Тип колёс (кавычки писать обязательно):<br>
+            "wheeledchassis"<br>
+            "mecanumchassis"<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+trace.LineSetInitialize(1, "black", "wheeledchassis")
+# Инициализируем модуль линии на 1 порту, цвет линии Чёрный, тип колёс Обычные
+</code></pre>
+        </p>
+    </div>
+
+    <!-- #endregion -->
+    <!-- #region Команды звука E6 -->
+    <div id="rcu.SetInSound" style="display: none;">
+        <h1>Проиграть конкретную ноту в течении указанного времени</h1>
+        <p><strong>Параметры:</strong> частота, время(в секундах)<br>
+            Ноты:<br>
+            Высокая До - 1047<br>
+            Высокая Ре - 1175<br>
+            Высокая Ми - 1319<br>
+            Высокая Фа - 1397<br>
+            Высокая Соль - 1568<br>
+            Высокая Ля - 1760<br>
+            Высокая Си - 1976<br>
+            <br>
+            До - 523<br>
+            Ре - 587<br>
+            Ми - 659<br>
+            Фа - 698<br>
+            Соль - 784<br>
+            Ля - 880<br>
+            Си - 988<br>
+            <br>
+            Низкая До - 262<br>
+            Низкая Ре - 294<br>
+            Низкая Ми - 330<br>
+            Низкая Фа - 349<br>
+            Низкая Соль - 392<br>
+            Низкая Ля - 440<br>
+            Низкая Си - 494<br>
+        </p>
+    </div>
+
+    <div id="rcu.SoundStartBeep" style="display: none;">
+        <h1>Проиграть простой звук</h1>
+        <p><strong>Параметры:</strong> звук<br>
+            Звуки:<br>
+            1 - light<br>
+            2 - siren<br>
+            3 - deep<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+rcu.SoundStartBeep(1)
+# играем звук light
+</code></pre>
+        </p>
+    </div>
+
+    <div id="rcu.SetInBeep" style="display: none;">
+        <h1>Зуммер</h1>
+        <p><strong>Параметры:</strong> состояние<br>
+            Включает или отключает пищалку.<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+rcu.SetInBeep(1)
+# включаем пищалку
+rcu.SetWaitForTime(1)
+# даем пищалке время для звучания
+</code></pre>
+        </p>
+    </div>
+
+    <div id="rcu.SoundMp3" style="display: none;">
+        <h1>Проиграть звук в течении указанного времени</h1>
+        <p><strong>Параметры:</strong> папка, звук, время в секундах<br>
+            Проигрывает записанный звук. В папке 1 лежат 14 базовых звуков (список СМ в ZMROBO3).<br>
+            2 - 99 папки со своими звуками можно создать, нажав специальную кнопку на блоке. из них можно играть свою
+            музыку.
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+rcu.SetMp3Sound(20)
+# устанавливаем громкость 20
+rcu.SoundMp3(1, 1, 1)
+# играет звук "ВОРОНА" в течении 1 секунды
+</code></pre>
+        </p>
+    </div>
+
+    <div id="rcu.SetMp3Play" style="display: none;">
+        <h1>Проиграть звук</h1>
+        <p><strong>Параметры:</strong> папка, звук<br>
+            Проигрывает записанный звук. В папке 1 лежат 14 базовых звуков (список СМ в ZMROBO3).<br>
+            2 - 99 папки со своими звуками можно создать, нажав специальную кнопку на блоке. из них можно играть свою
+            музыку.
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+rcu.SetMp3Sound(20)
+# устанавливаем громкость 20
+rcu.SetMp3Play(1, 1)
+# играет звук "ВОРОНА"
+</code></pre>
+        </p>
+    </div>
+
+    <div id="rcu.SetMp3Suspend" style="display: none;">
+        <h1>Выключить звук</h1>
+        <p><strong>Параметры:</strong> нет<br>
+            Заканчивает играть звук.<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+rcu.SetMp3Sound(20)
+# устанавливаем громкость 20
+rcu.SetMp3Play(1, 1)
+# начинает воспроизведение
+rcu.SetWaitForTime(1)
+rcu.SetMp3Suspend()
+# останавливаем воспроизведение
+</code></pre>
+        </p>
+    </div>
+
+    <div id="rcu.SetMp3Sound" style="display: none;">
+        <h1>Громкость звука</h1>
+        <p><strong>Параметры:</strong> громкость<br>
+            Устанавливает громкость звука.<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+rcu.SetMp3Sound(20)
+# устанавливаем громкость 20
+rcu.SetMp3Play(1, 1)
+# играет звук "ВОРОНА"
+</code></pre>
+        </p>
+    </div>
+
+    <!-- #endregion -->
+    <!-- #region Команды для экрана E6 -->
+    <div id="rcu.GetTouchScreen" style="display: none;">
+        <h1>Проверка касания экрана</h1>
+        <p>Проверяет, было ли касание экрана. возвращает True или False<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+while True:
+    if rcu.GetTouchScreen():
+        rcu.SetDisplayString(1,str("".join(("X = ",str(rcu.GetTouchScreenX())))),0xFFE0,0x0000)
+        rcu.SetDisplayString(2,str("".join(("Y = ",str(rcu.GetTouchScreenY())))),0xFFE0,0x0000)
+# Если коснулись экрана, то выводит в первой строке X-координату косания, а во второй Y-координату касания
+</code></pre>
+        </p>
+    </div>
+
+    </div>
+    <div id="rcu.GetTouchScreenX" style="display: none;">
+        <h1>X-координата касания экрана</h1>
+        <p>Возвращает X-координату касания экрана.<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+while True:
+    if rcu.GetTouchScreen():
+        rcu.SetDisplayString(1,str("".join(("X = ",str(rcu.GetTouchScreenX())))),0xFFE0,0x0000)
+        rcu.SetDisplayString(2,str("".join(("Y = ",str(rcu.GetTouchScreenY())))),0xFFE0,0x0000)
+# Если коснулись экрана, то выводит в первой строке X-координату косания, а во второй Y-координату касания
+</code></pre>
+        </p>
+    </div>
+
+    <div id="rcu.GetTouchScreenY" style="display: none;">
+        <h1>Y-координата касания экрана</h1>
+        <p>Возвращает Y-координату касания экрана.<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+while True:
+    if rcu.GetTouchScreen():
+        rcu.SetDisplayString(1,str("".join(("X = ",str(rcu.GetTouchScreenX())))),0xFFE0,0x0000)
+        rcu.SetDisplayString(2,str("".join(("Y = ",str(rcu.GetTouchScreenY())))),0xFFE0,0x0000)
+# Если коснулись экрана, то выводит в первой строке X-координату косания, а во второй Y-координату касания
+</code></pre>
+        </p>
+    </div>
+
+    <div id="rcu.SetLCDBack" style="display: none;">
+        <h1>Включение и отключение экрана</h1>
+        <p><strong>Параметры:</strong> состояние (0-1)<br>
+        <p>Включает или отключает экран контроллера<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+while True:
+    data = rcu.GetTouchScreen()
+    if data == 1:
+        rcu.SetLCDBack(1)
+        rcu.SetDisplayString(1, 'turn on', 0xFFE0, 0x0000)
+    else :
+        rcu.SetLCDBack(0)
+</code></pre>
+        </p>
+    </div>
+
+    <div id="rcu.SetLCDClear" style="display: none;">
+        <h1>Очистка экрана</h1>
+        <p><strong>Параметры:</strong> цвет<br>
+            Очищает экран выбранным цветом. Цвет указывается в шестнадцатиричной системе.<br>
+            В примере показано, как выполнять очистку экрана не на каждой итерации цикла, чтобы избежать излишнего
+            мерцания и сохранить видимость элементов на экране.<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+timeClear = 0
+# обнуляем таймер очистки
+while True:
+    timeClear = timeClear + 1
+# прибавляем к таймеру 1
+    if timeClear == 15:
+        rcu.SetLCDClear(0x0000)
+        timeClear = 0
+# если таймер равен 15, то очищаем дисплей и обнуляем таймер
+</code></pre>
+        </p>
+    </div>
+
+    <div id="rcu.SetFontSize" style="display: none;">
+        <h1>Установка размера шрифта.</h1>
+        <p><strong>Параметры:</strong> размер (0-4)<br>
+            Устанавливает размер шрифта.<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+rcu.SetFontSize(2)
+# устанавливаем средний шрифт
+</code></pre>
+        </p>
+    </div>
+
+    <div id="rcu.SetDisplayVar" style="display: none;">
+        <h1>Вывод числа в строке</h1>
+        <p><strong>Параметры:</strong> № строки, число, цвет текста, цвет фона<br>
+            Выводит число в указанной строке. Цвет указывается в шестнадцатиричной системе.<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+rcu.SetDisplayVar(1, 10, 0xFFE0, 0x0000)
+# выводим число 10 в 1 строке. Цвет текста жёлтый, фон чёрный
+</code></pre>
+        </p>
+    </div>
+
+    <div id="rcu.SetDisplayString" style="display: none;">
+        <h1>Вывод текста в строке</h1>
+        <p><strong>Параметры:</strong> № строки, число, цвет текста, цвет фона<br>
+            Выводит текст в указанной строке. Цвет указывается в шестнадцатиричной системе.<br>
+            Это одна из основных команд для работы с роботами, через неё удобно выводить на экран любые показания с
+            робота.<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+rcu.SetDisplayString(1, "Speed = " + str(50), 0xFFE0, 0x0000)
+# выводим в первой строке надпись: Speed = 50. Цвет текста жёлтый, фон чёрный
+# Подобным образом можно выводить не только числа, но и переменные, для этого замените str(50) на str(*любая переменная*)
+</code></pre>
+        </p>
+    </div>
+
+    <div id="rcu.SetDisplayPicture" style="display: none;">
+        <h1>Вывод картинки на экран</h1>
+        <p><strong>Параметры:</strong> x, y, картинка, масштаб<br>
+            Выводит картинку на экран от указанной координаты. Картинка должна быть загружена на робота.<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+rcu.SetDisplayPicture(10, 10, "dog.jpg", 0)
+# выводит от координаты 10, 10 картинку с пёсиком
+</code></pre>
+        </p>
+    </div>
+
+    <div id="rcu.SetDisplayVarXY" style="display: none;">
+        <h1>Вывод числа по координатам</h1>
+        <p><strong>Параметры:</strong> x, y, число, цвет текста, цвет фона<br>
+            Выводит число в указанных координатах. Цвет указывается в шестнадцатиричной системе.<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+rcu.SetDisplayVarXY(1, 1, 10, 0xFFE0, 0x0000)
+# в координате 1, 1 выводит число 10. Цвет текста жёлтый, фон чёрный
+</code></pre>
+        </p>
+    </div>
+
+    <div id="rcu.SetDisplayStringXY" style="display: none;">
+        <h1>Вывод текста по координатам</h1>
+        <p><strong>Параметры:</strong> x, y, текст, цвет текста, цвет фона<br>
+            Выводит текст в указанных координатах. Цвет указывается в шестнадцатиричной системе.<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+rcu.SetDisplayStringXY(1, 1, "Hello", 0xFFE0, 0x0000, 1)
+# в координате 1, 1 выводит слово Hello. Цвет текста жёлтый, фон чёрный
+
+</code></pre>
+        </p>
+    </div>
+
+    <div id="rcu.SetDisplayVarU32" style="display: none;">
+        <h1>Вывод 10-значного числа</h1>
+        <p><strong>Параметры:</strong> строка, число, цвет текста, цвет фона<br>
+            Вывод 10-значного числа на экран в строке.<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+rcu.SetDisplayVarU32(1, 1234567890, 0xFFE0, 0x0000)
+# в 1 строке выводим число 1234567890. Цвет текста жёлтый, фон чёрный
+</code></pre>
+        </p>
+    </div>
+
+    <div id="rcu.SetLCDDot" style="display: none;">
+        <h1>Рисование точки</h1>
+        <p><strong>Параметры:</strong> x, y, цвет<br>
+            Рисование точки по координатам.<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+rcu.SetLCDDot(10, 10, 0xFFE0)
+# рисуем жёлтую точку в координате 10, 10
+</code></pre>
+        </p>
+    </div>
+
+    <div id="rcu.SetLCDSolidCircle" style="display: none;">
+        <h1>Рисование круга</h1>
+        <p><strong>Параметры:</strong> x, y, радиус, цвет<br>
+            Рисование круга по координатам.<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+rcu.SetLCDSolidCircle(10, 10, 5, 0xFFE0)
+# рисуем жёлтый круг радиусом 5 в координате 10, 10
+</code></pre>
+        </p>
+    </div>
+
+    <div id="rcu.SetLCDLine" style="display: none;">
+        <h1>Рисование линии</h1>
+        <p><strong>Параметры:</strong> x, y, угол, длина, цвет<br>
+            Рисование линии по координатам.<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+rcu.SetLCDLine(10, 10, 45, 10, 0xFFE0)
+# рисуем жёлтую линию от координаты 10, 10 под углом в 45 градусов, длиной в 10
+</code></pre>
+        </p>
+    </div>
+
+    <div id="rcu.SetLCDFilledRectangle2" style="display: none;">
+        <h1>Рисование сплошного прямоугольника</h1>
+        <p><strong>Параметры:</strong> x, y, ширина, высота, цвет<br>
+            Рисование сплошного прямоугольника по координатам.<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+rcu.SetLCDFilledRectangle2(10, 10, 20, 50, 0xFFE0)
+# рисуем залитый цветом жёлтый прямоугольник от координаты 10, 10 шириной в 20, длиной в 50
+</code></pre>
+        </p>
+    </div>
+
+    <div id="rcu.SetLCDRectangle2" style="display: none;">
+        <h1>Рисование прямоугольника</h1>
+        <p><strong>Параметры:</strong> x, y, ширина, высота, толщина линии, цвет<br>
+            Рисование прямоугольника по координатам.<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+rcu.SetLCDRectangle2(10, 10, 50, 50, 2, 0xFFE0)
+# рисуем не залитый цветом жёлтый прямоугольник от координаты 10, 10 шириной в 20, длиной в 50
+</code></pre>
+        </p>
+    </div>
+    <!-- #endregion -->
+    <!-- #region Команды для Bluetooth E6 -->
+    <div id="rcu.SetBluetoothData" style="display: none;">
+        <h1>Отправка данных по Bluetooth</h1>
+        <p><strong>Параметры:</strong> данные<br>
+            Отправка данных по Bluetooth на сопряжённое устройство.<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+rcu.SetBluetoothData(50)
+# отправляем число 50 по Bluetooth на сопряжённое устройство
+</code></pre>
+        </p>
+    </div>
+
+    <div id="rcu.GetBluetoothData" style="display: none;">
+        <h1>Получение данных по Bluetooth</h1>
+        <p>Получение данных по Bluetooth от сопряжённого устройства.<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+a = rcu.GetBluetoothData()
+# пишем в переменную a число, полученное по Bluetooth от сопряжённого устройства
+</code></pre>
+        </p>
+    </div>
+
+    <div id="rcu.GetBluetoothControl" style="display: none;">
+        <h1>Получить код ключа Bluetooth</h1>
+        <p>Получение кода ключа по Bluetooth от сопряжённого устройства.<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+a = rcu.GetBluetoothControl()
+# пишем в переменную a код ключа Bluetooth, полученный от сопряжённого устройства
+</code></pre>
+        </p>
+    </div>
+
+    <div id="rcu.GetBluetoothControlData" style="display: none;">
+        <h1>Получить ключ по Bluetooth</h1>
+        <p>Получение значение ключа от Bluetooth-пульта.<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+a = rcu.GetBluetoothControlData()
+# пишем в переменную a значение ключа Bluetooth, полученный от сопряжённого устройства
+</code></pre>
+        </p>
+    </div>
+
+    <div id="rcu.GetBTModuleRemoteButton" style="display: none;">
+        <h1>Получить значение ключа Bluetooth-пульта</h1>
+        <p>Получение значение ключа от Bluetooth-пульта.<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+a = rcu.GetBTModuleRemoteButton()
+# пишем в переменную a значение ключа Bluetooth, полученное от пульта
+</code></pre>
+        </p>
+    </div>
+
+    <div id="rcu.GetBTModuleRemoteCode" style="display: none;">
+        <h1>Получить код ключа Bluetooth-пульта</h1>
+        <p>Получить код ключа Bluetooth-пульта.<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+a = rcu.GetBTModuleRemoteCode()
+# пишем в переменную a код ключа Bluetooth, полученный от пульта
+</code></pre>
+        </p>
+    </div>
+
+    <div id="rcu.GetBTModuleRemoteRocker" style="display: none;">
+        <h1>Получение направления джойстика от Bluetooth-пульта</h1>
+        <p><strong>Параметры:</strong> джойстик (0 - левый, 1 - правый), направление (0 - вправо-влево, 1 -
+            вверх-вниз)<br>
+            Получить направление джойстика Bluetooth-пульта.<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+rcu.SetDisplayString(1, str(rcu.GetBTModuleRemoteRocker(0, 0)), 0xFFE0, 0x0000)
+# выводим в 1 строку показание с оси Х левого джойстика
+rcu.SetDisplayString(3, str(rcu.GetBTModuleRemoteRocker(0, 1)), 0xFFE0, 0x0000)
+# выводим в 3 строку показание с оси У левого джойстика
+
+</code></pre>
+        </p>
+    </div>
+
+    <div id="rcu.GetComVoice" style="display: none;">
+        <h1>Голосовая команда</h1>
+        <p><strong>Параметры:</strong> текст<br>
+            Голосовая команда.<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+rcu.GetComVoice("hello")
+# голосовая команда?
+</code></pre>
+        </p>
+    </div>
+    <!-- #endregion -->
+    <!-- #region Системные команды -->
+    <div id="control.if" style="display: none;">
+        <h1>Условие</h1>
+        <p>Выполняет код, если условие истинно.<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+if x > 0:
+    motor.SetMotor(1, 50)
+    motor.SetMotor(2, 50)
+# если х > 0, то включи моторы
+</code></pre>
+        </p>
+    </div>
+
+    <div id="control.ifelse" style="display: none;">
+        <h1>Условие с двумя вариантами действий</h1>
+        <p>Выполняет один блок кода, если условие истинно, и другой блок — если ложное.<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+if x > 0:
+    motor.SetMotor(1, 50)
+    motor.SetMotor(2, 50)
+else:
+    motor.SetMotor(1, 0)
+    motor.SetMotor(2, 0)
+# если х > 0, то включи моторы, иначе выключи моторы
+</code></pre>
+        </p>
+    </div>
+
+    <div id="control.ifelifelse" style="display: none;">
+        <h1>Несколько условий подряд</h1>
+        <p>Проверяет несколько условий поочерёдно. Выполняет код для первого истинного условия или запускает код в блоке
+            else, если все условия ложны.<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+if x > 0:
+    motor.SetMotor(1, 50)
+    motor.SetMotor(2, 50)
+elif x < 0:
+    motor.SetMotor(1, -50)
+    motor.SetMotor(2, -50)
+else:
+    motor.SetMotor(1, 0)
+    motor.SetMotor(2, 0)
+# если х > 0, то включи моторы, если х < 0, то включи моторы назад, иначе выключи моторы
+</code></pre>
+        </p>
+    </div>
+
+    <div id="control.while" style="display: none;">
+        <h1>Цикл с условием</h1>
+        <p>Повторяет выполнение кода, пока условие остаётся истинным.<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+while x > 0:
+    motor.SetMotor(1, 50)
+    motor.SetMotor(2, 50)
+    rcu.SetWaitForTime(0.001)
+# пока х > 0 двигайся вперед
+</code></pre>
+        </p>
+    </div>
+
+    <div id="control.whiletrue" style="display: none;">
+        <h1>Бесконечный цикл</h1>
+        <p>Создаёт бесконечный цикл, который будет выполняться постоянно.<br>
+            <br><strong>Пример:</strong><br>
+        <pre><code>
+while True:
+    motor.SetMotor(1, 50)
+    motor.SetMotor(2, 50)
+    rcu.SetWaitForTime(0.001)
+# двигайся вперед вечно
+</code></pre>
+        </p>
+    </div>
+
+    <div id="control.for" style="display: none;">
+        <h1>Итерационный цикл</h1>
+        <p>Цикл, который итерируется по элементам последовательности (например, списка, строки, множества или диапазона)
+            и выполняет заданный блок кода для каждого элемента. <br>
+            Он автоматически завершает выполнение, когда переберёт все элементы последовательности.<br>
+            В Python цикл for удобен для перебора любых итерируемых объектов, таких как списки, строки, кортежи, словари
+            и множества.<br>
+            <br><strong>Пример 1:</strong><br>
+        <pre><code>
+numbers = [1, 2, 3, 4]
+for num in numbers:
+    print(num)
+# В этом примере цикл for проходит по каждому элементу списка numbers и выводит его на экран
+</code></pre>
+        <br><strong>Пример 2:</strong><br>
+        <pre><code>
+for i in range(5):
+    print(i)
+# Этот цикл выполнится 5 раз, выводя числа от 0 до 4
+</code></pre>
+        </p>
+    </div>
+    <!-- #endregion -->
+    <!-- #region Команды для сервоприводов E6 -->
+    <div id="servo.SetSeeringEngine" style="display: none;">
+        <h1>Установка малого серовпривода в указанное положение</h1>
+        Параметры: канал, угол.<br>
+        </p>
+    </div>
+
+    <div id="servo.SetSeeringEngineTime" style="display: none;">
+        <h1>Установка малого серовпривода в указанное положение по времени</h1>
+        Параметры: канал, угол, время.<br>
+        </p>
+    </div>
+
+    <div id="servo.SetServoMotor" style="display: none;">
+        <h1>Поворот малого серовпривода на определённый угол</h1>
+        Параметры: канал, угол.<br>
+        </p>
+    </div>
+
+    <div id="servo.SetServo" style="display: none;">
+        <h1>Установка обычного серовпривода в указанное положение</h1>
+        Параметры: канал, угол.<br>
+        </p>
+    </div>
+
+    <div id="servo.SetServoTime" style="display: none;">
+        <h1>Установка обычного серовпривода в указанное положение по времени</h1>
+        Параметры: канал, угол, время.<br>
+        </p>
+    </div>
+
+    <div id="servo.SetMagneticServoSoftReset" style="display: none;">
+        <h1>Мягкая перезагрузка сервопривода</h1>
+        Параметры: порт.<br>
+        </p>
+    </div>
+
+    <div id="servo.SetMagneticServoState" style="display: none;">
+        <h1>Установка состояния сервопривода</h1>
+        Параметры: порт, перезапуск при включении(1/0), начальная скорость, начальный угол.<br>
+        </p>
+    </div>
+
+    <div id="servo.SetMagneticServoDegreeTime" style="display: none;">
+        <h1>УРежим сервопривода</h1>
+        Параметры: порт, угол, время.<br>
+        </p>
+    </div>
+
+    <div id="servo.SetMagneticServoDegreeSpeed" style="display: none;">
+        <h1>УРежим сервопривода</h1>
+        Параметры: порт, угол, скорость.<br>
+        </p>
+    </div>
+
+    <div id="servo.SetMagneticServoCodeMotor" style="display: none;">
+        <h1>Режим управления по энкодеру</h1>
+        Параметры: порт, угол, скорость.<br>
+        </p>
+    </div>
+
+    <div id="servo.SetMagneticServoMotor" style="display: none;">
+        <h1>Режим мотор-редуктора</h1>
+        Параметры: порт, скорость.<br>
+        </p>
+    </div>
+
+    <div id="servo.SetMagneticServoPowerDown" style="display: none;">
+        <h1>Остановка выходного крутящего момента</h1>
+        Параметры: порт.<br>
+        </p>
+    </div>
+
+    <div id="servo.GetMagneticServoDegree" style="display: none;">
+        <h1>Считать угол сервопривода</h1>
+        Параметры: порт.<br>
+        </p>
+    </div>
+
+    <div id="servo.SetMagneticServoEncoder" style="display: none;">
+        <h1>Сбросить показания энкодера</h1>
+        Параметры: порт.<br>
+        </p>
+    </div>
+
+    <div id="servo.GetMagneticServoEncoder" style="display: none;">
+        <h1>Прочитать показания энкодера</h1>
+        Параметры: порт.<br>
+        </p>
+    </div>
+    <!-- #endregion -->
+
+
+<div id="sensor.SetNFC"><h1>sensor.SetNFC()</h1><p>Запустить операцию NFC.</p><h2>Параметры</h2><p>Порт датчика (1–8).</p><h2>Пример</h2><pre><code>import sensor
+
+sensor.SetNFC(1)</code></pre></div>
+<div id="sensor.GetNFCStatus"><h1>sensor.GetNFCStatus()</h1><p>Получить статус операции NFC.</p><h2>Параметры</h2><p>Порт датчика (1–8).</p><h2>Результат</h2><p>0 — не запущено; 1 — успешно; 2 — ошибка; 3 — таймаут. Проверяйте статус после запуска, при необходимости в цикле с паузой.</p><h2>Пример</h2><pre><code>import sensor
+
+sensor.SetNFC(1)
+status = sensor.GetNFCStatus(1)
+if status == 1:
+    print(&quot;NFC: успешно&quot;)</code></pre></div>
+<div id="sensor.GetRainfall"><h1>sensor.GetRainfall()</h1><p>Считать значение датчика дождя.</p><h2>Параметры</h2><p>Порт датчика (1–8).</p><h2>Результат</h2><p>Значение датчика. Единицы измерения и диапазон для этой модели пока не подтверждены; не интерпретируйте результат как проценты или физические единицы без документации датчика.</p><h2>Пример</h2><pre><code>import sensor
+
+value = sensor.GetRainfall(1)
+print(value)</code></pre></div>
+<div id="sensor.GetAirQuality"><h1>sensor.GetAirQuality()</h1><p>Считать значение датчика качества воздуха.</p><h2>Параметры</h2><p>Порт датчика (1–8).</p><h2>Результат</h2><p>Значение датчика. Единицы измерения и диапазон для этой модели пока не подтверждены; не интерпретируйте результат как проценты или физические единицы без документации датчика.</p><h2>Пример</h2><pre><code>import sensor
+
+value = sensor.GetAirQuality(1)
+print(value)</code></pre></div>
+<div id="display.SetDisplayLatticePic"><h1>display.SetDisplayLatticePic()</h1><p>Показать изображение на матричном экране.</p><h2>Параметры</h2><p>Порт; строка изображения в шестнадцатеричном формате; яркость.</p><h2>Пример</h2><pre><code>import display
+
+display.SetDisplayLatticePic(1, &quot;00003c3c6666424242420000000000000000000004200c301818f00f00000000&quot;, 10)</code></pre></div>
+<div id="display.SetDisplayLattice"><h1>display.SetDisplayLattice()</h1><p>Показать текст на матричном экране.</p><h2>Параметры</h2><p>Порт; строка; яркость.</p><h2>Пример</h2><pre><code>import display
+
+display.SetDisplayLattice(1, &quot;A&quot;, 10)</code></pre></div>
+<div id="display.SetDisplayLatticeXY"><h1>display.SetDisplayLatticeXY()</h1><p>Управлять точкой матричного экрана.</p><h2>Параметры</h2><p>Порт; координата X; координата Y; состояние точки; яркость. Пример использует состояние 1.</p><h2>Пример</h2><pre><code>import display
+
+display.SetDisplayLatticeXY(1, 10, 10, 1, 10)</code></pre></div>
+<div id="display.SetDisplayLatticeString"><h1>display.SetDisplayLatticeString()</h1><p>Показать движущуюся строку на матричном экране.</p><h2>Параметры</h2><p>Порт; текст; направление (0 — влево, 1 — вправо, 2 — вверх, 3 — вниз); скорость; яркость.</p><h2>Пример</h2><pre><code>import display
+
+display.SetDisplayLatticeString(1, &quot;hello&quot;, 0, 100, 10)</code></pre></div>
+<div id="display.SetDisplayLatticeClear"><h1>display.SetDisplayLatticeClear()</h1><p>Очистить матричный экран.</p><h2>Параметры</h2><p>Порт экрана.</p><h2>Пример</h2><pre><code>import display
+
+display.SetDisplayLatticeClear(1)</code></pre></div>
+<div id="actuator.SetPump"><h1>actuator.SetPump()</h1><p>Управлять насосом.</p><h2>Параметры</h2><p>Порт; состояние (пример: 1 — включение).</p><h2>Пример</h2><pre><code>import actuator
+
+actuator.SetPump(1, 1)</code></pre></div>
+<div id="actuator.SetElectromagnet"><h1>SetElectromagnet() — вкл/выкл</h1><p>Включить или выключить электромагнит.</p><h2>Параметры</h2><p>Порт; состояние: 1 — включить, 0 — выключить.</p><h2>Результат</h2><p>В предоставленных примерах управление состоянием и мощностью использует одно имя функции. Значение 1 также может означать 1% мощности; поведение этих двух вариантов требует проверки на устройстве.</p><h2>Пример</h2><pre><code>import actuator
+
+actuator.SetElectromagnet(1, 1)
+# Для выключения:
+actuator.SetElectromagnet(1, 0)</code></pre></div>
+<div id="actuator.SetElectromagnetPower"><h1>SetElectromagnet() — мощность</h1><p>Установить мощность электромагнита.</p><h2>Параметры</h2><p>Порт; мощность в процентах (0–100).</p><h2>Результат</h2><p>Используется та же функция SetElectromagnet, что в предоставленном примере вкл/выкл. Проверка различия режимов ещё не выполнена.</p><h2>Пример</h2><pre><code>import actuator
+
+actuator.SetElectromagnet(1, 100)</code></pre></div>
+<div id="rf.GetRFModuleRemoteBit"><h1>rf.GetRFModuleRemoteBit()</h1><p>Проверить кнопку радиопульта.</p><h2>Параметры</h2><p>Порт; номер кнопки.</p><h2>Результат</h2><p>1 — кнопка нажата.</p><h2>Пример</h2><pre><code>import rf
+
+pressed = rf.GetRFModuleRemoteBit(1, 1)
+if pressed == 1:
+    print(&quot;Кнопка нажата&quot;)</code></pre></div>
+<div id="rf.GetRFModuleRemoteButton"><h1>rf.GetRFModuleRemoteButton()</h1><p>Получить значение кнопки радиопульта.</p><h2>Параметры</h2><p>Порт.</p><h2>Пример</h2><pre><code>import rf
+
+button = rf.GetRFModuleRemoteButton(1)</code></pre></div>
+<div id="rf.GetRFModuleRemoteCode"><h1>rf.GetRFModuleRemoteCode()</h1><p>Получить код кнопок радиопульта.</p><h2>Параметры</h2><p>Порт.</p><h2>Результат</h2><p>Таблица кодов зависит от пульта; здесь не задана.</p><h2>Пример</h2><pre><code>import rf
+
+code = rf.GetRFModuleRemoteCode(1)</code></pre></div>
+<div id="rf.GetRFModuleRemoteGravity"><h1>rf.GetRFModuleRemoteGravity()</h1><p>Считать компоненту наклона радиопульта.</p><h2>Параметры</h2><p>Порт; ось: X — 0, Y — 1, Z — 2.</p><h2>Результат</h2><p>Единицы и диапазон пока не подтверждены.</p><h2>Пример</h2><pre><code>import rf
+
+x = rf.GetRFModuleRemoteGravity(1, 0)</code></pre></div>
+<div id="rf.GetRFModuleRemoteRocker"><h1>rf.GetRFModuleRemoteRocker()</h1><p>Получить значение оси джойстика радиопульта.</p><h2>Параметры</h2><p>Порт; джойстик: 0 — левый, 1 — правый; ось: 0 — X, 1 — Y.</p><h2>Пример</h2><pre><code>import rf
+
+left_x = rf.GetRFModuleRemoteRocker(1, 0, 0)
+left_y = rf.GetRFModuleRemoteRocker(1, 0, 1)
+right_x = rf.GetRFModuleRemoteRocker(1, 1, 0)
+right_y = rf.GetRFModuleRemoteRocker(1, 1, 1)</code></pre></div>
+<div id="rf.GetRFModuleRemoteKnob"><h1>rf.GetRFModuleRemoteKnob()</h1><p>Получить значение энкодера радиопульта.</p><h2>Параметры</h2><p>Порт.</p><h2>Пример</h2><pre><code>import rf
+
+value = rf.GetRFModuleRemoteKnob(1)</code></pre></div>
+<div id="rf.GetRFModuleByte"><h1>rf.GetRFModuleByte()</h1><p>Получить данные от радиомодуля.</p><h2>Параметры</h2><p>Порт.</p><h2>Пример</h2><pre><code>import rf
+
+value = rf.GetRFModuleByte(1)</code></pre></div>
+<div id="rf.SetRFPassWord"><h1>rf.SetRFPassWord()</h1><p>Задать пароль радиомодуля.</p><h2>Параметры</h2><p>Порт; пароль.</p><h2>Пример</h2><pre><code>import rf
+
+rf.SetRFPassWord(1, 1234567)</code></pre></div>
+<div id="rf.SetRFModuleByte"><h1>rf.SetRFModuleByte()</h1><p>Отправить данные через радиомодуль.</p><h2>Параметры</h2><p>Порт; передаваемое значение.</p><h2>Пример</h2><pre><code>import rf
+
+rf.SetRFModuleByte(1, 255)</code></pre></div>
+<div id="rf.SetRFModuleRemoteKnob"><h1>rf.SetRFModuleRemoteKnob()</h1><p>Установить значение энкодера радиопульта.</p><h2>Параметры</h2><p>Порт; новое значение.</p><h2>Пример</h2><pre><code>import rf
+
+rf.SetRFModuleRemoteKnob(1, 0)</code></pre></div>
+<div id="iot.SetIOTConfig"><h1>iot.SetIOTConfig()</h1><p>Настроить подключение модуля IoT.</p><h2>Параметры</h2><p>Порт; имя Wi-Fi (SSID); пароль Wi-Fi; Iot_id; Iot_pwd; сервер.</p><h2>Пример</h2><pre><code>import iot
+
+iot.SetIOTConfig(1, &quot;WIFI_NAME&quot;, &quot;WIFI_PASSWORD&quot;, &quot;IOT_ID&quot;, &quot;IOT_PASSWORD&quot;, &quot;iot.zmrobo.com&quot;)</code></pre></div>
+<div id="iot.SetIOTTopic"><h1>iot.SetIOTTopic()</h1><p>Задать тему обмена IoT.</p><h2>Параметры</h2><p>Порт; строка темы. Topic_0–Topic_9 в Робокоде — слоты настройки; в Python передаётся строка темы.</p><h2>Пример</h2><pre><code>import iot
+
+iot.SetIOTTopic(1, &quot;class/robot&quot;)</code></pre></div>
+<div id="iot.SetIOTData"><h1>iot.SetIOTData()</h1><p>Отправить число в тему IoT.</p><h2>Параметры</h2><p>Порт; строка темы; число.</p><h2>Пример</h2><pre><code>import iot
+
+iot.SetIOTData(1, &quot;class/robot&quot;, 10)</code></pre></div>
+<div id="iot.SetIOTDataStr"><h1>iot.SetIOTDataStr()</h1><p>Отправить строку в тему IoT.</p><h2>Параметры</h2><p>Порт; строка темы; строка сообщения.</p><h2>Пример</h2><pre><code>import iot
+
+iot.SetIOTDataStr(1, &quot;class/robot&quot;, &quot;hello&quot;)</code></pre></div>
+<div id="iot.GetIOTData"><h1>iot.GetIOTData()</h1><p>Проверить получение указанного сообщения IoT.</p><h2>Параметры</h2><p>Порт; строка темы; ожидаемая строка сообщения.</p><h2>Результат</h2><p>Используется как условие. Это не команда чтения произвольного текста сообщения.</p><h2>Пример</h2><pre><code>import iot
+
+if iot.GetIOTData(1, &quot;class/robot&quot;, &quot;run&quot;):
+    print(&quot;Получено run&quot;)</code></pre></div>
+<div id="aicam.SetAICamCmd"><h1>aicam.SetAICamCmd()</h1><p>Переключить ИИ-камеру в выбранный режим после её загрузки.</p><h2>Параметры</h2><p>Порт P7 или P8; режим — строка в кавычках, в нижнем регистре. camera — камера; face — лица; apriltag — метки AprilTag; qrcode — QR-коды; detector — объекты; color — цвета; road — дорога; gesture — жесты; human — ключевые точки тела; classifier — классификация объектов; image — классификация изображений.</p><h2>Пример</h2><pre><code>import aicam
+
+aicam.SetAICamCmd(7, &quot;face&quot;)</code></pre></div>
+<div id="aicam.SetWaitAICamCmd"><h1>aicam.SetWaitAICamCmd()</h1><p>Дождаться загрузки ИИ-камеры и переключения в выбранный режим. Команда блокирует дальнейшее выполнение до завершения переключения.</p><h2>Параметры</h2><p>Порт P7 или P8; режим — строка в кавычках, в нижнем регистре. camera — камера; face — лица; apriltag — метки AprilTag; qrcode — QR-коды; detector — объекты; color — цвета; road — дорога; gesture — жесты; human — ключевые точки тела; classifier — классификация объектов; image — классификация изображений.</p><h2>Пример</h2><pre><code>import aicam
+
+aicam.SetWaitAICamCmd(7, &quot;face&quot;)</code></pre></div>
+<div id="aicam.GetAICam"><h1>aicam.GetAICam()</h1><p>Получить числовой параметр цели по её номеру на экране.</p><h2>Параметры</h2><p>Порт 7/8; номер цели 1–20 (слева направо); параметр: 1 — ID, 2 — X, 3 — Y, 4 — ширина, 5 — высота, 6 — размер, 7 — уверенность.</p><h2>Результат</h2><p>X: 0–639; Y: 0–479; ширина: 0–639; высота: 0–479; размер и уверенность: 0–100. Результат при отсутствии цели ещё не подтверждён. См. руководство ИИ-камеры.</p><h2>Пример</h2><pre><code>import aicam
+
+target_id = aicam.GetAICam(7, 1, 1)
+x = aicam.GetAICam(7, 1, 2)</code></pre></div>
+<div id="aicam.GetAICamStr"><h1>aicam.GetAICamStr()</h1><p>Получить строку цели по её номеру на экране.</p><h2>Параметры</h2><p>Порт 7/8; номер цели 1–20 (слева направо).</p><h2>Результат</h2><p>Строка: например, название объекта или содержимое QR-кода. Смысл зависит от режима.</p><h2>Пример</h2><pre><code>import aicam
+
+name = aicam.GetAICamStr(7, 1)
+print(name)</code></pre></div>
+<div id="aicam.GetAICamIDData"><h1>aicam.GetAICamIDData()</h1><p>Получить числовой параметр цели с заданным ID.</p><h2>Параметры</h2><p>Порт 7/8; ID цели (в таблице руководства: 1–20); параметр: 1 — X, 2 — Y, 3 — ширина, 4 — высота, 5 — размер, 6 — уверенность. Для AprilTag руководство отдельно указывает ID 0–255; доступ к ним через эту команду требует проверки.</p><h2>Результат</h2><p>X: 0–639; Y: 0–479; ширина: 0–639; высота: 0–479; размер и уверенность: 0–100. Коды отличаются от GetAICam!</p><h2>Пример</h2><pre><code>import aicam
+
+x = aicam.GetAICamIDData(7, 1, 1)
+y = aicam.GetAICamIDData(7, 1, 2)</code></pre></div>
+<div id="aicam.GetAICamIDStr"><h1>aicam.GetAICamIDStr()</h1><p>Получить строку цели с заданным ID.</p><h2>Параметры</h2><p>Порт 7/8; ID цели (в таблице руководства: 1–20).</p><h2>Результат</h2><p>Строковые данные. Результат при отсутствии цели ещё не подтверждён.</p><h2>Пример</h2><pre><code>import aicam
+
+name = aicam.GetAICamIDStr(7, 1)
+print(name)</code></pre></div>
+<div id="control.sgn"><h1>sgn — знак числа</h1><p>Это функция на Python, а не библиотечная команда контроллера. Вставьте определение один раз перед использованием.</p><pre><code>def sgn(value):
+    if value &gt; 0:
+        return 1
+    if value &lt; 0:
+        return -1
+    return 0
+
+print(sgn(-8))  # -1
+print(sgn(0))   # 0
+print(sgn(8))   # 1</code></pre></div>
+<div id="aicam.guide"><h1>ИИ-камера AI CAM: руководство для Е7</h1>
+<p>Это руководство относится к модулю BE-1756 AI CAM (AI Vision Module V2.0) и библиотеке aicam. В расширении раздел «ИИ-камера» доступен в наборе Е7. Старая камера с библиотекой ai остаётся отдельным устройством: её команды нельзя подставлять вместо aicam.</p>
+<p>Источник: https://www.yuque.com/zmrobo-en/hardware/dmlxxlggllouy9fu — руководство производителя, изучено 13 октября 2026 года. Имена Python-функций и строковые режимы сверены с предоставленными пользователем примерами Робокода. Примеры ниже проверены на синтаксис и соответствие описанным вызовам; физическое тестирование этих примеров на камере ещё предстоит.</p>
+<h2>1. Подключение и первый запуск</h2>
+<p>1. Подключите шестиконтактный разъём камеры к P7 или P8 контроллера Е7. Эти порты обеспечивают последовательный обмен. Другой порт может дать питание, но не передавать данные камеры.</p>
+<p>2. Проверьте, что TF-карта камеры установлена: на ней находится операционная система. Без карты камера не загружается.</p>
+<p>3. Дождитесь появления интерфейса камеры. Первый запуск может занять больше времени.</p>
+<p>4. В расширении выберите Е7 и создайте новый файл. Новый файл содержит только <code>import rcu</code> с комментарием. При вставке команды камеры из дерева импорт <code>aicam</code> добавится автоматически, если его ещё нет.</p>
+<p>5. Для начала используйте пример «Проверка связи»: он переключает камеру и печатает результаты. Моторы в нём не используются.</p>
+<p>6. В панели USB или Bluetooth выберите нужный контроллер. Play выполняет текст активного редактора в памяти. Для сохранения программы на контроллере используйте загрузку файла.</p>
+<p>7. Для завершения бесконечного цикла используйте Stop. Вывод смотрите в журнале выбранного подключения.</p>
+<p>В примерах <code>AI_CAM = 7</code> — имя устройства в верхнем регистре, используемое как константа порта. Если камера подключена к P8, замените 7 на 8. Расширение сохраняет введённый регистр имени, не исправляя его автоматически.</p>
+<h2>2. Выбор режима: две разные команды</h2>
+<p><code>aicam.SetAICamCmd(port, mode)</code> отправляет переключение режима. Согласно руководству, команда должна выполняться после полной загрузки камеры. Не считайте, что камера уже готова сразу после отправки.</p>
+<p><code>aicam.SetWaitAICamCmd(port, mode)</code> ждёт запуска камеры и переключения в режим, затем продолжает программу. Это блокирующая операция. Точное время ожидания и наличие внутреннего таймаута в документации не указаны. Если программа зависла здесь, сначала проверьте питание, P7/P8 и готовность камеры.</p>
+<p>Режим — строка в кавычках, в нижнем регистре. Не передавайте числовой индекс режима из таблиц RoboEXP: в наших Python-командах используются строки.</p>
+<table>
+<tr><th>Строка</th><th>Режим</th><th>Что нужно подготовить</th></tr>
+<tr><td><code>&quot;camera&quot;</code></td><td>Камера</td><td>Фото и видео; этот режим не выбирает алгоритм распознавания лиц</td></tr>
+<tr><td><code>&quot;face&quot;</code></td><td>Распознавание лиц</td><td>Обучить лица и сохранить данные на камере</td></tr>
+<tr><td><code>&quot;apriltag&quot;</code></td><td>Метки AprilTag</td><td>Метки семейства TAG36H11</td></tr>
+<tr><td><code>&quot;qrcode&quot;</code></td><td>QR-коды</td><td>QR-код с нужным текстом</td></tr>
+<tr><td><code>&quot;detector&quot;</code></td><td>Распознавание объектов</td><td>Объект из поддерживаемых классов; обучение назначает ему ID</td></tr>
+<tr><td><code>&quot;color&quot;</code></td><td>Распознавание цветов</td><td>Отобрать цвет, обучить и сохранить</td></tr>
+<tr><td><code>&quot;road&quot;</code></td><td>Распознавание дороги</td><td>Одна линия на однотонном фоне, предварительная настройка</td></tr>
+<tr><td><code>&quot;gesture&quot;</code></td><td>Распознавание жестов</td><td>Один из шести поддерживаемых статических жестов</td></tr>
+<tr><td><code>&quot;human&quot;</code></td><td>Ключевые точки тела</td><td>Человек в кадре; камера возвращает координаты точек тела</td></tr>
+<tr><td><code>&quot;classifier&quot;</code></td><td>Классификация объектов</td><td>Обучить свои категории, до пяти</td></tr>
+<tr><td><code>&quot;image&quot;</code></td><td>Классификация изображений</td><td>Один из 11 предусмотренных производителем рисунков</td></tr>
+</table>
+<p>Переключение на пользовательское приложение также описано производителем, но его имя определяется установленным приложением. Не добавляйте выдуманный код режима. На разных прошивках состав приложений может отличаться.</p>
+<h2>3. Номер цели и ID — разные значения</h2>
+<p>Номер цели отвечает на вопрос «какой по порядку объект сейчас виден на экране». Цели нумеруются слева направо, начиная с 1, до 20. Если два объекта поменяются местами, номер цели может измениться.</p>
+<p>ID отвечает на вопрос «какой это обученный объект или распознанный класс/метка». Например, лицо, обученное первым, получает ID1. Оно может быть второй целью на экране, но сохранять ID1. Смысл ID зависит от режима.</p>
+<p>Для выбора по номеру цели:</p>
+<pre><code># Первая цель слева: её ID и координата X.
+target_id = aicam.GetAICam(AI_CAM, 1, 1)
+x = aicam.GetAICam(AI_CAM, 1, 2)
+name = aicam.GetAICamStr(AI_CAM, 1)</code></pre>
+<p>Для выбора по ID:</p>
+<pre><code># Объект с ID1 независимо от его текущего номера на экране.
+x = aicam.GetAICamIDData(AI_CAM, 1, 1)
+name = aicam.GetAICamIDStr(AI_CAM, 1)</code></pre>
+<p>Это отдельные обращения к камере. Документация не обещает, что все последовательные чтения относятся к одному кадру. Для быстро движущихся объектов сначала измерьте устойчивость данных.</p>
+<h2>4. Справочник шести команд</h2>
+<table>
+<tr><th>Команда</th><th>Аргументы</th><th>Назначение</th></tr>
+<tr><td><code>SetAICamCmd(port, mode)</code></td><td>Порт, строка режима</td><td>Переключить режим после загрузки камеры</td></tr>
+<tr><td><code>SetWaitAICamCmd(port, mode)</code></td><td>Порт, строка режима</td><td>Дождаться запуска и переключения</td></tr>
+<tr><td><code>GetAICam(port, target, field)</code></td><td>Порт, номер цели, код параметра</td><td>Получить число по номеру цели</td></tr>
+<tr><td><code>GetAICamStr(port, target)</code></td><td>Порт, номер цели</td><td>Получить строку по номеру цели</td></tr>
+<tr><td><code>GetAICamIDData(port, id, field)</code></td><td>Порт, ID, код параметра</td><td>Получить число по ID</td></tr>
+<tr><td><code>GetAICamIDStr(port, id)</code></td><td>Порт, ID</td><td>Получить строку по ID</td></tr>
+</table>
+<p>Вызовы выполняются с префиксом <code>aicam.</code>. Диапазон номера цели в таблице производителя — 1–20. Для команд по ID там также указано 1–20, хотя описание AprilTag допускает ID 0–255. Доступ к меткам за пределами 1–20 через команды по ID пока требует проверки; для первой проверки используйте чтение по номеру цели.</p>
+<h3>Коды параметров</h3>
+<table>
+<tr><th>Данные</th><th>GetAICam: по номеру</th><th>GetAICamIDData: по ID</th><th>Диапазон в руководстве</th></tr>
+<tr><td>ID</td><td>1</td><td>Не требуется</td><td>Зависит от режима; в общей таблице 1–20</td></tr>
+<tr><td>X</td><td>2</td><td>1</td><td>0–639</td></tr>
+<tr><td>Y</td><td>3</td><td>2</td><td>0–479</td></tr>
+<tr><td>Ширина</td><td>4</td><td>3</td><td>0–639</td></tr>
+<tr><td>Высота</td><td>5</td><td>4</td><td>0–479</td></tr>
+<tr><td>Размер</td><td>6</td><td>5</td><td>0–100</td></tr>
+<tr><td>Уверенность</td><td>7</td><td>6</td><td>0–100</td></tr>
+</table>
+<p>В командах по ID нет поля «ID», поэтому остальные коды сдвинуты на единицу. <code>GetAICam(7, 1, 1)</code> читает ID первой цели, а <code>GetAICamIDData(7, 1, 1)</code> — X объекта с ID1.</p>
+<p>Начало координат — левый верхний угол, X растёт вправо, Y растёт вниз. Из описания нельзя однозначно установить, обозначают ли X/Y центр рамки или другой опорный элемент во всех режимах. Поэтому в примерах они называются координатами, без добавления половины ширины/высоты.</p>
+<p>Размер имеет шкалу 0–100; руководство не объясняет формулу. Не подменяйте его площадью в пикселях или расстоянием до объекта. Уверенность также имеет шкалу 0–100; значения и их стабильность зависят от режима.</p>
+<h3>Строковые результаты</h3>
+<p>Строковые команды возвращают текст, смысл которого зависит от приложения: название объекта, содержимое QR-кода или название точки тела. Не приводите строку к числу без проверки её содержимого. Для первичной диагностики печатайте <code>repr(value)</code>: так видно пустые строки и специальные символы.</p>
+<h3>Что возвращается, если цели нет</h3>
+<p>В руководстве это не определено. Пока нельзя обещать, что камера возвращает 0, -1, пустую строку или прежнее значение. Поэтому нельзя считать любое положительное значение доказательством наличия объекта без проверки.</p>
+<p>Перед управлением моторами проведите опыт: объект в кадре → убрать объект → вернуть → закрыть объектив. Запишите результаты всех полей и строк. Проверьте, обновляются ли данные или сохраняется прошлый кадр. Это требуется отдельно для выбранного режима и прошивки.</p>
+<h2>5. Подготовка режимов на самой камере</h2>
+<h3>Лица</h3>
+<p>В режиме face необученное лицо обводится белой рамкой. Совместите центральный прицел с рамкой и нажмите пользовательскую кнопку. После обучения распознанное лицо получает цветную рамку и ID. Поддерживается до 20 лиц; ID соответствуют порядку обучения.</p>
+<p>Откройте меню внизу слева и выберите Save. Без сохранения обучение может очиститься при выходе из режима. Clear удаляет обученные данные. Для теста ниже обучите одно лицо как ID1 и сохраните.</p>
+<h3>Объекты и классификация</h3>
+<p>Режим detector использует 80 заранее предусмотренных классов COCO. Обучение здесь назначает ID распознаваемому объекту; оно не превращает произвольный предмет в новый класс нейросети. По руководству нельзя повторно обучать одну категорию.</p>
+<p>Режим classifier предназначен для обучения собственных категорий, до пяти. Выберите ID1–ID5, удерживайте пользовательскую кнопку и покажите предмет с разных сторон до подтверждения обучения. Сохраните данные. Эти режимы решают разные задачи: выбирайте подходящий перед написанием программы.</p>
+<h3>Цвета</h3>
+<p>Камера может обучить до 20 цветов. В режиме color нажмите три точки внутри области нужного цвета, проверьте выделение, при необходимости настройте пороги LAB. Поместите прицел внутрь рамки и нажмите пользовательскую кнопку для обучения. Сохраните данные. Не обучайте одну цветовую категорию несколько раз.</p>
+<p>Освещение влияет на результат. После изменения освещения повторно проверьте выделение. Не копируйте ID цвета из чужого проекта: он зависит от вашего порядка обучения.</p>
+<h3>Дорога</h3>
+<p>Режим road рассчитан на одну направляющую линию на однотонном фоне. Руководство явно исключает сложные карты, перекрёстки и несколько линий. Выберите три точки на линии и добейтесь устойчивого зелёного отрезка.</p>
+<p>Камера выдаёт X верхней точки отрезка как цель 1 и X нижней точки как цель 2. Разность этих X можно использовать для оценки направления линии. Сначала смотрите её в журнале; знак будущего поворота зависит от размещения камеры и моторов.</p>
+<h3>Метки, QR-коды и жесты</h3>
+<p>Для AprilTag используйте семейство TAG36H11; диапазон меток в описании — 0–255. Генератор: https://chev.me/arucogen/ . Для первого теста возьмите простую метку с ID1.</p>
+<p>В режиме qrcode предусмотрено чтение QR-кодов с числами, буквами и китайскими символами. Поддержку кириллицы отдельно проверьте на своей камере. Для начала закодируйте простой текст <code>run</code> и считайте строковую команду.</p>
+<p>Режим gesture распознаёт шесть статических жестов обеих рук. Числовое соответствие жестов рисункам не перенесено в наше описание без проверки; выведите ID для каждого жеста и составьте свою таблицу по наблюдениям.</p>
+<h3>Ключевые точки тела</h3>
+<p>Режим human выдаёт 17 точек. В описании обновления прошивки v4.12.5 производитель указывает переход этого приложения к работе с одним человеком.</p>
+<table>
+<tr><th>ID</th><th>Точка</th></tr>
+<tr><td>1</td><td>Нос</td></tr>
+<tr><td>2</td><td>Левый глаз</td></tr>
+<tr><td>3</td><td>Правый глаз</td></tr>
+<tr><td>4</td><td>Левое ухо</td></tr>
+<tr><td>5</td><td>Правое ухо</td></tr>
+<tr><td>6</td><td>Левое плечо</td></tr>
+<tr><td>7</td><td>Правое плечо</td></tr>
+<tr><td>8</td><td>Левый локоть</td></tr>
+<tr><td>9</td><td>Правый локоть</td></tr>
+<tr><td>10</td><td>Левое запястье</td></tr>
+<tr><td>11</td><td>Правое запястье</td></tr>
+<tr><td>12</td><td>Левое бедро</td></tr>
+<tr><td>13</td><td>Правое бедро</td></tr>
+<tr><td>14</td><td>Левое колено</td></tr>
+<tr><td>15</td><td>Правое колено</td></tr>
+<tr><td>16</td><td>Левая лодыжка</td></tr>
+<tr><td>17</td><td>Правая лодыжка</td></tr>
+</table>
+<p>Не считайте автоматически, что «левая» означает левую сторону изображения: это название точки тела. Ориентацию и зеркальность проверьте движением одной руки.</p>
+<h2>6. Готовые примеры в расширении</h2>
+<p>В «Примеры программ» при выбранном Е7 доступны семь файлов. Каждый открывается отдельным несохранённым Python-документом. Сохраните копию в своей папке, задайте порт и используйте Play. Полный текст каждого примера приведён ниже.</p>
+<h3>01 — Проверка связи и чтение всех полей</h3>
+<p>Файл <code>aicam_01_probe.py</code>. После переключения в face выводит поля первой цели и её строку. Проверьте результаты при наличии и отсутствии объекта. Это проверка обмена, а не готовый детектор присутствия.</p>
+<h3>02 — Обученное лицо с ID1</h3>
+<p>Файл <code>aicam_02_face.py</code>. Сначала обучите и сохраните лицо. Программа печатает ID первой цели и сообщает, когда прочитан ID1. Звуковой сигнал и движение здесь не добавлены: сначала проверяем, как меняется ID после исчезновения лица.</p>
+<h3>03 — Содержимое QR-кода</h3>
+<p>Файл <code>aicam_03_qr.py</code>. Выводит <code>repr</code> строки и сравнивает её с <code>run</code>. Сравнение сообщения не следует сразу связывать с запуском моторов: сначала исключите сохранение старых данных после удаления QR-кода.</p>
+<h3>04 — Координаты цвета по ID</h3>
+<p>Файл <code>aicam_04_color.py</code>. После обучения цвета как ID1 выводит X/Y, размер и уверенность. У GetAICamIDData X имеет код 1, Y — 2, размер — 5, уверенность — 6.</p>
+<h3>05 — Две точки линии</h3>
+<p>Файл <code>aicam_05_road.py</code>. Выводит X верхней и нижней точки и их разность. Для обеих целей код X равен 2. Это основа для последующей настройки регулятора; моторы в примере не включаются.</p>
+<h3>06 — Запястья человека</h3>
+<p>Файл <code>aicam_06_human.py</code>. Читает координаты левого запястья с ID10 и правого с ID11. Поднимайте одну руку, наблюдайте изменение X/Y, проверьте ориентацию камеры.</p>
+<p>Во всех примерах предусмотрена пауза 0,2 секунды между чтениями, чтобы журнал оставался читаемым. Это удобная частота первичной проверки, а не заявленная максимальная частота обмена камеры.</p>
+<h2>7. Частые затруднения</h2>
+<p>Камера получает питание, но не переключается: проверьте P7/P8, кабель, полную загрузку камеры и импорт aicam. Убедитесь, что запускаете программу на том контроллере, к которому подключена камера.</p>
+<p>Программа остановилась на SetWaitAICamCmd: команда блокирующая. Проверьте экран камеры и доступность нужного приложения. Внутренний таймаут не документирован; для завершения теста используйте Stop.</p>
+<p>Значения кажутся сдвинутыми: проверьте, какая команда используется. Код X равен 2 для GetAICam и 1 для GetAICamIDData.</p>
+<p>Цель меняется после перемещения: номер цели определяется положением слева направо. Для обученного объекта с постоянным ID используйте команды по ID.</p>
+<p>Распознавание исчезло после выхода из приложения: проверьте сохранение обученных данных через Save.</p>
+<p>Приложение закрывается сразу после запуска: производитель рекомендует проверить Runtime Library в Settings. Если она отсутствует, её установка выполняется через настройки камеры при подключении Wi-Fi.</p>
+<p>Данные остаются после удаления объекта: зафиксируйте результаты, режим и версию прошивки. До выяснения не используйте эти данные как единственное условие движения робота.</p>
+<p>Не виден вывод программы: откройте журнал того подключения, через которое выполнялся Play. Загрузка файла и запуск из памяти — разные действия.</p>
+<h2>8. Что проверяем на устройстве перед следующим этапом</h2>
+<p>Проверка должна подтвердить: запуск шести примеров; переключение режимов; соответствие кодов полей; строковый результат QR; отсутствие/сохранение данных при исчезновении цели; отличие номера и ID при перестановке объектов; знак координат и данных линии. После этого можно добавлять сопровождение объекта, реакцию на метку и движение по линии с остановкой при потере распознавания.</p>
+<h2>9. Полный код примеров</h2>
+<h3>ИИ-камера: проверка связи и всех полей</h3>
+<pre><code># Е7: ИИ-камера BE-1756. Проверочный пример без движения моторов.
+# Результат при отсутствии цели необходимо проверить на вашей прошивке.
+import rcu
+import aicam
+
+AI_CAM = 7  # устройство подключено на порт Sensor 7
+
+def task1():
+    aicam.SetAICamCmd(AI_CAM, &quot;face&quot;)
+    aicam.SetWaitAICamCmd(AI_CAM, &quot;face&quot;)
+    print(&quot;id x y width height size confidence; text&quot;)
+    while True:
+        values = [aicam.GetAICam(AI_CAM, 1, field) for field in range(1, 8)]
+        print(values, repr(aicam.GetAICamStr(AI_CAM, 1)))
+        rcu.SetWaitForTime(0.2)
+
+task1()</code></pre>
+<h3>ИИ-камера: обученное лицо ID1</h3>
+<pre><code># Е7: ИИ-камера BE-1756. Проверочный пример без движения моторов.
+# Результат при отсутствии цели необходимо проверить на вашей прошивке.
+import rcu
+import aicam
+
+AI_CAM = 7  # устройство подключено на порт Sensor 7
+
+def task1():
+    aicam.SetAICamCmd(AI_CAM, &quot;face&quot;)
+    aicam.SetWaitAICamCmd(AI_CAM, &quot;face&quot;)
+    # На камере заранее обучите лицо как ID1 и сохраните через Save.
+    while True:
+        target_id = aicam.GetAICam(AI_CAM, 1, 1)
+        print(&quot;First target ID:&quot;, target_id)
+        if target_id == 1:
+            print(&quot;ID1 read&quot;)
+        # Проверьте, исчезает ли ID1 после удаления лица из кадра.
+        rcu.SetWaitForTime(0.2)
+
+task1()</code></pre>
+<h3>ИИ-камера: чтение QR-кода</h3>
+<pre><code># Е7: ИИ-камера BE-1756. Проверочный пример без движения моторов.
+# Результат при отсутствии цели необходимо проверить на вашей прошивке.
+import rcu
+import aicam
+
+AI_CAM = 7  # устройство подключено на порт Sensor 7
+
+def task1():
+    aicam.SetAICamCmd(AI_CAM, &quot;qrcode&quot;)
+    aicam.SetWaitAICamCmd(AI_CAM, &quot;qrcode&quot;)
+    # Для проверки создайте QR-код с текстом run.
+    while True:
+        text = aicam.GetAICamStr(AI_CAM, 1)
+        print(&quot;QR:&quot;, repr(text))
+        if text == &quot;run&quot;:
+            print(&quot;Message run read&quot;)
+        rcu.SetWaitForTime(0.2)
+
+task1()</code></pre>
+<h3>ИИ-камера: координаты обученного цвета</h3>
+<pre><code># Е7: ИИ-камера BE-1756. Проверочный пример без движения моторов.
+# Результат при отсутствии цели необходимо проверить на вашей прошивке.
+import rcu
+import aicam
+
+AI_CAM = 7  # устройство подключено на порт Sensor 7
+
+def task1():
+    aicam.SetAICamCmd(AI_CAM, &quot;color&quot;)
+    aicam.SetWaitAICamCmd(AI_CAM, &quot;color&quot;)
+    # На камере заранее обучите цвет как ID1 и сохраните через Save.
+    while True:
+        x = aicam.GetAICamIDData(AI_CAM, 1, 1)
+        y = aicam.GetAICamIDData(AI_CAM, 1, 2)
+        size = aicam.GetAICamIDData(AI_CAM, 1, 5)
+        confidence = aicam.GetAICamIDData(AI_CAM, 1, 6)
+        print(&quot;Color ID1:&quot;, x, y, size, confidence)
+        rcu.SetWaitForTime(0.2)
+
+task1()</code></pre>
+<h3>ИИ-камера: две точки направляющей линии</h3>
+<pre><code># Е7: ИИ-камера BE-1756. Проверочный пример без движения моторов.
+# Результат при отсутствии цели необходимо проверить на вашей прошивке.
+import rcu
+import aicam
+
+AI_CAM = 7  # устройство подключено на порт Sensor 7
+
+def task1():
+    aicam.SetAICamCmd(AI_CAM, &quot;road&quot;)
+    aicam.SetWaitAICamCmd(AI_CAM, &quot;road&quot;)
+    # На камере настройте одну линию по трём точкам.
+    while True:
+        upper_x = aicam.GetAICam(AI_CAM, 1, 2)
+        lower_x = aicam.GetAICam(AI_CAM, 2, 2)
+        print(&quot;Line X:&quot;, upper_x, lower_x, &quot;difference:&quot;, upper_x - lower_x)
+        # Моторы пока не включаем: сначала проверьте потерю линии и знак разности.
+        rcu.SetWaitForTime(0.2)
+
+task1()</code></pre>
+<h3>ИИ-камера: координаты запястий</h3>
+<pre><code># Е7: ИИ-камера BE-1756. Проверочный пример без движения моторов.
+# Результат при отсутствии цели необходимо проверить на вашей прошивке.
+import rcu
+import aicam
+
+AI_CAM = 7  # устройство подключено на порт Sensor 7
+
+def task1():
+    aicam.SetAICamCmd(AI_CAM, &quot;human&quot;)
+    aicam.SetWaitAICamCmd(AI_CAM, &quot;human&quot;)
+    while True:
+        left_x = aicam.GetAICamIDData(AI_CAM, 10, 1)
+        left_y = aicam.GetAICamIDData(AI_CAM, 10, 2)
+        right_x = aicam.GetAICamIDData(AI_CAM, 11, 1)
+        right_y = aicam.GetAICamIDData(AI_CAM, 11, 2)
+        print(&quot;Left wrist:&quot;, left_x, left_y, &quot;Right wrist:&quot;, right_x, right_y)
+        rcu.SetWaitForTime(0.2)
+
+task1()</code></pre>
+<h2>10. Простое движение по линии: ПД-регулятор</h2>
+<p>Файл aicam_07_line_follow.py доступен в «Примеры программ» для Е7. Это простой учебный ПД-регулятор: одно измерение нижней точки, П-составляющая, Д-составляющая и две скорости моторов. Отдельный диагностический пример aicam_05_road.py остаётся в списке.</p>
+<h3>Настройки в ячейках памяти</h3>
+<table>
+<tr><th>Ячейка</th><th>Что хранится</th><th>Как используется</th></tr>
+<tr><td>1</td><td>Общая скорость</td><td>speed = rcu.GetData(1)</td></tr>
+<tr><td>2</td><td>П-коэффициент с масштабом 10</td><td>kP = rcu.GetData(2) / 10</td></tr>
+<tr><td>3</td><td>И-коэффициент с масштабом 1000</td><td>kI = rcu.GetData(3) / 1000; в ПД не используется</td></tr>
+<tr><td>4</td><td>Д-коэффициент</td><td>kD = rcu.GetData(4)</td></tr>
+</table>
+<p>Значения читаются внутри функции регулятора на каждой итерации. Поэтому при изменении ячеек во время движения новый коэффициент применяется в следующем расчёте. Программа не перезаписывает ячейки стартовыми значениями.</p>
+<h3>Расчёт управления</h3>
+<p>Нижняя точка имеет номер цели 2. В GetAICam код X равен 2, поэтому читаем aicam.GetAICam(AI_CAM, 2, 2). Отклонение deviation равно (X − 320) / 6.4. Число 320 — середина кадра шириной 640, деление на 6.4 нормирует отклонение.</p>
+<pre><code>pReg = deviation * kP
+dReg = (deviation - lastDeviation) * kD
+control = pReg + dReg
+lastDeviation = deviation</code></pre>
+<p>П-составляющая зависит от текущего смещения линии. Д-составляющая зависит от изменения смещения за одну итерацию. Управление прибавляется к общей скорости левого мотора и вычитается из скорости правого. Скорости передаются напрямую в SetMotor. На Е7 левому мотору подаётся отрицательное значение: motor.SetMotor(LEFT_MOTOR, -leftSpeed), правому — положительное rightSpeed.</p>
+<p>В global оставлено только lastDeviation: оно изменяется в функции и должно сохраняться до следующего вызова. speed, kP, kD, pReg, dReg и control — локальные переменные одного расчёта.</p>
+<h3>Запуск</h3>
+<p>1. Настройте одну линию в режиме road на экране камеры, выбрав три точки. Проверьте показания диагностическим примером.</p>
+<p>2. Укажите порты LEFT_MOTOR, RIGHT_MOTOR и AI_CAM. Значения рабочего примера: моторы 2 и 4, камера P8.</p>
+<p>3. Заполните ячейки 1, 2 и 4. Ячейка 3 остаётся зарезервирована для И-составляющей других примеров.</p>
+<p>4. Запустите Play. SetAICamCmd(AI_CAM, &quot;road&quot;) задаёт режим, SetWaitAICamCmd(AI_CAM, &quot;road&quot;) ожидает переключения. Затем начинается бесконечный цикл регулятора.</p>
+<p>5. Останавливайте программу кнопкой Stop в расширении. Пример запускается прямым вызовом task1(), без if __name__ и try/finally.</p>
+<p>Коэффициенты подбираются для своей конструкции и положения камеры. Начинайте настройку с П-составляющей, затем добавляйте Д-составляющую для уменьшения колебаний. Если робот поворачивает от линии, проверьте соответствие портов левому/правому мотору и знак управления.</p>
+<p>В этом простом примере нет калибровки пустого кадра и автоматической обработки потери линии. Результат камеры при отсутствии линии пока не подтверждён.</p>
+<h3>Полный код</h3>
+<pre><code># Е7: простой ПД-регулятор по ИИ-камере BE-1756, режим road.
+# Сначала настройте линию по трём точкам на экране камеры.
+# Ячейки: 1 — скорость, 2 — kP × 10, 4 — kD; ячейка 3 здесь не используется.
+import rcu  # Основная библиотека для управления роботом.
+import motor  # Библиотека для управления моторами.
+import aicam  # Библиотека для работы с ИИ-камерой.
+
+# ---------- Настройки моторов и датчиков ----------
+LEFT_MOTOR = 2  # устройство подключено на порт Motor 2
+RIGHT_MOTOR = 4  # устройство подключено на порт Motor 4
+AI_CAM = 8  # устройство подключено на порт Sensor 8
+# --------------------------------------------------
+
+lastDeviation = 0
+# Прошлое отклонение для Д-регулятора.
+
+
+def LinePDCamera():
+    global lastDeviation
+    # В global только значение, которое сохраняется между вызовами.
+    speed = rcu.GetData(1)
+    # Общая скорость из ячейки 1.
+    kP = rcu.GetData(2) / 10
+    # Коэффициент П-регулятора из ячейки 2 с делителем 10.
+    kD = rcu.GetData(4)
+    # Коэффициент Д-регулятора из ячейки 4 без делителя.
+
+    deviation = (aicam.GetAICam(AI_CAM, 2, 2) - 320) / 6.4
+    # Отклонение нижней точки от середины кадра, нормированное делением на 6.4.
+    pReg = deviation * kP
+    # П-регулятор реагирует на текущее отклонение.
+    dReg = (deviation - lastDeviation) * kD
+    # Д-регулятор реагирует на изменение отклонения.
+    control = pReg + dReg
+    # Итоговое управляющее воздействие ПД-регулятора.
+    lastDeviation = deviation
+    # Сохраняем отклонение для следующего расчёта.
+
+    leftSpeed = speed + control
+    rightSpeed = speed - control
+    # Подаём рассчитанные скорости на моторы.
+    motor.SetMotor(LEFT_MOTOR, -leftSpeed)
+    motor.SetMotor(RIGHT_MOTOR, rightSpeed)
+    rcu.SetWaitForTime(0.001)
+    # Небольшая пауза между расчётами.
+
+
+def task1():
+    aicam.SetAICamCmd(AI_CAM, &quot;road&quot;)
+    aicam.SetWaitAICamCmd(AI_CAM, &quot;road&quot;)
+    # Переключить камеру в режим линии и дождаться переключения.
+    while True:
+        LinePDCamera()
+task1()</code></pre></div>
+</body>
+
+</html>

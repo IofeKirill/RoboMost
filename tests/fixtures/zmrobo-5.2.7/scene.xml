@@ -1,0 +1,44 @@
+<?xml version='1.0' encoding='utf-8'?>
+<zmrobo-scene version="1.0" realistic="true" fieldLocked="false">
+  <field ballDiameter="5.5">
+    <image format="png" rect="0.0 0.0 100.0 50.0">iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4////fwAJ+wP9KobjigAAAABJRU5ErkJggg==</image>
+    <wall coords="1.0 2.0 3.0 4.0" />
+    <segment coords="20.0 30.0 40.0 50.0 0.5" />
+    <circle coords="70.0 80.0 6.0" />
+    <prop kind="ball" coords="10.0 11.0" id="ball1" />
+    <prop kind="can" coords="20.0 21.0" id="prop2" />
+    <region id="finish" name="Финиш" kind="ellipse" rect="10.0 20.0 30.0 40.0" color="#bb55aa" visible="true" />
+    <shape type="cubicBezier" points="1.0 2.0 7.0 8.0 3.0 4.0 5.0 6.0" width="0.5" stroke="#123456ff" clip="0.0 0.0 100.0 100.0" dash="dashed" guide="True" lineCap="round" />
+  </field>
+  <prop-settings>{"prop2": {"color": "#123456", "role": "cargo", "motion": {"min": -10, "max": 20, "speed": 5, "originX": 20, "originY": 21, "heading": 90}}}</prop-settings>
+  <field-profile>{"id": "mazeBeginner", "mode": "tasks", "seed": 42}</field-profile>
+  <robots>
+    <robot id="sport" name="Тележка E6" model="E6" start="10.0 20.0 90.0" body="18.0" wheelDiameter="56.0" motorType="sport" wear="72.0" motors="1 3" reverse="1 0" program="../external/student.py">
+      <claw kind="gripper" pose="12.0 -2.0 45.0" motor="2" maxOpening="80.0" />
+      <device-settings>{"3": {"lineColors": [0, 1, 2, 3, 4, 5, 7], "lineThreshold": 42}}</device-settings>
+      <sensor port="1" type="light" pose="7.0 -2.0 45.0" height="3" direction="forward" />
+      <sensor port="2" type="color" pose="8.0 2.0 -30.0" height="2" direction="down" />
+      <sensor port="3" type="line" pose="9.0 0.0 0.0" height="4" />
+      <sensor port="8" type="sonar" pose="10.0 1.0 15.0" />
+      <memory>
+        <cell index="1" value="123" />
+        <cell index="128" value="4095" />
+      </memory>
+    </robot>
+    <robot id="compact" name="Тележка M6" model="M6" start="30.0 40.0 -90.0" body="18.0" wheelDiameter="56.0" motorType="standard" wear="12.0" motors="1 3" reverse="0 0">
+      <claw kind="large" pose="10.0 0.0 180.0" />
+      <sensor port="5" type="touch" pose="4.0 0.0 0.0" />
+      <memory />
+    </robot>
+    <robot id="e7" name="Тележка E7" model="E7" start="50.0 60.0 180.0" body="18.0" wheelDiameter="56.0" motorType="standard" wear="31.0" motors="2 7" reverse="0 0">
+      <claw kind="kicker" pose="15.0 3.0 -90.0" motor="8" initialAngle="275.0" length="extraLong" />
+      <device-settings>{"8": {"eyeColors": [0, 16711680, 65280, 255, 16776960, 16711935, 65535, 16777215], "eyeMode": 4, "eyeColor": 1193046}}</device-settings>
+      <sensor port="8" type="eye" pose="5.0 1.0 15.0" />
+      <memory />
+    </robot>
+    <robot id="car" name="Тележка Car" model="Car" start="70.0 80.0 0.0" body="39.2" wheelDiameter="65.0" motorType="standard" wear="50.0" motors="1 3" reverse="0 0" differential="false">
+      <claw kind="straight" pose="20.0 0.0 0.0" />
+      <memory />
+    </robot>
+  </robots>
+</zmrobo-scene>

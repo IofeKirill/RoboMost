@@ -1,0 +1,19 @@
+{
+  "status": "passed",
+  "standardEntries": 352,
+  "officialLanguagePages": 261,
+  "libraryEntries": 6253,
+  "totalEntries": 6605,
+  "completionNames": 5503,
+  "libraryPackages": 26,
+  "headersVerified": 341,
+  "nativeChecks": 44733,
+  "generatorRepeatBytes": "identical",
+  "pinnedSdkBundleId": "2819c98b04eddb3e8eeb427a79429e103b6703316138ec3b73d767ceb407cfd3",
+  "files": {
+    "standard.json": "373c6afc828f9bc593bbf587a4813d8c02fb79a652fe2d093a6aaebc99378106",
+    "libraries.json": "7c6453a2728dd7824ecaa6996440d051e0c8699023a64856d1192839c08f2b4a",
+    "coverage.json": "b390eceeae0127811141acd7207cef790dd9315de23951313df0c5eef7305a1b"
+  },
+  "scope": "User-facing public header declarations and inheritance; implementation backends/third-party/private/protected excluded. Conditional parse diagnostics retained in coverage. No electrical simulation claim is made by an API entry."
+}

@@ -1,0 +1,2055 @@
+{
+  "schemaVersion": 1,
+  "libraryCount": 26,
+  "libraryCommandCount": 6253,
+  "sourceBundleId": "2819c98b04eddb3e8eeb427a79429e103b6703316138ec3b73d767ceb407cfd3",
+  "parserVersions": {
+    "tree-sitter": "0.26.1",
+    "tree-sitter-cpp": "0.23.4"
+  },
+  "libraries": [
+    {
+      "folder": "AccelStepper",
+      "name": "AccelStepper",
+      "version": "1.64",
+      "sourceUrl": "http://www.airspayce.com/mikem/arduino/AccelStepper/",
+      "include": "AccelStepper.h",
+      "commands": 44,
+      "headersExamined": 2,
+      "headers": [
+        {
+          "file": "src/AccelStepper.h",
+          "sha256": "c79899c5be4d7ac9b86e1527807afce9bddb0db5a5693f65c026ccfb9e4d21ad",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/MultiStepper.h",
+          "sha256": "7ff3db90c64d4df4763c39f6d977445e187246a4010666afe19775b38d481f80",
+          "parseHasErrors": false
+        }
+      ],
+      "excludedHeaderCount": 0,
+      "scope": "Открытые функции, методы, конструкторы, классы и перечисления пользовательских заголовков. Аппаратные бэкенды, сторонние зависимости и private/protected исключены; условные объявления сохранены с условиями."
+    },
+    {
+      "folder": "Adafruit_NeoPixel",
+      "name": "Adafruit NeoPixel",
+      "version": "1.15.5",
+      "sourceUrl": "https://github.com/adafruit/Adafruit_NeoPixel",
+      "include": "Adafruit_NeoPixel.h",
+      "commands": 72,
+      "headersExamined": 2,
+      "headers": [
+        {
+          "file": "Adafruit_NeoPixel.h",
+          "sha256": "25a8279dcaa27519c92726fe3dcced0e452ec7c2786c303f3e18cc82028e59f4",
+          "parseHasErrors": true
+        },
+        {
+          "file": "rp2040_pio.h",
+          "sha256": "0f0dda6e8824b83a368daff759a0693dc61dadc3314263418de200089e7fffed",
+          "parseHasErrors": false
+        }
+      ],
+      "excludedHeaderCount": 0,
+      "scope": "Открытые функции, методы, конструкторы, классы и перечисления пользовательских заголовков. Аппаратные бэкенды, сторонние зависимости и private/protected исключены; условные объявления сохранены с условиями."
+    },
+    {
+      "folder": "BitPack",
+      "name": "BitPack",
+      "version": "1.3.9",
+      "sourceUrl": "https://github.com/GyverLibs/BitPack",
+      "include": "BitPack.h",
+      "commands": 121,
+      "headersExamined": 3,
+      "headers": [
+        {
+          "file": "src/BitFields.h",
+          "sha256": "595c0613dacf82dd1f5fa8f54ebaf93689011a1c023c280a2e8f548a06ea62c4",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/BitFlags.h",
+          "sha256": "32a2298a4976fd7ce2f082a7c4326c0375b6f478819fce8faac406c8a5f4d718",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/BitPack.h",
+          "sha256": "0b0cbebf1d8a0943956dd4f54358c26282c67de30fbfacc297ef7a1bd90774ce",
+          "parseHasErrors": false
+        }
+      ],
+      "excludedHeaderCount": 0,
+      "scope": "Открытые функции, методы, конструкторы, классы и перечисления пользовательских заголовков. Аппаратные бэкенды, сторонние зависимости и private/protected исключены; условные объявления сохранены с условиями."
+    },
+    {
+      "folder": "EncButton",
+      "name": "EncButton",
+      "version": "3.7.6",
+      "sourceUrl": "https://github.com/GyverLibs/EncButton",
+      "include": "EncButton.h",
+      "commands": 679,
+      "headersExamined": 11,
+      "headers": [
+        {
+          "file": "src/EncButton.h",
+          "sha256": "27bd3c4da1b2bbe0ad7ffdaa3495fb6c62a983e88f8255d708978ba66f862181",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/core/Button.h",
+          "sha256": "3f4e1e3730d097163fa0ba228814ea89b131dbe70a512e828a125b9e60b24a3d",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/core/EncButton.h",
+          "sha256": "dd1af54c9d03cf086aed5ca264f5b44f1c46ec90486bfd439044d11924cb87b1",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/core/Encoder.h",
+          "sha256": "469d2de461f5b018c74d59fafaecb5f6a374cabca61637a6cba7332bcb4dc099",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/core/MultiButton.h",
+          "sha256": "c01ec0fb8e5348768d35bc63da04f947d3c531fafa855d8f0abc55df902fafcc",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/core/VirtButton.h",
+          "sha256": "8510fca21835534e103ace9be1e8fdb7bdfc22dbf7c443ec959e9265d0e4c0b2",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/core/VirtEncButton.h",
+          "sha256": "b5cf39998a308a232c2d2b3e584b9dbdde13141a59851b2b1c3f8707e7a8910d",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/core/VirtEncoder.h",
+          "sha256": "7752e1e1834a98de4a55e51551111f2dd90f21b1d366ea4a75eb9d83a8ffbcea",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/core/flags.h",
+          "sha256": "7f591941c831792ee388a6254fdf5f89920e2f60436ee8994790717578991e9b",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/core/io.h",
+          "sha256": "24c566e07942e1ec83a2a4b6827d7c3e2267a61557b8444d4d0673cc7856cb52",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/core/self.h",
+          "sha256": "73489849dfb6ac3447e8ecff9e4c886e7d1550fdc5275d96ea3205e305f7b960",
+          "parseHasErrors": false
+        }
+      ],
+      "excludedHeaderCount": 0,
+      "scope": "Открытые функции, методы, конструкторы, классы и перечисления пользовательских заголовков. Аппаратные бэкенды, сторонние зависимости и private/protected исключены; условные объявления сохранены с условиями."
+    },
+    {
+      "folder": "FastAccelStepper",
+      "name": "FastAccelStepper",
+      "version": "2.0.1",
+      "sourceUrl": "https://github.com/gin66/FastAccelStepper",
+      "include": "FastAccelStepper.h",
+      "commands": 207,
+      "headersExamined": 5,
+      "headers": [
+        {
+          "file": "src/AVRStepperPins.h",
+          "sha256": "ff158222c263a0788a5f678e0273a5d0502c55dd7190852c5a81f4c0df78a709",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/FasNAxis.h",
+          "sha256": "e3b7316d83975afa33c09c56d001ded55af73ed836e0e9095ccb97c77cfb867c",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/FasTimed.h",
+          "sha256": "7310876786de5bc85aac3378fb192d2ab731406312f2bb189a42a031f52fbae5",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/FastAccelStepper.h",
+          "sha256": "190290aacf3bce4b4320ead0c7552016fa69cd2feceb9cc93a0acf1b2c79db19",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/FastAccelStepperEngine.h",
+          "sha256": "699789d84aacc09477549a4ec43af4469f41ba925d609674baaa1f19acf0fb40",
+          "parseHasErrors": false
+        }
+      ],
+      "excludedHeaderCount": 53,
+      "scope": "Открытые функции, методы, конструкторы, классы и перечисления пользовательских заголовков. Аппаратные бэкенды, сторонние зависимости и private/protected исключены; условные объявления сохранены с условиями."
+    },
+    {
+      "folder": "FastLED",
+      "name": "FastLED",
+      "version": "3.10.9",
+      "sourceUrl": "https://github.com/FastLED/FastLED",
+      "include": "FastLED.h",
+      "commands": 2056,
+      "headersExamined": 191,
+      "headers": [
+        {
+          "file": "src/FastLED.cpp.hpp",
+          "sha256": "cff2d8c37a6473b323bf497c1438323d841a5dda2d9ec04ad926f7421b62fe50",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/FastLED.h",
+          "sha256": "1dedbe5829337a6c1c36ac3f28b3c009c6f676815e270db012d3e6607573846a",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/_build.cpp.hpp",
+          "sha256": "2c6ca4ba681c37d9ecebf3380674d94350e72ba4719d0d94c7792df884f017a8",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/bitswap.cpp.hpp",
+          "sha256": "f25caa763698cff5e187de01756ce6f0d42ceb4a4a2a39e97b7f90fc37cd0c4c",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/bitswap.h",
+          "sha256": "99d715c84208c3efaaa4930bb36a2c0f0608ae646244bba3c427fe636946baca",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/chipsets.h",
+          "sha256": "011c0b0b4392558e242ebb90a955c5f4c15b1e1a25386c425c165f1b09c7906b",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/chsv.h",
+          "sha256": "2b44476ae226842d0f85a86a22c1f78e8e6a5ef75bdb6914324476eb52482a42",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/cled_controller.cpp.hpp",
+          "sha256": "63eb2bcafcbc74000f249172c6d5f2572d4cca61b76c32049aef777ed7e02a38",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/cled_controller.h",
+          "sha256": "14b721c895704dbbcf5296b2b357c712a2dab7f502057003564a0613a1a12247",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/color.h",
+          "sha256": "5db6ef45e3583081fcbf023cd8fbb7ff46164a08623d40b54ede92d144c171a3",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/colorpalettes.cpp.hpp",
+          "sha256": "881ba5f235025cec2f214c9b55247667ba9439a77d941eac63cf4c530699127b",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/colorpalettes.h",
+          "sha256": "1766dbd3286239af04590291273074c5a136a0b3a0eaff464ee4c444d3395f4b",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/colorutils.h",
+          "sha256": "ef3c7b1437538e01a6575358742d3b1ac7b2295db04bc46efae1fbd3e755a221",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/controller.h",
+          "sha256": "352b904354744728ac1a3132a7ccd7dcf1892fa035a0ae698537e78b350d6a09",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/cpixel_ledcontroller.h",
+          "sha256": "6bddbeb57066c55af8018049e49fb34dd8e01c4dcaf0b946c8f15a0dabf6f496",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/cpp_compat.h",
+          "sha256": "66f3823e13e53a748eca87a3903064520eaea6741eeefbf5d807499ee304da8a",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/crgb.cpp.hpp",
+          "sha256": "e9d9e970276e83d6ca9a8044e5697d8d045b6997664b2e799185f89436d29617",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/crgb.h",
+          "sha256": "ee0ec1138c391a4b522ffa1c4df26870db209a3363599abdc546a0aa0386b04b",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/crgb.hpp",
+          "sha256": "1e5ad5b8698221916d7e8685ac4f8298950d9e7bfe491fc3492020f8def87e5a",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/dither_mode.h",
+          "sha256": "1c73b6f83a4e0d602b067578beb577857c32622c633d242ed30880f062e14aeb",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/dmx.h",
+          "sha256": "cb67f7919152e0f2f0234e7fcfe4425eb794a8b84ccc6aa5d1941c8574924c4c",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/eorder.h",
+          "sha256": "9a46fe1f2017f98836487fcc7a271e3db548d835552cdc540aea9da6ee9c0f8d",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fastled_config.h",
+          "sha256": "327bfc3f4ba299d16371b35ac760b9ba9df0e58123837adf33bef565cf854709",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fastled_delay.cpp.hpp",
+          "sha256": "9daa0c96d5b6bd885e7b32f9db5881c56f10d81121661922661de9efd3cf5f76",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fastled_delay.h",
+          "sha256": "19f2e0603779ba8e591682740d297d7600ec11e14d53fd60ae87dbb6958a8ac3",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fastled_progmem.h",
+          "sha256": "0448cfe02276dd10222c5ff5f4d9dfe062183e375e9e8d4e36eb0c9f22e7762e",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fastpin.h",
+          "sha256": "37fc7841c72b52fe12383bcd6ab36a9ba5c3ec250ddcd0cfb2169cc89545cf19",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fastspi.h",
+          "sha256": "3f33fb71485aedcaa4cf5c37279f78f79590fd90a63b48b585329ef7802566af",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fastspi_nop.h",
+          "sha256": "644fc25a1c92836e7eb325d1cfb7943744f4310d6cfc85a4e732952cab428208",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fastspi_ref.h",
+          "sha256": "9192972231ab1ccbc530609e4f6b518b2cae6625e92701ae9804009a139f0c5d",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/fastspi_types.h",
+          "sha256": "f4d50878bc804f2773be470a83a19ac0da8d50ca71be27a30d64a0552aba0b96",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/fl/math/_build.cpp.hpp",
+          "sha256": "4341cd9887a5b12c3dd042da4dd5c6d3e61c902d9bd6c166486d3c53465f7d62",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/alpha.h",
+          "sha256": "1d7b9d89839c98412904a2cabb3ba73e685cab82829957c766935312e20a41b3",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/beat.h",
+          "sha256": "29aac3a26c5dc0875a1a54c2bfe27be2298a470ceb01b8b434d9995d28a35d97",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/distance_lut.cpp.hpp",
+          "sha256": "bb2a61f5200d60150208f9dc5fcd68ae04ee2f0d24842bcbd9835b709f735b63",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/fl/math/distance_lut.h",
+          "sha256": "6a3ad1651674a79cc49c90da51ce9164a7f3a5497b8d38b7075099940e98c828",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/fl/math/ease.cpp.hpp",
+          "sha256": "0f6d0af9c8e04349f21691dd7674c7051983b4fa0528885e00ca0ee4bbedf1cb",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/fl/math/ease.h",
+          "sha256": "f98519bdd6b7405f69072fda8b6a5438bf36d1e2c43b213a823d775125f5d96d",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/filter/alpha_trimmed_mean_impl.h",
+          "sha256": "7508b7ec1071e339f65c3399d2279575967f579750a7eb04bd03c03e1acabd01",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/filter/attack_decay_filter_impl.h",
+          "sha256": "400abdc8f1f507604a2f0ab3c1e4b515c8fec284f0e0f26a32955e9953fb773c",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/filter/bilateral_filter_impl.h",
+          "sha256": "2e1007f04f20e75f48a2edfab16475401621c0e3febf213f5e0b3555d8c472e3",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/filter/biquad_filter_impl.h",
+          "sha256": "458f366d5c5aaf3b72f462c0ad365377c2f6d389babd1b11c9f41c88aeefebd6",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/filter/cascaded_ema_impl.h",
+          "sha256": "a994304aab7cfa2333ec573489f62fb2e8b1be902cc63b11d8e54f16c9ca2e90",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/filter/dc_blocker_impl.h",
+          "sha256": "64aa15c1419140db0a48f4a70e518c0576aff6aef95b21690df3ffb0b92f7178",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/filter/div_by_count.h",
+          "sha256": "dc611e5e40173095a99183f43e322ec31586650b6fb75382a5ca07ae459dbf05",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/filter/exponential_smoother_impl.h",
+          "sha256": "6531af329ae7d89391be1622a83ff54df5aac35dc1560d085be33fe071cd5e20",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/filter/filter.h",
+          "sha256": "f3de7f179953dc6407c358419f0e999dfdb60f81a16ecb37732e761d6e9e2885",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/filter/gaussian_filter_impl.h",
+          "sha256": "ed821e453799cb43e124264260888c3c0ad45f21ee7948b61ceb988073460bca",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/filter/hampel_filter_impl.h",
+          "sha256": "6c473ef67ee625b66e19b7dcf08641b6eaa694392611a535bb034fba5bd282e9",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/fl/math/filter/kalman_filter_impl.h",
+          "sha256": "043e3581a31b1199d6f1698b8674e8cad3e20c776b690b12b517b8bd5bd62c65",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/filter/leaky_integrator_impl.h",
+          "sha256": "e05089ddbb36ddd1b62699b9294c85b313b1150283afa07a9b4636fc848e27d8",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/filter/median_filter_impl.h",
+          "sha256": "76d24ad048d38b9dbc06a6c453f53df016b2c6003c4661904846db9feecf9368",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/fl/math/filter/moving_average_impl.h",
+          "sha256": "b289594a568806131c81928cd26fc6e1fb975cb820cf17e2a74987c73cae8518",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/filter/one_euro_filter_impl.h",
+          "sha256": "49bddc98c2dc749c77bee405672854d0a318ed523b6156adc0c4002242931e7d",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/filter/savitzky_golay_filter_impl.h",
+          "sha256": "4e80c5c4de0e17d5bf753a5003e0fe736420ab7376e98e3da6b6935d99e22c8e",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/fl/math/filter/spectral_variance_impl.h",
+          "sha256": "8650d81da194d2803c2c830b05ef05aa58eeb3631ddf8f9dfe7b763cb78bf819",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/filter/triangular_filter_impl.h",
+          "sha256": "09a8aa38ba8e81932aa385c63d4f2d866fcf73ebbdc6d27a8dfd8874715f2958",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/fl/math/filter/weighted_moving_average_impl.h",
+          "sha256": "57194eb43b95a486859dd963552ccce4be0814389f4309ef5bbec94c3a87fe2b",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/filter.h",
+          "sha256": "13cf7fdcf3918938d48020ce81f14bf098a2438469ea68373b6dabba52c0d865",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/fixed_point/_build.cpp.hpp",
+          "sha256": "b4ce43e63dbd91c1d353e260499774546a9dcbc9cb832fe99bd7219570ce91b2",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/fixed_point/base.h",
+          "sha256": "1f3ffa26aa47d9554e0f8fc44fce09255c2b2c1f39dc6e45099d2c02870a59dc",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/fl/math/fixed_point/icbrt.h",
+          "sha256": "2a10c9e547e90ef859847e90182e1b7765149bdc46db78bb0a61ddc31812027f",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/fl/math/fixed_point/isqrt.h",
+          "sha256": "241cc7b2f628295a18bec6b6214c3a519fe7ea06fb7503cf6bcd078fe9284a46",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/fl/math/fixed_point/s0x32.h",
+          "sha256": "034df021ba863a8e2e3c4a2faf3c1c2a648f79df6c172a6bf241e492f28f9bb9",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/fl/math/fixed_point/s0x32x4.h",
+          "sha256": "c8b82e542ebde6de5df4cde85c35b58cb17922b929c75f1dda32107b4f70e565",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/fixed_point/s12x4.h",
+          "sha256": "ccf2238e1d6ecc0d6f3b0b04a80c2a41b870782afe934b1fa566d3b49a5729c7",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/fl/math/fixed_point/s16x16.h",
+          "sha256": "a517f84850230208b6162020803d31397a1c9f77889a8c64d1b99374717bc5f8",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/fl/math/fixed_point/s16x16x4.h",
+          "sha256": "5a1bf62027926c24e83f4b4e11f795974ec186e51f33b4625e7b5b295430e81e",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/fixed_point/s24x8.h",
+          "sha256": "4d2c48b0d4ce20c55f6ba6795f75234cdfb67cd9a40edc364f498106f937ed5e",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/fl/math/fixed_point/s4x12.h",
+          "sha256": "7684f69f8e0ab8a4113380a99cfcb9d614b42825faaed1a4dd5b97990d4098e1",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/fl/math/fixed_point/s8x24.h",
+          "sha256": "67e958a03868de43bec6eec8eb4d77031e52996e79a5a9ced8b19797bda5c047",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/fl/math/fixed_point/s8x8.h",
+          "sha256": "d90a943214fcd63ec8cd5cf72f632722ec5502a03aff399c3a182aa99ef5a709",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/fl/math/fixed_point/simd_ops.h",
+          "sha256": "72d6ca2746d1e7aa63e3e861fbe9646f2d0c8e995562559af4197a64681ca932",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/fixed_point/sincos32x4.h",
+          "sha256": "68835654e75117925438b8002fe350bc5e0bd206770609b5b2b39aa68dba3255",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/fixed_point/traits.h",
+          "sha256": "723f52cb6dd87b82173f0ce3427f5541fb34fab0399d02cf68ff25645e7cd645",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/fl/math/fixed_point/u0x32.h",
+          "sha256": "162a07471526d5f3ce414d9a892b8e08f9cb64bf93687110aee5057ecc28008e",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/fl/math/fixed_point/u12x4.h",
+          "sha256": "5a6aeda7747cdb27a062753809a835fb9b854471746c8182265baf4e6f0baa76",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/fl/math/fixed_point/u16x16.h",
+          "sha256": "f337c39158af0383b0d71cfe99b7c39ec5b701798652ea4e857f8af70da9c76f",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/fl/math/fixed_point/u24x8.h",
+          "sha256": "2726df8f489627567e3943d7687403edc0df7693161ca4b93d7ffde35bfc09b3",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/fl/math/fixed_point/u4x12.h",
+          "sha256": "564de75af9e4538bb5fb0d2921cb2ea8e2c412636dc9cdc751551aecb90a69b0",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/fl/math/fixed_point/u8x24.h",
+          "sha256": "f90c7ce3d1945f6a5e18ec3e59e09ef5e2dcbbb923afa08e8432a1133503b092",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/fl/math/fixed_point/u8x8.cpp.hpp",
+          "sha256": "423763939d443d040c04805672b8efae578ec9f18986de6ad9354c0da9ab165f",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/fixed_point/u8x8.h",
+          "sha256": "235c8b3610b9390e117f2b853d78f5f1bf90bfa75841f60e9b679f5aa0524058",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/fl/math/fixed_point/wide_divide.h",
+          "sha256": "35dba46ad06533c8e0bdcadb6607023dfe1d58f38ddac6f7c0c1d53a2be0ff4d",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/fl/math/fixed_point.h",
+          "sha256": "6db7b24d9fa47ee50a7f19e48c3480d36ea90dbcded6ea83d0890b2379f55365",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/fl/math/geometry.h",
+          "sha256": "60447908d9c320832ea595d751ca77c6067a8723bcecd2f7c4a471d3cbf8251f",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/grid.h",
+          "sha256": "71a7c10e7a5c1b7e36dc6dc06ba83bb9671dcc05bede4656f3c782adf2c11460",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/int_asm.h",
+          "sha256": "8846e3324dd5c69a34700da439ac8537d6e9637fafec72e239d97694db94a593",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/integer_math.h",
+          "sha256": "3c4bba37eafa8a92b6f3535f056efaec63033da87f21acba28161952d0a8beca",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/intmap.h",
+          "sha256": "d2d039b4473df21743923dd6ae7e5eb29680f52ba010f015617ac9d226959eb2",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/lib8static.h",
+          "sha256": "06d39d2a5ab999ccb9a911a3ee960a48f4491a3fdb70b42947e6526341169b94",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/fl/math/lib8tion/config.h",
+          "sha256": "d3547ea31a498be13a87555f63c69750ef558d419aadacc4f9f6a81e4a1c0b12",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/lib8tion/intmap.h",
+          "sha256": "c758fae902b0bfe4fb1bf5033f84032b45d1846f3fa80d661dc48df0cbfaa1cc",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/lib8tion/lib8static.h",
+          "sha256": "a24e427e3d83daf9292273c0483e13a4700a3ca1bafe81f992620589fde2d4a4",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/lib8tion/math8.h",
+          "sha256": "5b4a0a7f17a64795527eea4405c13be8670d8e0626469e62ad1f013f368121de",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/lib8tion/memmove.h",
+          "sha256": "4055558f71ce3b1b01aa75f2048bb396f864761ac9a992233607df9f60ef6eed",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/lib8tion/qfx.h",
+          "sha256": "f0f358b3b70fe43fca936ea69373e8728855a7f21b15e4917a35af08d165ff8e",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/lib8tion/random8.h",
+          "sha256": "66243d3ab1663981ad7b008a035cb47990a5b4b649e71f4ad1e399142fe730dc",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/lib8tion/scale8.h",
+          "sha256": "3e4fa3399ec2b6fad2ee8a91bf10d01c91c9cb214969dffd5ca2141b79ddda94",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/lib8tion/trig8.h",
+          "sha256": "c743f8c6904263f17d1f19a3de726f044b08097b3eedeb452615cc32c9f48ca7",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/lib8tion/types.h",
+          "sha256": "544b905ae80217b44c3bbb9533f145f659f25b5eb77831063146cfc8f64a6a04",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/line_simplification.cpp.hpp",
+          "sha256": "8349eedd0e895b84470ff289adb52bfa33e81eb40f83ccaf534642ec4b0dbd99",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/line_simplification.h",
+          "sha256": "b172109fc98e5ccc3c4508d2960298c4f60c893ddb61605e565c552fa4ae2535",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/lut.h",
+          "sha256": "276a37f15c65d25d516e8fbdd5fec7092eed783d92afda3d32bf0939a80219a3",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/math.cpp.hpp",
+          "sha256": "1e929eceb57df42800c39360088c898944028a275143dcb1b921a80c9aef1ca0",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/math.h",
+          "sha256": "564885645afec3d69ce953424add3a33d2091a4927455f9c652cf4d44ffe58b5",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/math8.h",
+          "sha256": "787d8a694fa5b2cee6d34a5176b05557df429644d727e97a6310c8910ead5872",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/memmove.h",
+          "sha256": "353f16f8989ec9b66c1b106f060b7d7fd6673661c198339e9684612acd821dd4",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/fl/math/noise/_build.cpp.hpp",
+          "sha256": "b84dfb8868eafeae9820eda318a46331e42bdb307eb127fa527f0d38f6f8197c",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/noise/noise_woryley.cpp.hpp",
+          "sha256": "aa5993e962be67c88cc16486fb62916b943f95787349a29b265e0d5ceea8920e",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/noise/noise_woryley.h",
+          "sha256": "1d6b6f5b74a022d572d994a42e562f44b7ede1aab5afb6e0e9d9999c8695afab",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/noise/perlin_s16x16.cpp.hpp",
+          "sha256": "8b6fea033eb97b478e3e5165d381ae4d3773255047daa882b0a70b4266997fbb",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/fl/math/noise/perlin_s16x16.h",
+          "sha256": "4e7f9d6150c802abd70ed8e3be835dd9a78f9b40488e5fb22ba166a4de5b345b",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/noise/perlin_s16x16_simd.cpp.hpp",
+          "sha256": "99729615581a7c3c2c32ef6356424a8accceb19216c24bbcce6a0c37560d07f6",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/fl/math/noise/perlin_s16x16_simd.h",
+          "sha256": "0dcd7aacc1c93e4a013b62966f6ac103ceb567747074daa5cd1af7e376cc58c7",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/noise.h",
+          "sha256": "4c12efb57d6401a5fb47bcefa0216f94d4422e09aa94d4f7cfe40c913f3ae37a",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/number.h",
+          "sha256": "1f97d052b8d7e0a2e2ea4d1326ae1e886a1a25d0b2e912cc244b6e0d7c67a5ec",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/qfx.h",
+          "sha256": "f25231e9bc5194d49ba20aa189835fe195bb9c82188455cc36f49c4532522f5d",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/random.cpp.hpp",
+          "sha256": "e946a3ed488af67a2403e886931b5cba8bcac36c5d44cba558560dfc1aa1973a",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/random.h",
+          "sha256": "b1b04a54562d691dd10a9ee934831e026dcae96252e05f3e931a88c37e332919",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/random8.h",
+          "sha256": "ebb2d4e16b7647f1e1389f4375896a66f4eb762a2b08178e28ed51b0eb514ca3",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/scale8.h",
+          "sha256": "1e6451917af6f3528346aa312fa258510f4e3cf8b673bfa5182836c96bd014dc",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/screenmap.cpp.hpp",
+          "sha256": "4f6e0252f1256f49b03875b737299b66e3524c8ae83e0cae177ca422f51666b9",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/screenmap.h",
+          "sha256": "c140408a21c7630a23827a5200fa416c2743d2052d8d3b4c80c834d425e59760",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/simd/_build.cpp.hpp",
+          "sha256": "dc167a5cfa857a949070a29ce7d87864d1cccbc071d2edbd22483a2d7e051b64",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/simd/f32x4.h",
+          "sha256": "9ac4f346cad5704700106e8a506f95461cbe20adeb55f68975d35ba76281cafb",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/simd/types.h",
+          "sha256": "8fd358740b2a52ee76945d0d315f7256ab24f335d06b703229a0c88b503b788f",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/simd/u16x16.h",
+          "sha256": "5614c477eeb7525ae1a253ec65d79aba41adbf670ced46e39cf5b2f448c11dd3",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/simd/u16x8.h",
+          "sha256": "27f2e1cdf250310b85c732f33f99f52239bbe7bf17706d2b80b66c5c1a61810a",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/simd/u32x4.h",
+          "sha256": "6d98f8bc1a4d323b016f6a7f5e482ed9ab0fd0e319b2a579153aa3e6bc24880d",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/simd/u8x16.h",
+          "sha256": "0a9eea00a31fa929c01410d036fbd37d6e8801ac898b3b125f755e87207efb9f",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/simd/u8x32.h",
+          "sha256": "60741c29782e602770f1651d3ec955256f794a446899b9423b7494bbf734e344",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/simd.h",
+          "sha256": "957259b85e404f493e676827447d4a28ad3d9c9adfc289e4b95fee6bb6199663",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/sin32.cpp.hpp",
+          "sha256": "212552961f22c1e4046bb26332a161bf19065242743ce9e0a9a8790dcb87ea75",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/fl/math/sin32.h",
+          "sha256": "31dc578371621afef7e9984179062b91b4344833a865e1fce6426753eaaf98af",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/fl/math/sin32_simd.h",
+          "sha256": "449389ba6d6f43c31082565639ace59abc69e1ccb5de7731ba873c59631d55b6",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/fl/math/soft_float.h",
+          "sha256": "4263fe3252ee8d89cceabed154a080dd51f972b37f6343a1098699e446665e2a",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/squarewave.h",
+          "sha256": "153a6a3327cfa06140bb299302f8064c2be8140bae13e88d6ae083eb36e2feb0",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/supersample.h",
+          "sha256": "2d381ccd448ef1bea24267cbd1f0358c3b596d1069aa337d33ec0e86b1bb3de3",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/time_alpha.cpp.hpp",
+          "sha256": "bb4cd3e4c70ffb2769bbb59c20427af34b6e44680b45bbe78aad1a96f0ec1d28",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/time_alpha.h",
+          "sha256": "0ea225f82d4116e7399132b08941e8680a0484a1adcec4a212769da05d32a5fd",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/time_functions.h",
+          "sha256": "0bf1b9b00aad41096d00da7088e59ec4a6e68b060c68cb90d6f453549727ae8a",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/transform.cpp.hpp",
+          "sha256": "6c34b6a9c4d7025e98fabf7fcf1339d79250055a4db5146d27efa42fcfb0f87e",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/transform.h",
+          "sha256": "91b4402269d57cd884e42985d4a5df89de0bf2740fd64eb0adf53d4d7b9960c3",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/transposition.cpp.hpp",
+          "sha256": "da5a4b073e09cff56f99d3e8e6f4d33b00c629e03b714266800d85fd6b4a9b21",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/fl/math/transposition.h",
+          "sha256": "2e69e6fdf1275280052b88992abe9078b520e2e40d0141ca78442481a76102a2",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/fl/math/traverse_grid.h",
+          "sha256": "e43b521c3eaa27b000afc5945991819273c452ece647026095e78e88573c20ef",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/trig8.h",
+          "sha256": "970f5234ac0ffa9933ab9d8dacd08eaf5320b261478b31c793c368d7ded41d09",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/types.h",
+          "sha256": "ac18dd49f3fdb0e7a282f14fd42f812f609e26959ffa1dc6db913aa6d0d7170e",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/wave/_build.cpp.hpp",
+          "sha256": "cfe9d707cf605146bacdae8142972a228fb50133a2ed9c1f4f25ccc3b33d0461",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/wave/wave_perf_bench.h",
+          "sha256": "434b13d0a2039ed4f05454c8d4f77045658a0df813012c847c87202f55c893ef",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/wave/wave_simulation.cpp.hpp",
+          "sha256": "fd3908ebc934ec982243fc268d99d01e16bb84922b1963549d70576b46d0b689",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/wave/wave_simulation.h",
+          "sha256": "fbc4e99a5589f2388e982b0f9964e14334850ac6f68eb2a38e44734c2d1ffbac",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/wave/wave_simulation_real.cpp.hpp",
+          "sha256": "7a6e1558c98ab1b16660d02ab4e160b67ccd84bc7ea0dffc5c6ce24ed0403f7f",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/fl/math/wave/wave_simulation_real.h",
+          "sha256": "3e90c52769274b8d78a5a5d00d3297d42ccd5eed1d3fa562c1c4b6cab75df07b",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/wave.h",
+          "sha256": "7520d75c1bf36056a92224741e3cbecc397a0362d65d53c565d5b7d90f8e5b8e",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/xmap.cpp.hpp",
+          "sha256": "e3fd7cb5d6298aad9f494b5177087c4259590e0e592a079f71105da0b9579341",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/xmap.h",
+          "sha256": "3f7335ce0fbc779c46cb6e070a25e59843b862e022eb7b62dd6f5597702c0bf2",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/xymap.cpp.hpp",
+          "sha256": "1d5fd4897ef6e420d458ad8365835ac46be3ac53c172b7e924251ec2809c5cbf",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/fl/math/xymap.h",
+          "sha256": "806c7e3cdfdc5a2d31c847dda382bb7fe6790489b676d6b822c41b1f3ec812ec",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/hsv2rgb.cpp.hpp",
+          "sha256": "c2a90211dd9f75094afefe9cc324fbfc58254a80f2a66157219baaacffb37078",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/hsv2rgb.h",
+          "sha256": "6170706bf91b588151d8028998c466cfd591223043b05955af57cae2da739d92",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/led_sysdefs.h",
+          "sha256": "cc00a621f10373c385b3f2486e4e954cb38ec74f06dc7611f84ccf9ff8d26ec7",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/lib8tion/config.h",
+          "sha256": "635b28c872724956665a9b4a675393c98f4fdf6e7b760d0494a06cff9916454a",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/lib8tion/intmap.h",
+          "sha256": "98d2691697e6350a6f57684dab8030f266d7133387b00dbc3cf7cc89230ca360",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/lib8tion/lib8static.h",
+          "sha256": "a4fcc30a5a7109c5c5b17e27278b1696e240cf9a5c1e6122ba67c58c29e8396c",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/lib8tion/math8.h",
+          "sha256": "7de077b3dff59860a7ec6d4a1a999baa611b6ae43aa7e65375003917ea0a1c7f",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/lib8tion/memmove.h",
+          "sha256": "daaf27b583c886b9ff43b085e76eecc22ccbacad371e3acaf9c3f1c07f310467",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/lib8tion/qfx.h",
+          "sha256": "4f79972d58d9e265fdce5abb08d1f3201f0f57f4bf59ecd06c81914fe77746ac",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/lib8tion/random8.h",
+          "sha256": "de25efda8681337c009d7b3528c5f48ce8c899440e877698d14b560c7ac3fe57",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/lib8tion/scale8.h",
+          "sha256": "85eb2b8233a326be2050e42767bf1afb5fc1d2928bfc541bf5d95e5179d89626",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/lib8tion/trig8.h",
+          "sha256": "e53f33e038f736e3c832d91d88284bc327b2004692580cfdd59d07088c2514b5",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/lib8tion/types.h",
+          "sha256": "1b70366f8c62539cac31bfa6b086909c191899a2e713d70108bf42f50decbb36",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/lib8tion.cpp.hpp",
+          "sha256": "9acf638018aa54f44665994b0cdcd59b8f1e2ab85c1a5bfa579025cb0668bec4",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/lib8tion.h",
+          "sha256": "80ea0ea829d5075b214bdc0eb4a28a3d3e88b55a37c2b5a840e32c1781c14931",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/noise.cpp.hpp",
+          "sha256": "eaf16c54501a7369e4232c0865a625d2f3ca9e5372469b1e559439d3173fb660",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/noise.h",
+          "sha256": "878fed135791276600254abab8d63d06ecaf084eab84b597c91c59bfbcbcdec9",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/noisegen.h",
+          "sha256": "51d3692e182a0a2ae4e62efd4dff83c20f9eb3d256b345c6c458cd1ab20ee303",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/pixel_controller.h",
+          "sha256": "fa8218e2651ac8cb65f3e60d3d5bd0ca3cf5af92b1280060433ec8391256c30b",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/pixel_iterator.h",
+          "sha256": "9835133393828fb1a0197ab6ee6b6685c33e14b4dc08ca2a56975a39be3fd0d5",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/pixelset.h",
+          "sha256": "f1e6207848734ac2e841768a8a14cf1f7bd86a77df54c00e5b4b527f938c5f2f",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/pixeltypes.h",
+          "sha256": "dabe1654cb9beec717758e753c7ac03f4457121e22e418bc0cb2a971321a5893",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/platforms.cpp.hpp",
+          "sha256": "239836214ceabbb50d68b419ed802d155f579bf3263af7f2b64f67ff9f87ecff",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/platforms.h",
+          "sha256": "53cfe084ff63a962f485d91a67df04ad92c965458c66d12f52f2d50be54dcadb",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/power_mgt.cpp.hpp",
+          "sha256": "0c787105097900bb1bf46af23a0556806446b3e49b871609386377caacf81a76",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/power_mgt.h",
+          "sha256": "0afd021b8303e725fb6d96469a57c601b70c12f4b3ace44578427ecc9b59c4d8",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/rgbw.h",
+          "sha256": "8c90100dfd3ed431c60ccf0fcae7e69bf82e351c24cfec13b9ac5586a032d3fe",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/simplex.cpp.hpp",
+          "sha256": "2b0a4c205e46f78b46160b6b260c593ee69b0d628aea74b3a46022e3d2ed3c2d",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/transpose8x1_noinline.cpp.hpp",
+          "sha256": "316edb95e6c8434fce4fc5cf6ecde7a9ad3d2b6231da1833c0b847e5cf43c5b9",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/transpose8x1_noinline.h",
+          "sha256": "ef089544300577e90cbca224aeb07c68a11463a12508d7b704bb3d035ed79f17",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/wiring.cpp.hpp",
+          "sha256": "3da96106a569d1569c92b1bef72fd319029e4075293035e805580b11c65a1d1a",
+          "parseHasErrors": true
+        }
+      ],
+      "excludedHeaderCount": 2221,
+      "scope": "Открытые функции, методы, конструкторы, классы и перечисления пользовательских заголовков. Аппаратные бэкенды, сторонние зависимости и private/protected исключены; условные объявления сохранены с условиями."
+    },
+    {
+      "folder": "GyverIO",
+      "name": "GyverIO",
+      "version": "1.4.2",
+      "sourceUrl": "https://github.com/GyverLibs/GyverIO",
+      "include": "GyverIO.h",
+      "commands": 117,
+      "headersExamined": 17,
+      "headers": [
+        {
+          "file": "src/GyverIO.h",
+          "sha256": "18da10792541db5e06b8f937cb4998d98888fe96f55c6ea24106a0534cdcc0d3",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/GyverIO_SPI.h",
+          "sha256": "f0f3d4c13944ef816ae7aa2ffbacb4931e0857820ca258bf3d697f2f289527c4",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/bus/SPIBus.h",
+          "sha256": "d8b359d016a566721de460e5c0fbba09c75f17fda03872cee0b737492b53d11a",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/bus/SoftSPI.h",
+          "sha256": "271c82235f8ca253b5229a55c83e9860110bc04b3d3a813ec1d9273d6f1976d8",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/bus/SoftWire.h",
+          "sha256": "22629378a0326312ce3e6596fb74a89a52bceb058e3a601c280b61e0ff19a6a6",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/bus/UniBus.h",
+          "sha256": "be2c3933d752ffaf01bb03780765a7cb20061d76c1f1efc4a34539469f75bc14",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/bus/WireBus.h",
+          "sha256": "eb592619e5783a1e25a2a6c1a72d2228a4156c7ad29a5d4f616aa5d44d6e1bc0",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/gio/gio.h",
+          "sha256": "2b2355360ce3fd2d9318c6b0ebd8aae457b79f70fd14c5f7209bf4c3d537c883",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/gio/gio_arduino.h",
+          "sha256": "1f8fb872aa8e1abf31df359be077bee9dc457a529eeb0741cebc8b245c7af4c0",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/gio/gio_avr.h",
+          "sha256": "5cd87d762d1315aa0fed7806d0db6737e4bc94bc92d29f8799c4c5ac76ae380d",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/gio/gio_defs.h",
+          "sha256": "2822048a170f1c126aa9789dcda1fd8f07a3cd725dec061fb6128b8869e5cb1d",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/gio/gio_esp32.h",
+          "sha256": "4da09a217cc5a0af8b5d711934b1835f1cc09416ba2459a2ec02637ba0f0414e",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/gio/gio_esp8266.h",
+          "sha256": "68d1e5597e06d74e1f24c72375aa8048ab90110fc3f7e1242ffa429e7d09cd78",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/pin/PinIO.h",
+          "sha256": "8288d06ffa0455c6c0e055a31cb8adba7b276ae1d7c8b7238125674829298925",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/pin/PinSingle.h",
+          "sha256": "5b09b6d69ba028847aca37f64551437912a6e46aa8b60a5443ecbc5eb71e9432",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/pin/PinT.h",
+          "sha256": "86eee1185d73ae7e902d509704ac82d990f16528b277d183693a88b4107aa85f",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/shift/shift.h",
+          "sha256": "56682077fe679ffc39cac8ac931d0e37ac67626fe9ab2481f06af426fdfb2deb",
+          "parseHasErrors": false
+        }
+      ],
+      "excludedHeaderCount": 0,
+      "scope": "Открытые функции, методы, конструкторы, классы и перечисления пользовательских заголовков. Аппаратные бэкенды, сторонние зависимости и private/protected исключены; условные объявления сохранены с условиями."
+    },
+    {
+      "folder": "GyverKey",
+      "name": "GyverKey",
+      "version": "1.0.2",
+      "sourceUrl": "https://github.com/GyverLibs/GyverKey",
+      "include": "MatrixKey.h",
+      "commands": 46,
+      "headersExamined": 3,
+      "headers": [
+        {
+          "file": "src/AnalogKey.h",
+          "sha256": "abad33eccf31da2065c646dac871cf4961be751a2eb705586b45ce68d2d0186b",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/MatrixKey.h",
+          "sha256": "e68f45b241e035db1e8453f43f8faaf0e60746ea740090e4dfee761b1203f35e",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/VirtualKey.h",
+          "sha256": "3c9c4b8dde881d4b8b4aa61160ee49a21bf00457fcf70a6f152d7e57db70be96",
+          "parseHasErrors": false
+        }
+      ],
+      "excludedHeaderCount": 0,
+      "scope": "Открытые функции, методы, конструкторы, классы и перечисления пользовательских заголовков. Аппаратные бэкенды, сторонние зависимости и private/protected исключены; условные объявления сохранены с условиями."
+    },
+    {
+      "folder": "GyverLCD",
+      "name": "GyverLCD",
+      "version": "1.0.5",
+      "sourceUrl": "https://github.com/GyverLibs/GyverLCD",
+      "include": "GyverLCD.h",
+      "commands": 294,
+      "headersExamined": 10,
+      "headers": [
+        {
+          "file": "src/GyverLCD.h",
+          "sha256": "637a1e2ed44fcb194937dd5344761f24ee5661ab5d52c8a34bebd4c43705ca46",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/GyverLCD_CORE.h",
+          "sha256": "21d05499cda9855d7a1f218dcb0de27511ced3a02f41a938f10022e755d6bf25",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/GyverLCD_EXT.h",
+          "sha256": "43872376b509aea7839d0699b1dac6c15cf8bfca8a491f73a40a28e191e75aff",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/GyverLCD_UTF8.h",
+          "sha256": "c154042f09c708de813f390f11232af19783d0b52c1cc57a945b01fa036210a6",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/decoder.h",
+          "sha256": "ebb0ba7fb9459a71c16acf94113024ea4e7c36c0cfcffe39cd0fac2611d0e963",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/glyph64.h",
+          "sha256": "d1b059ae1f8629413d05c592e705017caa0a2937e4e074f09102ed06db719e50",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/glyphs.h",
+          "sha256": "5d022efe5f0575f2f8e213ea4a2dc0f4a3909d52b5294f6b91276520c861e9de",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/lcdpins.h",
+          "sha256": "ae08ae27adf53266e426b3f1f94a90f15fcd0192d1965703b570e921987db63b",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/lcdprint.h",
+          "sha256": "f62d27808119e39383f567f50d5a373fee60704cadd7232ee49c26f052f3498a",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/lcdtimings.h",
+          "sha256": "3251ff70be960b383860eba431a3e2219684997237d51f19449945ede20319eb",
+          "parseHasErrors": false
+        }
+      ],
+      "excludedHeaderCount": 0,
+      "scope": "Открытые функции, методы, конструкторы, классы и перечисления пользовательских заголовков. Аппаратные бэкенды, сторонние зависимости и private/protected исключены; условные объявления сохранены с условиями."
+    },
+    {
+      "folder": "GyverMotor2",
+      "name": "GyverMotor2",
+      "version": "1.0.1",
+      "sourceUrl": "https://github.com/GyverLibs/GyverMotor2",
+      "include": "GyverMotor2.h",
+      "commands": 30,
+      "headersExamined": 1,
+      "headers": [
+        {
+          "file": "GyverMotor2.h",
+          "sha256": "77f297c23f875e0a67d6aa30a954636ee953bae13e46a55b557e5caf3001987e",
+          "parseHasErrors": false
+        }
+      ],
+      "excludedHeaderCount": 0,
+      "scope": "Открытые функции, методы, конструкторы, классы и перечисления пользовательских заголовков. Аппаратные бэкенды, сторонние зависимости и private/protected исключены; условные объявления сохранены с условиями."
+    },
+    {
+      "folder": "GyverPing",
+      "name": "GyverPing",
+      "version": "1.0.4",
+      "sourceUrl": "https://github.com/GyverLibs/GyverPing",
+      "include": "GyverPing.h",
+      "commands": 69,
+      "headersExamined": 5,
+      "headers": [
+        {
+          "file": "src/GPingBase.h",
+          "sha256": "f0e83c21f43c51980319aaa4cd7b802778dfa4cec8302ebccdd87431d34601d7",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/GPingISR.h",
+          "sha256": "9a623f12c55304e276120c3b2471a513ff10cee20163df225ff152c107b6a4d7",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/GPingSync.h",
+          "sha256": "8a83eef0a2026c665c9aba018652166d8eb3ef3efd6e97770aba86b7482b40bf",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/GPutils.h",
+          "sha256": "d2fb0f1101e4b408346e63fe0aaf2077ea13a5351cac11221b8fcf6a0647d03d",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/GyverPing.h",
+          "sha256": "7011ff7a5e2b791ec041666001b7e82eef158c097f1a056d7e60893faeb3f2aa",
+          "parseHasErrors": true
+        }
+      ],
+      "excludedHeaderCount": 0,
+      "scope": "Открытые функции, методы, конструкторы, классы и перечисления пользовательских заголовков. Аппаратные бэкенды, сторонние зависимости и private/protected исключены; условные объявления сохранены с условиями."
+    },
+    {
+      "folder": "GyverSegment",
+      "name": "GyverSegment",
+      "version": "1.4.14",
+      "sourceUrl": "https://github.com/GyverLibs/GyverSegment",
+      "include": "GyverSegment.h",
+      "commands": 548,
+      "headersExamined": 19,
+      "headers": [
+        {
+          "file": "src/GyverSegment.h",
+          "sha256": "680d875470a1889a61a186b08b85f432c1cc885649cf5ecf6bdddc9af90caa0b",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/core/Disp1637Colon.h",
+          "sha256": "39de3af6ea18d5424b45e7cc6055f2d4f482acdea959f4af0d319d7ed42a7531",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/core/Disp1637_4.h",
+          "sha256": "f71e1243df9517c701e62f9c3da334b3aaacde9850419abad7a4e095dbdbca0a",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/core/Disp1637_6.h",
+          "sha256": "7e234566e66382b656d242b2a7d3d020c4f9ada03d75eb0efcc7c2e4e1537ea8",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/core/Disp595Static.h",
+          "sha256": "07edb1e4bcf586af8b1e5b38367545bba2d80367f3756aa8e07d415defdc5f2b",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/core/Disp595_4.h",
+          "sha256": "0a107204e9ade9868176407aaab897fde3a02d3255d16ffc2cddc742129481de",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/core/Disp595_8.h",
+          "sha256": "9e43381933baba46bdb9162b06833b04d15eefc907a89eee0e571b40568477db",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/core/Disp595_8v2.h",
+          "sha256": "6292c72f80518742faae30a9c3b68b5179781553f7e4d9943537d5949ea3f7d0",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/core/Disp7219.h",
+          "sha256": "9729f3d536e29038d093cc4d90eb6140ef3a0c15c5ea84e143449c704213e8a8",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/core/DispBare.h",
+          "sha256": "1edfdfdfd2e696b7709b76d9108780125ff7c0f73fefa04f1c0d1f90577a824c",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/core/Driver1637.h",
+          "sha256": "a36436fb154c4ce04de0af6db9b7841a4bab2d2a30d6bb16756710f2b3db0a66",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/core/Driver595.h",
+          "sha256": "6ee64cfff48ecdf9cd023767355e9b37ce9850ae85ae043fe8fd9ff82f7ba598",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/core/Driver7219.h",
+          "sha256": "cf5a0c862fc75bd007aba783bfab2688fd67b66e1518e4d8fd6e8a30ab7690e7",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/core/utils/SegAnimation.h",
+          "sha256": "064a44213581eb5114c5c727330a4068e61679ed39741a64255df6b290f72de9",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/core/utils/SegAnimationExt.h",
+          "sha256": "72af93e5927571431fef834cb966964c6dbb09451a0dd74379d484ee034780f1",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/core/utils/SegBuffer.h",
+          "sha256": "9dfc08689258f32a26143a3d2a74ccef471c8a4ddbf336d49db0194614308dbe",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/core/utils/SegDuty.h",
+          "sha256": "2cb9607e2bfa8f75f9672eac0394d3e9e2ce858bd4a38c56d25c93f119ea6467",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/core/utils/SegRunner.h",
+          "sha256": "5032716539c7ce4fa88a51712cb5f8513924518e6b399f5d0541e53d793b7d2a",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/core/utils/SegUtils.h",
+          "sha256": "442614e175f7082a7a2e0c1047517c695488f652ec1eba63147f940db508d4fb",
+          "parseHasErrors": false
+        }
+      ],
+      "excludedHeaderCount": 0,
+      "scope": "Открытые функции, методы, конструкторы, классы и перечисления пользовательских заголовков. Аппаратные бэкенды, сторонние зависимости и private/protected исключены; условные объявления сохранены с условиями."
+    },
+    {
+      "folder": "GyverShift",
+      "name": "GyverShift",
+      "version": "1.1.6",
+      "sourceUrl": "https://github.com/GyverLibs/GyverShift",
+      "include": "GyverShift.h",
+      "commands": 24,
+      "headersExamined": 4,
+      "headers": [
+        {
+          "file": "src/GyverShift.h",
+          "sha256": "95c47b1ce84151dec982eaa3323c748a36fbd22fb490991f3f94b2aef9b34a63",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/GyverShiftBase.h",
+          "sha256": "03c8c4eeee809d09d8fbb14ca1a5a3b23913cdfe0c2b9c537b6d872ee5e3f6c4",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/GyverShiftSPI.h",
+          "sha256": "9cef054a1a5140a873ac6ce15016e9ae2be9d2e4c1f98b1ef50cf100af7309f5",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/GyverShiftT.h",
+          "sha256": "ee6c483814bf3f8a5da98c7e2527bbb63aa04229e19acf6598dcb24fdfac20cb",
+          "parseHasErrors": false
+        }
+      ],
+      "excludedHeaderCount": 0,
+      "scope": "Открытые функции, методы, конструкторы, классы и перечисления пользовательских заголовков. Аппаратные бэкенды, сторонние зависимости и private/protected исключены; условные объявления сохранены с условиями."
+    },
+    {
+      "folder": "GyverStepper",
+      "name": "GyverStepper",
+      "version": "2.7.3",
+      "sourceUrl": "https://github.com/GyverLibs/GyverStepper",
+      "include": "GyverStepper.h",
+      "commands": 172,
+      "headersExamined": 7,
+      "headers": [
+        {
+          "file": "src/FIFO.h",
+          "sha256": "a06a920cc3a4f2da043a572c6bb9537a54574eddb41c1bab45f28a5afe3bc896",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/GStypes.h",
+          "sha256": "828ef5a88719efcae8902a6f47a8afbfd3f54bf18e9459b431b9d354535d46f7",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/GyverPlanner.h",
+          "sha256": "e2411ec07e8f1e2c6d7136569984e30d921667ed711b1a6e774ce7de62c85e94",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/GyverPlanner2.h",
+          "sha256": "81588ae443c8053ec4ab00820e101baec042e0d26e065f25a2a2d922fa0c182c",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/GyverStepper.h",
+          "sha256": "5deba7408e977886bf3851ac795e73e302ae94940d8817e19505aa7e61610a7a",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/GyverStepper2.h",
+          "sha256": "911ba6e2854f0e1eed0547f48c0baca79f42ed29c61db76fe9840ca8519f5568",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/StepperCore.h",
+          "sha256": "c90e6d27ac27ac3e199f768c0dff5d43beb4e492a828d9cbaad43f959684e07b",
+          "parseHasErrors": false
+        }
+      ],
+      "excludedHeaderCount": 0,
+      "scope": "Открытые функции, методы, конструкторы, классы и перечисления пользовательских заголовков. Аппаратные бэкенды, сторонние зависимости и private/protected исключены; условные объявления сохранены с условиями."
+    },
+    {
+      "folder": "IRremote",
+      "name": "IRremote",
+      "version": "4.7.1",
+      "sourceUrl": "https://github.com/Arduino-IRremote/Arduino-IRremote",
+      "include": "IRremote.hpp",
+      "commands": 1048,
+      "headersExamined": 38,
+      "headers": [
+        {
+          "file": "src/IRCommandDispatcher.h",
+          "sha256": "01bffd7833ffe2d915543229edf9073eb6b570605bac1fa2d2b349af4610efe1",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/IRCommandDispatcher.hpp",
+          "sha256": "ea42d3a7c6ed39e420619db8986afdb80737fc3d42f2c1706732f35424a14ccc",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/IRFeedbackLED.hpp",
+          "sha256": "fddeb36fa972a021bd8d8f0d685c71026a7a4c441dd6f149cd8c84aa77d3bf9d",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/IRProtocol.h",
+          "sha256": "b04f4d600eb25d71ccfdad8458ec5021c73faec0f540b18785dc89143fdfba3a",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/IRProtocol.hpp",
+          "sha256": "e3b22bb6709b2ab051c2c39926085e7c92967e76a3b236dd2c00f33c6832914b",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/IRReceive.hpp",
+          "sha256": "2a0ab8efa9d99586de947930ee9e68acc550c4ee22a12a9f884cbaa9b5c13597",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/IRSend.hpp",
+          "sha256": "09db382ef26c262121749e7ddbb08832c634bb18504e6c40f2e296d49d48f869",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/IRVersion.h",
+          "sha256": "1cea9aecea44d8c871ba6ea190a68eb1919552c79c8ef7406aaf967f864c90bd",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/IRremote.h",
+          "sha256": "9bf072c91edabafca922f406c218887dd74e788d647f3c6c24baa2032b9bc1d6",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/IRremote.hpp",
+          "sha256": "a76b2f4e32dbd008b93d8f0bb282bdb74f0ba0f3ccabc75cad3d779f08518cd5",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/IRremoteInt.h",
+          "sha256": "c9a3cbdfab35d1b08480565f997f728e590e9266151709520d05848a04a70332",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/LocalDebugLevelEnd.h",
+          "sha256": "8a913919cf98d3bd313298f5481958dd68eeaa8fca5c5c43ce0a400f33c3d1df",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/LocalDebugLevelStart.h",
+          "sha256": "9a677ea3c005d9e68c3f95ce40f95298496b2e286586e9dfc5cbca94bee6e4c3",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/LongUnion.h",
+          "sha256": "85552aed9af0b091ec1d1a70e14f0f625cde4ef5ec22da77e7a748f13d321673",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/TinyIR.h",
+          "sha256": "a1e48cd89303505d5b9268121b045c2f626aaeccc58cf9d4877b1b7d172ead7c",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/TinyIRReceiver.hpp",
+          "sha256": "6e77806ad2eb7f269b414e0971f0067d93573e85eefade82dd7d5963531f2d68",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/TinyIRSender.hpp",
+          "sha256": "e4a878ea570636c34d3eea06a007c74b3b545559e6ed5aa035647d2e51b96d72",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/ac_LG.h",
+          "sha256": "c8a7dfa4eecb6a4361ef08fa7d3727b7f814c91545d7623366b6a103cc274b93",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/ac_LG.hpp",
+          "sha256": "2d58503896845d7a45b9eff20bc6c18ff3e16cdf6b6cd8518f016873f3b564bf",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/digitalWriteFast.h",
+          "sha256": "2df1a133b0bcefdd22f6d0217047b918c744984290c12a4036456b3ff3a6811e",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/ir_BangOlufsen.hpp",
+          "sha256": "f8f085a1fea0d22d4817b8a4f296dc0ed35a94091a077b5d2dfa8cc31b752556",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/ir_BoseWave.hpp",
+          "sha256": "da46d234b19d7326e89e4fc4144728b717bacd8e3e483be86fc549473da0d6fd",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/ir_Denon.hpp",
+          "sha256": "432be839da867718224c0263b85879e8a32ceba0621a7059d896cacae72ac02f",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/ir_DistanceWidthProtocol.hpp",
+          "sha256": "7a48a10b2496dbe5d32aa6e83b6619f39af624e916c2865e56fffba50b6439ce",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/ir_FAST.hpp",
+          "sha256": "152bc879e32db918e667210c3a02db64b3ab020ce59c1f901e40d9ef97f173a2",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/ir_JVC.hpp",
+          "sha256": "4568a4242e87ae08125f91ba4221ef30d93914bfda941d5c80be9d7c06ca39aa",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/ir_Kaseikyo.hpp",
+          "sha256": "a622758cc079e459fe336088fb0c101fe1ca3c69988eb56b6b2031002ab10284",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/ir_LG.hpp",
+          "sha256": "6ce0d53f74b88ef588dbb6f2b25afa04ee2f6b170e8b9c9248eb1ce583ae8575",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/ir_Lego.hpp",
+          "sha256": "1b11df58644fc557c0d4b4e48db9302acdf739afaec6b773c947811f5ca99f91",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/ir_MagiQuest.hpp",
+          "sha256": "81250964693fdf64739ce7dc612bd8bb8e7f5e3c8aa49394ed4d33fd612882f3",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/ir_NEC.hpp",
+          "sha256": "b2aeca310df44c1a1f9a9445ba0ff838b4e7800e9f5699ded9275f858c955e2e",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/ir_OpenLASIR.hpp",
+          "sha256": "006a9ecd5577f1e03abd69edb89b1d401a42128ba8c55591f60f821523f913f0",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/ir_Others.hpp",
+          "sha256": "d92dfd9511118b0936a540b6c32fca35b1fb7a093055806c451fe428c9012e1f",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/ir_Pronto.hpp",
+          "sha256": "3750b04c0afb43f2ffa58ed6a1da2603402ec3fb1d6255e4b4446fae5d07c191",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/ir_RC5_RC6.hpp",
+          "sha256": "85e60cbbad0fd964b00112625804366c312b0b43d25a2d1d6a5682a81fecdb71",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/ir_Samsung.hpp",
+          "sha256": "f1f2b7f100beb6939f4e4e8aa8998c6148d13f49fbeeee91a9e3bcec7e385819",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/ir_Sony.hpp",
+          "sha256": "953271cd23e1e99f0967e14af63717a446fdc989f97895e8972f63ce483a90c6",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/ir_Template.hpp",
+          "sha256": "f0d4e2487f682eb375c3ffe77d984501719f33b5cf6da3013fa6d419647de472",
+          "parseHasErrors": true
+        }
+      ],
+      "excludedHeaderCount": 1,
+      "scope": "Открытые функции, методы, конструкторы, классы и перечисления пользовательских заголовков. Аппаратные бэкенды, сторонние зависимости и private/protected исключены; условные объявления сохранены с условиями."
+    },
+    {
+      "folder": "Keypad",
+      "name": "Keypad",
+      "version": "3.1.1",
+      "sourceUrl": "http://playground.arduino.cc/Code/Keypad",
+      "include": "Keypad.h",
+      "commands": 47,
+      "headersExamined": 2,
+      "headers": [
+        {
+          "file": "src/Key.h",
+          "sha256": "2431d8e470be381534dd6bd52b02156912d6f89933081c65126f57c240612e11",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/Keypad.h",
+          "sha256": "c841785f3c5ef422a9b8826c44ed921a46780e2103d9b4742123e6897c8f9f23",
+          "parseHasErrors": false
+        }
+      ],
+      "excludedHeaderCount": 0,
+      "scope": "Открытые функции, методы, конструкторы, классы и перечисления пользовательских заголовков. Аппаратные бэкенды, сторонние зависимости и private/protected исключены; условные объявления сохранены с условиями."
+    },
+    {
+      "folder": "LiquidCrystal",
+      "name": "LiquidCrystal",
+      "version": "1.0.7",
+      "sourceUrl": "http://www.arduino.cc/en/Reference/LiquidCrystal",
+      "include": "LiquidCrystal.h",
+      "commands": 62,
+      "headersExamined": 1,
+      "headers": [
+        {
+          "file": "src/LiquidCrystal.h",
+          "sha256": "401df74a6b1fd297eb2a8af18ac838dcf201ffa5276c142261dae46eb446298b",
+          "parseHasErrors": false
+        }
+      ],
+      "excludedHeaderCount": 0,
+      "scope": "Открытые функции, методы, конструкторы, классы и перечисления пользовательских заголовков. Аппаратные бэкенды, сторонние зависимости и private/protected исключены; условные объявления сохранены с условиями."
+    },
+    {
+      "folder": "LiquidCrystal_I2C",
+      "name": "LiquidCrystal I2C",
+      "version": "1.1.2",
+      "sourceUrl": "https://github.com/marcoschwartz/LiquidCrystal_I2C",
+      "include": "LiquidCrystal_I2C.h",
+      "commands": 85,
+      "headersExamined": 1,
+      "headers": [
+        {
+          "file": "LiquidCrystal_I2C.h",
+          "sha256": "224670e9207bb3503aeb33faea1b59299210f432a2f92c449fbf52b58c18b5a7",
+          "parseHasErrors": true
+        }
+      ],
+      "excludedHeaderCount": 0,
+      "scope": "Открытые функции, методы, конструкторы, классы и перечисления пользовательских заголовков. Аппаратные бэкенды, сторонние зависимости и private/protected исключены; условные объявления сохранены с условиями."
+    },
+    {
+      "folder": "NecDecoder",
+      "name": "NecDecoder",
+      "version": "3.0.4",
+      "sourceUrl": "https://github.com/GyverLibs/NecDecoder",
+      "include": "NecDecoder.h",
+      "commands": 15,
+      "headersExamined": 3,
+      "headers": [
+        {
+          "file": "src/NEC_timings.h",
+          "sha256": "8bce1b2a20b3214e2f6a8db3351f70d7caafb2abbfcee0e308423103c4c77c3d",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/NecDecoder.h",
+          "sha256": "bc13a9f4f481dc81bfd52c67277f1e48bc8ecb74a9961a8dd6d2129db72bc512",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/NecEncoder.h",
+          "sha256": "b014f36c4f64f0992aafd89974934c46d97175060471813f4548117d5a94c21b",
+          "parseHasErrors": false
+        }
+      ],
+      "excludedHeaderCount": 0,
+      "scope": "Открытые функции, методы, конструкторы, классы и перечисления пользовательских заголовков. Аппаратные бэкенды, сторонние зависимости и private/protected исключены; условные объявления сохранены с условиями."
+    },
+    {
+      "folder": "PCF8574",
+      "name": "PCF8574",
+      "version": "0.4.6",
+      "sourceUrl": "https://github.com/RobTillaart/PCF8574.git",
+      "include": "PCF8574.h",
+      "commands": 38,
+      "headersExamined": 1,
+      "headers": [
+        {
+          "file": "PCF8574.h",
+          "sha256": "3afded1d9fc55282b10c282ba21eb9c22a2463cc13e198b235728bc0f6fe1b56",
+          "parseHasErrors": false
+        }
+      ],
+      "excludedHeaderCount": 0,
+      "scope": "Открытые функции, методы, конструкторы, классы и перечисления пользовательских заголовков. Аппаратные бэкенды, сторонние зависимости и private/protected исключены; условные объявления сохранены с условиями."
+    },
+    {
+      "folder": "Servo",
+      "name": "Servo",
+      "version": "1.3.0",
+      "sourceUrl": "https://www.arduino.cc/reference/en/libraries/servo/",
+      "include": "Servo.h",
+      "commands": 19,
+      "headersExamined": 1,
+      "headers": [
+        {
+          "file": "src/Servo.h",
+          "sha256": "baf96f1d65390abddb1c88121198480e4d993b7c9ef87657640082aa73944d7d",
+          "parseHasErrors": false
+        }
+      ],
+      "excludedHeaderCount": 11,
+      "scope": "Открытые функции, методы, конструкторы, классы и перечисления пользовательских заголовков. Аппаратные бэкенды, сторонние зависимости и private/protected исключены; условные объявления сохранены с условиями."
+    },
+    {
+      "folder": "ServoSmooth",
+      "name": "ServoSmooth",
+      "version": "3.9",
+      "sourceUrl": "https://github.com/GyverLibs/ServoSmooth",
+      "include": "ServoSmooth.h",
+      "commands": 108,
+      "headersExamined": 4,
+      "headers": [
+        {
+          "file": "src/Adafruit_PWMServoDriver.h",
+          "sha256": "def5d8cfecee23a12d70210defde15a72cda0625729f0b904d69fd1ef3a7c35c",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/ServoDriverSmooth.h",
+          "sha256": "3c03ecb2feafcea06239f8a8b37b1c66211d27cfe0a55df6d1de4852f1756acf",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/ServoSmooth.h",
+          "sha256": "ac1b0c3ba903985c3c19bf9abab124c583f05da74fa10c8f0bae091f59907cfb",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/smoothUtil.h",
+          "sha256": "4b12a595ffbacf1a62e924b22bc463af4aee56d31b598e8427dcd2f52df17a21",
+          "parseHasErrors": false
+        }
+      ],
+      "excludedHeaderCount": 0,
+      "scope": "Открытые функции, методы, конструкторы, классы и перечисления пользовательских заголовков. Аппаратные бэкенды, сторонние зависимости и private/protected исключены; условные объявления сохранены с условиями."
+    },
+    {
+      "folder": "SevSeg",
+      "name": "SevSeg",
+      "version": "3.7.0",
+      "sourceUrl": "https://github.com/DeanIsMe/SevSeg",
+      "include": "SevSeg.h",
+      "commands": 20,
+      "headersExamined": 1,
+      "headers": [
+        {
+          "file": "SevSeg.h",
+          "sha256": "f5234ff31080cdc407bc41537fcca1a0116652e2147a25ce5fbd35a959c7212c",
+          "parseHasErrors": false
+        }
+      ],
+      "excludedHeaderCount": 0,
+      "scope": "Открытые функции, методы, конструкторы, классы и перечисления пользовательских заголовков. Аппаратные бэкенды, сторонние зависимости и private/protected исключены; условные объявления сохранены с условиями."
+    },
+    {
+      "folder": "Stepper",
+      "name": "Stepper",
+      "version": "1.1.3",
+      "sourceUrl": "http://www.arduino.cc/en/Reference/Stepper",
+      "include": "Stepper.h",
+      "commands": 8,
+      "headersExamined": 1,
+      "headers": [
+        {
+          "file": "src/Stepper.h",
+          "sha256": "665f50eaea6b4a2ba68f4d0474cd1dff5f53beae4dc8f1ae8d3d7fda2f72b38c",
+          "parseHasErrors": false
+        }
+      ],
+      "excludedHeaderCount": 0,
+      "scope": "Открытые функции, методы, конструкторы, классы и перечисления пользовательских заголовков. Аппаратные бэкенды, сторонние зависимости и private/protected исключены; условные объявления сохранены с условиями."
+    },
+    {
+      "folder": "microLED",
+      "name": "microLED",
+      "version": "3.6",
+      "sourceUrl": "https://github.com/GyverLibs/microLED",
+      "include": "microLED.h",
+      "commands": 167,
+      "headersExamined": 5,
+      "headers": [
+        {
+          "file": "src/FastLEDsupport.h",
+          "sha256": "3bad15d61f26e94df227c004a39edb943bc972d36c428a65e2834ae730be9c06",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/color_utility.h",
+          "sha256": "66177fac9f7e9bc73a1b82e278b12b71f8af4aba1a23d4b6eb0ea01e344a8dbb",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/microLED.h",
+          "sha256": "c1f3882d16501d8fc0f1fbd5b5cff387296a7786355a1df55b538f1e3fbe8d71",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/tinyLED.h",
+          "sha256": "91e91059de2d4fe5d24a994ac6cf2cd232b0ecdcab690965efe356fd058cff70",
+          "parseHasErrors": true
+        },
+        {
+          "file": "src/types.h",
+          "sha256": "20b1f17c61d8814d7ec8086a62366f6a7c3ef548792475099b0fa3e4d29e4cae",
+          "parseHasErrors": false
+        }
+      ],
+      "excludedHeaderCount": 0,
+      "scope": "Открытые функции, методы, конструкторы, классы и перечисления пользовательских заголовков. Аппаратные бэкенды, сторонние зависимости и private/protected исключены; условные объявления сохранены с условиями."
+    },
+    {
+      "folder": "uButton",
+      "name": "uButton",
+      "version": "1.1.3",
+      "sourceUrl": "https://github.com/GyverLibs/uButton",
+      "include": "uButton.h",
+      "commands": 157,
+      "headersExamined": 3,
+      "headers": [
+        {
+          "file": "src/uButton.h",
+          "sha256": "757d2962932bc82497be5b0cbb206f1b678637fd018608bb9ecbab2e3fe5d0d7",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/uButtonMulti.h",
+          "sha256": "ef1128c6b4a22c1c139f60839b0f9d91e331f4e88edd0621929292beafeca60f",
+          "parseHasErrors": false
+        },
+        {
+          "file": "src/uButtonVirt.h",
+          "sha256": "8342835cede658fb37c8cda521401da2e202c0742d967e0a5d43cf4e6390de94",
+          "parseHasErrors": false
+        }
+      ],
+      "excludedHeaderCount": 0,
+      "scope": "Открытые функции, методы, конструкторы, классы и перечисления пользовательских заголовков. Аппаратные бэкенды, сторонние зависимости и private/protected исключены; условные объявления сохранены с условиями."
+    }
+  ]
+}

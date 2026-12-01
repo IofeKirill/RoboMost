@@ -1,0 +1,124 @@
+{
+  "format": "robomost-diagram",
+  "version": 1,
+  "platform": "zmrobo",
+  "controller": "E6",
+  "language": "python",
+  "tasks": [],
+  "main": {
+    "nodes": [
+      {
+        "id": "start",
+        "kind": "start",
+        "x": 96,
+        "y": 216,
+        "fields": {}
+      },
+      {
+        "id": "init",
+        "kind": "text",
+        "x": 240,
+        "y": 216,
+        "fields": {
+          "text": "speed = 30\nkP = 0.6"
+        }
+      },
+      {
+        "id": "calculate",
+        "kind": "text",
+        "x": 504,
+        "y": 216,
+        "fields": {
+          "text": "dev = sensor.GetColorSensor(1, 9) - sensor.GetColorSensor(2, 9)\ncorrection = dev * kP"
+        }
+      },
+      {
+        "id": "left",
+        "kind": "command",
+        "x": 768,
+        "y": 216,
+        "fields": {
+          "commandId": "motor.SetMotor",
+          "args": [
+            "1",
+            "speed + correction"
+          ]
+        }
+      },
+      {
+        "id": "right",
+        "kind": "command",
+        "x": 936,
+        "y": 216,
+        "fields": {
+          "commandId": "motor.SetMotor",
+          "args": [
+            "3",
+            "speed - correction"
+          ]
+        }
+      },
+      {
+        "id": "delay",
+        "kind": "command",
+        "x": 1104,
+        "y": 216,
+        "fields": {
+          "commandId": "rcu.SetWaitForTime",
+          "args": [
+            "20"
+          ]
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge0",
+        "from": "start",
+        "to": "init",
+        "output": "next"
+      },
+      {
+        "id": "edge1",
+        "from": "init",
+        "to": "calculate",
+        "output": "next"
+      },
+      {
+        "id": "edge2",
+        "from": "calculate",
+        "to": "left",
+        "output": "next"
+      },
+      {
+        "id": "edge3",
+        "from": "left",
+        "to": "right",
+        "output": "next"
+      },
+      {
+        "id": "edge4",
+        "from": "right",
+        "to": "delay",
+        "output": "next"
+      },
+      {
+        "id": "repeat",
+        "from": "delay",
+        "to": "calculate",
+        "output": "next",
+        "bends": [
+          {
+            "x": 1128,
+            "y": 120
+          },
+          {
+            "x": 528,
+            "y": 120
+          }
+        ]
+      }
+    ]
+  },
+  "functions": []
+}

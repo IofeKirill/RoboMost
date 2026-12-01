@@ -1,0 +1,119 @@
+#pragma once
+
+#include <QMap>
+#include <QHash>
+#include <QSet>
+#include <QJsonArray>
+#include <QJsonObject>
+#include <QPalette>
+#include <QPlainTextEdit>
+#include <QStringList>
+
+class QCompleter;
+class QContextMenuEvent;
+class QPaintEvent;
+class QResizeEvent;
+class QKeyEvent;
+class QSyntaxHighlighter;
+class QAbstractItemModel;
+class QTimer;
+
+namespace studio {
+
+class CodeMinimap;
+
+class CodeEditor : public QPlainTextEdit {
+    Q_OBJECT
+  public:
+    explicit CodeEditor(QWidget *parent = nullptr);
+    QString source() const;
+    void setSource(const QString &text);
+    bool isModified() const;
+    void markSaved();
+    void goToLine(int line);
+    void setDiagnostic(int line, const QString &message);
+    void clearDiagnostics();
+    void setPythonDiagnostics(quint64 revision, const QJsonArray &diagnostics);
+    int gutterWidth() const;
+    void paintGutter(QPaintEvent *event);
+    void setPortAliases(const QStringList &aliases);
+    QStringList portAliases() const;
+    void setLightTheme(bool lightTheme);
+    bool isLightTheme() const;
+    void setColouredCommands(bool enabled);
+    bool colouredCommands() const;
+    void setLanguage(const QString &language);
+    QString language() const;
+    void setMinimapVisible(bool visible);
+    bool minimapVisible() const;
+    // Pass a controller-filtered catalog when the selected robot changes.
+    void setPythonCommands(const QJsonArray &commands);
+    void setNXCCommands(const QJsonArray &commands);
+    // Optional API catalog for plain C++ workspaces (for example Arduino).
+    // This keeps C++ syntax and replaces the default robot command suggestions.
+    void setCppCommands(const QJsonArray &commands);
+    QJsonObject commandAt(const QPoint &viewportPosition) const;
+
+  signals:
+    void commandHelpRequested(const QJsonObject &command);
+    void pythonDiagnosticsRequested(quint64 revision, const QString &source, const QStringList &commands);
+
+  protected:
+    void resizeEvent(QResizeEvent *event) override;
+    void keyPressEvent(QKeyEvent *event) override;
+    bool event(QEvent *event) override;
+    bool viewportEvent(QEvent *event) override;
+    bool eventFilter(QObject *watched, QEvent *event) override;
+    void contextMenuEvent(QContextMenuEvent *event) override;
+
+  private:
+    friend class CodeMinimap;
+    QWidget *gutter_ = nullptr;
+    CodeMinimap *minimap_ = nullptr;
+    QCompleter *completer_ = nullptr;
+    QSyntaxHighlighter *highlighter_ = nullptr;
+    QStringList portAliases_;
+    QString language_ = QStringLiteral("cpp");
+    QJsonArray pythonCommands_, nxcCommands_, cppCommands_;
+    QHash<QString,QJsonObject> cppLookup_;
+    QSet<QString> cppOwners_;
+    mutable QHash<QString,QString> cppInstances_;
+    mutable int cppInstanceRevision_ = -1;
+    QAbstractItemModel *baseCompletionModel_ = nullptr;
+    QString cppCompletionOwner_;
+    bool cppCatalogLoaded_ = false;
+    bool pythonCatalogLoaded_ = false;
+    bool lightTheme_ = false;
+    bool colouredCommands_ = true;
+    bool applyingTheme_ = false;
+    bool showMinimap_ = false;
+    QPalette themePalette_;
+    QMap<int, QString> diagnostics_;
+    QString diagnosticSource_;
+    struct PythonDiagnostic {
+        int start;
+        int end;
+        QString message;
+    };
+    QMultiMap<int, PythonDiagnostic> pythonDiagnostics_;
+    QTimer *pythonDiagnosticsTimer_ = nullptr;
+    quint64 pythonDiagnosticsRevision_ = 0;
+    QString pythonDiagnosticSource_;
+    void schedulePythonDiagnostics();
+    void updateGutterWidth();
+    void updateGutter(const QRect &rect, int dy);
+    void highlightSelections();
+    void applyTheme();
+    void refreshLanguage();
+    void insertCompletion(const QString &completion);
+    void showCompletion(bool explicitRequest);
+    QString completionPrefix() const;
+    void indentSelection(bool unindent);
+    void toggleLineComments();
+    int matchingBracket(int position) const;
+    bool showHelpAt(const QPoint &position, const QPoint &globalPosition);
+    QJsonObject cppCommandForWord(const QString &word) const;
+    QString cppOwnerForObject(const QString &object) const;
+};
+
+} // namespace studio

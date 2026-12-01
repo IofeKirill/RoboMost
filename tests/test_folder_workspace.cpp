@@ -1,0 +1,567 @@
+// Exercise the normal file actions and 2D chooser. The 3D snapshot is supplied
+// directly so the portable-file assertions also run without a GPU or browser.
+#include <QtWidgets>
+#include <QtNetwork>
+#include <iostream>
+#include <stdexcept>
+#define private public
+#include "app/MainWindow.h"
+#include "sim/Canvas.h"
+#undef private
+#include "app/ProjectBundle.h"
+#include "app/Simulation3DPage.h"
+#include "blocks/BlocksEditor.h"
+#include "editor/CodeEditor.h"
+#include "sim/UnoRobotGeometry.h"
+#include "sim/World.h"
+#include "sim/ZMRobotData.h"
+
+namespace {
+void check(bool value, const QString &message) {
+    if (!value) throw std::runtime_error(message.toStdString());
+}
+
+QByteArray contents(const QString &path) {
+    QFile file(path);
+    check(file.open(QIODevice::ReadOnly), QString("Cannot read %1").arg(path));
+    return file.readAll();
+}
+
+void write(const QString &path, const QByteArray &data) {
+    QFile file(path);
+    check(file.open(QIODevice::WriteOnly) && file.write(data) == data.size(), "Program fixture writes completely");
+}
+
+void click(studio::MainWindow &window, const char *name) {
+    auto *button = window.findChild<QPushButton *>(name);
+    check(button && button->isEnabled(), QString("Missing file action %1").arg(name));
+    button->click();
+}
+
+void save(studio::MainWindow &window) {
+    for (auto *action : window.findChildren<QAction *>()) {
+        if (action->isEnabled() && action->shortcut() == QKeySequence::Save) {
+            action->trigger();
+            return;
+        }
+    }
+    check(false, "Ctrl+S action is available");
+}
+
+QJsonArray robots3D(const studio::MainWindow &window) {
+    return window.m_simulation3D->projectState().value("options").toObject().value("participants").toArray();
+}
+
+bool hasOnlyBasic2DRobot(const studio::MainWindow &window, const QString &controller) {
+    const auto robots = window.m_world->scene().value("robots").toArray();
+    if (robots.size() != 1) return false;
+    const auto robot = robots.first().toObject();
+    return robot.value("controller") == controller && robot.value("sensors").toArray().isEmpty();
+}
+}
+
+int main(int argc, char **argv) {
+    QApplication::setAttribute(Qt::AA_ShareOpenGLContexts);
+    QApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
+    QApplication app(argc, argv);
+    QTemporaryDir files;
+    QCoreApplication::setOrganizationName("RoboMostTests");
+    QCoreApplication::setApplicationName("FolderWorkspace");
+    QSettings::setDefaultFormat(QSettings::IniFormat);
+    QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, files.path());
+    QStandardPaths::setTestModeEnabled(true);
+
+    try {
+        studio::MainWindow window;
+        window.show();
+        QString nextPath;
+        QString programKind = "text";
+        QString robotController, robotChassis;
+        QString unexpectedDialog;
+        bool inspectProjectFamily = false;
+        QStringList projectControllers, diagramControllers;
+        int compatibleCount = -1;
+        QTimer dialogs;
+        dialogs.setInterval(20);
+        QObject::connect(&dialogs, &QTimer::timeout, &window, [&] {
+            auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+            if (!dialog) return;
+            if (auto *file = qobject_cast<QFileDialog *>(dialog); file && !nextPath.isEmpty()) {
+                const QFileInfo selected(file->directory(), nextPath);
+                nextPath.clear();
+                file->setDirectory(selected.absolutePath());
+                file->selectFile(selected.fileName());
+                if (auto *name = file->findChild<QLineEdit *>("fileNameEdit")) name->setText(selected.fileName());
+                QMetaObject::invokeMethod(file, "accept", Qt::DirectConnection);
+            } else if (dialog->objectName() == "projectLanguageDialog") {
+                auto *controller = dialog->findChild<QComboBox *>("projectController");
+                auto *kind = dialog->findChild<QComboBox *>("projectProgramKind");
+                if (inspectProjectFamily && controller && kind) {
+                    for (int index = 0; index < controller->count(); ++index) {
+                        controller->setCurrentIndex(index);
+                        projectControllers << controller->currentData().toString();
+                        if (kind->findData("diagram") >= 0) diagramControllers << controller->currentData().toString();
+                    }
+                    dialog->reject();
+                    return;
+                }
+                if (controller && controller->findData("E6") >= 0 && kind) {
+                    controller->setCurrentIndex(controller->findData("E6"));
+                    const auto kindIndex = kind->findData(programKind);
+                    if (kindIndex >= 0) {
+                        kind->setCurrentIndex(kindIndex);
+                        dialog->accept();
+                        return;
+                    }
+                }
+                unexpectedDialog = "Controller chooser lacks E6 or the requested program format";
+                dialog->reject();
+            } else if (dialog->objectName() == "choose2DRobot") {
+                const auto *robots = dialog->findChild<QComboBox *>("compatible2DRobots");
+                compatibleCount = robots ? robots->count() : -1;
+                dialog->accept();
+            } else if (dialog->objectName() == "addRobotDialog" && !robotController.isEmpty()) {
+                auto *family = dialog->findChild<QComboBox *>("addRobotPlatform");
+                auto *controller = dialog->findChild<QComboBox *>("addRobotController");
+                auto *chassis = dialog->findChild<QComboBox *>("addRobotChassis");
+                family->setCurrentIndex(family->findData(robotController == "UNO" ? "arduino" : "ev3"));
+                controller->setCurrentIndex(controller->findData(robotController));
+                chassis->setCurrentIndex(chassis->findData(robotChassis));
+                dialog->accept();
+            } else {
+                const auto *message = qobject_cast<QMessageBox *>(dialog);
+                unexpectedDialog = message ? message->text() : dialog->windowTitle();
+                dialog->reject();
+            }
+        });
+        dialogs.start();
+
+        inspectProjectFamily = true;
+        click(window, "homeZMROBO");
+        check(projectControllers == QStringList{"E6", "M6", "E7"} && diagramControllers == projectControllers,
+              "The ZMROBO home card offers only E6, M6 and E7, all with a flowchart option");
+        projectControllers.clear();
+        diagramControllers.clear();
+        click(window, "homeCreateProject");
+        check(projectControllers == QStringList{"EV3", "NXT", "SPIKE"} && diagramControllers == QStringList{"EV3"},
+              "The LEGO home card offers only LEGO controllers");
+        inspectProjectFamily = false;
+
+        const auto external = files.filePath("Independent.py");
+        write(external, "import rcu\n");
+        nextPath = external;
+        click(window, "homeOpenProgram");
+        check(unexpectedDialog.isEmpty() && window.currentSource() == external && window.m_projectPath.isEmpty(),
+              "Standalone program opens directly in its original file");
+        check(window.m_workspace->count() == 3 && window.m_workspace->isTabVisible(0) &&
+                  window.m_workspace->currentIndex() == 0 && window.m_workspace->tabText(0) == "Код" &&
+                  window.m_workspace->tabText(1) == "2D" && window.m_workspace->tabText(2) == "3D",
+              "Opening a standalone program reveals and selects Code alongside the two model tabs");
+        check(window.m_world->scene()["robots"].toArray().isEmpty() && robots3D(window).isEmpty(),
+              "Opening source code leaves both robot rosters empty");
+        auto *code = window.editor();
+        auto *toolbar = window.findChild<QWidget *>("codeToolbar");
+        check(toolbar && toolbar->isVisible() && toolbar->mapTo(&window, toolbar->rect().bottomLeft()).y() <
+                  code->mapTo(&window, code->rect().topLeft()).y(),
+              "The robot toolbar is above the active code editor");
+        for (const auto *name : {"codeStartRobot", "codeStopRobot", "codeUploadRobot"}) {
+            auto *action = toolbar->findChild<QToolButton *>(name);
+            check(action && action->isVisible() && action->iconSize() == QSize(24, 24) &&
+                      !action->toolTip().isEmpty(), "Robot actions use large, labelled icons in the toolbar");
+        }
+        for (const auto *name : {"transferProgramTo2D", "transferProgramTo3D"}) {
+            auto *control = toolbar->findChild<QPushButton *>(name);
+            check(control && control->isVisible(), "The model controls share the robot toolbar");
+        }
+        auto *minimapButton = toolbar->findChild<QToolButton *>("codeMinimapButton");
+        const auto codeArea = code->viewport()->geometry();
+        auto *map = code->findChild<QWidget *>("codeMinimap");
+        check(minimapButton && minimapButton->isVisible() && map && map->isHidden(),
+              "Navigation starts closed on a standalone program");
+        minimapButton->click();
+        check(map->isVisible() && code->viewport()->geometry() == codeArea && codeArea.contains(map->geometry()),
+              "The toolbar opens the minimap over the code without reserving a column");
+        minimapButton->click();
+        window.editor()->appendPlainText("# standalone save");
+        save(window);
+        check(contents(external).contains("# standalone save") && window.m_projectPath.isEmpty() &&
+                  QDir(files.path()).entryList({"*.robomost", "*.ev3field"}, QDir::Files).isEmpty(),
+              "Ctrl+S on standalone source updates only that program");
+
+        nextPath = files.filePath("Practice.robomost");
+        click(window, "workspaceNewProject");
+        const auto manifest = window.m_projectPath;
+        const auto program = window.currentSource();
+        const QDir project(QFileInfo(manifest).absolutePath());
+        check(unexpectedDialog.isEmpty() && manifest == files.filePath("Practice/Practice.robomost") &&
+                  QFileInfo(program).absolutePath() == project.absolutePath() && window.programController(program) == "E6",
+              QString("One folder holds the manifest and controller program (%1, %2, %3, %4)")
+                  .arg(manifest, program, window.programController(program), unexpectedDialog));
+        check(hasOnlyBasic2DRobot(window, "E6") && robots3D(window).isEmpty() && window.m_programs.isEmpty(),
+              "A new project puts a matching controller with no sensors on 2D and leaves 3D and assignments empty");
+
+        auto scene = window.m_world->scene();
+        auto robot = studio::ZMRobotData::defaults("E6");
+        robot["id"] = 0;
+        robot["name"] = "Учебный E6";
+        robot["x"] = 500;
+        robot["y"] = 500;
+        scene["robots"] = QJsonArray{robot};
+        scene["description"] = "Площадка для урока";
+        check(window.m_world->loadScene(scene), "A single compatible 2D robot can be placed");
+        click(window, "transferProgramTo2D");
+        check(unexpectedDialog.isEmpty() && compatibleCount == 1 && window.m_programs.value(0) == program,
+              "Transfer requests a choice even for one 2D robot and assigns the existing program file");
+
+        window.showCodePage();
+        auto *model2D = window.findChild<QPushButton *>("transferProgramTo2D");
+        auto *model3D = window.findChild<QPushButton *>("transferProgramTo3D");
+        check(model2D && model3D && model2D->isVisible() && model3D->isVisible() &&
+                  model2D->text() == "2D" && model3D->text() == "3D" && window.m_workspace->tabBar()->isHidden(),
+              "The code page shows a single 2D and a single 3D control");
+        check(window.editor() && window.currentSource() == program, "The bound program remains in the Code tab");
+        auto *saveAs = window.findChild<QAction *>("mainSaveAsAction");
+        check(saveAs && saveAs->isEnabled(), "Save As is available for a project program");
+        const auto originalCode = contents(program);
+        window.editor()->appendPlainText("# Unsaved edits survive removal of the source");
+        const auto recoveredCode = window.editor()->source().toUtf8();
+        check(QFile::remove(program), "The original project source can be removed externally");
+        nextPath = files.filePath("Recovered.py");
+        saveAs->trigger();
+        check(unexpectedDialog.isEmpty() && nextPath.isEmpty() && !QFileInfo::exists(program) &&
+                  contents(files.filePath("Recovered.py")) == recoveredCode,
+              "Save As writes the current buffer to a selected path without recreating the original source");
+        write(program, originalCode);
+        const auto relocated = files.filePath("Relocated practice folder");
+        check(QDir().rename(project.absolutePath(), relocated), "The active project's folder can be moved externally");
+        nextPath = files.filePath("Recovered after folder moved.py");
+        saveAs->trigger();
+        check(unexpectedDialog.isEmpty() && nextPath.isEmpty() && !QFileInfo::exists(project.absolutePath()) &&
+                  contents(files.filePath("Recovered after folder moved.py")) == recoveredCode,
+              "Save As recovers the buffer even when the original source's parent directory has disappeared");
+        check(window.currentSource() == program && window.m_projectPath == manifest &&
+                  window.m_programs.value(0) == program && window.editor()->isModified(),
+              "Saving a copy preserves the original project, robot binding, and unsaved buffer");
+        check(QDir().rename(relocated, project.absolutePath()), "Restore the original project fixture");
+        window.editor()->undo();
+        window.editor()->appendPlainText("# latest editor text reaches 2D");
+        click(window, "transferProgramTo2D");
+        check(unexpectedDialog.isEmpty() && window.m_workspace->currentIndex() == 1 &&
+                  window.m_programs.value(0) == program && contents(program).contains("# latest editor text reaches 2D") &&
+                  window.m_workspace->tabBar()->isVisible(),
+              "The 2D button saves pending changes and returns to the same robot");
+        window.showCodePage();
+        window.editor()->undo();
+        check(window.saveSources(), "Restore the unchanged Python starter for the package assertions");
+
+        const QJsonObject field3D{{"title", "3D площадка"}, {"version", 1}, {"bounds", QJsonArray{-4, -3.5, 8, 7}},
+                                  {"start", QJsonArray{0, 0, 0}}, {"shapes", QJsonArray{}}, {"objects", QJsonArray{}}};
+        const QJsonObject participant{{"id", "robot-1"}, {"name", "Учебный 3D E6"},
+            {"options", QJsonObject{{"profile", "robot1"}}},
+            {"program", QJsonObject{{"assigned", true}, {"reference", QJsonObject{{"path", program}}}}}};
+        window.m_simulation3D->setProjectState({{"options", QJsonObject{{"fieldData", field3D},
+            {"participants", QJsonArray{participant}}}}});
+        check(contents(program) == studio::ZMRobotData::pythonStarter(), "New ZMROBO programs start with task1");
+        window.showCodePage();
+        window.editor()->appendPlainText("# latest editor text reaches 3D");
+        click(window, "transferProgramTo3D");
+        check(window.m_workspace->currentWidget() == window.m_simulation3D &&
+                  window.m_simulation3D->boundRobotName(program) == "Учебный 3D E6" &&
+                  contents(program).contains("# latest editor text reaches 3D"),
+              "The 3D button saves pending changes and opens the same 3D binding");
+        window.showCodePage();
+        window.editor()->undo();
+        check(window.saveSources(), "Restore the unchanged Python starter after testing 3D synchronization");
+        window.open2D();
+        window.setProgramCells(program, QJsonObject{{"1", 25.5}});
+        check(window.m_world->robotConfig(0).value("cells").toObject().value("1").toDouble() == 25.5 &&
+                  robots3D(window).first().toObject().value("cells").toObject().value("1").toDouble() == 25.5,
+              "Editor memory changes reach both robot models");
+        auto *memory = window.findChild<QWidget *>("robotMemoryGrid");
+        check(memory && memory->findChildren<QLineEdit *>().size() == 64, "The memory panel has 64 editable fields");
+        for (auto *field : memory->findChildren<QLineEdit *>()) {
+            if (field->accessibleName() != "Ячейка 1") continue;
+            field->setText("-8.5");
+            QMetaObject::invokeMethod(field, "editingFinished");
+        }
+        check(window.programCells(program).value("1").toDouble() == -8.5 &&
+                  robots3D(window).first().toObject().value("cells").toObject().value("1").toDouble() == -8.5,
+              "Memory edited in 2D updates the program and 3D");
+        window.m_simulation3D->programCellsEdited(program, QJsonObject{{"128", 5000}});
+        check(window.programCells(program).value("128").toInt() == 5000 &&
+                  window.m_world->robotConfig(0).value("cells").toObject().value("128").toInt() == 5000,
+              "Memory edited in 3D updates the program and 2D");
+        const auto landState = window.m_simulation3D->projectState();
+        auto waterState = landState;
+        auto waterOptions = waterState.value("options").toObject();
+        waterOptions["landParticipants"] = waterOptions.take("participants");
+        waterOptions["participants"] = QJsonArray{};
+        waterOptions["aqua"] = QJsonObject{{"active", true}};
+        waterState["options"] = waterOptions;
+        window.m_simulation3D->setProjectState(waterState);
+        check(window.m_simulation3D->linkedProgramCells().value(program).value("128").toInt() == 5000,
+              "With water open, an inactive land robot retains its linked program memory");
+        window.m_simulation3D->setProgramCells(program, QJsonObject{{"128", 5001}});
+        check(window.m_simulation3D->linkedProgramCells().value(program).value("128").toInt() == 5001,
+              "Program memory changes also reach an inactive land robot while water is open");
+        window.m_simulation3D->setProjectState(landState);
+        save(window);
+        const auto manifestBytes = contents(manifest);
+        const auto record = QJsonDocument::fromJson(manifestBytes).object();
+        check(record.value("programMemory").toObject().value(project.relativeFilePath(program))
+                  .toObject().value("128").toInt() == 5000, "Program memory is portable with the project");
+
+        check(record["format"] == "robomost-folder-project" && record["version"] == 1 && !manifestBytes.contains(program.toUtf8()),
+              "Manifest uses the unified format and stores relative program addresses");
+        const auto saved2D = QJsonDocument::fromJson(contents(project.filePath("field-2d.ev3field"))).object();
+        const auto saved3D = QJsonDocument::fromJson(contents(project.filePath("field-3d.json"))).object();
+        check(saved2D["description"] == scene["description"] && saved2D["robots"].toArray().isEmpty() && saved3D == field3D,
+              "Both polygon files are saved separately from robot configuration");
+
+        nextPath = "Clean.robomost";
+        click(window, "workspaceNewProject");
+        check(unexpectedDialog.isEmpty() && window.m_projectPath == files.filePath("Clean/Clean.robomost") &&
+                  !QFileInfo::exists(project.filePath("Clean")) && window.m_programs.isEmpty() &&
+                  hasOnlyBasic2DRobot(window, "E6") && robots3D(window).isEmpty() &&
+                  window.m_world->robotConfig(0).value("name") != robot["name"],
+              "New projects default to a sibling folder with a fresh scene and assignments");
+        nextPath = manifest;
+        click(window, "workspaceOpenProject");
+        check(unexpectedDialog.isEmpty() && window.m_projectPath == manifest && window.currentSource() == program,
+              QString("Opening a project restores the same source file and folder (%1, %2, %3)")
+                  .arg(window.m_projectPath, window.currentSource(), unexpectedDialog));
+        check(window.m_world->scene()["description"] == scene["description"] && window.m_programs.value(0) == program &&
+                  robots3D(window).size() == 1 && window.m_simulation3D->boundRobotName(program) == "Учебный 3D E6" &&
+                  window.m_simulation3D->projectState()["options"].toObject()["fieldData"].toObject() == field3D,
+              "Reopening restores both polygon files and both same-file robot bindings");
+
+        programKind = "empty";
+        QSettings().remove("paths/projectParent"); // Simulate settings left by the earlier version.
+        nextPath = "Empty.robomost";
+        click(window, "workspaceNewProject");
+        check(unexpectedDialog.isEmpty() && window.m_projectPath == files.filePath("Empty/Empty.robomost") &&
+                  window.m_editors->count() == 0 && window.m_workspace->isTabVisible(0) && hasOnlyBasic2DRobot(window, "E6"),
+              "Migrating old settings creates an empty sibling project with a Code tab and a basic 2D robot");
+        window.m_workspace->setCurrentIndex(1);
+        check(window.m_workspace->currentIndex() == 1 && window.m_workspace->isTabVisible(0),
+              "The Code tab stays available on the 2D page of an open project");
+        robotController = "EV3";
+        robotChassis = "ev3-rally";
+        click(window, "addFieldRobot");
+        const auto rally = window.m_world->robotConfig(1);
+        check(rally.value("profile") == "ev3-rally" && rally.value("sensors").toArray().isEmpty() &&
+                  !rally.value("sensorPortProfiles").toObject().isEmpty(),
+              "Manually adding Rally omits sensors and preserves its chassis sensor mounting profiles");
+        robotController = "UNO";
+        robotChassis = "arduino-uno";
+        click(window, "addFieldRobot");
+        const auto uno = window.m_world->robotConfig(2);
+        const auto pins = uno.value("arduinoPins").toObject();
+        check(uno.value("controller") == "UNO" && pins.value("leftEnable") == "D5" &&
+                  !studio::UnoRobotGeometry::hasSonar(pins) && studio::UnoRobotGeometry::linePin(pins, 0).isEmpty() &&
+                  window.m_world->arduinoSensors(2).value("distance").toDouble(-1.) == 0.,
+              "Manually adding Uno keeps motor wiring and starts with its optional sensors disconnected");
+        studio::World authoredUno;
+        const int authoredRobot = authoredUno.addRobot(studio::UnoRobotGeometry::configuration(0));
+        check(authoredRobot >= 0 &&
+                  studio::UnoRobotGeometry::hasSonar(authoredUno.robotConfig(authoredRobot).value("arduinoPins").toObject()),
+              "An existing Uno construction loaded outside the Add Robot flow keeps its default wiring");
+        window.m_preset->setCurrentIndex(window.m_preset->findData("mazeBeginner"));
+        click(window, "newFieldVariant");
+        const auto firstVariant = window.m_world->scene().value("fieldProfile").toObject();
+        click(window, "newFieldVariant");
+        const auto secondVariant = window.m_world->scene().value("fieldProfile").toObject();
+        check(firstVariant.value("id") == "mazeBeginner" && secondVariant.value("id") == "mazeBeginner" &&
+                  firstVariant.value("seed").toInt() > 1 && secondVariant.value("seed") != firstVariant.value("seed"),
+              "New Variant keeps the selected task and changes its actual field variant");
+
+        studio::MainWindow legacyWindow;
+        const auto fixtureDirectory = QDir(QString::fromUtf8(STUDIO_SOURCE_DIR) + "/tests/fixtures");
+        const auto legacyBlocks = files.filePath("Legacy.zmblocks");
+        check(QFile::copy(fixtureDirectory.filePath("zmrobo_v1_01_Forward.zmblocks"), legacyBlocks),
+              "A legacy standalone block program is available");
+        check(legacyWindow.openStandaloneProgram(legacyBlocks), "A legacy block program opens without a project");
+        auto *blocks = qobject_cast<studio::BlocksEditor *>(legacyWindow.m_editors->currentWidget());
+        check(blocks && blocks->project()["format"] == "zmrobo-blocks", "The original workspace uses the legacy format");
+        const auto originalBytes = contents(legacyBlocks);
+        save(legacyWindow);
+        check(contents(legacyBlocks) == originalBytes, "Saving an unchanged legacy block program preserves its bytes");
+        auto migrated = studio::BlocksEditor::emptyProject("E6");
+        auto newWorkspace = migrated["workspace"].toObject();
+        newWorkspace["xml"] = newWorkspace["xml"].toString().replace("y=\"55\"", "y=\"170\"");
+        migrated["workspace"] = newWorkspace;
+        blocks->setProject(migrated);
+        check(!blocks->property("modified3D").toBool(), "A new snapshot has not emitted its delayed change notification");
+        save(legacyWindow);
+        check(legacyWindow.m_projectPath.isEmpty() &&
+                  QJsonDocument::fromJson(contents(legacyBlocks)).object() == migrated,
+              "Native Save updates the original legacy block file even before an edit notification");
+        check(legacyWindow.openStandaloneProgram(legacyBlocks), "The updated block file reopens");
+        blocks = qobject_cast<studio::BlocksEditor *>(legacyWindow.m_editors->currentWidget());
+        check(blocks && blocks->project() == migrated, "Reopening preserves the saved workspace");
+
+        const auto legacyArchive = files.filePath("LegacyProject.iofe");
+        check(QFile::copy(fixtureDirectory.filePath("block-project.iofe"), legacyArchive),
+              "A legacy embedded block project is available");
+        legacyWindow.openProject(legacyArchive);
+        check(legacyWindow.m_projectPath == legacyArchive && legacyWindow.robotBlocksPageActive(),
+              "Legacy portable project opens its embedded block program");
+        save(legacyWindow);
+        QJsonObject portable;
+        QString portableError;
+        check(studio::ProjectBundle::open(legacyArchive, files.filePath("LegacyUnpacked"), &portable, &portableError) &&
+                  contents(legacyArchive).startsWith("IOFEPRJ\n") && portable["blockProject"].isObject(),
+              "Overwriting the legacy project preserves its embedded blocks and original container format");
+        const auto folderCopy = files.filePath("LegacyCopy/LegacyCopy.robomost");
+        check(legacyWindow.writeFolderProject(folderCopy), "A legacy embedded block project saves as a folder copy");
+        legacyWindow.openProject(folderCopy);
+        check(legacyWindow.m_projectPath == folderCopy && legacyWindow.robotBlocksPageActive() &&
+                  legacyWindow.m_blocks->project() == portable["blockProject"].toObject(),
+              "The folder copy reopens in the legacy block editor with the saved workspace");
+
+        studio::MainWindow convertedWindow;
+        convertedWindow.openProject(legacyArchive);
+        const auto fileBacked = QDir(convertedWindow.m_projectDir).filePath("assigned.zmblocks");
+        const auto fileBackedProject = studio::BlocksEditor::emptyProject("EV3");
+        write(fileBacked, QJsonDocument(fileBackedProject).toJson(QJsonDocument::Compact));
+        const int assignedRobot = convertedWindow.m_contextRobot;
+        check(convertedWindow.setRobotProgram2D(assignedRobot, fileBacked),
+              "A legacy portable project can assign a file-backed program");
+        save(convertedWindow);
+        QJsonObject updatedManifest;
+        const auto updatedFiles = files.filePath("LegacyUpdated");
+        check(studio::ProjectBundle::open(legacyArchive, updatedFiles, &updatedManifest, &portableError),
+              "The overwritten legacy project still opens as a portable archive");
+        auto programs = updatedManifest["programs"].toArray();
+        auto assignment = programs.first().toObject();
+        check(assignment["blockFile"] == "assigned.zmblocks" &&
+                  !assignment.contains("file") &&
+                  contents(QDir(updatedFiles).filePath("assigned.zmblocks")) == contents(fileBacked),
+              "The portable archive records the file-backed program and exact file bytes");
+        studio::MainWindow restoredWindow;
+        restoredWindow.openProject(legacyArchive);
+        check(restoredWindow.robotProgramFile(restoredWindow.m_contextRobot).endsWith("/assigned.zmblocks") &&
+                  restoredWindow.activeProgramPath() == restoredWindow.robotProgramFile(restoredWindow.m_contextRobot),
+              "Reopening a legacy archive restores the same file to both the editor and the robot");
+        assignment["blockFile"] = "../assigned.zmblocks";
+        programs[0] = assignment;
+        updatedManifest["programs"] = programs;
+        check(!studio::ProjectBundle::save(files.filePath("Escaped.iofe"), updatedManifest, updatedFiles,
+                  QDir(updatedFiles).entryList(QDir::Files), &portableError),
+              "An archive cannot use a block program address outside its workspace");
+
+        for (const auto *controller : {"E6", "M6", "E7"}) {
+            studio::MainWindow zmDiagramWindow;
+            zmDiagramWindow.show();
+            auto diagram = studio::BlocksEditor::emptyDiagram(QString::fromLatin1(controller));
+            auto graph = diagram["main"].toObject();
+            auto nodes = graph["nodes"].toArray();
+            nodes.insert(1, QJsonObject{{"id", "motor"}, {"kind", "command"}, {"x", 168}, {"y", 120},
+                {"fields", QJsonObject{{"commandId", "motor.SetMotor"}, {"args", QJsonArray{"1", "36"}}}}});
+            nodes.insert(2, QJsonObject{{"id", "proof"}, {"kind", "text"}, {"x", 336}, {"y", 120},
+                {"fields", QJsonObject{{"text", "print(\"ZM-diagram-2D-ok\")"}}}});
+            graph["nodes"] = nodes;
+            graph["edges"] = QJsonArray{QJsonObject{{"id", "enter"}, {"from", "start"}, {"to", "motor"}, {"output", "next"}},
+                QJsonObject{{"id", "afterMotor"}, {"from", "motor"}, {"to", "proof"}, {"output", "next"}},
+                QJsonObject{{"id", "exit"}, {"from", "proof"}, {"to", "end"}, {"output", "next"}}};
+            diagram["main"] = graph;
+            const auto path = files.filePath(QString("zm-diagram-%1.rmdiagram").arg(QString::fromLatin1(controller)));
+            write(path, QJsonDocument(diagram).toJson());
+            check(zmDiagramWindow.openStandaloneProgram(path) && hasOnlyBasic2DRobot(zmDiagramWindow, controller) &&
+                      zmDiagramWindow.activeProgramPath() == path,
+                  "Opening a ZMROBO diagram adds a matching robot and binds the original file");
+            QString failure;
+            const bool generatedOk = zmDiagramWindow.prepareImportedBlocks(&failure);
+            check(generatedOk, QString("Generate ZMROBO diagram: %1").arg(failure));
+            const auto generated = zmDiagramWindow.m_programs.value(zmDiagramWindow.m_contextRobot);
+            check(generated.endsWith(".py") && contents(generated).contains("motor.SetMotor(1, 36)"),
+                  "The 2D flowchart background compiler generates Python for the active ZMROBO controller");
+            check(zmDiagramWindow.findChild<QAction *>("diagramMenu_exportPython")->isVisible() &&
+                      !zmDiagramWindow.findChild<QAction *>("diagramMenu_exportCpp")->isVisible(),
+                  "A Python diagram exposes its own export command");
+            if (QString::fromLatin1(controller) == "E6") {
+                zmDiagramWindow.open2D();
+                zmDiagramWindow.m_output->clear();
+                click(zmDiagramWindow, "simulationStart");
+                QElapsedTimer timer;
+                timer.start();
+                while ((zmDiagramWindow.m_running || !zmDiagramWindow.m_output->toPlainText().contains("ZM-diagram-2D-ok")) &&
+                       timer.elapsed() < 15000)
+                    QApplication::processEvents(QEventLoop::AllEvents | QEventLoop::WaitForMoreEvents, 25);
+                const auto log = zmDiagramWindow.m_output->toPlainText();
+                check(!zmDiagramWindow.m_running && log.contains("ZM-diagram-2D-ok") && !log.contains("Traceback"),
+                      QString("Generated E6 Python runs on the 2D model: %1").arg(log));
+            }
+        }
+
+        studio::MainWindow diagramWindow;
+        diagramWindow.show();
+        auto diagram = studio::BlocksEditor::emptyDiagram();
+        const auto diagramPath = files.filePath("start-in-place.rmdiagram");
+        write(diagramPath, QJsonDocument(diagram).toJson());
+        check(diagramWindow.openStandaloneProgram(diagramPath), "An EV3 diagram opens with a linked 2D robot");
+        auto *diagramEditor = qobject_cast<studio::BlocksEditor *>(diagramWindow.m_editors->currentWidget());
+        check(diagramEditor, "The diagram has an editable workspace");
+        auto main = diagram["main"].toObject();
+        auto nodes = main["nodes"].toArray();
+        nodes.insert(1, QJsonObject{{"id", "edit"}, {"kind", "text"}, {"x", 168}, {"y", 120},
+                                   {"fields", QJsonObject{{"text", "Wait(357)"}}}});
+        main["nodes"] = nodes;
+        main["edges"] = QJsonArray{QJsonObject{{"id", "enter"}, {"from", "start"}, {"to", "edit"}, {"output", "next"}},
+                                   QJsonObject{{"id", "exit"}, {"from", "edit"}, {"to", "end"}, {"output", "next"}}};
+        diagram["main"] = main;
+        diagramEditor->setProject(diagram);
+        diagramWindow.open2D();
+        QApplication::processEvents();
+        diagramWindow.m_canvas->zoomIn();
+        diagramWindow.m_canvas->m_offset += QPointF(73, -54);
+        const auto scale = diagramWindow.m_canvas->zoom();
+        const auto offset = diagramWindow.m_canvas->m_offset;
+        bool leftField = false;
+        QObject::connect(diagramWindow.m_workspace, &QTabWidget::currentChanged, &diagramWindow,
+                         [&](int index) { if (index != 1) leftField = true; });
+        diagramWindow.m_builder->setDeveloperCompilerOverride(true);
+        click(diagramWindow, "simulationStart");
+        const auto generated = diagramWindow.m_programs.value(diagramWindow.m_contextRobot);
+        check(!generated.isEmpty() && contents(generated).contains("Wait(357)") && contents(diagramPath).contains("Wait(357)"),
+              "Start generates and saves the latest linked diagram in the background");
+        QElapsedTimer waitForBuild;
+        waitForBuild.start();
+        while (diagramWindow.buildBusy() && waitForBuild.elapsed() < 15000)
+            QApplication::processEvents(QEventLoop::AllEvents | QEventLoop::WaitForMoreEvents, 25);
+        check(!diagramWindow.buildBusy() && !leftField && diagramWindow.m_canvas->zoom() == scale &&
+                  diagramWindow.m_canvas->m_offset == offset && diagramWindow.m_workspace->currentIndex() == 1,
+              "The linked diagram starts directly in 2D with its existing pan and zoom");
+        diagramWindow.stop();
+
+        diagramWindow.openWaterPolygons();
+        check(diagramWindow.m_workspace->currentWidget() == diagramWindow.m_simulation3D &&
+                  !diagramWindow.m_workspace->isTabVisible(1) && !diagramWindow.m_runAction->isVisible(),
+              "The Water section provides no native 2D tab or 2D start action");
+        diagramWindow.open3DProgram(diagramPath, "EV3", "robot-1", true);
+        QApplication::processEvents();
+        check(diagramWindow.editing3DProgram() &&
+                  !diagramWindow.findChild<QPushButton *>("transferProgramTo2D")->isVisible() &&
+                  diagramWindow.findChild<QPushButton *>("transferProgramTo3D")->isVisible() &&
+                  !diagramWindow.findChild<QToolButton *>("codeDevicesPortsButton")->isVisible() &&
+                  diagramWindow.findChild<QAction *>("devicesPortsAction")->isVisible(),
+              "A diagram linked to Water keeps the native ports command and only the 3D model button");
+        diagramWindow.transferCurrentProgram(false);
+        diagramWindow.open2D();
+        diagramWindow.runSimulation();
+        diagramWindow.buildOnly();
+        check(diagramWindow.editing3DProgram() && !diagramWindow.buildBusy(),
+              "Opening and running 2D cannot leave the linked Water program editor");
+        diagramWindow.m_stack->setCurrentIndex(0);
+        diagramWindow.open2D();
+        check(diagramWindow.m_workspace->currentIndex() == 1 && diagramWindow.m_workspace->isTabVisible(1) &&
+                  !diagramWindow.m_simulation3D->waterOnly(),
+              "An explicit return to Home makes the ordinary 2D workspace available again");
+
+        std::cout << "Unified folder-workspace regression checks passed\n";
+        return 0;
+    } catch (const std::exception &error) {
+        std::cerr << "FAIL: " << error.what() << '\n';
+        return 1;
+    }
+}

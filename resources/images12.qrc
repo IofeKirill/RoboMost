@@ -1,0 +1,8 @@
+<RCC>
+  <qresource prefix="/">
+    <file alias="images/zm_device_ir.png">images/zm_device_ir.png</file>
+    <file alias="images/zm_device_laser.png">images/zm_device_laser.png</file>
+    <file alias="images/zm_device_led.png">images/zm_device_led.png</file>
+    <file alias="images/zm_device_light.png">images/zm_device_light.png</file>
+  </qresource>
+</RCC>
