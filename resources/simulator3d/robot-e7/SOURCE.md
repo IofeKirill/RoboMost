@@ -10,7 +10,7 @@ https://robobuilder.zmrobo.com/assets/useRobotWorkModel-DBM2zXb5.js
 
 FBX geometry is supplied by the vendor viewer at
 https://oss-edu.zmrobo.com/robobuilder/parts/original/ . Requests use the viewer's
-public Referer. Cached parts are included for an offline rebuild. The vendor
+public Referer. The separate cache of part files is not needed to run the finished model and is omitted from this repository. The vendor
 owns the part geometry; the project engine's MIT licenses do not apply to it.
 Texture images are not embedded; the original meshes retain solid materials
 and the assembly's explicit palette colors.

@@ -6,8 +6,10 @@ import errno
 import http.client
 import json
 import os
+import plistlib
 from pathlib import Path
 import re
+import secrets
 import stat
 import sys
 import tempfile
@@ -150,11 +152,81 @@ def _linux_volume(address):
     return volumes[0] if len(volumes) == 1 else None
 
 
+def _darwin_plist(arguments, timeout=5):
+    try:
+        result = subprocess.run(arguments, capture_output=True, timeout=timeout, check=True)
+        return plistlib.loads(result.stdout)
+    except (subprocess.SubprocessError, plistlib.InvalidFileException, ValueError) as error:
+        raise OSError('macOS не предоставила сведения об USB-диске контроллера.') from error
+
+
+def _darwin_usb_interfaces(registry, address):
+    """Return disks under the unique physical USB device of the serial port."""
+    port_devices = set()
+    media_devices = {}
+
+    def visit(node, usb):
+        if not isinstance(node, dict):
+            return
+        usb_class = node.get('IOObjectClass')
+        if usb_class in ('IOUSBHostDevice', 'IOUSBDevice', 'AppleUSBDevice') or (
+                'idVendor' in node and 'idProduct' in node and 'USB Address' in node):
+            identifier = node.get('IORegistryEntryID')
+            usb = identifier if isinstance(identifier, int) and identifier > 0 else None
+        if usb is not None:
+            if address in (node.get('IOCalloutDevice'), node.get('IODialinDevice')):
+                port_devices.add(usb)
+            bsd_name = node.get('BSD Name')
+            media_id = node.get('IORegistryEntryID')
+            if isinstance(bsd_name, str) and re.fullmatch(r'disk[0-9]+(?:s[0-9]+)*', bsd_name) and (
+                    isinstance(media_id, int) and media_id > 0):
+                media_devices.setdefault(usb, set()).add((bsd_name, media_id))
+        for child in node.get('IORegistryEntryChildren', []):
+            visit(child, usb)
+
+    for root in registry:
+        visit(root, None)
+    if len(port_devices) != 1:
+        return None, []
+    usb, = port_devices
+    disks = sorted(media_devices.get(usb, ()))
+    if len(disks) > 4 or len({name for name, _ in disks}) != len(disks):
+        return None, []
+    return usb, disks
+
+
+def _darwin_volume(address):
+    if Path(address).parent != Path('/dev') or not stat.S_ISCHR(os.stat(address).st_mode):
+        return None
+    registry = _darwin_plist(['/usr/sbin/ioreg', '-a', '-l', '-w', '0', '-p', 'IOService',
+                              '-r', '-c', 'IOUSBHostDevice'])
+    if not isinstance(registry, list):
+        return None
+    usb, disks = _darwin_usb_interfaces(registry, address)
+    volumes = []
+    for name, media_id in disks:
+        info = _darwin_plist(['/usr/sbin/diskutil', 'info', '-plist', '/dev/' + name])
+        if not isinstance(info, dict) or info.get('DeviceIdentifier') != name or (
+                info.get('BusProtocol') != 'USB' or info.get('Internal') is not False
+                or info.get('WritableVolume') is not True or info.get('FilesystemType') not in ('msdos', 'exfat')):
+            continue
+        mount = info.get('MountPoint')
+        if not isinstance(mount, str) or Path(mount).parent != Path('/Volumes') or not os.path.ismount(mount):
+            continue
+        volume_stat = os.stat(mount, follow_symlinks=False)
+        if not stat.S_ISDIR(volume_stat.st_mode):
+            continue
+        volumes.append(FirmwareVolume(mount, mount, str(usb), f'{name}:{media_id}', volume_stat.st_dev))
+    return volumes[0] if len(volumes) == 1 else None
+
+
 def firmware_volume(address):
     if sys.platform == 'win32':
         return _windows_volume(address)
     if sys.platform == 'linux':
         return _linux_volume(address)
+    if sys.platform == 'darwin':
+        return _darwin_volume(address)
     return None
 
 
@@ -199,12 +271,53 @@ def _publish_new_file(source, destination):
         raise OSError(code, os.strerror(code))
 
 
+def _stage_darwin_firmware(volume, data, verify):
+    # Keep every operation relative to a single open mount directory. A detached
+    # device cannot redirect the staged update onto another volume at the same path.
+    directory = os.open(volume.root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        if os.fstat(directory).st_dev != volume.device_number:
+            raise OSError('USB-диск контроллера изменился. Подключи его заново.')
+        try:
+            os.stat(FILENAME, dir_fd=directory, follow_symlinks=False)
+        except FileNotFoundError:
+            pass
+        else:
+            raise FileExistsError('На диске уже есть UPDATE.DAT. Проверь предыдущее обновление на контроллере.')
+        temporary = 'rmfw-' + secrets.token_hex(8) + '.part'
+        descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600, dir_fd=directory)
+        try:
+            with os.fdopen(descriptor, 'wb') as output:
+                output.write(data)
+                output.flush()
+                os.fsync(output.fileno())
+            verify()
+            rename = ctypes.CDLL(None, use_errno=True).renameatx_np
+            rename.argtypes = (ctypes.c_int, ctypes.c_char_p, ctypes.c_int, ctypes.c_char_p, ctypes.c_uint)
+            rename.restype = ctypes.c_int
+            if rename(directory, os.fsencode(temporary), directory, os.fsencode(FILENAME), 0x4):  # RENAME_EXCL
+                code = ctypes.get_errno()
+                if code == errno.EEXIST:
+                    raise FileExistsError('На диске уже есть UPDATE.DAT. Проверь предыдущее обновление на контроллере.')
+                raise OSError(code, os.strerror(code))
+        finally:
+            try:
+                os.unlink(temporary, dir_fd=directory)
+            except OSError:
+                pass
+    finally:
+        os.close(directory)
+
+
 def stage_firmware(volume, data, verify_volume):
     def verify():
         if verify_volume() != volume:
             raise OSError('USB-диск контроллера изменился. Подключи его заново и проверь обновление.')
 
     verify()
+    if sys.platform == 'darwin':
+        _stage_darwin_firmware(volume, data, verify)
+        return
     with _volume_root(volume) as root:
         destination = root / FILENAME
         if os.path.lexists(destination):

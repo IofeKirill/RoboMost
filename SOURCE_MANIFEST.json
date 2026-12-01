@@ -7,7 +7,7 @@
   "software_validation": {
     "windowsX64": "Qt 6.8.3 MinGW cross-build and installer integrity validation.",
     "linuxX64": "Qt 6.8.3 native build and installation smoke test.",
-    "macOS": "Native packaging requires a macOS runner and device acceptance tests."
+    "macOS": "Native macOS packages for Apple Silicon and Intel build and run automated compiler checks in GitHub Actions. USB and Bluetooth acceptance tests require physical controllers."
   },
   "bundledArduinoSdk": {
     "bundleId": "d13c09e025849d4ced3edca58e49029e23a0839cdc501a0a1f6bd3067b04cceb",
@@ -43,8 +43,8 @@
     },
     {
       "path": ".github/workflows/macos.yml",
-      "size": 1903,
-      "sha256": "ae5a013f05e592ae38f4ec01c5a9e53ba867c6b3941c3b822aee37f8766fe187"
+      "size": 2260,
+      "sha256": "1d18c6bc081056771760c2f4da54452063b97a685170a3a8b2720052c85c9146"
     },
     {
       "path": ".gitignore",
@@ -53,8 +53,8 @@
     },
     {
       "path": "CMakeLists.txt",
-      "size": 71717,
-      "sha256": "3289408dcb46415f3199cf6c8fc7bd42197dd7ca2806ed452d26f97dc40eff9b"
+      "size": 72369,
+      "sha256": "9a56e05a3bec8486f94b56b2761108705d76a431a02551dea476094111cd48c5"
     },
     {
       "path": "README-UPDATE_RU.md",
@@ -63,8 +63,8 @@
     },
     {
       "path": "README.md",
-      "size": 12397,
-      "sha256": "73f635a3f5328580491e0edb7fdc233365c00abaf910306734090248b15a42bc"
+      "size": 12229,
+      "sha256": "71392d8826277e417a6ca5dec43b8fe01e071685556374095c4f0c4f36575e77"
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
@@ -228,8 +228,8 @@
     },
     {
       "path": "docs/MACOS_INSTALL_RU.md",
-      "size": 3708,
-      "sha256": "33d048cda026c378c3875a623ab8e207b396d57745e3210292f3d9a2a825110a"
+      "size": 3501,
+      "sha256": "8afaadf98599011ed475b6d46e127bf936c02b3f6c711a33385182fd063ebd9d"
     },
     {
       "path": "docs/NXT_COMPLETE_UPDATE_RU.md",
@@ -630,6 +630,21 @@
       "path": "docs/v05-blocks-qa.json",
       "size": 1087,
       "sha256": "a0249c976ff5ceb87af24d8470efd83b4c1b0189c45565f58f722bc98019058c"
+    },
+    {
+      "path": "licenses/hidapi/AUTHORS.txt",
+      "size": 425,
+      "sha256": "38102075d829116ee23d7a1fe0cb53f0c6932a9275da0ca1a3885b44db1963b4"
+    },
+    {
+      "path": "licenses/hidapi/LICENSE-bsd.txt",
+      "size": 1534,
+      "sha256": "30eb1bef29b46f8ba7ab8b416035dbd93cb034a45481dd97815b944284582cd2"
+    },
+    {
+      "path": "licenses/hidapi/SOURCE.txt",
+      "size": 291,
+      "sha256": "08947117dc96bab4fc83cbf2c19764b0b94ed123e0ac961e83e299c2afc64bc9"
     },
     {
       "path": "licenses/qrcode-generator/LICENSE.txt",
@@ -3752,9 +3767,19 @@
       "sha256": "27210e6ec0405834d7f6e19f25415fef679f6355372eb3851be817cde7780977"
     },
     {
+      "path": "resources/simulator3d/camera-e6-down/robot.glb",
+      "size": 4012636,
+      "sha256": "2024aca6493c49210865570362c6af676a511d317c42cba371d96a9e196fdf70"
+    },
+    {
       "path": "resources/simulator3d/camera-e6-down/robot.json",
       "size": 26138,
       "sha256": "e55baa31915aaa1404e635dc7ecfaa873d5b8d095ce6bdfdab3bcf32824758ef"
+    },
+    {
+      "path": "resources/simulator3d/camera-e6-forward/robot.glb",
+      "size": 3711776,
+      "sha256": "2d7a59cfc83de2b056922511a9e897c42592722e59e6575617fa1f1044a4f076"
     },
     {
       "path": "resources/simulator3d/camera-e6-forward/robot.json",
@@ -3762,9 +3787,19 @@
       "sha256": "4fb2a20426d056ba6dfa8295fa000838358106fff66a65343d01a68f08187727"
     },
     {
+      "path": "resources/simulator3d/camera-e7-1743-down/robot.glb",
+      "size": 3967216,
+      "sha256": "7081f4a40d10f0936d4f9faef7c086950d1fc981164c06a7b036382886e6dd69"
+    },
+    {
       "path": "resources/simulator3d/camera-e7-1743-down/robot.json",
       "size": 22426,
       "sha256": "e5a6fe6940cabf5d4fab2b5328c1cf00c17f83451d7ca6026a7764b7e489a63d"
+    },
+    {
+      "path": "resources/simulator3d/camera-e7-1743-forward/robot.glb",
+      "size": 3506320,
+      "sha256": "1835a36366cbef558408831c3557e763335ff427db7e15873df191fd84276e9a"
     },
     {
       "path": "resources/simulator3d/camera-e7-1743-forward/robot.json",
@@ -3772,9 +3807,19 @@
       "sha256": "d21fec97749592837373a040e28844048a3357e275e754a3b189d5072d1b52e2"
     },
     {
+      "path": "resources/simulator3d/camera-e7-1756-down/robot.glb",
+      "size": 4684052,
+      "sha256": "cd5d763b745bb632c70b2a66448c35034cf62c1f2bb431b1e46516068db99531"
+    },
+    {
       "path": "resources/simulator3d/camera-e7-1756-down/robot.json",
       "size": 24602,
       "sha256": "f9b91978de83728ee4350da89fbf663b38e6bb4f84fcc4ee260d0c635906e227"
+    },
+    {
+      "path": "resources/simulator3d/camera-e7-1756-forward/robot.glb",
+      "size": 3594492,
+      "sha256": "e21501f55e1a36538f31bac9cf67c9728d93a49df3254311e40b3c49e01f66ed"
     },
     {
       "path": "resources/simulator3d/camera-e7-1756-forward/robot.json",
@@ -3782,9 +3827,19 @@
       "sha256": "50bb55a030cedff9b38bcc9718f7d105e3345f183fdcd4a0be569dfcbf8bd40a"
     },
     {
+      "path": "resources/simulator3d/camera-m6-down/robot.glb",
+      "size": 4165864,
+      "sha256": "512e9821028afa40348214a5dd04b91c3835493777e030442af1802f84e41fa3"
+    },
+    {
       "path": "resources/simulator3d/camera-m6-down/robot.json",
       "size": 20650,
       "sha256": "5b40c64e8a91b2d4c40a1fbd1b9e4fcdd4e4320a23300c483e2f5dae075cd441"
+    },
+    {
+      "path": "resources/simulator3d/camera-m6-forward/robot.glb",
+      "size": 3279320,
+      "sha256": "e2c8b87adcb97505e05f60fd8b79e89b6f494d0fe5ffb693d34b9e0935687b89"
     },
     {
       "path": "resources/simulator3d/camera-m6-forward/robot.json",
@@ -4042,6 +4097,11 @@
       "sha256": "58d46fe80a19c9d04f92cb9bb03e24be3b1ad3f7bb915cdf8c16d96e9a50c8fa"
     },
     {
+      "path": "resources/simulator3d/mecanum-camera/robot.glb",
+      "size": 8940960,
+      "sha256": "1a8894a64d5b8742cf886c8365602a1d1a7a336f2d15cee17da52e24d8de707e"
+    },
+    {
       "path": "resources/simulator3d/mecanum-camera/robot.json",
       "size": 40159,
       "sha256": "00eac0d964515b285360653d0138dc456630db1343700fa89a203f797c61dee6"
@@ -4093,13 +4153,18 @@
     },
     {
       "path": "resources/simulator3d/robot-e7/SOURCE.md",
-      "size": 1358,
-      "sha256": "a65ec5c2fc1d8c629c1adca7e992d0906b71754a986d72098c5f0cda0e5a24dc"
+      "size": 1418,
+      "sha256": "b93e28955a78c69cdd5b2159b5f21d96802f3e6f968e9d4f56cb3b0d0ee09590"
     },
     {
       "path": "resources/simulator3d/robot-e7/assembly.json",
       "size": 10596,
       "sha256": "70646497c6d383c7c0111be839bbf4f32deb4d191ffd2bd8d80df8d88a117dc3"
+    },
+    {
+      "path": "resources/simulator3d/robot-e7/robot.glb",
+      "size": 2794776,
+      "sha256": "c0923e609f34a61c873b2a4c395bee4be1b488fe0032d8822d57b92743ec79ef"
     },
     {
       "path": "resources/simulator3d/robot-e7/robot.json",
@@ -4315,6 +4380,11 @@
       "path": "resources/simulator3d/robot1/colors.json",
       "size": 2942,
       "sha256": "975e31fd76f6ccbd916f8e8f9988162ff1fcc47d5eb06e351108d8fb6a982637"
+    },
+    {
+      "path": "resources/simulator3d/robot1/robot1.glb",
+      "size": 3498132,
+      "sha256": "bb8fb609958ff3733212c5cc4d3d5695c1054da8cf3ff63cac800bda8a442856"
     },
     {
       "path": "resources/simulator3d/robot2/robot2.glb",
@@ -4535,6 +4605,11 @@
       "path": "runtime/nxt/firmware/manifest.json",
       "size": 324,
       "sha256": "f6df9da3185a94388476a1f3662720c6e7eb9d715c129f0e306943b6da5179a4"
+    },
+    {
+      "path": "runtime/nxt/macos/NeXTTool.py",
+      "size": 7112,
+      "sha256": "bc8e55c6bd2ef90dc27e095d52c18f354377f97853df7fbbd5bf34d8b08f1e0d"
     },
     {
       "path": "runtime/nxt/nbc/LICENSE-MPL-1.1.txt",
@@ -6543,8 +6618,8 @@
     },
     {
       "path": "runtime/zmrobo/transport/firmware_update.py",
-      "size": 9797,
-      "sha256": "31b72ed19ca8c7d91cbea7e17395742633c707c64e4aba99588862cd14f594c8"
+      "size": 15233,
+      "sha256": "a8486b3fb54b4352177125918d13376b78b722d8e5839cde54d3463e64991fc8"
     },
     {
       "path": "runtime/zmrobo/transport/runtime_probe.py",
@@ -6852,9 +6927,34 @@
       "sha256": "8f5d9e8cff1a0fb8f4b98adb0e370c4d77d0af33feede009bd09641a91c41157"
     },
     {
-      "path": "scripts/ci/package-macos-preview.sh",
-      "size": 2481,
-      "sha256": "67740f3727ad4f93f0f9d294454a0977e8dc393fafe226748b3d74e5c795a7e3"
+      "path": "scripts/ci/build-macos-desktop.sh",
+      "size": 2295,
+      "sha256": "72fb40317c303ac9b6df40006f6377e06a3d3733ff1671bb007e306a40c94212"
+    },
+    {
+      "path": "scripts/ci/build-macos-nxt.sh",
+      "size": 5518,
+      "sha256": "9436cf90ab96c231ac44f8735cd18e0a53e5a9907e53813fc9fcef1a779bbe96"
+    },
+    {
+      "path": "scripts/ci/macos-arduino-lock.json",
+      "size": 19456,
+      "sha256": "27c3269a942c672e321e0c2a4b39e83109a185f3c20750f532de5e8a45c516a3"
+    },
+    {
+      "path": "scripts/ci/package-macos-ci.sh",
+      "size": 2960,
+      "sha256": "491ad098bb17870e280c80079cb5b048d65e8c838c28273da771cba24c292646"
+    },
+    {
+      "path": "scripts/ci/prepare-macos-arduino.py",
+      "size": 5326,
+      "sha256": "71b3fbf798d66ffde5d32eca724d5cd13b95d0577b7ef8874e8c194d6bf01e36"
+    },
+    {
+      "path": "scripts/ci/stage-macos-ev3.sh",
+      "size": 5205,
+      "sha256": "d38a83203643cc61f0f20e02d9430c5796457642ea2c77302c9a3d23c728278f"
     },
     {
       "path": "scripts/distribution-files.json",
@@ -6933,8 +7033,8 @@
     },
     {
       "path": "src/app/BuildManager.cpp",
-      "size": 118464,
-      "sha256": "9652d9dc38b961ebd94fc395093b7c654bd568d195880761f900ae43ce7bdd03"
+      "size": 118944,
+      "sha256": "afd35be05291492984a7b08fb8b99236c5319cf717e20af5ee1a6e74a364be8a"
     },
     {
       "path": "src/app/BuildManager.h",
@@ -7458,8 +7558,8 @@
     },
     {
       "path": "src/device/EV3Connection.cpp",
-      "size": 52291,
-      "sha256": "b6379e4bebfb0b07bbcdae690143f368a36d3d030ec172b1da313a8fcb7f369c"
+      "size": 55497,
+      "sha256": "196b5425a6241e654f49bee83fe34b3769185b30e0d98dc25b899ad15e97e25b"
     },
     {
       "path": "src/device/EV3Connection.h",
@@ -7468,8 +7568,8 @@
     },
     {
       "path": "src/device/NXTSetupDialog.h",
-      "size": 11488,
-      "sha256": "fae7eb442c024d5fb92302d89d831d972be7f82ba387ff0fe41cd5b39f0e4491"
+      "size": 12812,
+      "sha256": "ecedfbab17719148dfd477fc5f27d4e0c9456a84e11061bed788c1a3f1798810"
     },
     {
       "path": "src/device/SensorCatalog.cpp",
@@ -8243,8 +8343,8 @@
     },
     {
       "path": "tests/test_device.cpp",
-      "size": 25218,
-      "sha256": "c9ab9972dba381d073989bd738c65a0ea21bfff0ca9d914b2d62930d6d5d0d2d"
+      "size": 25267,
+      "sha256": "396eac897ef294cce2b4bd072e07ba6ccd3acbaef15a5e87765557f54d3b5530"
     },
     {
       "path": "tests/test_distribution_resources.cpp",
@@ -8498,8 +8598,8 @@
     },
     {
       "path": "tests/test_zmrobo_transport.py",
-      "size": 14700,
-      "sha256": "3ddfa8ad2ab38458de9db6d5bf871eea8dce9793fd978e8bd7cf0c0c04d9b91e"
+      "size": 15543,
+      "sha256": "96ed94a53d8a78a8a14f3251a392628eef57784557f7965a451e4408f347ed88"
     },
     {
       "path": "tests/zmrobo_blocks_generator.test.cjs",
@@ -8520,6 +8620,21 @@
       "path": "tests/zmrobo_diagram_generator.test.cjs",
       "size": 8291,
       "sha256": "3fd2d4ab2e6d05e058240c3db7a7a1834b28c25dc2a737818ceaa54470a95133"
+    },
+    {
+      "path": "third_party/hidapi/hid.c",
+      "size": 44671,
+      "sha256": "0770e9b42138f9a42e91c8ddb4ddbd0696ebaf6f6535c969b7b36b8caa90ae80"
+    },
+    {
+      "path": "third_party/hidapi/hidapi.h",
+      "size": 23874,
+      "sha256": "c9cef28c53a13a9403e54d5a8a099d51afff119ab04094df89356df0833a822e"
+    },
+    {
+      "path": "third_party/hidapi/hidapi_darwin.h",
+      "size": 3128,
+      "sha256": "48854f6f6b612a90291c3de83a5755c2ed8642da173151a41377090821c39187"
     },
     {
       "path": "third_party/simavr/COPYING",

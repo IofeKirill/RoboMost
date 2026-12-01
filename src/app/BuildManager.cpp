@@ -2119,6 +2119,9 @@ void BuildManager::build(const QString &source, const QString &directory, Target
                 paths << QDir(vs).filePath("Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin")
                       << QDir(vs).filePath("Common7/IDE/CommonExtensions/Microsoft/CMake/Ninja");
             paths << ApplicationPaths::dataDirectory() + "/tools";
+#ifdef Q_OS_MACOS
+            paths.prepend(ApplicationPaths::dataDirectory() + "/toolchains/desktop/bin");
+#endif
             return QStandardPaths::findExecutable(name, paths);
         };
         auto cpp = usePortable ? portable.value("compiler").toString()
@@ -2319,8 +2322,16 @@ void BuildManager::build(const QString &source, const QString &directory, Target
                 flags << flag.toString();
             extraFlags = flags.join(' ');
             args << "-DCMAKE_C_FLAGS=" + extraFlags;
-        } else
-            extraFlags = QSettings().value("compiler/armFlags").toString();
+        } else {
+#ifdef Q_OS_MACOS
+            const auto armBin = QDir(ApplicationPaths::dataDirectory()).filePath("toolchains/ev3/bin");
+            if (QFileInfo(cpp).absolutePath() == armBin) {
+                extraFlags = QStringLiteral("-mcpu=arm926ej-s -mfloat-abi=soft");
+                args << "-DCMAKE_C_FLAGS=" + extraFlags;
+            }
+#endif
+            extraFlags = QSettings().value("compiler/armFlags", extraFlags).toString();
+        }
         args << "-DCMAKE_CXX_FLAGS=" + extraFlags;
         if (usePortable) {
             // The bundled build always configures the single-config Ninja generator.

@@ -29,8 +29,17 @@ extern "C" {
 #include <errno.h>
 #endif
 
+#ifdef Q_OS_MACOS
+#include <hidapi.h>
+#include <hidapi_darwin.h>
+#endif
+
 namespace studio {
 namespace {
+#ifdef Q_OS_MACOS
+QMutex macHidManagerMutex;
+#endif
+
 QByteArray byte(quint8 value) {
     return QByteArray(1, static_cast<char>(value));
 }
@@ -297,6 +306,9 @@ struct EV3Connection::Native {
     int inputReport = 1025, outputReport = 1025;
 #else
     int handle = -1;
+#ifdef Q_OS_MACOS
+    hid_device *usb = nullptr;
+#endif
 #endif
 };
 
@@ -369,6 +381,15 @@ QStringList EV3Connection::discoverUSB() {
             paths.append(path);
     }
     SetupDiDestroyDeviceInfoList(info);
+#elif defined(Q_OS_MACOS)
+    QMutexLocker lock(&macHidManagerMutex);
+    auto *devices = hid_enumerate(0x0694, 0x0005);
+    for (auto *device = devices; device; device = device->next) {
+        if (device->bus_type == HID_API_BUS_USB && device->path)
+            paths.append(QString::fromUtf8(device->path));
+    }
+    hid_free_enumeration(devices);
+    paths.removeDuplicates();
 #else
     for (const auto &entry : QDir(QStringLiteral("/sys/class/hidraw"))
                                  .entryList({QStringLiteral("hidraw*")}, QDir::Dirs | QDir::NoDotAndDotDot)) {
@@ -411,6 +432,12 @@ void EV3Connection::disconnectDevice() {
         native_->handle = INVALID_HANDLE_VALUE;
     }
 #else
+#ifdef Q_OS_MACOS
+    if (native_->usb) {
+        hid_close(native_->usb);
+        native_->usb = nullptr;
+    }
+#endif
     if (native_->handle >= 0) {
         ::close(native_->handle);
         native_->handle = -1;
@@ -478,6 +505,18 @@ bool EV3Connection::connectUSB(const QString &requested) {
         }
         HidD_FreePreparsedData(pp);
     }
+#elif defined(Q_OS_MACOS)
+    if (!requested.isEmpty() && !discoverUSB().contains(path))
+        return fail(QStringLiteral("Выбранный USB EV3 больше не подключён."));
+    QMutexLocker lock(&macHidManagerMutex);
+    hid_darwin_set_open_exclusive(0);
+    native_->usb = hid_open_path(path.toUtf8().constData());
+    if (!native_->usb) {
+        const auto error = QString::fromWCharArray(hid_error(nullptr));
+        lock.unlock();
+        return fail(QStringLiteral("Не удалось открыть USB EV3: ") + error);
+    }
+    lock.unlock();
 #else
     native_->handle = ::open(path.toLocal8Bit().constData(), O_RDWR | O_NONBLOCK);
     if (native_->handle < 0)
@@ -592,6 +631,23 @@ bool EV3Connection::writePacket(const QByteArray &packet) {
         return fail(QStringLiteral("Неполная отправка EV3: %1 из %2 байт.")
                         .arg(result.count).arg(bytes.size()));
 #else
+#ifdef Q_OS_MACOS
+    if (transport_ == Transport::USB) {
+        // HIDAPI wants a zero report ID for the EV3's unnumbered 1024-byte report.
+        constexpr qsizetype reportSize = 1024;
+        if (bytes.size() > reportSize)
+            return fail(QStringLiteral("Пакет превышает размер HID-отчёта."));
+        bytes.append(QByteArray(reportSize - bytes.size(), '\0'));
+        bytes.prepend('\0');
+        const int sent = hid_write(native_->usb, reinterpret_cast<const unsigned char *>(bytes.constData()),
+                                   size_t(bytes.size()));
+        if (sent == bytes.size())
+            return true;
+        const auto message = QString::fromWCharArray(hid_error(native_->usb));
+        disconnectDevice();
+        return fail(QStringLiteral("Ошибка отправки USB EV3: ") + message);
+    }
+#endif
     if (transport_ == Transport::USB)
         bytes.prepend('\0');
     qint64 offset = 0;
@@ -659,6 +715,31 @@ QByteArray EV3Connection::readPacket() {
         }
         pending_ += chunk;
 #else
+#ifdef Q_OS_MACOS
+        if (transport_ == Transport::USB) {
+            QByteArray chunk(1024, '\0');
+            const int remaining = int(std::max<qint64>(1, timeout_ - timer.elapsed()));
+            const int amount = hid_read_timeout(native_->usb, reinterpret_cast<unsigned char *>(chunk.data()),
+                                                size_t(chunk.size()), remaining);
+            if (amount < 0) {
+                const auto message = QString::fromWCharArray(hid_read_error(native_->usb));
+                disconnectDevice();
+                fail(QStringLiteral("Ошибка чтения USB EV3: ") + message);
+                return {};
+            }
+            if (!amount)
+                break;
+            if (amount >= 2) {
+                const int size = int(r16(chunk, 0)) + 2;
+                if (size >= 5 && size <= amount) {
+                    chunk.truncate(size);
+                    return chunk;
+                }
+            }
+            fail(QStringLiteral("Повреждён ответ USB EV3."));
+            return {};
+        }
+#endif
         fd_set fds;
         FD_ZERO(&fds);
         FD_SET(native_->handle, &fds);

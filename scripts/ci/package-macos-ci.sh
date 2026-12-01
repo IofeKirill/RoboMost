@@ -53,6 +53,13 @@ done
 printf 'Qt %s sources: https://download.qt.io/archive/qt/6.8/%s/submodules/\n' \
     "$QT_VERSION" "$QT_VERSION" > "$qt_licenses/SOURCES.txt"
 
+python3 scripts/ci/prepare-macos-arduino.py --arch "$TARGET_ARCH" --target "$dependencies/arduino-sdk" --check-compile
+bash scripts/ci/build-macos-nxt.sh "$dependencies/toolchains"
+bash scripts/ci/build-macos-desktop.sh "$dependencies/toolchains"
+bash scripts/ci/stage-macos-ev3.sh "$dependencies/toolchains"
+
+version="$(sed -nE 's/^project\(EV3Studio VERSION ([0-9.]+).*/\1/p' CMakeLists.txt)"
+test -n "$version"
 mkdir -p dist
 python3 scripts/package-macos.py \
     --build build-macos \
@@ -60,5 +67,6 @@ python3 scripts/package-macos.py \
     --node "$dependencies/$node" --python "$python_root" \
     --python-packages "$dependencies/python-packages" \
     --spike-compilers "$dependencies/spike-compilers" \
-    --preview-without-arduino-sdk \
-    --output "dist/RoboMost-macOS-$TARGET_ARCH-preview.dmg"
+    --arduino-sdk "$dependencies/arduino-sdk" \
+    --toolchains "$dependencies/toolchains" \
+    --output "dist/RoboMost-$version-alpha-macOS-$TARGET_ARCH.dmg"

@@ -12,7 +12,11 @@
 #include <iostream>
 #include <cstring>
 #ifndef Q_OS_WIN
+#ifdef Q_OS_MACOS
+#include <util.h>
+#else
 #include <pty.h>
+#endif
 #include <unistd.h>
 #include <thread>
 #include <atomic>
