@@ -186,8 +186,13 @@ class MainWindow : public QMainWindow {
     std::shared_ptr<FolderWorkspaceState> m_folderWorkspace;
     int m_contextRobot = -1;
     QPointer<QProcess> m_nxcBuilder;
-    QString m_zmPendingUpload, m_zmPendingSource;
-    bool m_zmPendingPlay = false;
+    struct ZMROBOProgram {
+        QString path, source, controller;
+        bool play = false;
+        QString connectAction = {};
+    };
+    ZMROBOProgram m_zmPendingProgram;
+    bool m_zmConnectionDialogOpen = false;
     QMap<int, QProcess *> m_processes;
     QMap<int, QString> m_binaries;
     QQueue<QPair<int, QString>> m_buildQueue;
@@ -212,6 +217,7 @@ class MainWindow : public QMainWindow {
             *m_compileAction = nullptr;
     QWidget *welcomePage();
     void refreshWelcome();
+    void deleteRecentProject(const QString &path);
     QWidget *simulationPage();
     QWidget *configurationPage();
     void createMenus();
@@ -250,7 +256,8 @@ class MainWindow : public QMainWindow {
     void compileNXCBrick(bool uploadAfterBuild = false);
     void refreshPlatformCommands();
     void filterPlatformCommands();
-    void connectZMROBO();
+    void connectZMROBO(bool usbOnly = false);
+    void sendPendingZMROBOProgram();
     void checkZMROBOFirmware();
     bool editingSpike() const;
     void initializeSpikeConnection();
@@ -258,6 +265,7 @@ class MainWindow : public QMainWindow {
     void runOnSpike();
     void sendSpikeProgram(const QString &file, const QString &source, bool play);
     void runOnZMROBO();
+    void stopOnZMROBO();
     void refreshHardwareControls();
     void refreshSimulationControls();
     void showUploadToast();

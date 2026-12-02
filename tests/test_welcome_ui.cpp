@@ -35,7 +35,7 @@ int main(int argc, char **argv) {
     QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, temporary.path());
     QStandardPaths::setTestModeEnabled(true);
     studio::RussianTranslation::install();
-    const auto path = temporary.filePath("Урок с длинным названием.robomost");
+    const auto path = temporary.filePath("Урок & пример с длинным названием.robomost");
     QFile file(path); file.open(QIODevice::WriteOnly); file.write("{}"); file.close();
     const auto codePath = temporary.filePath("Программа.py");
     QFile code(codePath); code.open(QIODevice::WriteOnly); code.write("pass\n"); code.close();
@@ -95,14 +95,34 @@ int main(int argc, char **argv) {
         bool recent = false, controller = false, fullPath = false;
         for (auto *button : window.findChildren<QPushButton *>()) if (button->property("recentProject").toBool()) {
             recent = true;
-            check(button->property("projectPath").toString() == path && button->height() < 100,
-                  "A recent project keeps its file identity in a compact row");
+            check(button->property("projectPath").toString() == path && button->height() < 100 &&
+                      button->contextMenuPolicy() == Qt::CustomContextMenu,
+                  "A recent project keeps its file identity and offers a context menu in a compact row");
             for (auto *label : button->findChildren<QLabel *>()) {
                 controller |= label->text() == "E6";
                 fullPath |= label->toolTip() == QDir::toNativeSeparators(QFileInfo(path).absoluteFilePath());
             }
         }
         check(recent && controller && fullPath, "Recent projects expose their controller and full path");
+        auto *recentMenu = window.findChild<QMenu *>("recentProjectsMenu");
+        check(recentMenu && QMetaObject::invokeMethod(recentMenu, "aboutToShow"),
+              "The Projects menu opens the recent projects submenu");
+        check(recentMenu->actions().size() == 1 && recentMenu->actions().first()->isEnabled() &&
+                  recentMenu->actions().first()->text() == "Урок && пример с длинным названием" &&
+                  recentMenu->actions().first()->toolTip() == QDir::toNativeSeparators(QFileInfo(path).absoluteFilePath()),
+              "The recent menu shares the home history, omits stale paths and shows the full project path");
+        bool confirmedScope = false;
+        QTimer::singleShot(0, &window, [&] {
+            auto *confirm = window.findChild<QMessageBox *>("deleteRecentProjectConfirm");
+            if (!confirm) return;
+            auto *cancel = confirm->button(QMessageBox::Cancel);
+            confirmedScope = confirm->text().contains(QDir::toNativeSeparators(path)) &&
+                             confirm->defaultButton() == cancel;
+            if (cancel) cancel->click();
+        });
+        window.deleteRecentProject(path);
+        check(confirmedScope && QFileInfo(path).isFile() && QSettings().value("projects/recent").toStringList().contains(path),
+              "Canceling trash confirmation preserves the file and recent entry");
         check(!window.findChild<QPushButton *>("homeExampleProject"),
               "Home with projects has no example button");
         for (auto *menu : window.menuBar()->findChildren<QMenu *>())
@@ -146,6 +166,10 @@ int main(int argc, char **argv) {
         window.refreshWelcome(); paint();
         check(!window.findChild<QPushButton *>("homeExampleProject") && !window.findChild<QWidget *>("homeRecentPane"),
               "Home with no recent projects has no example button or empty recent-projects section");
+        QMetaObject::invokeMethod(recentMenu, "aboutToShow");
+        check(recentMenu->actions().size() == 1 && !recentMenu->actions().first()->isEnabled() &&
+                  recentMenu->actions().first()->text() == "Нет недавних проектов",
+              "The recent menu refreshes when opened after the history changes");
         bool hardwareNoticeWorks = false;
         QTimer::singleShot(0, &window, [&] {
             auto *dialog = window.findChild<QDialog *>("projectLanguageDialog");

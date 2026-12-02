@@ -13,6 +13,7 @@
 #include "app/ProjectBundle.h"
 #include "app/ControllerProfile.h"
 #include "device/ZMROBOConnection.h"
+#include "blocks/BlocksEditor.h"
 #include "editor/CodeEditor.h"
 #include "sim/World.h"
 #include "sim/ZMRobotData.h"
@@ -78,72 +79,64 @@ void inspectDiscovery(studio::MainWindow &window) {
         auto *dialog = window.findChild<QDialog *>("zmConnectionDialog");
         try {
             check(dialog && dialog->isVisible(), "real ZMROBO discovery dialog opens");
-            auto *transport = dialog->findChild<QComboBox *>("zmTransport");
+            auto *disk = dialog->findChild<QPushButton *>("zmStorageMethod");
+            auto *debug = dialog->findChild<QPushButton *>("zmDebugMethod");
+            auto *bluetooth = dialog->findChild<QPushButton *>("zmBluetoothMethod");
+            auto *back = dialog->findChild<QPushButton *>("zmConnectionMethods");
             auto *devices = dialog->findChild<QComboBox *>("zmDevicePicker");
-            auto *mounts = dialog->findChild<QComboBox *>("zmMountPicker");
             auto *scan = dialog->findChild<QPushButton *>("zmScanDevices");
             auto *connect = dialog->findChild<QPushButton *>("connectZmDevice");
             auto *status = dialog->findChild<QLabel *>("zmDiscoveryStatus");
-            check(transport && devices && mounts && scan && connect && status, "real discovery controls are present");
-            check(!transport->isEditable() && !devices->isEditable() && !mounts->isEditable() &&
-                      dialog->findChildren<QLineEdit *>().isEmpty(),
-                  "connection and mount choices offer no manual text entry");
-            check(devices->count() == 0 && !connect->isEnabled(), "Connect starts disabled without a discovered selection");
+            check(disk && debug && bluetooth && back && devices && scan && connect && status, "real discovery controls are present");
+            check(disk->text() == QStringLiteral("Загрузка программы") && debug->text() == QStringLiteral("Отладка по USB"),
+                  "USB storage and COM debugging have distinct labels");
+            check(!devices->isEditable() && dialog->findChildren<QLineEdit *>().isEmpty(),
+                  "connection choices offer no manual text entry");
             using Device = studio::ZMROBOConnection;
+            debug->click();
+            check(devices->isVisible() && devices->count() == 0 && !connect->isEnabled() &&
+                      connect->text() == QStringLiteral("Отладка по USB"),
+                  "USB debug waits for a discovered COM port");
             window.m_zmDevice->devicesFound(QJsonArray{QJsonObject{{"address", "wrong-transport"}}}, Device::Bluetooth);
             check(devices->count() == 0 && !connect->isEnabled(), "late results for a different transport are ignored");
             window.m_zmDevice->devicesFound({}, Device::USBSerial);
-            check(!connect->isEnabled() && scan->isEnabled() && transport->isEnabled() &&
-                      status->text().contains(QString::fromUtf8("Устройства не найдены")) &&
-                      !status->text().contains(QString::fromUtf8("вручную")),
-                  "empty search offers retry without a manual-address fallback");
+            check(!connect->isEnabled() && scan->isEnabled() && status->text().contains(QStringLiteral("Роботы не найдены")),
+                  "empty COM search offers retry");
             window.m_zmDevice->devicesFound(QJsonArray{QJsonObject{{"name", "Missing address"}},
                                                          QJsonObject{{"address", "   "}}}, Device::USBSerial);
             check(devices->count() == 0 && !connect->isEnabled(), "malformed discoveries cannot enable Connect");
-            const QJsonArray usb{
+            window.m_zmDevice->devicesFound(QJsonArray{
                 QJsonObject{{"address", "COM_REMOVED_H"}, {"name", "H-RCU USB"}},
                 QJsonObject{{"address", "COM_OPAQUE_H"}, {"controller", "H"}},
-                QJsonObject{{"port", "COM_TEST_1"}, {"name", "E6 USB"}, {"mountpoint", "/media/one"},
-                            {"mountpoints", QJsonArray{"/media/one", "/media/two", "/media/one"}}},
-                QJsonObject{{"address", "COM_TEST_2"}, {"name", "M6 USB"}}};
-            window.m_zmDevice->devicesFound(usb, Device::USBSerial);
+                QJsonObject{{"port", "COM_TEST_1"}, {"controller", "E6"}},
+                QJsonObject{{"address", "COM_TEST_2"}, {"identifying", true}}}, Device::USBSerial);
             check(devices->count() == 2 && devices->currentData().toString() == "COM_TEST_1" && connect->isEnabled(),
-                  "USB discovery hides H-labelled and H-metadata rows while preserving supported devices");
-            check(mounts->isVisible() && mounts->count() == 2 && !mounts->isEditable() &&
-                      mounts->itemData(0).toString() == "/media/one" && mounts->itemData(1).toString() == "/media/two",
-                  "USB mount choices contain only deduplicated discovered paths");
-            mounts->setCurrentIndex(1);
-            check(mounts->currentData().toString() == "/media/two", "user can select a discovered alternate USB mount");
-            devices->setCurrentIndex(1);
-            check(connect->isEnabled() && devices->currentData().toString() == "COM_TEST_2" &&
-                      mounts->count() == 0 && mounts->isHidden(),
-                  "changing a discovered device removes the previous device's mount choices");
-            // Select the transport under a signal blocker: this tests the real
-            // result/filter handlers without invoking system USB/Bluetooth APIs.
-            {
-                QSignalBlocker block(transport);
-                transport->setCurrentIndex(transport->findData(int(Device::Bluetooth)));
-            }
+                  "COM discovery hides unsupported models and preserves discovered ports");
+            check(devices->itemText(1).contains(QStringLiteral("определяем модель")), "delayed model detection is visible");
+            back->click();
+            bluetooth->click();
             window.m_zmDevice->devicesFound(QJsonArray{
                 QJsonObject{{"address", "00:00:00:00:00:01"}, {"model", "H-RCU"}},
-                QJsonObject{{"address", "00:00:00:00:00:02"}, {"name", "RCU_H"}},
-                QJsonObject{{"address", "AA:BB:CC:DD:EE:FF"}, {"name", "E7 Bluetooth motor H"}}},
-                Device::Bluetooth);
-            check(devices->count() == 1 && connect->isEnabled() && mounts->isHidden() &&
-                      devices->currentData().toString() == "AA:BB:CC:DD:EE:FF",
-                  "Bluetooth selects only a discovered address without exposing mount editing");
-            {
-                QSignalBlocker block(transport);
-                transport->setCurrentIndex(transport->findData(int(Device::USBStorage)));
-            }
-            window.m_zmDevice->devicesFound(QJsonArray{
-                QJsonObject{{"path", "/media/OPAQUE_REMOVED"}, {"name", "ZMROBO HRCU"}},
-                QJsonObject{{"path", "/media/ROBOT_TEST"},
-                                                                   {"name", "H USB disk"},
-                                                                   {"mountpoint", "/media/ROBOT_TEST"}}}, Device::USBStorage);
-            check(devices->count() == 1 && connect->isEnabled() && mounts->isHidden() &&
-                      devices->currentData().toString() == "/media/ROBOT_TEST",
-                  "USB storage uses only its discovered path");
+                QJsonObject{{"address", "AA:BB:CC:DD:EE:FF"}, {"name", "E7 Bluetooth motor H"}}}, Device::Bluetooth);
+            check(devices->count() == 1 && connect->isEnabled() &&
+                      devices->currentData().toString() == "AA:BB:CC:DD:EE:FF" &&
+                      connect->text() == QStringLiteral("Подключить по Bluetooth"),
+                  "explicit Bluetooth uses its own discovery and confirmation");
+            back->click();
+            disk->click();
+            window.m_zmDevice->devicesFound(QJsonArray{}, Device::USBStorage);
+            const auto storage = [&](const QString &identity) {
+                window.m_zmDevice->devicesFound(QJsonArray{
+                    QJsonObject{{"path", "/media/OPAQUE_REMOVED"}, {"name", "ZMROBO HRCU"}},
+                    QJsonObject{{"path", "/media/ROBOT_TEST"}, {"name", "E7-RCU"}, {"volumeId", identity}}}, Device::USBStorage);
+            };
+            storage("original-volume");
+            check(devices->count() == 1 && connect->isEnabled() &&
+                      devices->currentData().toString() == "/media/ROBOT_TEST" &&
+                      devices->currentData(Qt::UserRole + 1).toString() == "original-volume",
+                  "USB storage remembers the identity of its discovered path");
+            storage("replacement-volume");
+            check(devices->count() == 1 && !connect->isEnabled(), "replacement disk at the same path requires a new selection");
             window.m_zmDevice->devicesFound({}, Device::USBStorage);
             check(!connect->isEnabled() && scan->isEnabled() && devices->count() == 0,
                   "disappearing USB storage disables Connect and leaves retry available");
@@ -158,6 +151,69 @@ void inspectDiscovery(studio::MainWindow &window) {
     check(callbackFailure.isEmpty(), qPrintable(callbackFailure));
     check(inspected && !window.m_zmDevice->isConnected(), "rejecting the inspected dialog leaves hardware disconnected");
 }
+
+void inspectProgramUpload(studio::MainWindow &window) {
+    QSettings().setValue("zmrobo/preferredConnection", "usb");
+    // Force manual disk selection without writing to any real connected disk.
+    window.m_zmPendingProgram = {"test.py", "", "UI-TEST", false};
+    QString callbackFailure;
+    bool inspected = false;
+    QTimer::singleShot(0, &window, [&] {
+        auto *dialog = window.findChild<QDialog *>("zmConnectionDialog");
+        try {
+            check(dialog && dialog->isVisible(), "ordinary F6 opens storage selection when it cannot upload directly");
+            auto *debug = dialog->findChild<QPushButton *>("zmDebugMethod");
+            auto *devices = dialog->findChild<QComboBox *>("zmDevicePicker");
+            auto *confirm = dialog->findChild<QPushButton *>("connectZmDevice");
+            check(debug && debug->isHidden() && devices && devices->isVisible() && confirm &&
+                      confirm->text() == QStringLiteral("Загрузка программы"),
+                  "a remembered USB connection does not send an ordinary upload through COM");
+            window.m_zmPendingProgram.controller = "E7";
+            using Device = studio::ZMROBOConnection;
+            window.m_zmDevice->devicesFound(QJsonArray{
+                QJsonObject{{"address", "COM_TEST"}, {"controller", "E7"}}}, Device::USBSerial);
+            check(devices->findData("COM_TEST") == -1, "COM results never enter the storage picker");
+            window.m_zmDevice->devicesFound(QJsonArray{}, Device::USBStorage);
+            window.m_zmDevice->devicesFound(QJsonArray{
+                QJsonObject{{"address", "/media/e6"}, {"controller", "E6"}, {"volumeId", "e6"}},
+                QJsonObject{{"address", "/media/e7"}, {"controller", "E7"}, {"volumeId", "e7"}}}, Device::USBStorage);
+            check(devices->count() == 1 && devices->currentData().toString() == "/media/e7" && confirm->isEnabled(),
+                  "ordinary E7 upload filters known mismatching USB disks");
+            inspected = true;
+        } catch (const std::exception &error) {
+            callbackFailure = QString::fromUtf8(error.what());
+        }
+        if (dialog) dialog->reject();
+    });
+    window.connectZMROBO();
+    check(callbackFailure.isEmpty(), qPrintable(callbackFailure));
+    check(inspected && window.m_zmPendingProgram.path.isEmpty(), "rejecting the upload cancels the queued program");
+    QSettings().remove("zmrobo/preferredConnection");
+}
+
+void inspectProgramTabs(const QTemporaryDir &temporary) {
+    studio::MainWindow window;
+    window.show();
+    const auto first = temporary.filePath("One.rmdiagram");
+    const auto second = temporary.filePath("Two.rmdiagram");
+    const auto project = QJsonDocument(studio::BlocksEditor::emptyDiagram("E7")).toJson();
+    write(first, project);
+    write(second, project);
+    window.openVisualProgram(first, "E7", false);
+    check(window.m_editors->count() == 1 && window.m_editors->tabBar()->isHidden(),
+          "the filename row is hidden for one diagram");
+    window.openVisualProgram(second, "E7", false);
+    check(window.m_editors->count() == 2 && window.m_editors->tabBar()->isVisible(),
+          "two diagrams show their filename navigation row");
+    window.m_editors->setCurrentIndex(0);
+    check(window.m_editors->currentWidget()->property("path").toString() == first && window.m_editors->tabsClosable(),
+          "switching and closing tabs are available with two diagrams");
+    window.m_editors->tabCloseRequested(1);
+    check(window.m_editors->count() == 1 && window.m_editors->tabBar()->isHidden() &&
+              window.m_editors->currentWidget()->property("path").toString() == first,
+          "closing the second diagram hides the row while leaving the first editor open");
+}
+
 }
 
 int main(int argc, char **argv) {
@@ -249,7 +305,11 @@ int main(int argc, char **argv) {
         window.m_workspace->setCurrentIndex(0); QApplication::processEvents();
         check(dock->isVisible(), "returning to text restores the command catalogue");
         inspectDevicePolicy();
+        QSettings().setValue("tools/python", temporary.filePath("unavailable-test-python"));
         inspectDiscovery(window);
+        inspectProgramUpload(window);
+        QSettings().remove("tools/python");
+        inspectProgramTabs(temporary);
         check(window.m_zmDevice->isConnected() == false, "the complete UI test never establishes a hardware connection");
         {
             studio::MainWindow ev3;

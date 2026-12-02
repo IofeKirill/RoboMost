@@ -43,8 +43,8 @@
     },
     {
       "path": ".github/workflows/macos.yml",
-      "size": 2260,
-      "sha256": "1d18c6bc081056771760c2f4da54452063b97a685170a3a8b2720052c85c9146"
+      "size": 2982,
+      "sha256": "33baba5ec2fab8022e1ca82f24e752c35d1b640721fd9475aaabf287bf91b5d1"
     },
     {
       "path": ".gitignore",
@@ -6933,8 +6933,8 @@
     },
     {
       "path": "scripts/ci/build-macos-nxt.sh",
-      "size": 5518,
-      "sha256": "9436cf90ab96c231ac44f8735cd18e0a53e5a9907e53813fc9fcef1a779bbe96"
+      "size": 5763,
+      "sha256": "8becddc6ad18ee3abfdc53c004de9f08bd22776a19fe7ce6859bb6a21f0ad39a"
     },
     {
       "path": "scripts/ci/macos-arduino-lock.json",

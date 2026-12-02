@@ -9,6 +9,7 @@
 #include "../sim/World.h"
 #include "../ui/CommandBrowser.h"
 #include <QtWidgets>
+#include <algorithm>
 #include <memory>
 
 namespace studio {
@@ -687,6 +688,61 @@ bool MainWindow::switchWorkspaceProject(const QString &path) {
 
 void MainWindow::workspaceProjectClosed() {
     if (m_folderWorkspace) { m_folderWorkspace->activePath.clear(); m_folderWorkspace->activeRoot.clear(); m_folderWorkspace->activeEntry.clear(); }
+}
+
+void MainWindow::deleteRecentProject(const QString &path) {
+    const auto full = QFileInfo(path).absoluteFilePath();
+    const auto target = canonical(full);
+    const auto sameFile = [&target](const QString &candidate) {
+        if (candidate.isEmpty()) return false;
+#ifdef Q_OS_WIN
+        return canonical(candidate).compare(target, Qt::CaseInsensitive) == 0;
+#else
+        return canonical(candidate) == target;
+#endif
+    };
+    const auto canMoveToTrash = [&] {
+        const QFileInfo file(full);
+        if (!full.endsWith(".robomost", Qt::CaseInsensitive) || !file.isFile() || file.isSymLink() || canonical(full) != target) {
+            QMessageBox::information(this, "Удаление проекта", "Выбранный файл проекта недоступен.");
+            return false;
+        }
+        if (sameFile(m_projectPath) || (m_folderWorkspace && sameFile(m_folderWorkspace->activePath))) {
+            QMessageBox::information(this, "Удаление проекта", "Закрой проект перед удалением.");
+            return false;
+        }
+        if (m_folderWorkspace && std::any_of(m_folderWorkspace->projects.keyBegin(), m_folderWorkspace->projects.keyEnd(), sameFile)) {
+            QMessageBox::information(this, "Удаление проекта",
+                "Выбери проект в «Файлы проекта → Открытые проекты и программы» и закрой его.");
+            return false;
+        }
+        return true;
+    };
+    if (!canMoveToTrash()) return;
+
+    QMessageBox confirm(QMessageBox::Question, "Удаление проекта", {}, QMessageBox::NoButton, this);
+    confirm.setObjectName("deleteRecentProjectConfirm");
+    confirm.setTextFormat(Qt::PlainText);
+    confirm.setText(QStringLiteral("Переместить файл проекта в корзину?\n\n%1").arg(QDir::toNativeSeparators(full)));
+    auto *trash = confirm.addButton("В корзину", QMessageBox::DestructiveRole);
+    auto *cancel = confirm.addButton(QMessageBox::Cancel);
+    cancel->setText("Отмена");
+    confirm.setDefaultButton(cancel);
+    confirm.setEscapeButton(cancel);
+    confirm.exec();
+    if (confirm.clickedButton() != trash || !canMoveToTrash()) return;
+
+    QSettings settings;
+    auto recent = settings.value("projects/recent").toStringList();
+    recent.erase(std::remove_if(recent.begin(), recent.end(), sameFile), recent.end());
+    QFile file(full);
+    if (!file.moveToTrash()) {
+        QMessageBox::warning(this, "Удаление проекта", QStringLiteral("Не удалось переместить файл в корзину. %1").arg(file.errorString()));
+        return;
+    }
+    settings.setValue("projects/recent", recent);
+    refreshWelcome();
+    refreshFiles();
 }
 
 bool MainWindow::restoreSharedEditorForRobot(int robotId) {

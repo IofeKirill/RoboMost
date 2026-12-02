@@ -32,11 +32,11 @@
 }
 
 .dark .ev3-diagram-canvas {
-    --diagram-background: var(--canvas, #202c3a);
-    --diagram-card: var(--panel, var(--surface, #2c3b4b));
-    --diagram-text: var(--ink, var(--text, #e7eef4));
-    --diagram-border: var(--line, #516274);
-    --diagram-highlight: var(--accent, #81c6ff);
+    --diagram-background: var(--canvas, #1b1b1f);
+    --diagram-card: var(--panel, var(--surface, #252529));
+    --diagram-text: var(--ink, var(--text, #ececf0));
+    --diagram-border: var(--line, #44444e);
+    --diagram-highlight: var(--accent, #c1e86b);
     --diagram-error: var(--error, #ff8b9b);
 }
 
@@ -392,4 +392,19 @@
 .ev3-diagram-node-labels-code > .inline-property > textarea {
     min-height: 4.25em;
     overflow: auto;
+}
+
+.inline-property > .highlighted-code-input {
+    --code-input-padding: 1px 4px;
+    background: var(--diagram-card);
+    border-radius: 3px;
+    font: inherit;
+}
+.inline-property > .highlighted-code-input > textarea {
+    min-height: 4.25em;
+    border-color: var(--diagram-highlight);
+    border-radius: 3px;
+    outline: none;
+    overflow: auto;
+    resize: none;
 }

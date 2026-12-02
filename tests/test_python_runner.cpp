@@ -3,6 +3,7 @@
 #include "sim/World.h"
 #include "sim/ZMRobotData.h"
 #include <QGuiApplication>
+#include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QJsonArray>
@@ -148,16 +149,64 @@ int main(int argc, char **argv) {
     check(!ZMROBOConnection::validFileName("CON.py").isEmpty(), "Reserved Windows filename rejected");
     ZMROBOConnection device;
     bool uploaded = false;
+    int storageSelections = 0;
+    int rejectedStorageSelections = 0;
     QObject::connect(&device, &ZMROBOConnection::uploadFinished, &app, [&](bool ok) { uploaded = ok; });
+    QObject::connect(&device, &ZMROBOConnection::operationFinished, &app, [&](const QString &action, bool ok) {
+        if (action == "connect_storage") (ok ? storageSelections : rejectedStorageSelections)++;
+    });
     device.connectDevice(ZMROBOConnection::USBStorage, directory.path());
-    check(device.isConnected(), "Explicit USB-storage path connects");
+    check(device.isConnected() && storageSelections == 1, "Explicit USB-storage path connects");
+    device.connectDevice(ZMROBOConnection::USBStorage, directory.path());
+    check(storageSelections == 2, "Selecting the existing USB disk still finishes the operation");
+    device.connectDevice(ZMROBOConnection::USBStorage, directory.path(), {}, "changed-volume");
+    check(rejectedStorageSelections == 1 && device.address() == directory.path(),
+          "A stale USB volume choice preserves the current connection");
     device.upload("main.py", "print('Привет')\n");
     QFile uploadedFile(directory.path() + "/main.py");
-    check(uploaded && uploadedFile.open(QIODevice::ReadOnly) && uploadedFile.readAll() == QString("print('Привет')\n").toUtf8(), "USB upload writes captured UTF-8 source and does not execute it");
+    check(until([&] { return uploaded; }) && uploadedFile.open(QIODevice::ReadOnly) &&
+          uploadedFile.readAll() == QString("print('Привет')\n").toUtf8(),
+          "USB upload writes captured UTF-8 source and does not execute it");
+#ifdef Q_OS_WIN
+    check(QFileInfo::exists(":/robomost/zmrobo/transliterate_program.py"),
+          "Program preparation is available from the compiled resource");
+    uploaded = false;
+    const QDir usb(directory.path());
+    const auto originalName = QStringLiteral("Новая программа.py");
+    device.upload(originalName, QStringLiteral("скорость = 20\ndef старт():\n    return скорость\nprint(старт(), 'Привет')\n"));
+    check(until([&] { return uploaded; }), "USB upload prepares non-ASCII names using the embedded helper");
+    auto programs = usb.entryList({"*.py"}, QDir::Files);
+    programs.removeAll("main.py");
+    const auto storedName = programs.value(0);
+    QFile translatedFile(usb.filePath(storedName));
+    check(programs.size() == 1 && !usb.exists(originalName) &&
+          QString::fromLatin1(storedName.toLatin1()) == storedName &&
+          translatedFile.open(QIODevice::ReadOnly), "USB upload stores the program under a Latin filename");
+    if (translatedFile.isOpen()) {
+        const auto storedCode = QString::fromUtf8(translatedFile.readAll());
+        check(storedCode.contains("def start") && !storedCode.contains("скорость") &&
+              storedCode.contains("'Привет'"), "USB upload transliterates identifiers and preserves string literals");
+    }
+#endif
     device.upload("comments.py", "# import gyro_lib\ntext = 'import gyro_lib'\n");
     check(!QFileInfo::exists(directory.path() + "/gyro_lib.py"), "Mentioning gyro library in a comment or string never overwrites device library");
-    device.upload("gyro.py", "from gyro_lib import *\n");
-    check(QFileInfo::exists(directory.path() + "/gyro_lib.py"), "Real gyro import includes original helper library during upload");
+    const QByteArray gyroProgram = "from gyro_lib import Gyro\nheading = Gyro(1)\n";
+    uploaded = false;
+    device.upload("gyro.py", QString::fromUtf8(gyroProgram));
+    QFile uploadedGyroProgram(directory.path() + "/gyro.py");
+    QFile uploadedGyroLibrary(directory.path() + "/gyro_lib.py");
+    QFile originalGyroLibrary(PythonRunner::runtimeDirectory() + "/simulator/gyro_lib.py");
+    check(uploaded && uploadedGyroProgram.open(QIODevice::ReadOnly) && uploadedGyroProgram.readAll() == gyroProgram &&
+          uploadedGyroLibrary.open(QIODevice::ReadOnly) && originalGyroLibrary.open(QIODevice::ReadOnly) &&
+          uploadedGyroLibrary.readAll() == originalGyroLibrary.readAll(),
+          "A real gyro import stages the original library and the unchanged named program");
+    uploadedGyroLibrary.close();
+    uploaded = true;
+    device.upload("gyro_lib.py", QString::fromUtf8(gyroProgram));
+    originalGyroLibrary.seek(0);
+    check(!uploaded && uploadedGyroLibrary.open(QIODevice::ReadOnly) &&
+          uploadedGyroLibrary.readAll() == originalGyroLibrary.readAll(),
+          "A gyro-using program cannot overwrite its library by sharing its name");
     device.disconnectDevice();
     check(!device.isConnected(), "USB storage disconnect clears device state");
     tick.stop();

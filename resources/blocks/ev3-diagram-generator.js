@@ -86,7 +86,7 @@
         return ordinary.has(node.kind) ? ['next'] : [];
     }
 
-    function graph(definition, kind, problems, warnings) {
+    function graph(definition, kind, problems) {
         const id = definition?.id || (kind === 'main' ? 'main' : '');
         const result = {id, kind, definition, nodes: new Map(), outgoing: new Map(), incoming: new Map(), reachable: new Set()};
         const error = (message, nodeId, edgeId) => problems.push({message, diagramId: id, nodeId, edgeId});
@@ -98,7 +98,7 @@
             error('Слишком много блоков или стрелок в одной схеме.');
             return result;
         }
-        const starts = [];
+        const starts = [], edgesBySource = new Map(), missingSources = [];
         for (const initial of definition.nodes) {
             if (typeof initial?.id !== 'string' || !initial.id || result.nodes.has(initial.id)) {
                 error('Недопустимый или повторяющийся идентификатор блока.', initial?.id);
@@ -108,54 +108,53 @@
             result.nodes.set(node.id, node);
             result.outgoing.set(node.id, new Map());
             result.incoming.set(node.id, []);
+            edgesBySource.set(node.id, []);
             if (node.kind === 'start') starts.push(node.id);
-            if (node.kind === 'parallel' && !outputs(node).length) error('Укажи от 2 до 16 параллельных веток.', node.id);
-            else if (!terminals.has(node.kind) && !outputs(node).length) error('Неизвестный вид блока.', node.id);
         }
         if (starts.length !== 1) error('У каждой схемы должно быть одно «Начало».', starts[1] || starts[0]);
-        const edgeIds = new Set();
-        for (const edge of definition.edges) {
-            const from = result.nodes.get(edge?.from), to = result.nodes.get(edge?.to);
-            if (typeof edge?.id !== 'string' || !edge.id || edgeIds.has(edge.id)) {
-                error('Недопустимый или повторяющийся идентификатор стрелки.', from?.id, edge?.id);
-                continue;
-            }
-            edgeIds.add(edge.id);
-            if (!from || !to) {
-                error('Стрелка должна соединять два блока одной схемы.', from?.id || to?.id, edge.id);
-                continue;
-            }
-            if (to.kind === 'start') error('Стрелка не может входить в «Начало».', to.id, edge.id);
-            const available = outputs(from), output = edge.output || (available.length === 1 ? available[0] : '');
-            if (!available.includes(output)) {
-                error(available.length ? 'Для стрелки нужно выбрать выход блока.' : 'Из этого блока не должно выходить стрелок.', from.id, edge.id);
-                continue;
-            }
-            const destinations = result.outgoing.get(from.id);
-            if (destinations.has(output)) {
-                error(`Из этого выхода можно провести только одну стрелку.`, from.id, edge.id);
-                continue;
-            }
-            destinations.set(output, edge.to);
-            result.incoming.get(to.id).push(from.id);
-        }
         if (!starts.length) return result;
+        for (const edge of definition.edges) (edgesBySource.get(edge?.from) || missingSources).push(edge);
         result.start = starts[0];
-        const pending = [result.start];
+        const pending = [result.start], edgeIds = new Set();
         for (let index = 0; index < pending.length; ++index) {
             const next = pending[index];
             if (result.reachable.has(next)) continue;
             result.reachable.add(next);
-            for (const output of outputs(result.nodes.get(next))) {
-                const destination = result.outgoing.get(next).get(output);
+            const node = result.nodes.get(next), available = outputs(node), destinations = result.outgoing.get(next);
+            if (node.kind === 'parallel' && !available.length) error('Укажи от 2 до 16 параллельных веток.', next);
+            else if (!terminals.has(node.kind) && !available.length) error('Неизвестный вид блока.', next);
+            for (const edge of edgesBySource.get(next)) {
+                if (typeof edge.id !== 'string' || !edge.id || edgeIds.has(edge.id)) {
+                    error('Недопустимый или повторяющийся идентификатор стрелки.', next, edge.id);
+                    continue;
+                }
+                edgeIds.add(edge.id);
+                const to = result.nodes.get(edge.to);
+                if (!to) {
+                    error('Стрелка должна соединять два блока одной схемы.', next, edge.id);
+                    continue;
+                }
+                if (to.kind === 'start') error('Стрелка не может входить в «Начало».', to.id, edge.id);
+                const output = edge.output || (available.length === 1 ? available[0] : '');
+                if (!available.includes(output)) {
+                    error(available.length ? 'Для стрелки нужно выбрать выход блока.' : 'Из этого блока не должно выходить стрелок.', next, edge.id);
+                    continue;
+                }
+                if (destinations.has(output)) {
+                    error('Из этого выхода можно провести только одну стрелку.', next, edge.id);
+                    continue;
+                }
+                destinations.set(output, to.id);
+                result.incoming.get(to.id).push(next);
+            }
+            for (const output of available) {
+                const destination = destinations.get(output);
                 if (destination) pending.push(destination);
                 else error(`Не соединён выход «${outputTitle(output)}».`, next);
             }
         }
-        for (const node of result.nodes.values()) {
-            if (!result.reachable.has(node.id) && node.kind !== 'comment') {
-                warnings.push({message: 'До этого блока нет пути от «Начала».', diagramId: id, nodeId: node.id});
-            }
+        for (const edge of missingSources) {
+            if (result.reachable.has(edge?.to)) error('Стрелка должна соединять два блока одной схемы.', edge.to, edge.id);
         }
         return result;
     }
@@ -342,7 +341,7 @@
     function parseNode(node) {
         const f = node.fields;
         switch (node.kind) {
-        case 'text': return {statements: text.parseText(f.text || '')};
+        case 'text': return f.mode === 'native' ? {nativeSource: String(f.text ?? '')} : {statements: text.parseText(f.text || '')};
         case 'if': case 'while': case 'waitUntil': return {condition: text.parseExpression(f.condition || '')};
         case 'repeat': return {count: text.parseExpression(f.count || '')};
         case 'for': return {range: ['start', 'end', 'step'].map((key, index) => text.parseExpression(String(f[key] ?? ['0', '10', '1'][index])))};
@@ -382,7 +381,7 @@
         // Only move assignments executed once, before any call or other nonliteral computation.
         while (id && graph.incoming.get(id).length === 1) {
             const node = graph.nodes.get(id);
-            if (node.kind !== 'text' || !node.parsed) break;
+            if (node.kind !== 'text' || !node.parsed?.statements) break;
             for (const statement of node.parsed.statements) {
                 if (statement.type !== 'assignment' || statement.operator !== '=' || statement.target.type !== 'name' ||
                     usedNames.has(statement.target.name) ||
@@ -425,9 +424,9 @@
                 fail('Неверный формат блок-схемы EV3.');
             }
             if (JSON.stringify(project).length > 2000000) fail('Размер блок-схемы больше 2 МБ.');
-            const main = graph(project.main, 'main', errors, warnings);
-            const functions = (project.functions || []).map(item => graph(item, 'function', errors, warnings));
-            const tasks = (project.tasks || []).map(item => graph(item, 'task', errors, warnings));
+            const main = graph(project.main, 'main', errors);
+            const functions = (project.functions || []).map(item => graph(item, 'function', errors));
+            const tasks = (project.tasks || []).map(item => graph(item, 'task', errors));
             allGraphs = [main, ...functions, ...tasks];
             if (new Set(allGraphs.map(item => item.id)).size !== allGraphs.length) fail('Есть схемы с одинаковыми идентификаторами.');
             for (const routine of allGraphs) analyzeRegions(routine, errors);
@@ -832,8 +831,12 @@
                         const lower = item => text.lowerExpression(item, context);
                         node.statements = [];
                         switch (node.kind) {
-                        case 'text': node.statements = text.lowerStatements(parsed.statements, context)
-                            .map((code, index) => ({code, sourceLine: line(parsed.statements[index])})).filter(item => item.code); break;
+                        case 'text':
+                            node.statements = parsed.nativeSource !== undefined
+                                ? parsed.nativeSource.split(/\r\n?|\n/).map((code, index) => ({code, sourceLine: index + 1}))
+                                : text.lowerStatements(parsed.statements, context)
+                                    .map((code, index) => ({code, sourceLine: line(parsed.statements[index])})).filter(item => item.code);
+                            break;
                         case 'comment': node.statements = String(node.fields.text || '').split(/\r?\n/)
                             .map(item => ({code: '//   ' + item.replace(/[\r\u2028\u2029]/g, ' ').replace(/\\\s*$/, '')})); break;
                         case 'command': case 'call': case 'timerRead': {
@@ -1104,12 +1107,19 @@ private:
     }
 
     function branchStatements(node, level, write) {
-        for (const item of node.statements) write(level, item.code, node, item.sourceLine);
+        if (node.parsed?.nativeSource !== undefined) {
+            write(level, '[&]() -> void {', node);
+            // Preserve literal contents and continuations as well as the user's indentation.
+            for (const item of node.statements) write(0, item.code, node, item.sourceLine);
+            write(level, '}();', node);
+        } else {
+            for (const item of node.statements) write(level, item.code, node, item.sourceLine);
+        }
         if (!node.branches) return;
         write(level, 'rm_runParallel({', node);
         node.branches.forEach((rows, index) => {
             write(level + 1, '[=]() {', node);
-            for (const row of rows) write(level + 1 + row.level, row.code, row.node, row.sourceLine);
+            for (const row of rows) write(row.level === 0 ? 0 : level + 1 + row.level, row.code, row.node, row.sourceLine);
             write(level + 1, '}' + (index + 1 < node.branches.length ? ',' : ''), node);
         });
         write(level, '});', node);
@@ -1176,7 +1186,8 @@ private:
         // Cut paths at literal Wait calls. An uncut path back to the header can spin without yielding.
         for (let index = 0; index < pending.length; ++index) {
             const id = pending[index];
-            if (graph.nodes.get(id).statements.some(item => /^Wait\(\d+\);$/.test(item.code))) continue;
+            const node = graph.nodes.get(id);
+            if (node.parsed?.nativeSource === undefined && node.statements.some(item => /^Wait\(\d+\);$/.test(item.code))) continue;
             for (const target of graph.outgoing.get(id).values()) {
                 if (id === header.id && target === conditionExit) continue;
                 if (target === header.id || !component.has(target)) return true;

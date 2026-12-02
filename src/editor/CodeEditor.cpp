@@ -667,7 +667,7 @@ QStandardItemModel *completionModel(QObject *parent, const QStringList &aliases,
             new QStandardItem(command.isValid() ? word + QStringLiteral("  — ") + command.title : word);
         item->setData(word, Qt::UserRole);
         if (command.isValid()) {
-            const auto ink = syntaxColor("#dce4ef", "#20312d", lightTheme);
+            const auto ink = syntaxColor("#ececf0", "#20312d", lightTheme);
             item->setIcon(completionIcon(command, colouredCommands, ink));
             item->setForeground(colouredCommands ? CommandCatalog::displayColor(command.color, lightTheme) : ink);
             item->setToolTip(command.signature + QLatin1Char('\n') + command.description);
@@ -982,15 +982,15 @@ void CodeEditor::applyTheme() {
     applyingTheme_ = true;
     QPalette colors = QApplication::palette();
     if ((colors.color(QPalette::Base).lightness() >= 128) != lightTheme_) {
-        const QColor base(lightTheme_ ? "#e5e8df" : "#121a26");
-        const QColor foreground(lightTheme_ ? "#20312d" : "#dce4ef");
+        const QColor base(lightTheme_ ? "#e5e8df" : "#1b1b1f");
+        const QColor foreground(lightTheme_ ? "#20312d" : "#ececf0");
         colors.setColor(QPalette::Base, base);
         colors.setColor(QPalette::Text, foreground);
         colors.setColor(QPalette::Window, base);
         colors.setColor(QPalette::WindowText, foreground);
         colors.setColor(QPalette::Button, base);
         colors.setColor(QPalette::ButtonText, foreground);
-        colors.setColor(QPalette::Highlight, QColor(lightTheme_ ? "#cfdbcf" : "#31537a"));
+        colors.setColor(QPalette::Highlight, QColor(lightTheme_ ? "#cfdbcf" : "#30493b"));
         colors.setColor(QPalette::HighlightedText, foreground);
     }
     const QColor base = colors.color(QPalette::Base), foreground = colors.color(QPalette::Text);

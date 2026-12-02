@@ -6,6 +6,7 @@ const {tmpdir} = require('node:os');
 const path = require('node:path');
 const {createInterface} = require('node:readline');
 const {test} = require('node:test');
+const {runInNewContext} = require('node:vm');
 
 const app = path.resolve(__dirname, '..');
 const media = path.join(app, 'resources', 'simulator3d');
@@ -65,6 +66,94 @@ async function createHost(t, {autoReply = true, sceneCall = () => null} = {}) {
     return {storage, buffers, projects, entries, outputs, waitFor,
         scene(message) { const offset = outputs.length; send({type: 'scene', message}); return offset; }};
 }
+
+test('3D transfer binds only the matching robot placed from its original gallery', async () => {
+    const source = await readFile(path.join(media, 'app.js'), 'utf8');
+    const section = (start, end) => {
+        const from = source.indexOf(`  ${start}`), to = source.indexOf(`  ${end}`, from + 1);
+        assert(from >= 0 && to > from);
+        return source.slice(from, to);
+    };
+    const results = [], choices = [], errors = [];
+    const original = {id: 'robot-1', name: 'Existing robot', options: {controller: 'M6'}, program: {assigned: true}};
+    const slots = [original];
+    const addButton = {disabled: false};
+    let hooks, finishPlacement;
+    const context = {
+        assets: null, bench: {robotLibrary: []}, slots, activeIndex: 0, aquaMode: false,
+        ready: true, running: false, starting: false, manual: false, fieldUpdating: false, aquaSession: null,
+        $: () => addButton, fullOptions: value => value, controllerError: () => '',
+        robotChoices: () => [{id: 'e6', controller: 'E6'}, {id: 'ev3', controller: 'EV3'}],
+        createRobotGallery(options) {
+            hooks = options;
+            return {open(entries) { choices.push(entries); }, close() { options.onClose(); }};
+        },
+        changeRoster(options) {
+            context.ready = false;
+            return new Promise(resolve => {
+                finishPlacement = success => {
+                    context.ready = true;
+                    if (!success) {
+                        resolve(false);
+                        return;
+                    }
+                    const added = {id: `robot-${slots.length + 1}`, name: 'New robot', options};
+                    slots.push(added);
+                    resolve(added);
+                };
+            });
+        },
+        updateProgram(message) { slots.find(slot => slot.id === message.robotId).program = message; },
+        vscode: {postMessage: message => results.push(message)},
+        syncPrograms() {}, status() {}, fail2: error => errors.push(error.message), robotTitle: options => options.controller
+    };
+    runInNewContext([
+        section('var matchingProgramOffer', '$("addRobot").onclick'),
+        section('function sceneBusy()', 'function projectOptionsInSection'),
+        section('function bindDesktopProgram', 'function replica')
+    ].join('\n'), context);
+    const offer = requestId => ({kind: 'desktopOfferMatchingRobot', requestId,
+        controller: 'E6', path: `/project/${requestId}.rmdiagram`, name: `${requestId}.rmdiagram`});
+
+    context.desktopProgramAction(offer(1));
+    assert.deepEqual(choices[0].map(entry => entry.id), ['e6']);
+    await assert.rejects(hooks.onAdd({controller: 'EV3'}), /E6/);
+    const failed = hooks.onAdd({controller: 'E6'});
+    finishPlacement(false);
+    assert.equal(await failed, false);
+    assert.equal(results.length, 0);
+
+    const first = hooks.onAdd({controller: 'E6'});
+    context.desktopProgramAction({kind: 'desktopCompatibleRobots', requestId: 2, controller: 'E6'});
+    assert.equal(results.at(-1).busy, true);
+    context.desktopProgramAction({kind: 'desktopCancelProgramOffer', requestId: 1});
+    finishPlacement(true);
+    await first;
+    assert.equal(results.at(-1).requestId, 1);
+    assert.equal(results.at(-1).name, undefined);
+    assert.equal(slots[1].program, undefined);
+
+    context.desktopProgramAction(offer(3));
+    const next = hooks.onAdd({controller: 'E6'});
+    finishPlacement(true);
+    assert.equal(await next, true);
+    hooks.onClose();
+    assert.equal(results.at(-1).requestId, 3);
+    assert.equal(results.at(-1).name, 'New robot');
+    assert.equal(slots[2].program.reference.path, '/project/3.rmdiagram');
+    assert.equal(slots[1].program, undefined);
+    assert.deepEqual(original.program, {assigned: true});
+
+    context.desktopProgramAction(offer(4));
+    hooks.onClose();
+    const ordinary = hooks.onAdd({controller: 'EV3'});
+    finishPlacement(true);
+    await ordinary;
+    assert.equal(results.at(-1).requestId, 4);
+    assert.equal(results.at(-1).name, undefined);
+    assert.equal(slots[3].program, undefined);
+    assert.deepEqual(errors, []);
+});
 
 test('create and open from 3D bind the program before opening its controller-aware editor', {timeout: 15000}, async t => {
     const h = await createHost(t);

@@ -47,8 +47,8 @@ bool systemIsLight() {
 
 bool isLight() { return qApp && qApp->property("studioLightTheme").toBool(); }
 bool isBlue() { return qApp && qApp->property("studioBlueAccent").toBool(); }
-QColor muted() { return QColor(chooseColor(isLight(), isBlue(), "#586b61", "#a1b7ad", "#52677a", "#9cadc2")); }
-QColor accent() { return QColor(chooseColor(isLight(), isBlue(), "#174b42", "#5ed6b3", "#185c8d", "#64bdf5")); }
+QColor muted() { return QColor(chooseColor(isLight(), isBlue(), "#586b61", "#b5b5c1", "#52677a", "#b5b5c1")); }
+QColor accent() { return QColor(chooseColor(isLight(), isBlue(), "#174b42", "#c1e86b", "#185c8d", "#64bdf5")); }
 
 void apply(bool light, Accent choice) {
     const bool blue = choice == Accent::Blue;
@@ -60,17 +60,17 @@ void apply(bool light, Accent choice) {
     qApp->setProperty("studioLightTheme", light);
     qApp->setStyle("Fusion");
     QPalette p;
-    const QColor window(color("#d9dde3", "#131d1b", "#d9dfe7", "#121923"));
-    const QColor text(color("#20312d", "#dce9e4", "#1d3143", "#d9e2ee"));
-    const QColor base(color("#e4e6eb", "#111a18", "#e4e8ed", "#101720"));
-    const QColor alternate(color("#d9dde3", "#1b2a25", "#d9dfe7", "#182331"));
-    const QColor button(color("#e4e6eb", "#243b33", "#e4e8ed", "#263448"));
-    const QColor border(color("#bdc5cf", "#38554a", "#bccad8", "#34475e"));
-    const QColor disabled(color("#65756f", "#81968e", "#617487", "#7f90a5"));
-    const auto surface = color("#e4e6eb", "#1c2d27", "#e4e8ed", "#192433");
-    const auto selection = color("#cfdbcf", "#225a4b", "#c8def0", "#235d86");
+    const QColor window(color("#d9dde3", "#1b1b1f", "#d9dfe7", "#1b1b1f"));
+    const QColor text(color("#20312d", "#ececf0", "#1d3143", "#ececf0"));
+    const QColor base(color("#e4e6eb", "#1b1b1f", "#e4e8ed", "#1b1b1f"));
+    const QColor alternate(color("#d9dde3", "#252529", "#d9dfe7", "#252529"));
+    const QColor button(color("#e4e6eb", "#303036", "#e4e8ed", "#303036"));
+    const QColor border(color("#bdc5cf", "#44444e", "#bccad8", "#44444e"));
+    const QColor disabled(color("#65756f", "#878792", "#617487", "#878792"));
+    const auto surface = color("#e4e6eb", "#252529", "#e4e8ed", "#252529");
+    const auto selection = color("#cfdbcf", "#30493b", "#c8def0", "#28465e");
     const auto selectionText = light ? text.name() : QStringLiteral("#ffffff");
-    const auto tip = color("#e4e6eb", "#2a4139", "#e4e8ed", "#263a50");
+    const auto tip = color("#e4e6eb", "#303036", "#e4e8ed", "#303036");
     p.setColor(QPalette::Window, window);
     p.setColor(QPalette::WindowText, text);
     p.setColor(QPalette::Base, base);
@@ -136,7 +136,7 @@ QScrollBar::handle:vertical,QScrollBar::handle:horizontal {background:@scroll; b
 QScrollBar::add-line,QScrollBar::sub-line {width:0; height:0;}
 QToolTip {background:@tip; color:@text; border:1px solid @border; padding:5px;}
 QProgressBar {background:@alternate; border:1px solid @border; text-align:center;}
-QProgressBar::chunk {background:@primary;}
+QProgressBar::chunk {background:@primary; @progressStripe}
 QLabel[role="muted"] {color:@muted;}
 QLabel[role="eyebrow"] {color:@accent; font-size:12px; font-weight:600;}
 QLabel[role="homeTitle"] {font-size:43px; font-weight:650;}
@@ -157,18 +157,19 @@ QScrollArea#homeScroll {background:transparent; border:0;}
         {"@window", window.name()}, {"@text", text.name()}, {"@base", base.name()},
         {"@surface", surface}, {"@button", button.name()},
         {"@border", border.name()}, {"@alternate", alternate.name()},
-        {"@disabled", disabled.name()}, {"@hover", color("#d7dde4", "#325045", "#d8e1eb", "#344d6b")},
-        {"@selected", color("#cfdbcf", "#26443b", "#c8def0", "#243d57")}, {"@accent", accent().name()},
-        {"@muted", muted().name()}, {"@scroll", color("#bbc4ce", "#4a695e", "#adbfce", "#435b77")},
+        {"@disabled", disabled.name()}, {"@hover", color("#d7dde4", "#3b3b45", "#d8e1eb", "#3b3b45")},
+        {"@selected", color("#cfdbcf", "#303036", "#c8def0", "#303036")}, {"@accent", accent().name()},
+        {"@muted", muted().name()}, {"@scroll", color("#bbc4ce", "#54545e", "#adbfce", "#54545e")},
         {"@tip", tip},
-        {"@hero1", color("#e4e6eb", "#21382f", "#e4e8ed", "#1b2c43")},
-        {"@hero2", color("#d9dde3", "#1b2924", "#d9dfe7", "#172333")},
-        {"@divider", color("#bbc4ce", "#38554a", "#bccad8", "#34475e")},
+        {"@hero1", color("#e4e6eb", "#303036", "#e4e8ed", "#303036")},
+        {"@hero2", color("#d9dde3", "#252529", "#d9dfe7", "#252529")},
+        {"@divider", color("#bbc4ce", "#44444e", "#bccad8", "#44444e")},
         {"@selectionText", selectionText}, {"@selection", selection},
-        {"@primaryBorder", color("#174b42", "#31967d", "#185c8d", "#278ecb")},
+        {"@primaryBorder", color("#174b42", "#607f5b", "#185c8d", "#40779f")},
         {"@primaryText", "#ffffff"},
-        {"@primaryHover", color("#205e53", "#207a63", "#216e9e", "#206e9c")},
-        {"@primary", color("#174b42", "#166650", "#185c8d", "#185b86")},
+        {"@primaryHover", color("#205e53", "#3d5845", "#216e9e", "#335773")},
+        {"@primary", color("#174b42", "#30493b", "#185c8d", "#28465e")},
+        {"@progressStripe", light ? QString() : QStringLiteral("border-top:2px solid %1;").arg(accent().name())},
         {"@tabText", light ? accent().name() : text.name()}};
     for (const auto &entry : values)
         css.replace(entry.first, entry.second);

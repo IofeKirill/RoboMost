@@ -72,7 +72,7 @@ test('outputs and invalid connections are diagnosed on their original nodes and 
     const { code, errors } = generate(project(main));
     assert.equal(code, '');
     assert.deepEqual(errors.filter(error => error.edgeId).map(error => [error.edgeId, error.nodeId]), [
-        ['edge-1', 'start'], ['edge-2', 'start'], ['edge-3', 'end']
+        ['edge-1', 'start'], ['edge-2', 'start']
     ]);
     assert.ok(errors.some(error => error.nodeId === 'check' && /«Ложь»/.test(error.message)));
     assert.deepEqual(outputs({ kind: 'while' }), ['body', 'exit']);
@@ -107,9 +107,23 @@ test('the next diagnostic follows graph order after repairing the current node',
     task.nodes.push({id: 'end', kind: 'end'});
     task.edges.push({id: 'start', from: 'start', to: 'end'});
 
-    const compilation = complete(document);
-    assert.equal(compilation.firstDiagnostic.severity, 'warning');
-    assert.equal(compilation.firstDiagnostic.nodeId, 'unreachable');
+    assert.equal(complete(document).firstDiagnostic, null);
+});
+
+test('disconnected components do not affect reachable blocks or report diagnostics', () => {
+    const main = diagram([
+        ['start', 'start'], ['live', 'text', {text: 'speed = 40'}], ['end', 'end'],
+        ['draft', 'text', {text: 'float unfinished ='}], ['call', 'call', {functionId: 'unavailable'}],
+        ['draftCpp', 'text', {mode: 'native', text: 'this code is unfinished }'}], ['unknown', 'oldBlockKind'],
+    ], [['draft', 'call'], ['call', 'live'], ['unknown', 'start'], ['draftCpp', 'draft'],
+        ['start', 'live'], ['live', 'end']]);
+    // A duplicated arrow ID in a disconnected fragment leaves the live arrow usable.
+    main.edges[0].id = main.edges[4].id;
+    const result = complete(project(main));
+    assert.equal(result.firstDiagnostic, null);
+    assert.match(result.code, /double speed = 40;/);
+    assert.deepEqual(new Set(result.sourceMap.map(row => row.nodeId)), new Set(['start', 'live', 'end']));
+    syntaxCheck(result.code);
 });
 
 test('branch diagnostics are stable when blocks and links are listed out of execution order', () => {
@@ -223,6 +237,39 @@ function runGenerated(code, helper, assertions) {
         fs.rmSync(workspace, {recursive: true, force: true});
     }
 }
+
+test('native text preserves indentation and runs C++ conditions, loops and diagram routine calls', () => {
+    const snippet = [
+        'const auto label = R"(first',
+        '\tsecond',
+        ')";',
+        '',
+        'seen = later;',
+        'for (int i = 1; i <= 3; ++i) {',
+        '\tif (i != 2 && label[6] == \'\\t\') {',
+        '\t\ttotal += Scale(i);',
+        '\t}',
+        '}',
+        'return;',
+        'total = -1;'
+    ];
+    const scale = diagram([
+        ['start', 'start'], ['return', 'return', {value: 'factor * 2'}]
+    ], [['start', 'return']], {id: 'scale', name: 'Scale', returnType: 'Number', parameters: [{name: 'factor', type: 'Number'}]});
+    const main = diagram([
+        ['start', 'start'], ['init', 'text', {text: 'total = 0; seen = 99'}],
+        ['native', 'text', {mode: 'native', text: snippet.join('\r\n')}],
+        ['native2', 'text', {mode: 'native', text: 'const int label = 5;\ntotal += label;'}],
+        ['later', 'text', {text: 'later = 7'}], ['end', 'end']
+    ], [['start', 'init'], ['init', 'native'], ['native', 'native2'], ['native2', 'later'], ['later', 'end']]);
+    const {code, sourceMap} = complete(project(main, [scale]));
+    assert.doesNotMatch(code, /^double later = 7;/m);
+    const lines = code.split('\n');
+    const mapped = sourceMap.filter(row => row.nodeId === 'native' && row.sourceLine !== undefined);
+    assert.deepEqual(mapped.map(row => row.sourceLine), snippet.map((_, index) => index + 1));
+    assert.deepEqual(mapped.map(row => lines[row.line - 1]), snippet);
+    runGenerated(code, '', 'if (total != 13 || seen != 0 || later != 7) return 2;');
+});
 
 test('bounded sensor reads still divide in double and keep arithmetic grouping', () => {
     const main = diagram([

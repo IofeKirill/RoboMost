@@ -60,6 +60,49 @@ test('straight-line ZMROBO code omits the synthetic function and redundant globa
     python(sdkStubs + withDefault + 'assert commands == [(1, 50)] and oldSpeed == 12\n');
 });
 
+test('native Python in a diagram runs loops, calls routines and preserves pasted indentation and strings', () => {
+    const nativeText = [
+        '\tmessage = """a', ' b', '\tc"""',
+        '\tdef weight(value):', '\t    return Scale(value)',
+        '\ttotal = 0', '\tfor i in range(4):', '\t    if i % 2:',
+        '\t        total += weight(i)', '\twhile total < 12:', '\t    total += 1'
+    ].join('\r\n');
+    const routine = graph([
+        ['start','start'], ['finish','return',{value:'value * 2'}]
+    ], [['start','finish']], {id:'scale',name:'Scale',parameters:[{name:'value',type:'Number'}],returnType:'Number'});
+    const main = graph([
+        ['start','start'], ['native','text',{mode:'native',text:nativeText}],
+        ['decision','if',{condition:'total == 12 && weight(1) == 2'}],
+        ['pass','text',{text:'print(message)'}], ['fail','text',{text:'print("unexpected")'}],
+        ['end','end']
+    ], [
+        ['start','native'], ['native','decision'], ['decision','pass','yes'], ['decision','fail','no'],
+        ['pass','end'], ['fail','end']
+    ]);
+    for (const controller of ['E6','M6','E7']) {
+        const {code,sourceMap} = compile(project(main, controller, [routine]));
+        assert.ok(sourceMap.some(row=>row.nodeId==='native' && row.sourceLine===2));
+        python('printed = []\nprint = printed.append\n' + code + 'assert printed == ["a\\n b\\n\\tc"]\n');
+    }
+});
+
+test('a disconnected draft does not block a ZMROBO diagram, while connected text still gets checked', () => {
+    const main = graph([
+        ['start','start'], ['run','text',{text:'print(5)'}], ['end','end'],
+        ['draft','text',{text:'draft = ('}], ['draftLoop','while',{condition:'?'}],
+        ['draftNative','text',{mode:'native',text:'if syntax error'}]
+    ], [
+        ['start','run'], ['run','end'], ['draft','draftLoop'], ['draftLoop','draftNative','body']
+    ]);
+    const result = compile(project(main));
+    assert.deepEqual(result.diagnostics, []);
+    assert.doesNotMatch(result.code, /draft|syntax error/);
+    main.edges[0].to = 'draft';
+    main.edges[2].to = 'run';
+    const active = generate(project(main));
+    assert.ok(active.errors.some(report => report.nodeId === 'draft'));
+});
+
 test('all ZMROBO palette commands generate compilable Python on each available controller', () => {
     const all = [];
     for (const controller of ['E6','M6','E7']) {

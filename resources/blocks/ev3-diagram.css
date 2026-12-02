@@ -45,26 +45,28 @@
 }
 body.dark {
     color-scheme: dark;
-    --surface: #21272c;
-    --panel: #272e33;
-    --canvas: #1f2529;
-    --line: #3b464d;
-    --ink: #dce3e7;
-    --muted: #a8b6bf;
-    --active: #314940;
-    --accent: #5ed6b3;
+    --surface: #1b1b1f;
+    --panel: #252529;
+    --canvas: #1b1b1f;
+    --line: #44444e;
+    --ink: #ececf0;
+    --muted: #b5b5c1;
+    --active: #303036;
+    --accent: #c1e86b;
+    --selected-nav: #003b2f;
+    --action: #30493b;
     --error: #ffaaa6;
     --code-symbol: #b3d2e6;
-    --diagram-minor-grid: rgba(166, 185, 196, .082);
-    --diagram-major-grid: rgba(166, 185, 196, .15);
-    --diagram-wire: #a3b6c0;
+    --diagram-minor-grid: rgba(181, 181, 193, .07);
+    --diagram-major-grid: rgba(181, 181, 193, .15);
+    --diagram-wire: #b5b5c1;
 }
-body.blue {
+body.blue { --diagram-block-algorithm: #4867be; }
+body.blue:not(.dark) {
     --active: #d0e0ec;
     --accent: #185c8d;
-    --diagram-block-algorithm: #4867be;
 }
-body.dark.blue { --active: #324857; --accent: #64bdf5; }
+body.dark.blue { --accent: #64bdf5; --selected-nav: #243f51; --action: #304759; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body {
@@ -174,6 +176,12 @@ body.show-code main { grid-template-columns: minmax(180px,1fr) clamp(270px,32vw,
 .tab-strip nav { flex: 1; overflow-x: auto; display: flex; gap: 3px; scrollbar-width: thin; }
 .tab-strip nav button { flex: 0 0 auto; }
 #toggleCode { flex: 0 0 auto; border-color: var(--line); }
+.dark .tab-strip button[aria-current="page"],
+.dark .tab-strip button[aria-pressed="true"],
+.dark .panel-tabs button[aria-pressed="true"] {
+    background: var(--selected-nav);
+    box-shadow: inset 0 -2px var(--accent);
+}
 .zoom-controls {
     position: absolute;
     right: 8px;
@@ -217,6 +225,51 @@ form label { display: grid; gap: 4px; margin-bottom: 9px; }
     width: 100%;
     line-height: 1.45;
     font-family: var(--code-font);
+}
+.highlighted-code-input {
+    position: relative;
+    display: grid;
+    min-width: 0;
+    border-radius: 5px;
+    background: var(--surface);
+    font: 1em / 1.45 var(--code-font);
+    tab-size: 4;
+}
+.highlighted-code-input > textarea,
+.highlighted-code-preview {
+    margin: 0;
+    padding: var(--code-input-padding, 6px 7px);
+    border: 1px solid transparent;
+    font: inherit;
+    tab-size: inherit;
+    text-align: left;
+    white-space: pre;
+    overflow-wrap: normal;
+}
+.highlighted-code-preview {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    user-select: none;
+}
+.highlighted-code-text { display: block; width: max-content; font: inherit; }
+#inspector .highlighted-code-text span { overflow-wrap: normal; }
+.highlighted-code-input > textarea {
+    position: relative;
+    display: block;
+    width: 100%;
+    border-color: var(--line);
+    background: transparent;
+    color: transparent;
+    caret-color: var(--ink);
+}
+.highlighted-code-input > textarea::placeholder { color: var(--muted); }
+.highlighted-code-input > textarea::selection { color: transparent; background: #597bb770; }
+@media (forced-colors: active) {
+    .highlighted-code-preview { display: none; }
+    .highlighted-code-input > textarea { color: CanvasText; }
+    .highlighted-code-input > textarea::selection { color: HighlightText; background: Highlight; }
 }
 #codePanel {
     flex: 1;
@@ -262,6 +315,8 @@ dialog h2 { font-size: 1.2em; margin: 0 0 12px; }
 .parameter-row { display: grid; grid-template-columns: minmax(80px, 1fr) minmax(80px, .7fr) auto; gap: 6px; margin-bottom: 6px; }
 .dialog-actions { display: flex; justify-content: end; gap: 5px; margin-top: 12px; }
 .primary { background: var(--active); font-weight: 650; }
+.dark .primary { background: var(--action); }
+.dark .primary:hover { border-color: var(--accent); }
 #reference { width: min(720px, 94vw); }
 #reference .panel-heading { padding: 0 0 6px; }
 #reference .panel-heading h2 { margin: 0; }
@@ -272,6 +327,7 @@ dialog h2 { font-size: 1.2em; margin: 0 0 12px; }
 .reference-row { border-top: 1px solid var(--line); padding: 8px 0; overflow-wrap: anywhere; }
 .reference-row p { margin: 3px 0; }
 .reference-row code { color: var(--accent); }
+.reference-section { margin-top: 12px; }
 @media (max-width: 850px) {
     main { grid-template-columns: minmax(155px, 1fr) clamp(188px,30vw,235px); }
     body.show-code main { grid-template-columns: minmax(150px, 1fr) minmax(240px, 36%); }

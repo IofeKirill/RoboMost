@@ -62,10 +62,10 @@ public:
     std::function<void()> componentLeave;
     bool panning = false, light = false;
     void drawBackground(QPainter *p, const QRectF &rect) override {
-        p->fillRect(rect, QColor(light ? "#f7f9f5" : "#152029"));
+        p->fillRect(rect, QColor(light ? "#f7f9f5" : "#1b1b1f"));
         const double step = 20.;
         if (transform().m11() > .32) {
-            p->setPen(QPen(QColor(light ? "#dbe1db" : "#293740"), 0));
+            p->setPen(QPen(QColor(light ? "#dbe1db" : "#44444e"), 0));
             for (double x = std::floor(rect.left() / step) * step; x < rect.right(); x += step)
                 for (double y = std::floor(rect.top() / step) * step; y < rect.bottom(); y += step)
                     p->drawPoint(QPointF(x,y));
@@ -350,11 +350,11 @@ public:
 
     void paint(QPainter &p) {
         if (!drawing) return;
-        const auto ink = QColor(paper->light ? "#14262b" : "#e8f0f2");
+        const auto ink = QColor(paper->light ? "#14262b" : "#ececf0");
         const auto colors = paper->palette();
         const auto accent = (colors.color(QPalette::Base).lightness() >= 128) == paper->light
                                 ? colors.color(QPalette::Link)
-                                : QColor(paper->light ? "#21685e" : "#72d5bc");
+                                : QColor(paper->light ? "#21685e" : "#c1e86b");
         drawing->paint(p, ink, accent, selectedNet);
         if (auto *current = part(selectedPart)) {
             p.setPen(QPen(accent, 0, Qt::DashLine));

@@ -3,6 +3,7 @@
 const assert = require('node:assert/strict');
 const {test} = require('node:test');
 const {commandHelp, tooltip} = require('../resources/blocks/ev3-diagram-reference.js');
+const {generate} = require('../resources/blocks/ev3-diagram-generator.js');
 const ev3 = require('../resources/blocks/ev3-catalog.js');
 const zm = require('../resources/blocks/zmrobo-diagram-catalog.js');
 
@@ -54,4 +55,27 @@ test('flow and procedure rows explain how each block works', () => {
     assert.equal(procedure.signature, 'Ограничить(speed)');
     assert.equal(procedure.detail, 'speed (Число)');
     assert.equal(procedure.result, 'Число');
+});
+
+test('text block help shows valid formula and native examples for each controller', () => {
+    for (const controller of ['EV3','E6','M6','E7']) {
+        const cpp = controller === 'EV3';
+        const help = commandHelp(controller, 'text');
+        const [commands, arrays, native] = help.sections;
+        assert.equal(native.title, cpp ? 'Код C++' : 'Код Python');
+        assert.match(help.notes, /Tab/u);
+        for (const fields of [
+            {text:commands.example}, {text:arrays.example}, {mode:'native',text:native.example}
+        ]) {
+            const result = generate({
+                format:'robomost-diagram', version:1, controller, platform:cpp?'ev3':'zmrobo', language:cpp?'cpp':'python',
+                main: {
+                    nodes:[{id:'a',kind:'start'},{id:'b',kind:'text',fields},{id:'c',kind:'end'}],
+                    edges:[{id:'ab',from:'a',to:'b'},{id:'bc',from:'b',to:'c'}]
+                }
+            });
+            assert.deepEqual(result.errors, [], controller + '\n' + fields.text);
+            assert.ok(result.code);
+        }
+    }
 });

@@ -149,7 +149,7 @@ Simulation3DPage::Simulation3DPage(QWidget *parent)
                 QTimer::singleShot(0, this, [this, data] { chooseProgramRobot(data); });
                 return;
             } else if (kind == "desktopProgramResult") {
-                if (data.value("requestId") == m_programRequest.value("requestId")) {
+                if (!m_programRequest.isEmpty() && data.value("requestId") == m_programRequest.value("requestId")) {
                     const auto path = m_programRequest.value("path").toString();
                     m_programRequest = {};
                     const auto name = data.value("name").toString();
@@ -226,8 +226,7 @@ void Simulation3DPage::setWaterOnly(bool waterOnly) {
     m_waterOnly = waterOnly;
     cancelEv3Build();
     m_projectLoadPending = true;
-    m_programSelectionPending = false;
-    m_programRequest = {};
+    cancelProgramAssignment();
     m_robotOffer = {};
     m_editorPortsRequest = {};
     m_editorPortsOwner.clear();
@@ -261,8 +260,7 @@ void Simulation3DPage::setProjectState(const QJsonObject &state, const QString &
     m_projectState = projectDirectory.isEmpty() ? state :
         projectReferences(state, QDir(projectDirectory), false).toObject();
     m_projectLoadPending = true;
-    m_programSelectionPending = false;
-    m_programRequest = {};
+    cancelProgramAssignment();
     m_pendingCells.clear();
     m_robotOffer = {};
     m_editorPortsRequest = {};
@@ -349,8 +347,10 @@ void Simulation3DPage::setProgramCells(const QString &path, const QJsonObject &c
 
 void Simulation3DPage::assignProgramFromEditor(const QString &path, const QString &controller) {
     if (!QFileInfo(path).isFile() || controller.isEmpty() || !boundRobotName(path).isEmpty()) return;
+    cancelProgramAssignment();
+    const QFileInfo program(path);
     m_programRequest = {{"kind", "desktopCompatibleRobots"}, {"requestId", ++m_projectSequence},
-                        {"path", QFileInfo(path).absoluteFilePath()}, {"controller", controller}};
+                        {"path", program.absoluteFilePath()}, {"controller", controller}, {"name", program.fileName()}};
     m_programSelectionPending = true;
     deliverPending();
 }
@@ -363,7 +363,8 @@ void Simulation3DPage::focusProgram(const QString &path, const QString &controll
 }
 
 void Simulation3DPage::chooseProgramRobot(const QJsonObject &data) {
-    if (!isVisible() || data.value("requestId") != m_programRequest.value("requestId")) return;
+    if (!isVisible() || m_programRequest.value("kind").toString() != "desktopCompatibleRobots" ||
+        data.value("requestId") != m_programRequest.value("requestId")) return;
     const auto request = m_programRequest;
     const auto controller = request.value("controller").toString();
     if (data.value("busy").toBool()) {
@@ -380,8 +381,8 @@ void Simulation3DPage::chooseProgramRobot(const QJsonObject &data) {
         ids.append(robot.value("id").toString());
     }
     if (choices.isEmpty()) {
-        m_programRequest = {};
         if (!robots.isEmpty()) {
+            m_programRequest = {};
             QMessageBox::information(this, tr("Передать в 3D"),
                 tr("У подходящих роботов уже есть программы. Для замены выбери робота на поле и нажми «Открыть программу»."));
             return;
@@ -390,9 +391,13 @@ void Simulation3DPage::chooseProgramRobot(const QJsonObject &data) {
                            tr("На поле нет робота с контроллером %1.").arg(controller), QMessageBox::Cancel, this);
         auto *add = dialog.addButton(tr("Добавить робота"), QMessageBox::AcceptRole);
         dialog.exec();
-        if (dialog.clickedButton() == add && m_projectLoadId == 0 && !m_projectLoadPending)
-            m_view->send({{"type", "scene"}, {"message", QJsonObject{{"kind", "desktopOfferMatchingRobot"},
-                          {"controller", controller}}}});
+        if (m_programRequest != request) return;
+        if (dialog.clickedButton() != add || !isVisible() || m_projectLoadId != 0 || m_projectLoadPending) {
+            m_programRequest = {};
+            return;
+        }
+        m_programRequest["kind"] = "desktopOfferMatchingRobot";
+        m_view->send({{"type", "scene"}, {"message", m_programRequest}});
         return;
     }
     bool accepted = false;
@@ -403,11 +408,17 @@ void Simulation3DPage::chooseProgramRobot(const QJsonObject &data) {
         m_programRequest = {};
         return;
     }
-    auto binding = request;
-    binding["kind"] = "desktopAssignProgram";
-    binding["robotId"] = ids.value(choices.indexOf(selected));
-    binding["name"] = QFileInfo(request.value("path").toString()).fileName();
-    m_view->send({{"type", "scene"}, {"message", binding}});
+    m_programRequest["kind"] = "desktopAssignProgram";
+    m_programRequest["robotId"] = ids.value(choices.indexOf(selected));
+    m_view->send({{"type", "scene"}, {"message", m_programRequest}});
+}
+
+void Simulation3DPage::cancelProgramAssignment() {
+    m_programSelectionPending = false;
+    const auto request = std::exchange(m_programRequest, {});
+    if (request.value("kind").toString() == "desktopOfferMatchingRobot")
+        m_view->send({{"type", "scene"}, {"message", QJsonObject{{"kind", "desktopCancelProgramOffer"},
+                      {"requestId", request.value("requestId")}}}});
 }
 
 void Simulation3DPage::offerRobot(const QString &controller, const QString &chassis) {
@@ -615,6 +626,7 @@ void Simulation3DPage::showEvent(QShowEvent *event) {
 void Simulation3DPage::hideEvent(QHideEvent *event) {
     QWidget::hideEvent(event);
     cancelEv3Build();
+    cancelProgramAssignment();
     send({{"type", "visibility"}, {"visible", false}});
     if (m_fullscreen) {
         m_fullscreen = false;
@@ -889,6 +901,7 @@ void Simulation3DPage::handleRequest(const QJsonObject &message) {
 }
 
 void Simulation3DPage::showFailure(const QString &message) {
+    cancelProgramAssignment();
     m_status->setText(message);
     m_status->show();
     m_view->hide();

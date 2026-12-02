@@ -72,6 +72,17 @@ static const char *starter = R"CPP(int main()
 static bool portableProject(const QString &path) {
     return path.endsWith(".robomost", Qt::CaseInsensitive) || path.endsWith(".iofe", Qt::CaseInsensitive);
 }
+
+static QStringList recentProjectPaths() {
+    QStringList projects;
+    for (const auto &path : QSettings().value("projects/recent").toStringList()) {
+        if (!path.endsWith(".robomost", Qt::CaseInsensitive) || !QFileInfo(path).isFile()) continue;
+        projects.append(path);
+        if (projects.size() == 6) break;
+    }
+    return projects;
+}
+
 static QMessageBox::StandardButton askSave(QWidget *parent, const QString &title, const QString &text) {
     QMessageBox box(QMessageBox::Question, title, text, QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, parent);
     box.button(QMessageBox::Save)->setText("Сохранить");
@@ -301,9 +312,9 @@ static void styleSimulationControls(QWidget *controls) {
     const bool light = Theme::isLight();
     const bool blue = Theme::isBlue();
     const auto accent = Theme::accent();
-    const auto accentHover = light ? (blue ? "#216e9e" : "#205e53") : (blue ? "#9dd7fb" : "#8ce5c9");
-    const QColor surface = light ? QColor(255, 255, 255, 240) : QColor(23, 37, 48, 217);
-    const QColor border(light ? "#bbc7d1" : "#657b88");
+    const auto accentHover = light ? (blue ? "#216e9e" : "#205e53") : (blue ? "#9dd7fb" : "#d5f498");
+    const QColor surface = light ? QColor(255, 255, 255, 240) : QColor(48, 48, 54, 217);
+    const QColor border(light ? "#bbc7d1" : "#54545e");
     const auto cssColor = [](const QColor &color, double opacity = 1) {
         return QStringLiteral("rgba(%1,%2,%3,%4)")
             .arg(color.red()).arg(color.green()).arg(color.blue()).arg(qRound(color.alpha() * opacity));
@@ -321,12 +332,12 @@ QPushButton#simulationStart:hover { background: %5; }
 QPushButton:focus { border-color: %4; }
 QPushButton:disabled { background: %6; border-color: %7; }
 QPushButton#simulationStart:disabled { background: %8; border-color: %8; }
-)CSS").arg(cssColor(surface), border.name(), light ? "#e0eaf0" : "#364b5b", accent.name(), accentHover,
+)CSS").arg(cssColor(surface), border.name(), light ? "#e0eaf0" : "#3b3b45", accent.name(), accentHover,
            cssColor(surface, .4), cssColor(border, .4), cssColor(accent, .4)));
     for (auto *control : controls->findChildren<QPushButton *>()) {
         const auto ink = control->objectName() == "simulationStart"
-            ? (light ? "#ffffff" : (blue ? "#122c3e" : "#102f26"))
-            : (light ? "#172b37" : "#edf8ff");
+            ? (light ? "#ffffff" : (blue ? "#122c3e" : "#1b1b1f"))
+            : (light ? "#172b37" : "#ececf0");
         control->setIcon(simulationControlIcon(control->objectName(), QColor(ink)));
     }
 }
@@ -388,6 +399,7 @@ MainWindow::MainWindow(QWidget *p)
     m_workspace = new QTabWidget;
     m_editors = new QTabWidget;
     m_editors->setTabsClosable(true);
+    m_editors->setTabBarAutoHide(true);
     m_editors->setDocumentMode(true);
     auto *assignment = new QWidget;
     assignment->setObjectName("codeToolbar");
@@ -449,7 +461,7 @@ MainWindow::MainWindow(QWidget *p)
     m_stopRobotButton = tool("codeStopRobot", "Остановить программу", "programStop");
     connect(m_stopRobotButton, &QToolButton::clicked, this, [this] {
         if (editingSpike()) m_spikeDevice->request("stop");
-        else if (activePlatform() == "zmrobo") m_zmDevice->stopProgram();
+        else if (activePlatform() == "zmrobo") stopOnZMROBO();
         else m_device->stopProgram();
     });
     m_uploadRobotButton = tool("codeUploadRobot", "Загрузить на робота", "programUpload");
@@ -824,14 +836,23 @@ MainWindow::MainWindow(QWidget *p)
         refreshHardwareControls();
     });
     connect(m_zmDevice, &ZMROBOConnection::output, this, &MainWindow::log);
-    connect(m_zmDevice, &ZMROBOConnection::errorOccurred, this, [this](const QString &error) { log(error); statusBar()->showMessage(error, 9000); m_zmPendingUpload.clear(); m_zmPendingSource.clear(); m_zmPendingPlay = false; });
+    connect(m_zmDevice, &ZMROBOConnection::errorOccurred, this, [this](const QString &error) {
+        log(error);
+        statusBar()->showMessage(error, 9000);
+    });
     connect(m_zmDevice, &ZMROBOConnection::connectedChanged, this, [this](bool on, const QString &name) {
         if (activePlatform() == "zmrobo") m_blocks->setDeviceConnected(on, name);
         m_stateLabel->setText(on ? "ZMROBO подключён: " + name : "ZMROBO отключён");
         refreshHardwareControls();
-        if (on && !m_zmPendingUpload.isEmpty()) QTimer::singleShot(0, this, &MainWindow::connectZMROBO);
     });
-    connect(m_zmDevice, &ZMROBOConnection::operationFinished, this, [this] { refreshHardwareControls(); });
+    connect(m_zmDevice, &ZMROBOConnection::operationFinished, this, [this](const QString &action, bool ok) {
+        refreshHardwareControls();
+        if (action != m_zmPendingProgram.connectAction || m_zmPendingProgram.path.isEmpty()) return;
+        if (!ok) { m_zmPendingProgram = {}; return; }
+        QTimer::singleShot(0, this, [this, action] {
+            if (m_zmPendingProgram.connectAction == action) sendPendingZMROBOProgram();
+        });
+    });
     connect(m_zmDevice, &ZMROBOConnection::uploadFinished, this, [this](bool ok) {
         if (ok) showUploadToast();
     });
@@ -962,7 +983,7 @@ void MainWindow::addAppearanceMenus(QMenu *parent, bool mainMenu) {
     auto *accentGroup = new QActionGroup(colors);
     const auto accent = Theme::accentPreference();
     for (const auto &[value, label, name] : {
-             std::make_tuple(Theme::Accent::Green, "Зелёный", "themeGreen"),
+             std::make_tuple(Theme::Accent::Green, "Лаймовый", "themeGreen"),
              std::make_tuple(Theme::Accent::Blue, "Синий", "themeBlue")}) {
         addChoice(colors, accentGroup, QString::fromUtf8(label), name, "appearanceAccent", int(value), value == accent,
                   [value] { Theme::setAccent(value); });
@@ -992,13 +1013,18 @@ void MainWindow::refreshHardwareControls() {
     m_connectRobotButton->setVisible(hasProgram && activeLanguage() != "ino");
     m_connectRobotButton->setEnabled(ready);
     const auto deviceName = zm ? m_zmDevice->name() : spike ? m_spikeDevice->state()["name"].toString() : m_device->name();
-    m_connectRobotButton->setText(connected ? deviceName : QStringLiteral("Подключить"));
+    QString connectionLabel = connected ? deviceName : QStringLiteral("Подключить");
+    if (zm && connected) {
+        if (m_zmDevice->transport() == ZMROBOConnection::USBStorage) connectionLabel = QStringLiteral("Загрузка программы");
+        else if (m_zmDevice->transport() == ZMROBOConnection::USBSerial) connectionLabel = QStringLiteral("Отладка по USB");
+    }
+    m_connectRobotButton->setText(connectionLabel);
     if (m_blocks) m_blocks->setDeviceConnected(connected, deviceName);
     if (auto *diagram = qobject_cast<BlocksEditor *>(m_editors->currentWidget());
         diagram && VisualProgram::kind(diagram->project()) == "diagram")
         diagram->setDeviceConnected(connected, deviceName);
     m_connectRobotButton->setToolTip(!installed ? InstalledComponents::unavailableReason(component) :
-        connected ? QStringLiteral("Робот подключён") : QStringLiteral("Подключить робота"));
+        connected ? QStringLiteral("Робот подключён · ") + deviceName : QStringLiteral("Подключить робота"));
     QPixmap indicator(12, 12);
     indicator.fill(Qt::transparent);
     QPainter painter(&indicator);
@@ -1012,6 +1038,7 @@ void MainWindow::refreshHardwareControls() {
     m_stopRobotButton->setEnabled(ready && connected &&
                                  (!zm || m_zmDevice->transport() != ZMROBOConnection::USBStorage));
     m_uploadRobotButton->setEnabled(hasProgram && ready && m_uploadAction && m_uploadAction->isEnabled());
+    m_uploadRobotButton->setToolTip(zm ? QStringLiteral("Загрузка программы · F6") : QStringLiteral("Загрузить на робота"));
 }
 
 void MainWindow::refreshSimulationControls() {
@@ -1099,8 +1126,10 @@ void MainWindow::syncWorkspaceLanguage() {
                             ? "Сохранить копию программы…" : "Сохранить проект как…");
     if (m_compileAction)
         m_compileAction->setEnabled(sceneDiagram ? activeDiagram->isReady() && !buildBusy() : executable);
-    if (m_uploadAction)
+    if (m_uploadAction) {
+        m_uploadAction->setText(zm ? QStringLiteral("Загрузка программы") : QStringLiteral("Загрузить на робота"));
         m_uploadAction->setEnabled(executable && (zm || editingSpike() || QStringList{"EV3","NXT"}.contains(m_world->robotConfig(m_contextRobot)["controller"].toString("EV3"))));
+    }
     refreshHardwareControls();
     refreshSimulationControls();
     const auto busyText = m_ev3Connecting ? QStringLiteral("Подключение EV3…") :
@@ -1125,11 +1154,16 @@ QWidget *MainWindow::welcomePage() {
     const auto accent = Theme::accent();
     const auto muted = Theme::muted().name();
     const auto colors = QApplication::palette();
-    const auto surface = colors.color(QPalette::Base).lighter(light ? 106 : 118).name();
+    const auto surface = (light ? colors.color(QPalette::Base).lighter(106) :
+                                  colors.color(QPalette::AlternateBase)).name();
     const auto hover = colors.color(QPalette::Button).name();
     const auto border = colors.color(QPalette::Mid).name();
-    const QString primaryText = light ? "#ffffff" : "#102231";
-    const QString primaryHover = light ? accent.darker(120).name() : accent.lighter(112).name();
+    const bool lime = !light && !Theme::isBlue();
+    const QString primaryText = light || lime ? "#ffffff" : "#102231";
+    const QString primaryHover = lime ? QStringLiteral("#3d5845") :
+        (light ? accent.darker(120).name() : accent.lighter(112).name());
+    const QString primaryBackground = lime ? colors.color(QPalette::Highlight).name() : accent.name();
+    const QString primaryBorder = lime ? QStringLiteral("#607f5b") : accent.name();
     page->setStyleSheet(QStringLiteral(
         "QLabel#homeBrand {font-size:36px;font-weight:600;}"
         "QLabel[role=homeSubtitle] {font-size:13px;color:%1;}"
@@ -1152,13 +1186,14 @@ QWidget *MainWindow::welcomePage() {
         "QPushButton[homeAction=true] QLabel:disabled {background:transparent;color:%9;}"
         "QPushButton[homeAction=true] QLabel[role=modeIcon]:disabled {background:%8;}"
         "QPushButton[homeCommand=true] {font-size:15px;font-weight:600;padding:0 14px;}"
-        "QPushButton[homeCommand=true][homePrimary=true] {background:%4;color:%6;border-color:%4;}"
+        "QPushButton[homeCommand=true][homePrimary=true] {background:%10;color:%6;border-color:%11;}"
         "QPushButton[homeCommand=true][homePrimary=true]:hover {background:%7;}"
         "QPushButton[homeCommand=true][homePrimary=true]:focus {border:2px solid %6;}"
         "QScrollArea#homeScroll,QWidget#homeSurface {background:transparent;border:0;}"
         "QLabel[role=projectTitle] {font-size:14px;font-weight:500;}")
         .arg(muted, hover, border, accent.name(), surface, primaryText, primaryHover,
-             colors.color(QPalette::AlternateBase).name(), colors.color(QPalette::Disabled, QPalette::Text).name()));
+             colors.color(QPalette::AlternateBase).name(), colors.color(QPalette::Disabled, QPalette::Text).name())
+        .arg(primaryBackground, primaryBorder));
     auto icon = [themeAccent = accent](const QString &kind, QColor accent = {}) {
         if (!accent.isValid()) accent = themeAccent;
         QPixmap pixels(64, 64);
@@ -1394,11 +1429,9 @@ QWidget *MainWindow::welcomePage() {
     auto *recent = new WelcomeCardGrid(2, 400);
     recent->setObjectName("homeRecentPane");
     const auto controllers = QSettings().value("projects/recentControllers").toMap();
-    int count = 0;
-    for (const auto &path : QSettings().value("projects/recent").toStringList()) {
+    const auto projects = recentProjectPaths();
+    for (const auto &path : projects) {
         const QFileInfo info(path);
-        if (!info.isFile() || !path.endsWith(".robomost", Qt::CaseInsensitive)) continue;
-        ++count;
         auto *choice = new QPushButton;
         choice->setProperty("recentProject", true); choice->setProperty("projectPath", path);
         choice->setMinimumWidth(0); choice->setMinimumHeight(66);
@@ -1423,10 +1456,15 @@ QWidget *MainWindow::welcomePage() {
         row->addLayout(words, 1);
         for (auto *label : choice->findChildren<QLabel *>()) label->setAttribute(Qt::WA_TransparentForMouseEvents);
         connect(choice, &QPushButton::clicked, this, [this, path] { openProject(path); });
+        choice->setContextMenuPolicy(Qt::CustomContextMenu);
+        connect(choice, &QPushButton::customContextMenuRequested, this, [this, choice, path](const QPoint &position) {
+            QMenu menu(choice);
+            auto *remove = menu.addAction("Удалить проект…");
+            if (menu.exec(choice->mapToGlobal(position)) == remove) deleteRecentProject(path);
+        });
         recent->addCard(choice);
-        if (count >= 6) break;
     }
-    if (count) {
+    if (!projects.isEmpty()) {
         auto *recentTitle = new QLabel("Недавние проекты");
         recentTitle->setProperty("role", "homeSection");
         layout->addWidget(recentTitle);
@@ -1877,6 +1915,7 @@ BlocksEditor *MainWindow::activeDiagramEditor() const {
 
 void MainWindow::updateDiagramMenu() {
     auto *diagram = activeDiagramEditor();
+    if (auto *menu = findChild<QMenu *>("projectDiagramMenu")) menu->menuAction()->setVisible(diagram != nullptr);
     const auto state = diagram ? diagram->diagramMenuState() : QJsonObject{};
     const bool python = diagram && diagram->project().value("language") == "python";
     for (auto *action : findChildren<QAction *>()) {
@@ -2545,17 +2584,30 @@ void MainWindow::createMenus() {
         return action;
     };
     auto *file = menuBar()->addMenu("Проект");
-    auto *arduinoAction = file->addAction("Arduino — схемы", this, [this] { showArduinoCircuits(); });
-    arduinoAction->setObjectName("openArduinoCircuits");
-    if (!InstalledComponents::available(InstalledComponents::Component::Arduino)) {
-        arduinoAction->setEnabled(false);
-        arduinoAction->setToolTip(InstalledComponents::unavailableReason(InstalledComponents::Component::Arduino));
-    }
     file->addAction("Создать проект…", this, &MainWindow::newProject, QKeySequence::New);
     file->addAction("Открыть проект…", this, &MainWindow::openProjectDialog, QKeySequence::Open);
-    file->addAction("Открыть программу…", this, &MainWindow::openStandaloneProgramDialog);
-    file->addAction("Открыть папку…", this, &MainWindow::openWorkspaceFolder)->setObjectName("openWorkspaceFolder");
-    file->addAction("Файлы проекта…", this, &MainWindow::showWorkspaceFiles)->setObjectName("showProjectFiles");
+    auto *recentProjects = file->addMenu("Недавние проекты");
+    recentProjects->setObjectName("recentProjectsMenu");
+    recentProjects->setToolTipsVisible(true);
+    connect(recentProjects, &QMenu::aboutToShow, this, [this, recentProjects] {
+        recentProjects->clear();
+        for (const auto &path : recentProjectPaths()) {
+            const QFileInfo info(path);
+            auto *action = recentProjects->addAction(info.completeBaseName().replace('&', "&&"),
+                                                     this, [this, path] { openProject(path); });
+            action->setToolTip(QDir::toNativeSeparators(info.absoluteFilePath()));
+        }
+        if (recentProjects->actions().isEmpty()) recentProjects->addAction("Нет недавних проектов")->setEnabled(false);
+    });
+    auto *files = file->addMenu("Файлы");
+    files->addAction("Открыть программу…", this, &MainWindow::openStandaloneProgramDialog);
+    files->addAction("Открыть папку…", this, &MainWindow::openWorkspaceFolder)->setObjectName("openWorkspaceFolder");
+    files->addAction("Файлы проекта…", this, &MainWindow::showWorkspaceFiles)->setObjectName("showProjectFiles");
+    files->addSeparator();
+    files->addAction("Добавить файл C++…", this, &MainWindow::addSource)->setProperty("sourceFile", true);
+    files->addAction("Добавить ресурс…", this, &MainWindow::addAssets);
+    files->addAction("Сохранить работу как проект…", this, &MainWindow::saveProjectAs);
+    file->addSeparator();
     auto *saveAction=file->addAction("Сохранить", this, [this] {
         saveProject();
     }, QKeySequence::Save);
@@ -2578,14 +2630,15 @@ void MainWindow::createMenus() {
     };
     ensureBinding(saveAction,QStringLiteral("Ctrl+S"));ensureBinding(saveAsAction,QStringLiteral("Ctrl+Shift+S"));
     addAction(saveAction);addAction(saveAsAction);
-    addDiagramAction(file, "Новая блок-схема…", "new");
-    addDiagramAction(file, "Пример блок-схемы: движение по линии…", "exampleRegulator");
-    addDiagramAction(file, "Пример блок-схемы: подпрограммы…", "exampleMove");
-    addDiagramAction(file, "Экспорт C++…", "exportCpp");
-    addDiagramAction(file, "Экспорт Python…", "exportPython");
-    file->addAction("Сохранить работу как проект…", this, &MainWindow::saveProjectAs);
-    file->addAction("Добавить файл C++…", this, &MainWindow::addSource)->setProperty("sourceFile", true);
-    file->addAction("Добавить ресурс…", this, &MainWindow::addAssets);
+    auto *diagrams = file->addMenu("Блок-схемы");
+    diagrams->setObjectName("projectDiagramMenu");
+    diagrams->menuAction()->setVisible(false);
+    addDiagramAction(diagrams, "Новая блок-схема…", "new");
+    addDiagramAction(diagrams, "Пример: движение по линии…", "exampleRegulator");
+    addDiagramAction(diagrams, "Пример: подпрограммы…", "exampleMove");
+    diagrams->addSeparator();
+    addDiagramAction(diagrams, "Экспорт C++…", "exportCpp");
+    addDiagramAction(diagrams, "Экспорт Python…", "exportPython");
     file->addSeparator();
     file->addAction("Закрыть проект", this, &MainWindow::closeProjectToHome);
     file->addAction("Выход", this, &QWidget::close, QKeySequence::Quit)->setObjectName("mainQuitAction");
@@ -2665,7 +2718,12 @@ void MainWindow::createMenus() {
     firmwareAction->setIconText("Прошивка…");
     const auto zmComponent = InstalledComponents::Component::Zmrobo;
     firmwareAction->setEnabled(InstalledComponents::available(zmComponent));
-    firmwareAction->setToolTip(firmwareAction->isEnabled() ? "Проверить версию и обновить ZMROBO по USB"
+#ifdef Q_OS_WIN
+    const auto firmwareHint = QStringLiteral("Скачать прошивку на USB-диск контроллера.");
+#else
+    const auto firmwareHint = QStringLiteral("Проверить версию и обновить ZMROBO по USB");
+#endif
+    firmwareAction->setToolTip(firmwareAction->isEnabled() ? firmwareHint
                                                           : InstalledComponents::unavailableReason(zmComponent));
     auto *firmware = new QToolButton(navigation);
     firmware->setObjectName("codeZmFirmwareButton");
@@ -2682,7 +2740,7 @@ void MainWindow::createMenus() {
     m_uploadAction->setObjectName("uploadProgramAction");
     m_uploadAction->setIconText("Загрузить");
     run->addAction("Запустить на ZMROBO", this, &MainWindow::runOnZMROBO)->setProperty("zmOnly", true);
-    run->addAction("Остановить ZMROBO", this, [this] { m_zmDevice->stopProgram(); })->setProperty("zmOnly", true);
+    run->addAction("Остановить ZMROBO", this, &MainWindow::stopOnZMROBO)->setProperty("zmOnly", true);
     run->addAction("Запустить на SPIKE", this, &MainWindow::runOnSpike)->setProperty("spikeOnly", true);
     run->addAction("Остановить SPIKE", this, [this] {
         if (m_spikeDevice->connected()) m_spikeDevice->request("stop");
@@ -5135,7 +5193,9 @@ void MainWindow::launchPrograms() {
 void MainWindow::stop() {
     if (m_arduino && m_stack->currentWidget() == m_arduino) m_arduino->setSimulationRunning(false);
     if (m_nxcBuilder && m_nxcBuilder->state() != QProcess::NotRunning) { m_nxcBuilder->setProperty("cancelled", true); m_nxcBuilder->kill(); }
-    m_zmPendingUpload.clear(); m_zmPendingSource.clear(); m_zmPendingPlay = false;
+    const bool connectingZm = !m_zmPendingProgram.connectAction.isEmpty();
+    m_zmPendingProgram = {};
+    if (connectingZm) m_zmDevice->cancelConnectionAttempt();
     m_python->stopAll();
     stopUnoProcesses();
     if (m_audio)
@@ -5209,7 +5269,12 @@ void MainWindow::buildBrick(bool uploadAfterBuild) {
         }
         if (uploadAfterBuild && editingSpike()) { sendSpikeProgram(file, snapshotSource, false); return; }
         if (uploadAfterBuild) {
-            m_zmPendingUpload = file; m_zmPendingSource = snapshotSource; m_zmPendingPlay = false; connectZMROBO();
+            if (m_zmConnectionDialogOpen || m_zmDevice->busy() || !m_zmPendingProgram.path.isEmpty()) {
+                statusBar()->showMessage(QStringLiteral("Дождись завершения текущей команды ZMROBO."), 4000);
+                return;
+            }
+            m_zmPendingProgram = {file, snapshotSource, controller, false};
+            connectZMROBO();
         }
         else { log("Python: синтаксис проверен."); m_stateLabel->setText("Python: проверка завершена"); }
         return;

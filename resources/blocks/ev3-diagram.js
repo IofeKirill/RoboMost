@@ -129,6 +129,7 @@
     let ready = !bridge.embedded, revision = '0', busy = false, timer = null, frame = null;
     let scene3D = new URLSearchParams(location.search).get('scene') === '3d';
     let result = {code:'',errors:[],warnings:[],sourceMap:[]}, statusText = '', selectionPanel = 'properties';
+    let renderedCode = null;
     let definitionKind = 'function';
     let showAll = false, inlineEditor = null;
     let undoStack = [], redoStack = [];
@@ -204,6 +205,10 @@
         if (meta.type === 'Task' || meta.type === 'Function') return '';
         return String(meta.default ?? '');
     }
+    function initialCommandArgs(command) {
+        if (command.id === waitProfile().commands.time) return ['1'];
+        return command.args.map((arg,index)=>namedTaskCommands.has(command.id)&&index===0?'':argDefault(arg));
+    }
     function argTitle(meta,timeUnit) {
         return meta.unit === 'seconds' && timeUnit!=='seconds' ? meta.label.replace(/,\s*с$/, ', мс') : meta.label;
     }
@@ -275,7 +280,7 @@
         const preset=presets[mode];
         const command=commandCatalog().byId[commands[mode]];
         node.kind=command?'command':'waitUntil';
-        const fallback=command?{commandId:command.id,args:command.args.map(argDefault)}:
+        const fallback=command?{commandId:command.id,args:initialCommandArgs(command)}:
             preset?{preset:mode,port:preset.port,operator:preset.operator,target:preset.target}:{condition:'true'};
         node.fields={...(settings[mode] || fallback),waitSettings:settings};
         if (preset) updateWait(node.fields);
@@ -316,7 +321,18 @@
         if (node.kind==='command') return commandProperties(node);
         if (node.kind==='call') return callProperties(node);
         switch (node.kind) {
-            case 'text': return [keyProperty(fields,'text','Код',{area:true,inline:true,placeholder:'speed = 70\nx[5] = {1, 4, 2, 3, 0}'})];
+            case 'text': {
+                const nativeLabel=isZm()?'Код Python':'Код C++';
+                const native=fields.mode==='native';
+                return [
+                    keyProperty(fields,'mode','Тип кода',{value:native?'native':'',refresh:true,
+                        options:[['','Команды и формулы'],['native',nativeLabel]]}),
+                    keyProperty(fields,'text',native?nativeLabel:'Команды и формулы',{area:true,indent:true,inline:true,
+                        codeLanguage:native?(isZm()?'python':'cpp'):null,
+                        placeholder:native?(isZm()?'for i in range(3):\n    print(i)':'for (int i = 0; i < 3; ++i) {\n    Wait(100);\n}')
+                            :'speed = 70\nx[5] = {1, 4, 2, 3, 0}'})
+                ];
+            }
             case 'comment': return [keyProperty(fields,'text','Комментарий',{area:true,inline:true})];
             case 'if': case 'while': return [keyProperty(fields,'condition','Условие',{inline:true})];
             case 'repeat': return [keyProperty(fields,'count','Число повторов',{inline:true})];
@@ -395,17 +411,16 @@
                 selected={type:'bend',id,index};
             });
         },
-        onConnect(from,to,output,bends=[]) {
+        onConnect(from,to,output) {
             edit(() => {
                 const id = newId();
-                const edge={id,from,to,output:output || 'next'};
-                if (bends.length) edge.bends=bends;
-                graph().edges.push(edge);
+                graph().edges.push({id,from,to,output:output || 'next'});
                 selected = {type:'edge',id};
                 selectionPanel = 'properties';
             });
         },
         onEditNode(id) {
+            if (openCall(nodeById(id))) return;
             if (!$('codePanel').hidden) $('toggleCode').click();
             select({type:'node',id});
             $('inspector').querySelector('textarea,input,select')?.focus();
@@ -504,24 +519,36 @@
     function paintCode() {
         if ($('codePanel').hidden) return;
         const pre = $('code');
-        const scrollTop = pre.scrollTop;
-        const map = new Map(result.sourceMap.map(item=>[item.line,item]));
-        const fragment = document.createDocumentFragment();
-        for (const [index,text] of (result.code || '').split('\n').entries()) {
-            const row = document.createElement('span');
-            const at = map.get(index+1);
-            row.classList.add('code-line');
-            if (isZm()) globalThis.RoboPythonHighlight.render(row,text);
-            else row.innerHTML = globalThis.RoboMostCppHighlight(text);
-            if (at?.nodeId) {
-                row.dataset.node = at.nodeId;
-                if (at.diagramId === active && selected?.id===at.nodeId) row.classList.add('selected');
-                row.addEventListener('click',()=>focusLocation({...at,line:at.sourceLine}));
+        if (renderedCode !== result) {
+            const scrollTop = pre.scrollTop;
+            const map = new Map(result.sourceMap.map(item=>[item.line,item]));
+            const fragment = document.createDocumentFragment();
+            for (const [index,text] of (result.code || '').split('\n').entries()) {
+                const row = document.createElement('span');
+                const at = map.get(index+1);
+                row.classList.add('code-line');
+                if (isZm()) globalThis.RoboPythonHighlight.render(row,text);
+                else row.innerHTML = globalThis.RoboMostCppHighlight(text);
+                if (at?.nodeId) {
+                    row.dataset.node = at.nodeId;
+                    row.dataset.diagram = at.diagramId;
+                    row.addEventListener('click',()=>focusLocation({...at,line:at.sourceLine}));
+                    row.addEventListener('dblclick',event=>{
+                        const target = getGraph(at.diagramId);
+                        if (target && openCall(nodeById(at.nodeId,target))) {
+                            event.preventDefault();
+                            getSelection()?.removeAllRanges();
+                        }
+                    });
+                }
+                fragment.append(row);
             }
-            fragment.append(row);
+            pre.replaceChildren(fragment);
+            pre.scrollTop = scrollTop;
+            renderedCode = result;
         }
-        pre.replaceChildren(fragment);
-        pre.scrollTop = scrollTop;
+        for (const row of pre.querySelectorAll('[data-node]'))
+            row.classList.toggle('selected',row.dataset.diagram===active && selected?.id===row.dataset.node);
     }
     function publish(type='change',extra={}) {
         const state = flushCompile();
@@ -656,12 +683,15 @@
     function closePaletteMenu(restoreFocus=false) {
         $('paletteCommandMenu').hidden=true;
         $('paletteCommandInfo').onclick=null;
+        $('paletteDeleteDefinition').onclick=null;
         if (restoreFocus) paletteMenuAnchor?.focus({preventScroll:true});
         paletteMenuAnchor=null;
     }
     function openPaletteMenu(event,row,item) {
-        const menu=$('paletteCommandMenu'), info=$('paletteCommandInfo');
+        const menu=$('paletteCommandMenu'), info=$('paletteCommandInfo'), remove=$('paletteDeleteDefinition');
+        const definition=item.id.startsWith('call:') ? definitionFor(item.id.slice(5)) : undefined;
         const anchor=row.getBoundingClientRect();
+        remove.hidden=!definition;
         menu.hidden=false;
         paletteMenuAnchor=row;
         const x=event.clientX || anchor.left, y=event.clientY || anchor.bottom;
@@ -669,9 +699,9 @@
         menu.style.top=Math.max(4,Math.min(y,innerHeight-menu.offsetHeight-4))+'px';
         info.onclick=()=>{
             closePaletteMenu(true);
-            commandReference.openCommand(project.controller,item.id,item.title,
-                item.id.startsWith('call:') ? definitionFor(item.id.slice(5)) : undefined);
+            commandReference.openCommand(project.controller,item.id,item.title,definition);
         };
+        if (definition) remove.onclick=()=>deleteDefinition(definition.id);
         info.focus({preventScroll:true});
     }
     function addNode(id,x,y,drop) {
@@ -682,7 +712,7 @@
         let fields = {};
         if (kind === 'command' && catalog.byId[command]) {
             const data=catalog.byId[command];
-            fields={commandId:command,args:data.args.map((arg,index)=>namedTaskCommands.has(command)&&index===0?'':argDefault(arg))};
+            fields={commandId:command,args:initialCommandArgs(data)};
         } else if (kind === 'call' && definitionFor(command)) {
             fields={functionId:command,args:definitionFor(command).parameters.map(()=>''),result:''};
         } else if (kind === 'wait' && waitProfile().presets[command]) {
@@ -804,7 +834,7 @@
             selectionPanel='properties';
         });
     }
-    function removeNodes(target,removed) {
+    function removeNodes(target,removed,reconnectMultipleInputs=false) {
         const connections=new Map([...removed].map(id=>[id,{incoming:[],outgoing:[]}]));
         const surviving=[];
         for (const edge of target.edges) {
@@ -819,7 +849,8 @@
             const bends=[...(first.bends || [])];
             while (removed.has(next.to)) {
                 const point=connections.get(next.to);
-                if (visited.has(next.to) || point.incoming.length!==1 || point.outgoing.length!==1) break;
+                if (visited.has(next.to) || point.outgoing.length!==1 ||
+                    (!reconnectMultipleInputs && point.incoming.length!==1)) break;
                 visited.add(next.to);
                 next=point.outgoing[0];
                 bends.push(...(next.bends || []));
@@ -849,6 +880,12 @@
         paintCode();
         canvas.resetView();
     }
+    function openCall(node) {
+        const definition=node?.kind==='call' && definitionFor(node.fields.functionId);
+        if (!definition) return false;
+        switchGraph(definition.id);
+        return true;
+    }
     function paintTabs() {
         const root=$('diagrams');
         root.replaceChildren();
@@ -864,6 +901,34 @@
             root.append(tab);
         }
     }
+    function insertIndent(event) {
+        if (event.key!=='Tab' || event.shiftKey || event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
+        const editor=event.currentTarget, indent='    ';
+        event.preventDefault();
+        const start=editor.selectionStart, end=editor.selectionEnd;
+        if (editor.value.slice(start,end).includes('\n')) {
+            const firstLine=start ? editor.value.lastIndexOf('\n',start-1)+1 : 0;
+            const lines=editor.value.slice(firstLine,end).split('\n');
+            const count=lines.length-Number(lines.at(-1)==='');
+            const value=lines.map((line,index)=>index<count?indent+line:line).join('\n');
+            editor.setRangeText(value,firstLine,end,'select');
+        } else {
+            if (document.execCommand?.('insertText',false,indent)) return;
+            editor.setRangeText(indent,start,end,'end');
+        }
+        editor.dispatchEvent(new Event('input',{bubbles:true}));
+    }
+    function pythonNewline(event) {
+        if (event.key!=='Enter' || event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
+        const editor=event.currentTarget, start=editor.selectionStart, end=editor.selectionEnd;
+        const indent=globalThis.RoboPythonHighlight.newlineIndent(editor.value,start);
+        if (!indent) return;
+        event.preventDefault();
+        const value='\n'+indent;
+        if (document.execCommand?.('insertText',false,value)) return;
+        editor.setRangeText(value,start,end,'end');
+        editor.dispatchEvent(new Event('input',{bubbles:true}));
+    }
     function inputControl(property) {
         const {options,area,value,placeholder=''}=property;
         const element=document.createElement(options?'select':area?'textarea':'input');
@@ -875,9 +940,34 @@
             element.spellcheck=false;
             element.placeholder=placeholder;
             if (area) element.className='code-editor';
+            if (property.indent) element.addEventListener('keydown',insertIndent);
+            if (property.codeLanguage==='python') element.addEventListener('keydown',pythonNewline);
         }
         element.value=value ?? '';
         return element;
+    }
+    function paintInputCode(control,language) {
+        const text=control.parentElement.querySelector('.highlighted-code-text');
+        if (language==='python') globalThis.RoboPythonHighlight.render(text,control.value);
+        else text.innerHTML=globalThis.RoboMostCppHighlight(control.value);
+    }
+    function highlightedControl(control,property) {
+        if (!property.codeLanguage) return control;
+        const wrapper=document.createElement('span'), preview=document.createElement('pre');
+        const text=document.createElement('code');
+        wrapper.className='highlighted-code-input';
+        preview.className='highlighted-code-preview';
+        text.className='highlighted-code-text';
+        preview.setAttribute('aria-hidden','true');
+        control.wrap='off';
+        preview.append(text);
+        wrapper.append(preview,control);
+        const syncScroll=()=>{text.style.transform=`translate(${-control.scrollLeft}px, ${-control.scrollTop}px)`;};
+        const paint=()=>{paintInputCode(control,property.codeLanguage);syncScroll();};
+        control.addEventListener('input',paint);
+        control.addEventListener('scroll',syncScroll);
+        paint();
+        return wrapper;
     }
     function propertyField(property) {
         const wrapper=document.createElement('label');
@@ -894,7 +984,7 @@
             schedulePublish();
             if (property.refresh) paintInspector();
         });
-        wrapper.append(caption,element);
+        wrapper.append(caption,highlightedControl(element,property));
         return wrapper;
     }
     function closeInlineEditor() {
@@ -931,7 +1021,7 @@
         };
         measure();
         control.addEventListener('input',measure);
-        form.append(size,control);
+        form.append(size,highlightedControl(control,property));
         const apply=()=>{
             if (inlineEditor?.form!==form) return;
             const value=control.value;
@@ -941,7 +1031,10 @@
             edit(()=>property.set(value),false);
             if (selected?.type==='node' && selected.id===id) {
                 const field=$('inspector').querySelector(`[data-property-key="${CSS.escape(key)}"]`);
-                if (field) field.value=value;
+                if (field) {
+                    field.value=value;
+                    if (property.codeLanguage) paintInputCode(field,property.codeLanguage);
+                }
             }
         };
         const applyAndFocusCanvas=()=>{
@@ -1191,15 +1284,26 @@
         paintPalette();
         switchGraph(id);
     }
-    function deleteDefinition() {
-        if (!editingDefinition) return;
-        const id=editingDefinition.id;
+    function deleteDefinition(id) {
+        const target=getGraph(id);
+        if (!target || target===project.main) return;
+        inlineEditor?.apply();
+        const current=graph();
+        const isFunction=project.functions.includes(target);
         edit(()=>{
             project.functions=project.functions.filter(item=>item.id!==id);
             project.tasks=project.tasks.filter(item=>item.id!==id);
             if (active===id) {active='main';selected=null;}
-        });
-        $('definition').close();
+            if (isFunction) {
+                for (const diagram of [project.main,...definitions()]) {
+                    const calls=diagram.nodes.filter(node=>node.kind==='call' && node.fields.functionId===id);
+                    if (!calls.length) continue;
+                    removeNodes(diagram,new Set(calls.map(node=>node.id)),true);
+                    if (diagram===current) selected=null;
+                }
+            }
+        },false);
+        if ($('definition').open) $('definition').close();
         refresh();
     }
 
@@ -1380,7 +1484,7 @@
     $('definitionKind').onchange=changeDefinitionKind;
     $('definitionForm').onsubmit=saveDefinition;
     $('cancelDefinition').onclick=()=>$('definition').close();
-    $('deleteDefinition').onclick=deleteDefinition;
+    $('deleteDefinition').onclick=()=>deleteDefinition(editingDefinition?.id);
     $('addParameter').onclick=()=>addParameter();
     document.addEventListener('keydown',event=>{
         if ($('reference').open) return;

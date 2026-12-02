@@ -32,10 +32,57 @@
         gyro: ['sensor.GetAHRS', 3, 0], eye: ['sensor.GetSmartEyeDist']
     };
 
+    function nativePythonRows(code) {
+        let quote = '', bracketDepth = 0, continued = false, indent = Infinity;
+        const rows = String(code).replace(/\r\n?/g, '\n').split('\n').map((line, index) => {
+            const sourceLine = index + 1, column = line.indexOf('\0') + 1;
+            if (column) fail('В коде Python есть нулевой символ.', {start:{line:sourceLine, column}});
+            const verbatim = Boolean(quote);
+            const prefix = line.match(/^[ \t\f]*/)[0];
+            const width = [...prefix].reduce((length, character) =>
+                character === '\t' ? length + 8 - length % 8 : character === '\f' ? 0 : length + 1, 0);
+            const body = line.slice(prefix.length);
+            if (!quote && !bracketDepth && !continued && body && !body.startsWith('#')) indent = Math.min(indent, width);
+            continued = false;
+            for (let cursor = 0; cursor < line.length; cursor++) {
+                const character = line[cursor];
+                if (quote) {
+                    if (character === '\\') {
+                        continued = cursor === line.length - 1;
+                        cursor++;
+                    } else if (line.startsWith(quote, cursor)) {
+                        cursor += quote.length - 1;
+                        quote = '';
+                    }
+                } else if (character === '#') {
+                    break;
+                } else if (character === '"' || character === "'") {
+                    quote = line.startsWith(character.repeat(3), cursor) ? character.repeat(3) : character;
+                    cursor += quote.length - 1;
+                } else if ('([{'.includes(character)) {
+                    bracketDepth++;
+                } else if (')]}'.includes(character)) {
+                    bracketDepth = Math.max(0, bracketDepth - 1);
+                } else if (character === '\\' && cursor === line.length - 1) {
+                    continued = true;
+                }
+            }
+            if (quote.length === 1 && !continued) quote = '';
+            return {line, body, width, sourceLine, verbatim};
+        });
+        if (indent === Infinity) indent = 0;
+        return rows.filter(row => row.body || row.verbatim).map(row => ({
+            code: row.verbatim ? row.line : ' '.repeat(Math.max(0, row.width - indent)) + row.body,
+            sourceLine: row.sourceLine,
+            verbatim: row.verbatim
+        }));
+    }
+
     function parseNode(node) {
         const fields = node.fields;
         switch (node.kind) {
-        case 'text': return {statements: expressions.parseText(fields.text || '', {dottedCalls: true})};
+        case 'text': return fields.mode === 'native' ? {native: nativePythonRows(fields.text ?? '')}
+            : {statements: expressions.parseText(fields.text || '', {dottedCalls: true})};
         case 'while': case 'if': case 'waitUntil': return {condition: parse(fields.condition || '')};
         case 'repeat': return {count: parse(fields.count || '')};
         case 'for': return {range: ['start', 'end', 'step'].map((key, index) => parse(fields[key] ?? [0, 10, 1][index]))};
@@ -170,6 +217,7 @@
                     currentNode = node;
                     try { node.parsed = parseNode(node); } catch (error) { report(error); }
                 }
+                graph.hasNative = graph.ordered.some(node => node.parsed?.native);
             }
             const hasTasks = tasks.length > 0 || graphs.some(graph => graph.parallelGroups.size);
             if (hasTasks) { imports.add('_thread'); imports.add('rcu'); }
@@ -259,6 +307,7 @@
                         const command = byId.get(call[0]);
                         return useCommand(command, [value, ...call.slice(1)].map(value=>({type:'literal',value})), node);
                     }
+                    if (currentGraph.hasNative && identifier(name)) return name;
                     fail('Неизвестное имя «' + name + '».', node);
                     break;
                 }
@@ -304,6 +353,8 @@
                         const code = lower(args[0]);
                         return 'math.' + name + '(' + (['sin','cos','tan'].includes(name) ? 'math.radians(' + code + ')' : code) + ')';
                     }
+                    if (currentGraph.hasNative && identifier(name))
+                        return name + '(' + args.map(item => lower(item)).join(', ') + ')';
                     fail('Не найдена команда или подпрограмма «' + name + '».', node);
                     break;
                 }
@@ -330,7 +381,10 @@
                     const emit = (code, at) => node.statements.push({code, sourceLine:at?.start?.line});
                     try {
                         switch (node.kind) {
-                        case 'text': for (const statement of parsed.statements) emit(statementCode(statement), statement); break;
+                        case 'text':
+                            if (parsed.native) node.statements = parsed.native;
+                            else for (const statement of parsed.statements) emit(statementCode(statement), statement);
+                            break;
                         case 'comment':
                             for (const row of String(fields.text || '').replace(/\0/g, '').split(/\r\n?|\n/)) emit('# ' + row);
                             break;
@@ -373,12 +427,12 @@
             const mainBody = buildBody(main, hasTasks);
             // With a single terminal return, the main diagram can run as ordinary Python statements.
             const final = mainBody.at(-1);
-            const flatMain = !hasTasks && final?.level === 1 && final.code === 'return' &&
+            const flatMain = !hasTasks && !main.hasNative && final?.level === 1 && final.code === 'return' &&
                 !mainBody.slice(0, -1).some(row => row.code === 'return');
             const initialized = flatMain ? leadingInitializations(main, routines) : new Set();
             const lines = [];
-            function emit(code = '', level = 0, graph, node, sourceLine) {
-                lines.push(code ? '    '.repeat(level) + code : '');
+            function emit(code = '', level = 0, graph, node, sourceLine, verbatim = false) {
+                lines.push(code && !verbatim ? '    '.repeat(level) + code : code);
                 if (node) sourceMap.push({line:lines.length, diagramId:graph.id, nodeId:node.id, sourceLine});
             }
             for (const name of [...imports].sort()) emit('import ' + name);
@@ -401,12 +455,12 @@
                 const writeGlobals = graph === main ? [...main.symbols.keys()] : [...graph.globals];
                 if (writeGlobals.length) emit('global ' + writeGlobals.join(', '), 1);
                 if (graph !== main) for (const [name, init] of graph.symbols) emit(name + ' = ' + init, 1);
-                for (const row of body) emit(row.code, row.level, graph, row.node, row.sourceLine);
+                for (const row of body) emit(row.code, row.level, graph, row.node, row.sourceLine, row.verbatim);
                 emit();
             }
             if (flatMain) {
                 if (mainBody.length === 1) emit('pass',0,main,final.node);
-                for (const row of mainBody.slice(0, -1)) emit(row.code, row.level - 1, main, row.node, row.sourceLine);
+                for (const row of mainBody.slice(0, -1)) emit(row.code, row.level - 1, main, row.node, row.sourceLine, row.verbatim);
             } else if (hasTasks) {
                 emit('try:');
                 emit('_diagram_main()', 1);
@@ -569,7 +623,7 @@ def _diagram_parallel(functions):
     }
 
     function writeNode(graph, write, level, node) {
-        for (const {code, sourceLine} of node.statements) write(level, code, node, sourceLine);
+        for (const {code, sourceLine, verbatim} of node.statements) write(level, code, node, sourceLine, verbatim);
         if (!node.branches) return;
         const names = node.branches.map((body, index) => {
             const name = `_diagram_branch${graph.ordered.findIndex(item => item.id === node.id)}_${index + 1}`;
@@ -578,7 +632,7 @@ def _diagram_parallel(functions):
             const locals = graph.kind === 'main' ? [] : [...graph.params, ...graph.symbols.keys()];
             if (globals.length) write(level + 1, 'global ' + globals.join(', '), node);
             if (locals.length) write(level + 1, 'nonlocal ' + locals.join(', '), node);
-            for (const row of body) write(level + row.level, row.code, row.node, row.sourceLine);
+            for (const row of body) write(level + row.level, row.code, row.node, row.sourceLine, row.verbatim);
             return name;
         });
         write(level, '_diagram_parallel((' + names.join(', ') + '))', node);
@@ -587,7 +641,7 @@ def _diagram_parallel(functions):
     function structured(graph, checkpoints) {
         if (graph.reachable.size > 1000) return null;
         const fallback = Symbol('irreducible'), emitted = new Set(), rows = [];
-        const write = (level, code, node, sourceLine) => rows.push({level, code, node, sourceLine});
+        const write = (level, code, node, sourceLine, verbatim) => rows.push({level, code, node, sourceLine, verbatim});
         let serial = 0, regions = 0;
         const mark = node => {
             if (emitted.has(node.id)) throw fallback;
@@ -596,7 +650,7 @@ def _diagram_parallel(functions):
         function suite(entry, allowed, stops, level, node) {
             const start = rows.length;
             region(entry, allowed, stops, level);
-            if (!rows.slice(start).some(row => !row.code.startsWith('#'))) write(level, 'pass', node);
+            if (!rows.slice(start).some(row => !row.code.trimStart().startsWith('#'))) write(level, 'pass', node);
         }
         function branch(node, allowed, stops, level) {
             const outgoing = graph.outgoing.get(node.id);
@@ -656,7 +710,7 @@ def _diagram_parallel(functions):
                 if (checkpoints) write(level + 1, '_diagram_checkpoint()', header);
                 const next = branch(header, inside, boundaries, level + 1);
                 if (next) region(next, inside, boundaries, level + 1);
-                if (!rows.slice(start).some(row => !row.code.startsWith('#'))) write(level + 1, 'pass', header);
+                if (!rows.slice(start).some(row => !row.code.trimStart().startsWith('#'))) write(level + 1, 'pass', header);
             }
             return exit;
         }
@@ -689,7 +743,7 @@ def _diagram_parallel(functions):
 
     function dispatch(graph, checkpoints) {
         const rows = [], steps = new Map([...graph.reachable].map((id, index) => [id,index]));
-        const write = (level, code, node, sourceLine) => rows.push({level, code, node, sourceLine});
+        const write = (level, code, node, sourceLine, verbatim) => rows.push({level, code, node, sourceLine, verbatim});
         const counters = [...graph.counterRegions.values()].filter(region => graph.reachable.has(region.id));
         for (const [id, index] of steps) {
             const node = graph.nodes.get(id);

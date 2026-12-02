@@ -57,11 +57,16 @@ class ControllerBLE:
         self.session = 0
         self.scan_results = {}
         self.version = None
+        self.controller = None
+        self.ble_recovery_address = None
         self.prepare_opcodes = (0x90, 0x87)
         self.runtime_tail = bytearray()
 
     def info(self):
-        return {'address': self.address, 'name': self.name, 'version': self.version, 'running': self.running}
+        state = {'address': self.address, 'name': self.name, 'version': self.version, 'running': self.running}
+        if self.controller:
+            state['controller'] = self.controller
+        return state
 
     async def scan(self):
         if self.running:
@@ -92,35 +97,52 @@ class ControllerBLE:
                 event('state', **self.info())
 
     def disconnected(self, client, session):
-        if session != self.session or client is not self.client:
+        if session != self.session or client is not self.client or not self.address:
             return
-        self.running = False
-        self.raw = False
+        address = self.address
+        self.clear_link()
         if self.replies.pending is not None and not self.replies.pending.done():
             self.replies.pending.set_exception(ConnectionError('Bluetooth-соединение с контроллером потеряно.'))
         if not self.closing:
-            event('disconnected', address=self.address, message='Соединение с контроллером потеряно. Повторно подключитесь вручную.')
+            recoverable = bool(self.ble_recovery_address and address == self.ble_recovery_address)
+            message = ('Связь Bluetooth с E7 прервалась. Можно восстановить подключение к тому же блоку.' if recoverable
+                       else 'Соединение Bluetooth с контроллером потеряно. Подключись заново.')
+            event('disconnected', address=address, recoverable=recoverable, message=message)
+
+    def clear_link(self):
+        self.address = self.name = self.version = self.controller = None
+        self.tx = self.rx = None
+        self.response = False
+        self.running = False
+        self.raw = False
+        self.runtime_tail.clear()
 
     def require_connection(self):
-        if self.client is None or not self.client.is_connected:
-            raise ConnectionError('Подключитесь к контроллеру в разделе Bluetooth.')
+        if not self.address or self.client is None or not self.client.is_connected:
+            raise ConnectionError('Нет соединения с контроллером.')
 
-    async def connect(self, address):
+    async def reconnect(self):
+        address = self.ble_recovery_address
+        if address is None:
+            raise ValueError('Нет подтверждённого адреса E7. Выбери контроллер в списке Bluetooth.')
+        return await self.connect(address, recovering=True)
+
+    async def connect(self, address, *, recovering=False):
         reject_unsupported_h_device(address, self.name if address == self.address else None)
         if not isinstance(address, str) or not address:
             raise ValueError('Не указан адрес контроллера.')
         if self.client is not None and self.client.is_connected and address == self.address:
             return self.info()
-        await self.disconnect()
-        pair = self.scan_results.get(address)
-        device = pair[0] if pair else await self.scanner.find_device_by_address(address, timeout=8)
-        if device is None:
+        await self.disconnect(stop=not recovering, forget=not recovering)
+        pair = None if recovering else self.scan_results.get(address)
+        device = pair[0] if pair else await self.scanner.find_device_by_address(address, timeout=3 if recovering else 8)
+        if device is None or device.address.casefold() != address.casefold():
             raise ValueError('Контроллер не найден. Повторите поиск.')
         reject_unsupported_h_device(address, device.name, pair[1].local_name if pair else None,
                                     getattr(device, 'metadata', {}))
         self.session += 1
         session = self.session
-        client = self.client_class(device, timeout=20,
+        client = self.client_class(device, timeout=8 if recovering else 20,
                                   disconnected_callback=lambda current: self.disconnected(current, session))
         self.client = client
         self.address = address
@@ -130,7 +152,7 @@ class ControllerBLE:
               ', системное имя=' + repr(device.name))
         self.replies = Replies()
         try:
-            await asyncio.wait_for(client.connect(), 25)
+            await asyncio.wait_for(client.connect(), 10 if recovering else 25)
             service = client.services.get_service(SERVICE)
             if service is None:
                 raise ValueError('У устройства нет сервиса FFE0.')
@@ -144,7 +166,11 @@ class ControllerBLE:
             self.response = 'write-without-response' not in self.tx.properties
             if self.response and 'write' not in self.tx.properties:
                 raise ValueError('FFE3 не поддерживает запись.')
-            await client.start_notify(self.rx, self.notify)
+            def notify_current(sender, data):
+                if session == self.session and client is self.client and self.address:
+                    self.notify(sender, data)
+
+            await client.start_notify(self.rx, notify_current)
             for characteristic in service.characteristics:
                 event('log', message='GATT: ' + characteristic.uuid + ' properties=' + ','.join(characteristic.properties))
             # Windows may return a generic/cached name. FFE1 write support is a reason
@@ -184,19 +210,28 @@ class ControllerBLE:
                 event('log', message='Подключение E6: подтверждение на экране не требуется. Проверяем ответ контроллера.')
             if frame is None:
                 frame = await self.request(0x81, 6)
-            self.version = firmware_version(frame)
-            if not self.version:
+            version = firmware_version(frame)
+            if not version:
                 raise ValueError('Ответ версии контроллера не распознан; смотрите журнал Bluetooth.')
+            model = re.search(rb'(E[67]|M6)V[0-9]{3}', frame)[1].decode('ascii')
+            if recovering and model != 'E7':
+                self.ble_recovery_address = None
+                raise ValueError('Устройство не подтвердило модель E7. Выбери контроллер в списке Bluetooth.')
+            self.require_connection()
+            self.version = version
+            self.controller = model
+            self.ble_recovery_address = address if model == 'E7' else None
             event('state', **self.info())
             return self.info()
         except BaseException:
-            await self.disconnect(stop=False)
+            await self.disconnect(stop=False, forget=not recovering)
             raise
 
     async def write(self, data):
         self.require_connection()
         limit = min(197, self.tx.max_write_without_response_size) if not self.response else 197
         for offset in range(0, len(data), limit):
+            self.require_connection()
             await asyncio.wait_for(self.client.write_gatt_char(self.tx, data[offset:offset + limit], response=self.response), 6)
             await asyncio.sleep(0.005)
 
@@ -209,6 +244,8 @@ class ControllerBLE:
         finally:
             if not future.done():
                 future.cancel()
+            elif not future.cancelled():
+                future.exception()
 
     async def request(self, opcode, timeout=5):
         return await self.exchange(command(opcode), bytes([0x86, 0xAB, 0x14, 0xE8, opcode]), 20, timeout)
@@ -227,6 +264,8 @@ class ControllerBLE:
         finally:
             if not future.done():
                 future.cancel()
+            elif not future.cancelled():
+                future.exception()
 
     async def stop(self):
         self.require_connection()
@@ -290,6 +329,16 @@ class ControllerBLE:
     async def upload(self, name, source):
         return await self.upload_content(validate_filename(name), encode_source(source))
 
+    async def upload_gyro_program(self, name, source, gyro_source, play=False):
+        name = validate_filename(name)
+        if name.casefold() == 'gyro_lib.py':
+            raise ValueError('Выбери другое имя программы. gyro_lib.py используется для библиотеки гироскопа.')
+        content = encode_source(source)
+        gyro = encode_source(gyro_source)
+        await self.upload_content('gyro_lib.py', gyro)
+        result = await self.upload_content(name, content)
+        return await self.play(source) if play else result
+
     async def upload_binary(self, name, encoded):
         name = validate_filename(name, ".bin")
         reject_unsupported_h_device(self.name)
@@ -337,20 +386,24 @@ class ControllerBLE:
                 event('log', message='После ошибки загрузки режим Python не восстановлен.')
             raise
 
-    async def disconnect(self, stop=True):
+    async def disconnect(self, stop=True, forget=True):
+        if forget:
+            self.ble_recovery_address = None
         client = self.client
         if client is not None:
-            if stop and client.is_connected and (self.running or self.raw):
-                await self.stop()
-            self.closing = True
             try:
-                await asyncio.wait_for(client.disconnect(), 6)
+                if stop and self.address and client.is_connected and (self.running or self.raw):
+                    await self.stop()
             finally:
-                self.closing = False
-                self.client = None
-                self.address = self.name = self.version = None
-                self.running = self.raw = False
-                event('state', **self.info())
+                self.closing = True
+                try:
+                    if client.is_connected:
+                        await asyncio.wait_for(client.disconnect(), 6)
+                finally:
+                    self.closing = False
+                    self.client = None
+                    self.clear_link()
+                    event('state', **self.info())
         return self.info()
 
 
@@ -375,8 +428,13 @@ async def main():
                     result = await backend.scan()
                 elif action == 'connect':
                     result = await backend.connect(request.get('address'))
+                elif action == 'reconnect':
+                    result = await backend.reconnect()
                 elif action == 'upload':
                     result = await backend.upload(request.get('name'), request.get('source'))
+                elif action in ('upload_gyro_program', 'play_gyro_program'):
+                    result = await backend.upload_gyro_program(request.get('name'), request.get('source'),
+                                                               request.get('gyroSource'), action == 'play_gyro_program')
                 elif action == 'uploadBinary':
                     result = await backend.upload_binary(request.get('name'), request.get('base64'))
                 elif action == 'play':

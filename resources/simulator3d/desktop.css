@@ -4,6 +4,27 @@
     --accent-selected: #17493be0;
     --accent-selected-text: #e4f6f0;
 }
+:root:not([data-theme="light"]) {
+    --bg: #1b1b1f;
+    --panel: #252529;
+    --surface-raised: #303036;
+    --surface-hover: #3a3a43;
+    --line: #44444e;
+    --control-line: #54545e;
+    --text: #ececf0;
+    --muted: #b5b5c1;
+    --accent: #c1e86b;
+    --accent-hover: #d3f391;
+    --accent-text: #1b1b1f;
+    --accent-selected: #003b2f;
+    --accent-selected-text: #ececf0;
+}
+:root:not([data-theme="light"]):not([data-accent="blue"]) {
+    --primary-bg: #30493b;
+    --primary-line: #65816a;
+    --primary-hover: #3b5a48;
+    --primary-text: #ececf0;
+}
 :root[data-accent="blue"] {
     --accent: #64bdf5;
     --accent-hover: #9dd7fb;
@@ -39,8 +60,14 @@
 [data-theme="light"] .camera-tools button,
 [data-theme="light"] .run-tools button:not(.primary) { color: #172b37; background: #fffffff0; }
 .mark, button.primary, .run-tools button.primary { background: var(--accent); color: var(--accent-text); }
-button.primary, .run-tools button.primary { border-color: var(--accent); }
-button.primary:hover:not(:disabled), .run-tools button.primary:hover:not(:disabled) { background: var(--accent-hover); }
+button.primary, .run-tools button.primary {
+    background: var(--primary-bg, var(--accent));
+    border-color: var(--primary-line, var(--accent));
+    color: var(--primary-text, var(--accent-text));
+}
+button.primary:hover:not(:disabled), .run-tools button.primary:hover:not(:disabled) {
+    background: var(--primary-hover, var(--accent-hover));
+}
 .editor-dock button.selected, .vision-menu .selected {
     background: var(--accent-selected);
     border-color: var(--accent);
@@ -149,3 +176,89 @@ button.primary:hover:not(:disabled), .run-tools button.primary:hover:not(:disabl
     height: auto;
 }
 
+/* Theme the controls around the 3D viewport while leaving the rendered field intact. */
+:root:not([data-theme="light"]) button:not(.primary):not(.robot-screen-button),
+:root:not([data-theme="light"]) .camera-tools label {
+    background: var(--surface-raised);
+    border-color: var(--control-line);
+    color: var(--text);
+}
+:root:not([data-theme="light"]) button:not(.primary):not(.robot-screen-button):hover:not(:disabled) {
+    background: var(--surface-hover);
+}
+:root:not([data-theme="light"]) #robotTabs button {
+    border-bottom-color: var(--line);
+}
+:root:not([data-theme="light"]) #robotTabs button.active {
+    background: var(--panel);
+    border-bottom-color: var(--accent);
+}
+:root:not([data-theme="light"]) button.selected:not(.primary),
+:root:not([data-theme="light"]) .gallery-tabs button.active,
+:root:not([data-theme="light"]) .robot-gallery-card[aria-pressed="true"],
+:root:not([data-theme="light"]) .device-row.selected {
+    border-color: var(--accent);
+}
+:root:not([data-theme="light"]) .editor-dock button.selected {
+    background: var(--accent-selected);
+    color: var(--accent-selected-text);
+}
+:root:not([data-theme="light"]) textarea,
+:root:not([data-theme="light"]) select,
+:root:not([data-theme="light"]) input[type="number"],
+:root:not([data-theme="light"]) input[type="color"],
+:root:not([data-theme="light"]) #log,
+:root:not([data-theme="light"]) #variables,
+:root:not([data-theme="light"]) #robotDisplay {
+    background: var(--bg);
+    border-color: var(--control-line);
+}
+:root:not([data-theme="light"]) textarea:focus,
+:root:not([data-theme="light"]) input:focus,
+:root:not([data-theme="light"]) select:focus {
+    border-color: var(--accent);
+}
+:root:not([data-theme="light"]) .console-head,
+:root:not([data-theme="light"]) .program-file,
+:root:not([data-theme="light"]) .realism,
+:root:not([data-theme="light"]) .manual-help,
+:root:not([data-theme="light"]) #loading,
+:root:not([data-theme="light"]) .polygon-picker,
+:root:not([data-theme="light"]) .object-inspector,
+:root:not([data-theme="light"]) .import-dialog,
+:root:not([data-theme="light"]) .graphics-dialog,
+:root:not([data-theme="light"]) .vision-screen,
+:root:not([data-theme="light"]) .vision-menu,
+:root:not([data-theme="light"]) .import-orientation,
+:root:not([data-theme="light"]) #snapLabel {
+    background: var(--panel);
+    border-color: var(--line);
+}
+:root:not([data-theme="light"]) .device-row:not(.selected),
+:root:not([data-theme="light"]) .studio-import,
+:root:not([data-theme="light"]) .live-readings > div,
+:root:not([data-theme="light"]) .manual-keys span,
+:root:not([data-theme="light"]) .import-dialog > header,
+:root:not([data-theme="light"]) .import-dialog > footer,
+:root:not([data-theme="light"]) .mechanism-row,
+:root:not([data-theme="light"]) .vision-menu span:not(.selected) {
+    border-color: var(--line);
+}
+:root:not([data-theme="light"]) #variables,
+:root:not([data-theme="light"]) .manual-keys span,
+:root:not([data-theme="light"]) .import-dialog header p {
+    color: var(--muted);
+}
+:root:not([data-theme="light"]) .import-dialog,
+:root:not([data-theme="light"]) .import-orientation,
+:root:not([data-theme="light"]) #snapLabel,
+:root:not([data-theme="light"]) .vision-menu span:not(.selected) {
+    color: var(--text);
+}
+:root:not([data-theme="light"]) .import-dialog::backdrop,
+:root:not([data-theme="light"]) .graphics-dialog::backdrop,
+:root:not([data-theme="light"]) .robot-gallery::backdrop,
+:root:not([data-theme="light"]) .robot-picker-dialog::backdrop,
+:root:not([data-theme="light"]) .aqua-settings::backdrop {
+    background: #101013b8;
+}

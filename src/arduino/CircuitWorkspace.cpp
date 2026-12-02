@@ -231,8 +231,8 @@ protected:
         QGraphicsView::contextMenuEvent(event);
     }
     void drawBackground(QPainter *p, const QRectF &r) override {
-        p->fillRect(r, QColor(light ? "#edf0e9" : "#111b27"));
-        p->setPen(QPen(QColor(light ? "#c8d0c5" : "#2c3d50"),0));
+        p->fillRect(r, QColor(light ? "#edf0e9" : "#1b1b1f"));
+        p->setPen(QPen(QColor(light ? "#c8d0c5" : "#44444e"),0));
         const int left = int(std::floor(r.left()/10))*10;
         const int top = int(std::floor(r.top()/10))*10;
         if (transform().m11() > .45) {

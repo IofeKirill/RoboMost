@@ -18,22 +18,23 @@ RequestExecutionLevel user
 !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\RoboMostAlpha"
 !define DEFAULT_INSTALL_DIR "$LOCALAPPDATA\Programs\RoboMost Alpha"
 !define INSTALL_MARKER "RoboMostAlpha.install.ini"
-!define APP_VERSION "0.3.3-alpha"
+!define APP_VERSION "0.4.0-alpha"
 Name "${APP}"
 OutFile "${INSTALLER_FILE}"
 InstallDir "${DEFAULT_INSTALL_DIR}"
 AllowRootDirInstall false
-VIProductVersion "0.3.3.0"
+VIProductVersion "0.4.0.0"
 VIAddVersionKey /LANG=1049 "ProductName" "${APP}"
 VIAddVersionKey /LANG=1049 "FileDescription" "Установщик RoboMost для альфа-теста"
 VIAddVersionKey /LANG=1049 "ProductVersion" "${APP_VERSION}"
-VIAddVersionKey /LANG=1049 "FileVersion" "0.3.3.0"
+VIAddVersionKey /LANG=1049 "FileVersion" "0.4.0.0"
 VIAddVersionKey /LANG=1049 "LegalCopyright" "© Иофе Кирилл Дмитриевич"
 
 Var PreviousUserInstall
 Var PreviousMachineInstall
 Var PreviousInstall
 Var ConfirmedDestination
+Var ConfirmedInPlaceUpgrade
 Var MachineInstall
 Var SetupAttempt
 Var IsAdmin
@@ -461,10 +462,12 @@ Function ConfirmInPlaceUpgrade
             SetErrorLevel 4
             Abort
         ${EndIf}
-    ${Else}
-        MessageBox MB_YESNO|MB_DEFBUTTON2|MB_ICONQUESTION "В этой папке уже установлен RoboMost Alpha.$\r$\n$\r$\n$INSTDIR$\r$\n$\r$\nУдалить прежнюю версию и затем установить ${APP_VERSION}? Проекты и настройки сохранятся." /SD IDNO IDYES +3
+    ${ElseIf} $ConfirmedInPlaceUpgrade != $INSTDIR
+        MessageBox MB_YESNO|MB_DEFBUTTON1|MB_ICONQUESTION "В этой папке уже установлен RoboMost Alpha.$\r$\n$\r$\n$INSTDIR$\r$\n$\r$\nУдалить прежнюю версию и затем установить ${APP_VERSION}? Проекты и настройки сохранятся." /SD IDNO IDYES in_place_upgrade_confirmed
         SetErrorLevel 4
         Abort
+    in_place_upgrade_confirmed:
+        StrCpy $ConfirmedInPlaceUpgrade "$INSTDIR"
     ${EndIf}
     StrCpy $UpgradeInstall 1
 FunctionEnd
@@ -564,6 +567,7 @@ Function ConfirmDestination
     ${EndIf}
     Call CheckDestinationWritable
     Call ConfirmRelocation
+    Call ConfirmInPlaceUpgrade
 FunctionEnd
 
 !macro RunComponentScript mode
@@ -602,7 +606,6 @@ FunctionEnd
 Section "Основное приложение" ComponentCore
     SectionIn RO
     Call ConfirmDestination
-    Call ConfirmInPlaceUpgrade
     !insertmacro CheckApplicationClosed "$INSTDIR"
     ${If} $PreviousInstall != ""
     ${AndIf} $PreviousInstall != $INSTDIR

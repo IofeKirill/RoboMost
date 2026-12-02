@@ -136,6 +136,13 @@ foreach ($file in $plan.files) {
             [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($destination))
             [IO.File]::Copy($source, $destination, $true)
         }
+        if ($file.path -match '^runtime/zmrobo/(check_program\.py|python/python\.exe|transport/(bridge_launcher|bluetooth_bridge|usb_bridge|usb_identity|windows_usb_devices|firmware_update)\.py)$') {
+            $destination = Get-Target $file.path
+            if (-not [IO.File]::Exists($destination) -or
+                (Get-FileHash -LiteralPath $destination -Algorithm SHA256).Hash -ine $file.sha256) {
+                throw "ZMROBO component file $($file.path) is missing or damaged."
+            }
+        }
     } elseif ($previous.ContainsKey($file.path)) {
         # Remove previously shipped files only when their contents still match.
         $path = Get-Target $file.path

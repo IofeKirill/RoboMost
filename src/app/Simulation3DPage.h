@@ -69,6 +69,7 @@ private:
     void receiveEditorPorts(const QJsonObject &data);
     void receiveProjectState(const QJsonObject &state);
     void chooseProgramRobot(const QJsonObject &data);
+    void cancelProgramAssignment();
 
     BlocksWebView *m_view;
     QLabel *m_status;

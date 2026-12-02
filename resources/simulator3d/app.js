@@ -73204,7 +73204,7 @@ void main() {
     parent?.append(n);
     return n;
   };
-  function createRobotGallery({ assets: assets2, onAdd, onImport, onCancelImport }) {
+  function createRobotGallery({ assets: assets2, onAdd, onImport, onCancelImport, onClose }) {
     const dialog = el("dialog", "", document.body);
     dialog.id = "robotGallery";
     dialog.className = "robot-gallery";
@@ -73339,14 +73339,17 @@ void main() {
     }
     accept.onclick = async () => {
       if (!selected || controllerError(selected.controller) || loading2) return;
+      const offeredEntries = entries;
       loading2 = true;
       accept.disabled = upload.disabled = close.disabled = true;
       try {
         status2.textContent = "";
-        if (await onAdd(selected.options)) dialog.close();
+        const added = await onAdd(selected.options);
+        if (offeredEntries !== entries || !dialog.open) return;
+        if (added) dialog.close();
         else status2.textContent = "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043F\u043E\u0441\u0442\u0430\u0432\u0438\u0442\u044C \u0441\u0431\u043E\u0440\u043A\u0443. \u041F\u0440\u043E\u0432\u0435\u0440\u044C \u0441\u0432\u043E\u0431\u043E\u0434\u043D\u043E\u0435 \u043C\u0435\u0441\u0442\u043E \u043D\u0430 \u043F\u043E\u043B\u0435.";
       } catch (error) {
-        status2.textContent = error.message || String(error);
+        if (offeredEntries === entries && dialog.open) status2.textContent = error.message || String(error);
       } finally {
         loading2 = false;
         upload.disabled = close.disabled = false;
@@ -73357,14 +73360,19 @@ void main() {
       if (loading2) event.preventDefault();
     });
     dialog.addEventListener("close", () => {
+      if (dialog.open) return;
       if (importing) onCancelImport();
       importing = false;
       content.hidden = false;
       importPanel.hidden = true;
       header.hidden = false;
+      onClose();
     });
     return {
       importPanel,
+      close() {
+        if (dialog.open) dialog.close();
+      },
       open(choices, current, allowAdd = true, notice = "", { canImport = true } = {}) {
         upload.hidden = !canImport;
         status2.textContent = notice;
@@ -87031,13 +87039,31 @@ var CameraFeatures = (() => {
   document.querySelector("aside").prepend(roster);
   $("activeRobot").onchange = () => void selectRobotIndex(Number($("activeRobot").value));
   var importTarget = "add";
+  var matchingProgramOffer = null;
   var gallery = createRobotGallery({
     assets,
-    onAdd: changeRoster,
+    onAdd: addGalleryRobot,
     onImport: () => requestImport("add"),
-    onCancelImport: () => bench.closeImport()
+    onCancelImport: () => bench.closeImport(),
+    onClose: () => finishMatchingProgramOffer(matchingProgramOffer)
   });
+  function finishMatchingProgramOffer(offer, name) {
+    if (!offer || offer !== matchingProgramOffer) return;
+    matchingProgramOffer = null;
+    vscode.postMessage({ kind: "desktopProgramResult", requestId: offer.requestId, name });
+  }
+  async function addGalleryRobot(newOptions) {
+    const offer = matchingProgramOffer;
+    if (offer && (aquaMode ? aquaOptions(newOptions) : fullOptions(newOptions)).controller !== offer.controller)
+      throw Error("Для этой программы выбери сборку с контроллером " + offer.controller + ".");
+    const added = await changeRoster(newOptions);
+    if (!added) return false;
+    if (offer && offer === matchingProgramOffer)
+      finishMatchingProgramOffer(offer, bindDesktopProgram(offer, added));
+    return true;
+  }
   function openGallery(profile = slots[activeIndex]?.options.profile, notice) {
+    finishMatchingProgramOffer(matchingProgramOffer);
     gallery.open(robotChoices(bench.robotLibrary, profile, aquaMode), profile, true, notice, { canImport: !aquaMode });
   }
   $("addRobot").onclick = () => openGallery();
@@ -87111,7 +87137,7 @@ var CameraFeatures = (() => {
         persist();
         variableReadouts.clearAll();
         if (newOptions) activateTab("program");
-        return true;
+        return newOptions ? slots[0] : true;
       } catch (e) {
         slots = previous;
         activeIndex = previousIndex;
@@ -87150,6 +87176,7 @@ var CameraFeatures = (() => {
       }
       if (data.starts.length) data.start = data.starts[0].slice();
       slots = next;
+      const added = newOptions ? slots[activeIndex] : null;
       fieldData = data;
       ready = false;
       ui();
@@ -87169,7 +87196,7 @@ var CameraFeatures = (() => {
       robotWaits.clear();
       for (const screen of screenReplicas.values()) screen.destroy();
       screenReplicas.clear();
-      return true;
+      return newOptions ? added : true;
     } catch (e) {
       slots = previous;
       activeIndex = previousIndex;
@@ -87231,7 +87258,7 @@ var CameraFeatures = (() => {
     onImportRequest: requestImport,
     onInsertStudio: async (options2) => {
       if (importTarget !== "add") return false;
-      if (!await changeRoster(options2)) throw Error("\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043F\u043E\u0441\u0442\u0430\u0432\u0438\u0442\u044C \u0441\u0431\u043E\u0440\u043A\u0443 \u043D\u0430 \u043F\u043E\u043B\u0435.");
+      if (!await addGalleryRobot(options2)) throw Error("\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043F\u043E\u0441\u0442\u0430\u0432\u0438\u0442\u044C \u0441\u0431\u043E\u0440\u043A\u0443 \u043D\u0430 \u043F\u043E\u043B\u0435.");
       return true;
     },
     onImportClose: (accepted) => gallery.backFromImport(accepted),
@@ -87535,7 +87562,7 @@ var CameraFeatures = (() => {
     }
   }
   function sceneBusy() {
-    return running || starting || manual || fieldUpdating || !!aquaSession?.active;
+    return !ready || running || starting || manual || fieldUpdating || !!aquaSession?.active;
   }
   function projectOptionsInSection(options2, water) {
     const o = { ...options2 };
@@ -87564,6 +87591,8 @@ var CameraFeatures = (() => {
   async function restoreDesktopProject(message) {
     let success = false;
     try {
+      finishMatchingProgramOffer(matchingProgramOffer);
+      gallery.close();
       if (running || starting || manual || aquaSession?.active) $("stop").onclick();
       const deadline = performance.now() + 5000;
       while (sceneBusy() && performance.now() < deadline)
@@ -87574,7 +87603,7 @@ var CameraFeatures = (() => {
       if (aquaMode !== desktopWaterOnly && !await setAquaMode(desktopWaterOnly))
         throw Error("Не удалось открыть выбранный раздел моделирования.");
       const o = projectOptionsInSection(state.options || {}, desktopWaterOnly);
-      if (document.querySelector("#robotGallery[open]")) $("robotGallery").close();
+      gallery.close();
       for (const screen of screenReplicas.values()) screen.destroy();
       screenReplicas.clear();
       robotScreens.clear();
@@ -87595,6 +87624,16 @@ var CameraFeatures = (() => {
     } finally {
       vscode.postMessage({ kind: "desktopProjectRestored", requestId: message.requestId, success });
     }
+  }
+  function bindDesktopProgram(message, slot) {
+    if (sceneBusy() || !slots.includes(slot) || fullOptions(slot.options).controller !== message.controller || slot.program?.assigned) {
+      fail2(Error("Модель изменилась. Выбери робота ещё раз."));
+      return;
+    }
+    updateProgram({ robotId: slot.id, assigned: true, reference: { path: message.path }, name: message.name });
+    syncPrograms();
+    status("Программа назначена: " + slot.name);
+    return slot.name;
   }
   function desktopProgramAction(message) {
     const controller = message.controller;
@@ -87617,26 +87656,31 @@ var CameraFeatures = (() => {
       return;
     }
     if (message.kind === "desktopOfferMatchingRobot") {
-      if ($("addRobot").disabled) return;
-      const reason = controllerError(controller);
+      finishMatchingProgramOffer(matchingProgramOffer);
+      matchingProgramOffer = message;
+      const reason = $("addRobot").disabled ? "Сейчас нельзя добавить робота на поле." : controllerError(controller);
       if (reason) {
         fail2(Error(reason));
+        finishMatchingProgramOffer(message);
         return;
       }
       const entries = robotChoices(bench.robotLibrary, slots[activeIndex]?.options.profile, aquaMode)
         .filter((entry) => entry.controller === controller);
       if (entries.length) gallery.open(entries, entries[0].id, true, undefined, { canImport: !aquaMode });
-      else fail2(Error("На этом полигоне нет готовой сборки с контроллером " + controller + "."));
+      else {
+        fail2(Error("На этом полигоне нет готовой сборки с контроллером " + controller + "."));
+        finishMatchingProgramOffer(message);
+      }
       return;
     }
-    let name;
-    const slot = slots.find((item) => item.id === message.robotId);
-    if (!sceneBusy() && slot && compatible(slot) && !slot.program?.assigned) {
-      updateProgram({ robotId: slot.id, assigned: true, reference: { path: message.path }, name: message.name });
-      syncPrograms();
-      name = slot.name;
-      status("Программа назначена: " + name);
-    } else fail2(Error("Модель изменилась. Выбери робота ещё раз."));
+    if (message.kind === "desktopCancelProgramOffer") {
+      if (matchingProgramOffer?.requestId === message.requestId) {
+        finishMatchingProgramOffer(matchingProgramOffer);
+        gallery.close();
+      }
+      return;
+    }
+    const name = bindDesktopProgram(message, slots.find((item) => item.id === message.robotId));
     vscode.postMessage({ kind: "desktopProgramResult", requestId: message.requestId, name });
   }
   function replica(id) {
@@ -87701,7 +87745,7 @@ var CameraFeatures = (() => {
       applyProgramCells(m);
       return;
     }
-    if (desktopProject && ["desktopCompatibleRobots", "desktopOfferMatchingRobot", "desktopAssignProgram", "desktopFocusProgram"].includes(m.kind)) {
+    if (desktopProject && ["desktopCompatibleRobots", "desktopOfferMatchingRobot", "desktopCancelProgramOffer", "desktopAssignProgram", "desktopFocusProgram"].includes(m.kind)) {
       desktopProgramAction(m);
       return;
     }
@@ -87828,7 +87872,9 @@ var CameraFeatures = (() => {
         persist();
       }
     } else if (m.kind === "project3d") {
-      if (!running && !starting && !manual && !aquaSession?.active) {
+      if (!sceneBusy()) {
+        finishMatchingProgramOffer(matchingProgramOffer);
+        gallery.close();
         applyProject(m);
       }
     } else if (m.kind === "offerRobot") {
