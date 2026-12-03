@@ -6,11 +6,12 @@
 #include <stdexcept>
 #define private public
 #include "app/MainWindow.h"
+#include "blocks/BlocksEditor.h"
 #include "sim/Canvas.h"
 #undef private
 #include "app/ProjectBundle.h"
 #include "app/Simulation3DPage.h"
-#include "blocks/BlocksEditor.h"
+#include "device/ZMROBOConnection.h"
 #include "editor/CodeEditor.h"
 #include "sim/UnoRobotGeometry.h"
 #include "sim/World.h"
@@ -59,6 +60,108 @@ bool hasOnlyBasic2DRobot(const studio::MainWindow &window, const QString &contro
     return robot.value("controller") == controller && robot.value("sensors").toArray().isEmpty();
 }
 
+#ifndef Q_OS_WIN
+void checkZMDiagramHardware(const QString &folder) {
+    check(QDir().mkpath(folder), "Diagram project fixture directory exists");
+    const QDir project(folder);
+    const auto one = project.filePath("Course.one.rmdiagram");
+    const auto two = project.filePath("Course.two.rmdiagram");
+    const auto manifest = project.filePath("Lessons.robomost");
+    write(one, QJsonDocument(studio::BlocksEditor::emptyDiagram("E6")).toJson());
+    write(two, QJsonDocument(studio::BlocksEditor::emptyDiagram("M6")).toJson());
+    write(project.filePath("field-2d.ev3field"), QJsonDocument(studio::World::defaultScene("empty")).toJson());
+    write(manifest, QJsonDocument(QJsonObject{
+        {"format", "robomost-folder-project"}, {"version", 1}, {"controller", "E6"},
+        {"field2D", "field-2d.ev3field"}, {"files", QJsonArray{"Course.one.rmdiagram", "Course.two.rmdiagram"}},
+        {"activeProgram", "Course.one.rmdiagram"}
+    }).toJson());
+
+    QTemporaryDir controllerDisk;
+    check(controllerDisk.isValid(), "Fake controller disk is available");
+    QString unexpectedDialog;
+    QTimer dialogs;
+    QObject::connect(&dialogs, &QTimer::timeout, &dialogs, [&] {
+        if (auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget())) {
+            const auto *message = qobject_cast<QMessageBox *>(dialog);
+            unexpectedDialog = message ? message->text() : dialog->windowTitle();
+            dialog->reject();
+        }
+    });
+    dialogs.start(10);
+
+    const auto readyEditor = [](studio::MainWindow &window) {
+        auto *diagram = window.activeDiagramEditor();
+        check(diagram, "Diagram opens in its native editor");
+        diagram->m_started = true;
+        diagram->m_ready = true;
+        diagram->m_loadingProject = false;
+        diagram->m_startTimer->stop();
+        window.syncWorkspaceLanguage();
+        return diagram;
+    };
+    const auto snapshot = [](studio::BlocksEditor *diagram, const QString &type, const QString &code) {
+        diagram->receive({{"type", type}, {"code", code}, {"project", diagram->project()},
+                          {"revision", QString::number(diagram->m_revision)},
+                          {"documentSession", diagram->m_documentSession},
+                          {"requestId", QString::number(diagram->m_syncCounter)}});
+    };
+    const auto connectDisk = [&](studio::MainWindow &window) {
+        window.m_zmDevice->connectDevice(studio::ZMROBOConnection::USBStorage, controllerDisk.path());
+        check(window.m_zmDevice->isConnected(), "Temporary folder acts as a USB controller");
+    };
+
+    studio::MainWindow window;
+    window.openProject(manifest);
+    auto *first = readyEditor(window);
+    check(window.activeProgramPath() == one && window.robotBoundToProgram2D(one) < 0,
+          "The E6 diagram is open with no simulated robot binding");
+    const auto scene = window.m_world->scene();
+    const auto programs = window.m_programs;
+    const auto codeOne = QStringLiteral("print('first diagram')\n");
+    const auto codeTwo = QStringLiteral("print('second diagram')\n");
+    connectDisk(window);
+    check(window.m_compileAction->isEnabled() && window.m_uploadAction->isEnabled() &&
+          window.m_uploadAction->text().contains("Course.one.py"), "Check and Upload reflect the unbound E6 tab");
+    check(window.zmroboDiagramProgramName({}) == "Lessons.py", "Embedded diagrams fall back to the project name");
+    QTimer::singleShot(0, first, [&] { snapshot(first, "state", codeOne); });
+    window.m_compileAction->trigger();
+    check(unexpectedDialog.isEmpty() && window.statusBar()->currentMessage() == "Блок-схема проверена.",
+          "F7 checks an unbound ZMROBO diagram without prompting for 2D");
+    QTimer::singleShot(0, first, [&] { snapshot(first, "state", codeOne); });
+    window.m_uploadAction->trigger();
+    check(unexpectedDialog.isEmpty(), "F6 reaches the connected controller without a 2D dialog");
+    check(contents(controllerDisk.filePath("Course.one.py")) == codeOne.toUtf8(),
+          "F6 writes the current generated code under the diagram basename");
+
+    snapshot(first, "upload", "print('stale tab')\n");
+    window.m_editors->setCurrentIndex(1);
+    auto *second = readyEditor(window);
+    check(window.activeProgramPath() == two && window.robotBoundToProgram2D(two) < 0,
+          "The second tab has its own unbound M6 diagram");
+    snapshot(second, "upload", codeTwo);
+    QApplication::processEvents();
+    check(unexpectedDialog.isEmpty() && contents(controllerDisk.filePath("Course.two.py")) == codeTwo.toUtf8(),
+          "The diagram toolbar sends the M6 tab with its own filename");
+    check(contents(controllerDisk.filePath("Course.one.py")) == codeOne.toUtf8(),
+          "An upload reply from a tab that was deselected is ignored");
+    check(window.m_world->scene() == scene && window.m_programs == programs &&
+          !QFileInfo::exists(project.filePath(".build/blocks/robot-0.py")) &&
+          !QFileInfo::exists(controllerDisk.filePath("robot-0.py")),
+          "Physical upload leaves the simulated robot and generated simulation files alone");
+
+    const auto standalonePath = project.filePath("Standalone.rmdiagram");
+    write(standalonePath, QJsonDocument(studio::BlocksEditor::emptyDiagram("E7")).toJson());
+    studio::MainWindow standalone;
+    check(standalone.openStandaloneProgram(standalonePath), "A standalone E7 diagram opens");
+    auto *standaloneDiagram = readyEditor(standalone);
+    connectDisk(standalone);
+    snapshot(standaloneDiagram, "upload", codeOne);
+    QApplication::processEvents();
+    check(unexpectedDialog.isEmpty() && contents(controllerDisk.filePath("Standalone.py")) == codeOne.toUtf8(),
+          "The standalone diagram keeps its own basename on the controller");
+}
+#endif
+
 void checkProgramTabs(const QString &folder) {
     check(QDir().mkpath(folder), "Project tabs fixture directory exists");
     const QDir project(folder);
@@ -88,6 +191,91 @@ void checkProgramTabs(const QString &folder) {
     check(window.m_editors->count() == 3 && window.activeProgramPath() == one,
           "Reopening after saving restores the new active tab without duplicate editors");
 }
+
+void checkRenamedProject(const QDir &sandbox) {
+    const QDir original(sandbox.filePath("Учебная папка"));
+    check(QDir().mkpath(original.absolutePath()), "Create a project folder with a different name from its manifest");
+    const auto manifest = original.filePath("Мой проект.robomost");
+    const auto program = original.filePath("Мой проект.py");
+    const auto second = original.filePath("Дополнение.py");
+    write(program, "import rcu\n");
+    write(second, "print('helper')\n");
+    write(original.filePath("field-2d.ev3field"), QJsonDocument(studio::World::defaultScene("empty")).toJson());
+    write(manifest, QJsonDocument(QJsonObject{
+        {"format", "robomost-folder-project"}, {"version", 1}, {"controller", "E6"},
+        {"field2D", "field-2d.ev3field"}, {"files", QJsonArray{"Мой проект.py", "Дополнение.py"}},
+        {"activeProgram", "Мой проект.py"}
+    }).toJson());
+
+    studio::MainWindow window;
+    window.openProject(manifest);
+    const int robot = window.addBareRobot2D("E6");
+    check(robot >= 0 && window.setRobotProgram2D(robot, program) && window.currentSource() == program,
+          "A program in a differently named folder can be opened and assigned to a robot");
+    window.setProgramCells(program, QJsonObject{{"3", 14}});
+    const QJsonObject reference{{"path", program}};
+    const QJsonObject binding{{"assigned", true}, {"reference", reference}};
+    const QJsonObject robot3D{{"id", "robot1"}, {"name", "E6 test"}, {"program", binding}};
+    window.m_simulation3D->setProjectState({{"options", QJsonObject{{"participants", QJsonArray{robot3D}}}}});
+    window.editor()->appendPlainText("# Saved before moving the folder");
+    save(window);
+    check(contents(program).contains("# Saved before moving the folder") && window.m_projectPath == manifest,
+          "Ctrl+S saves to the actual folder without requiring its name to match");
+
+    auto *activeEditor = window.editor();
+    activeEditor->appendPlainText("# Unsaved when moved");
+    auto *helper = qobject_cast<studio::CodeEditor *>(window.m_editors->widget(1));
+    check(helper && helper->property("path").toString() == second, "The second source tab is available");
+    helper->appendPlainText("# Second unsaved editor");
+    const QDir moved(sandbox.filePath("Перемещённая папка"));
+    const auto movedManifest = moved.filePath("Новое имя.robomost");
+    const auto movedProgram = moved.filePath("Мой проект.py");
+    check(QDir().rename(original.absolutePath(), moved.absolutePath()) &&
+              QFile::rename(moved.filePath(QFileInfo(manifest).fileName()), movedManifest),
+          "The folder and project file can both be renamed with editors open");
+    save(window);
+    check(!QFileInfo::exists(original.absolutePath()) && window.m_projectPath == movedManifest &&
+              window.m_editors->count() == 2 && window.editor() == activeEditor && window.activeProgramPath() == movedProgram &&
+              contents(movedProgram).contains("# Unsaved when moved") &&
+              contents(moved.filePath("Дополнение.py")).contains("# Second unsaved editor"),
+          "Ctrl+S writes the original editor buffers to the moved folder, preserving the selected tab");
+    check(window.m_programs.value(robot) == movedProgram &&
+              window.programCells(movedProgram).value("3").toInt() == 14 &&
+              window.m_simulation3D->boundRobotName(movedProgram) == "E6 test",
+          "Relocation preserves 2D and 3D program bindings and memory cells");
+
+    // Choosing the containing folder's name must not create another project manifest alongside the first one.
+    const auto renamedManifest = moved.filePath("Ещё одно имя.robomost");
+    check(QFile::rename(movedManifest, renamedManifest), "Rename the manifest again before Save As");
+    const auto chosen = moved.filePath(moved.dirName() + ".robomost");
+    const QDir copy(moved.filePath(moved.dirName()));
+    QTimer dialog;
+    QString warning;
+    QObject::connect(&dialog, &QTimer::timeout, &window, [&] {
+        if (auto *picker = qobject_cast<QFileDialog *>(QApplication::activeModalWidget())) {
+            picker->selectFile(chosen);
+            QMetaObject::invokeMethod(picker, "accept");
+        } else if (auto *message = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+            warning = message->text();
+            message->reject();
+        }
+    });
+    dialog.start(20);
+    auto *saveAs = window.findChild<QAction *>("mainSaveAsAction");
+    check(saveAs && saveAs->isEnabled(), "Ctrl+Shift+S is available while an editor is open");
+    saveAs->trigger();
+    check(warning.isEmpty(), warning);
+    check(window.m_projectPath == copy.filePath(moved.dirName() + ".robomost") &&
+              window.activeProgramPath() == copy.filePath(moved.dirName() + ".py") &&
+              !QFileInfo::exists(chosen) && QFileInfo::exists(renamedManifest) &&
+              contents(window.activeProgramPath()).contains("# Unsaved when moved"),
+          "Save As creates a separate project and renames its main source without overwriting the original");
+    const auto copyManifest = window.m_projectPath;
+    saveAs->trigger();
+    check(warning.contains("В этой папке уже есть другой проект") && window.m_projectPath == copyManifest &&
+              !QFileInfo::exists(chosen) && QFileInfo::exists(renamedManifest),
+          "Save As protects a differently named project already occupying the chosen directory");
+}
 }
 
 int main(int argc, char **argv) {
@@ -102,7 +290,20 @@ int main(int argc, char **argv) {
     QStandardPaths::setTestModeEnabled(true);
 
     try {
+#ifndef Q_OS_WIN
+        if (!app.arguments().contains("--project-location"))
+            checkZMDiagramHardware(files.filePath("DiagramHardware"));
+        if (app.arguments().contains("--zm-diagram-hardware")) {
+            return 0;
+        }
+#endif
+        if (app.arguments().contains("--project-location")) {
+            checkProgramTabs(files.filePath("TabRestore"));
+            checkRenamedProject(QDir(files.path()));
+            return 0;
+        }
         checkProgramTabs(files.filePath("TabRestore"));
+        checkRenamedProject(QDir(files.path()));
         studio::MainWindow window;
         window.show();
         QString nextPath;
@@ -347,7 +548,7 @@ int main(int argc, char **argv) {
         const auto relocated = files.filePath("Relocated practice folder");
         check(QDir().rename(project.absolutePath(), relocated), "The active project's folder can be moved externally");
         nextPath = files.filePath("Recovered after folder moved.py");
-        saveAs->trigger();
+        check(window.save3DProgram(window.editor(), true), "Save an independent copy of the active editor");
         check(unexpectedDialog.isEmpty() && nextPath.isEmpty() && !QFileInfo::exists(project.absolutePath()) &&
                   contents(files.filePath("Recovered after folder moved.py")) == recoveredCode,
               "Save As recovers the buffer even when the original source's parent directory has disappeared");

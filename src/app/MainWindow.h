@@ -173,6 +173,7 @@ class MainWindow : public QMainWindow {
     QString m_projectPath, m_projectDir, m_entry, m_kind = "cpp", m_pendingBrick, m_fieldPath;
     QString m_defaultProgramController, m_standaloneProgram;
     QMap<QString, QString> m_programControllers;
+    QMap<QString, QByteArray> m_folderProjectFingerprints;
     bool m_folderProject = false;
     QLabel *m_projectName = nullptr, *m_modelProgramStatus = nullptr;
     QPushButton *m_sendTo2D = nullptr, *m_sendTo3D = nullptr;
@@ -192,6 +193,8 @@ class MainWindow : public QMainWindow {
         QString path, source, controller;
         bool play = false;
         QString connectAction = {};
+        QString destination;
+        QString filename() const;
     };
     ZMROBOProgram m_zmPendingProgram;
     bool m_zmConnectionDialogOpen = false;
@@ -260,6 +263,10 @@ class MainWindow : public QMainWindow {
     void filterPlatformCommands();
     void connectZMROBO(bool usbOnly = false);
     void sendPendingZMROBOProgram();
+    BlocksEditor *activeZMROBODiagram() const;
+    QString zmroboDiagramProgramName(const QString &diagramPath) const;
+    enum class ZMROBODiagramAction { Check, Upload, Run };
+    void processZMROBODiagram(BlocksEditor *diagram, ZMROBODiagramAction action, QString source = {});
     void checkZMROBOFirmware();
     bool editingSpike() const;
     void initializeSpikeConnection();
@@ -305,6 +312,7 @@ class MainWindow : public QMainWindow {
     void transferCurrentProgram(bool threeDimensional);
     bool loadFolderProject(const QString &path, const QJsonObject &manifest);
     bool restoreProjectProgramTabs(QStringList files, const QString &activePath);
+    bool ensureFolderProjectLocation(bool ask = true);
     bool writeFolderProject(const QString &path);
     bool saveFolderProjectAs();
     void saveProject();

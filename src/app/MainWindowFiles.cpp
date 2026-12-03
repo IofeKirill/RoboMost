@@ -83,6 +83,24 @@ bool readObject(const QString &path, QJsonObject *object, QString *error) {
     return true;
 }
 
+QString projectPathKey(const QString &path) {
+    const QFileInfo file(path);
+    const auto canonical = file.canonicalFilePath();
+    const auto absolute = canonical.isEmpty() ? QDir::cleanPath(file.absoluteFilePath()) : canonical;
+#ifdef Q_OS_WIN
+    return absolute.toCaseFolded();
+#else
+    return absolute;
+#endif
+}
+
+QByteArray projectFingerprint(const QString &path) {
+    QFile file(path);
+    QCryptographicHash hash(QCryptographicHash::Sha256);
+    if (!file.open(QIODevice::ReadOnly) || !hash.addData(&file)) return {};
+    return hash.result();
+}
+
 QJsonValue renameProgramReference(const QJsonValue &value, const QString &from, const QString &to) {
     if (value.isArray()) {
         QJsonArray rows;
@@ -110,18 +128,23 @@ QJsonValue renameProgramReference(const QJsonValue &value, const QString &from, 
     return object;
 }
 
-QString selectNewProjectPath(QWidget *parent, const QString &suggested) {
+QString selectNewProjectPath(QWidget *parent, const QString &suggested, const QString &sourceDirectory = {}) {
     auto path = QFileDialog::getSaveFileName(parent, "Сохранить проект RoboMost", suggested,
                                             "Проект RoboMost (*.robomost)");
     if (path.isEmpty()) return {};
     if (!path.endsWith(".robomost", Qt::CaseInsensitive)) path += ".robomost";
     const QFileInfo file(path);
     QDir directory = file.absoluteDir();
-    if (directory.dirName().compare(file.completeBaseName(), Qt::CaseInsensitive) != 0)
+    if (directory.dirName().compare(file.completeBaseName(), Qt::CaseInsensitive) != 0 ||
+        (!sourceDirectory.isEmpty() && projectPathKey(directory.absolutePath()) == projectPathKey(sourceDirectory)))
         directory.setPath(directory.filePath(file.completeBaseName()));
     const auto manifest = directory.absoluteFilePath(file.fileName());
     if (QFileInfo::exists(manifest)) {
         QMessageBox::information(parent, "Проект RoboMost", "Проект с таким именем уже существует. Укажи другое имя или открой существующий проект.");
+        return {};
+    }
+    if (!directory.entryList({"*.robomost"}, QDir::Files | QDir::Hidden).isEmpty()) {
+        QMessageBox::warning(parent, "Проект RoboMost", "В этой папке уже есть другой проект. Укажи другую папку или имя.");
         return {};
     }
     return manifest;
@@ -707,8 +730,114 @@ QString MainWindow::adoptProgramFile(const QString &path) {
     return target;
 }
 
+bool MainWindow::ensureFolderProjectLocation(bool ask) {
+    if (!m_folderProject || m_projectPath.isEmpty()) return true;
+    const auto previous = m_projectPath;
+    const auto fingerprint = m_folderProjectFingerprints.value(previous);
+    if (QFileInfo(previous).isFile() || (fingerprint.isEmpty() && QFileInfo(m_projectDir).isDir())) return true;
+
+    // Moving the manifest or its directory leaves existing editor buffers valid.
+    // Locate the same saved manifest before allowing any file writes.
+    const QDir oldRoot(m_projectDir);
+    const auto matches = [&fingerprint](const QString &path) {
+        if (fingerprint.isEmpty() || projectFingerprint(path) != fingerprint) return false;
+        QJsonObject manifest;
+        QString error;
+        if (!readObject(path, &manifest, &error)) return false;
+        const auto field = manifest.value("field2D").toString();
+        return ProjectResources::safeRelativePath(field) &&
+               QFileInfo(QFileInfo(path).absoluteDir().filePath(field)).isFile();
+    };
+    const auto search = [&matches](const QDir &directory, QSet<QString> *found) {
+        for (const auto &file : directory.entryInfoList({"*.robomost"}, QDir::Files | QDir::NoSymLinks))
+            if (matches(file.absoluteFilePath())) found->insert(file.absoluteFilePath());
+    };
+    QSet<QString> candidates;
+    const QDir parent(QFileInfo(oldRoot.absolutePath()).absolutePath());
+    search(oldRoot, &candidates);
+    search(parent, &candidates);
+    for (const auto &directory : parent.entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot | QDir::NoSymLinks))
+        if (directory.absoluteFilePath() != oldRoot.absolutePath()) search(QDir(directory.absoluteFilePath()), &candidates);
+    QString path;
+    if (candidates.size() == 1) {
+        path = *candidates.cbegin();
+    } else {
+        if (!ask) return false;
+        path = QFileDialog::getOpenFileName(this, "Укажи новое расположение проекта", parent.absolutePath(),
+                                            "Проект RoboMost (*.robomost)");
+        if (path.isEmpty()) return false;
+        if (!matches(path)) {
+            QMessageBox::warning(this, "Сохранение проекта",
+                "Выбранный файл отличается от последней сохранённой версии открытого проекта. Изменения остались в редакторе.");
+            return false;
+        }
+    }
+
+    const QDir newRoot(QFileInfo(path).absolutePath());
+    const auto rebase = [&oldRoot, &newRoot](const QString &file) {
+        if (!QDir::isAbsolutePath(file)) return file;
+        const auto relative = oldRoot.relativeFilePath(file);
+        if (relative == ".") return newRoot.absolutePath();
+        return ProjectResources::safeRelativePath(relative) ? newRoot.absoluteFilePath(relative) : file;
+    };
+    QSettings settings;
+    const auto rebaseProgram = [&settings, &rebase](const QString &oldPath) {
+        const auto newPath = rebase(oldPath);
+        if (oldPath != newPath) {
+            const auto cells = settings.value(programMemoryKey(oldPath));
+            if (cells.isValid()) settings.setValue(programMemoryKey(newPath), cells);
+        }
+        return newPath;
+    };
+    auto controllers = m_programControllers;
+    m_programControllers.clear();
+    for (auto it = controllers.cbegin(); it != controllers.cend(); ++it)
+        m_programControllers[rebaseProgram(it.key())] = it.value();
+    for (auto &file : m_sourceFiles) file = rebaseProgram(file);
+    for (auto &file : m_programs) file = rebaseProgram(file);
+    for (auto &file : m_blockProgramFiles) file = rebaseProgram(file);
+    for (auto &programs : m_robotProgramBanks)
+        for (auto &file : programs) file = rebaseProgram(file);
+    for (auto &scope : m_sourceScopes) scope = rebase(scope);
+    for (auto &scope : m_programScopes) scope = rebase(scope);
+    for (auto &asset : m_assetFiles) asset = rebase(asset);
+    m_fieldPath = rebase(m_fieldPath);
+    m_entry = rebaseProgram(m_entry);
+    for (int index = 0; index < m_editors->count(); ++index) {
+        auto *tab = m_editors->widget(index);
+        const auto file = tab->property("path").toString();
+        if (!file.isEmpty()) tab->setProperty("path", rebaseProgram(file));
+    }
+
+    const auto scene = m_simulation3D->projectState(oldRoot.absolutePath());
+    m_projectDir = newRoot.absolutePath();
+    m_projectPath = QFileInfo(path).absoluteFilePath();
+    m_simulation3D->setProjectState(scene, m_projectDir);
+    m_folderProjectFingerprints.remove(previous);
+    m_folderProjectFingerprints[m_projectPath] = fingerprint;
+    auto recent = settings.value("projects/recent").toStringList();
+    recent.removeAll(previous);
+    recent.removeAll(m_projectPath);
+    recent.prepend(m_projectPath);
+    settings.setValue("projects/recent", recent.mid(0, 10));
+    auto recentControllers = settings.value("projects/recentControllers").toMap();
+    recentControllers.remove(previous);
+    settings.setValue("projects/recentControllers", recentControllers);
+    rememberSharedProject(m_projectPath);
+    UserPaths::rememberProjectFile(m_projectPath);
+    setWindowTitle(QFileInfo(m_projectPath).completeBaseName() + " — RoboMost");
+    refreshFiles();
+    updateFileWorkspaceControls();
+    return true;
+}
+
 bool MainWindow::writeFolderProject(const QString &path) {
     const QDir source(m_projectDir), destination(QFileInfo(path).absolutePath());
+    const bool copy = projectPathKey(source.absolutePath()) != projectPathKey(destination.absolutePath());
+    if (m_folderProject && !copy && projectPathKey(path) != projectPathKey(m_projectPath)) {
+        QMessageBox::warning(this, "Сохранение проекта", "Для копии проекта нужна отдельная папка.");
+        return false;
+    }
     auto manifest = projectJson();
     manifest["format"] = folderProjectFormat;
     manifest["version"] = 1;
@@ -749,7 +878,7 @@ bool MainWindow::writeFolderProject(const QString &path) {
         QMessageBox::warning(this, "Сохранение проекта", message);
         return false;
     };
-    if (source.absolutePath() != destination.absolutePath()) {
+    if (copy) {
         QStringList programList;
         for (const auto &path : m_sourceFiles) programList << source.relativeFilePath(path);
         for (const auto &value : manifest["programs"].toArray()) {
@@ -833,20 +962,22 @@ bool MainWindow::writeFolderProject(const QString &path) {
     }
     const auto writeProjectPart = [&](const QString &file, const QJsonObject &object) {
         if (!writeFile(file, QJsonDocument(object).toJson(), &error)) return false;
-        if (source.absolutePath() != destination.absolutePath()) copied.append(file);
+        if (copy) copied.append(file);
         return true;
     };
     if (!writeProjectPart(destination.filePath(field2DFile), field) ||
         (field3D.isObject() && !writeProjectPart(destination.filePath(field3DFile), field3D.toObject())) ||
         !writeProjectPart(path, manifest))
         return failCopy(error);
+    m_folderProjectFingerprints[QFileInfo(path).absoluteFilePath()] = projectFingerprint(path);
     return true;
 }
 
 bool MainWindow::saveFolderProjectAs() {
     const auto base = m_projectPath.isEmpty() ? m_standaloneProgram : m_projectPath;
     const auto name = base.isEmpty() ? QString("Новый проект") : QFileInfo(base).completeBaseName();
-    const auto path = selectNewProjectPath(this, UserPaths::projectSuggestion(name + ".robomost"));
+    const auto path = selectNewProjectPath(this, UserPaths::projectSuggestion(name + ".robomost"),
+                                           m_folderProject ? m_projectDir : QString());
     if (path.isEmpty() || !writeFolderProject(path)) return false;
     QJsonObject manifest;
     QString error;
@@ -990,6 +1121,7 @@ bool MainWindow::loadFolderProject(const QString &path, const QJsonObject &manif
     restoreProjectProgramTabs(projectFiles, program);
     showCodePage(embeddedBlocks);
     m_dirty = false;
+    m_folderProjectFingerprints[m_projectPath] = projectFingerprint(m_projectPath);
     setWindowTitle(QFileInfo(path).completeBaseName() + " — RoboMost");
     auto recent = QSettings().value("projects/recent").toStringList();
     recent.removeAll(m_projectPath);

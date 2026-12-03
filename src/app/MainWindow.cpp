@@ -701,6 +701,11 @@ MainWindow::MainWindow(QWidget *p)
     connect(m_blocks, &BlocksEditor::compileRequested, this, [this](const QString &code) {
         const auto action = m_pendingBlocksAction;
         m_pendingBlocksAction.clear();
+        if (action.isEmpty() && !robotBlocksPageActive()) return;
+        if (action.isEmpty() && activeZMROBODiagram() == m_blocks) {
+            processZMROBODiagram(m_blocks, ZMROBODiagramAction::Check, code);
+            return;
+        }
         if (!prepareBlocksSource(code)) return;
         QScopedValueRollback<bool> dispatch(m_dispatchingBlocks, true);
         if (action == "simulation") runSimulation();
@@ -710,7 +715,12 @@ MainWindow::MainWindow(QWidget *p)
         else buildBrick(false);
     });
     connect(m_blocks, &BlocksEditor::uploadRequested, this, [this](const QString &code) {
+        if (!robotBlocksPageActive()) return;
         m_pendingBlocksAction.clear();
+        if (activeZMROBODiagram() == m_blocks) {
+            processZMROBODiagram(m_blocks, ZMROBODiagramAction::Upload, code);
+            return;
+        }
         if (!prepareBlocksSource(code)) return;
         QScopedValueRollback<bool> dispatch(m_dispatchingBlocks, true);
         buildBrick(true);
@@ -766,8 +776,10 @@ MainWindow::MainWindow(QWidget *p)
                 return;
             }
             if (m_blocks->cppSource().trimmed().isEmpty()) return;
+            const auto suggested = python && diagram && activeZMROBODiagram() == m_blocks
+                ? zmroboDiagramProgramName(activeProgramPath()) : "program" + ext;
             auto path = QFileDialog::getSaveFileName(this, "Экспорт программы " + language,
-                UserPaths::programSuggestion("program" + ext), python ? "Python (*.py)" : activeLanguage() == "nxc" ? "NXC (*.nxc)" : "C++ (*.cpp)");
+                UserPaths::programSuggestion(suggested), python ? "Python (*.py)" : activeLanguage() == "nxc" ? "NXC (*.nxc)" : "C++ (*.cpp)");
             if (path.isEmpty()) return;
             if (!path.endsWith(ext, Qt::CaseInsensitive)) path += ext;
             QSaveFile output(path);
@@ -1105,7 +1117,9 @@ void MainWindow::refreshHardwareControls() {
     const bool ev3 = profile == "EV3";
     const bool spike = profile == "SPIKE";
     const auto activeProgram = activeProgramPath();
-    const bool hasProgram = !activeProgram.isEmpty();
+    const auto filename = activeZMROBODiagram() ? zmroboDiagramProgramName(activeProgram)
+                                                : QFileInfo(activeProgram).fileName();
+    const bool hasProgram = !filename.isEmpty();
     const bool connected = zm ? m_zmDevice->isConnected() : spike ? m_spikeDevice->connected() : ev3 && m_device->isConnected();
     const bool ready = installed && !buildBusy() && (!zm || !m_zmDevice->busy()) && (!spike || !m_spikeDevice->busy());
     m_connectRobotButton->setVisible(hasProgram && activeLanguage() != "ino");
@@ -1136,7 +1150,7 @@ void MainWindow::refreshHardwareControls() {
     m_stopRobotButton->setEnabled(ready && connected &&
                                  (!zm || m_zmDevice->transport() != ZMROBOConnection::USBStorage));
     m_uploadRobotButton->setEnabled(hasProgram && ready && m_uploadAction && m_uploadAction->isEnabled());
-    const auto uploadLabel = hasProgram ? QStringLiteral("Загрузить «%1»").arg(QFileInfo(activeProgram).fileName())
+    const auto uploadLabel = hasProgram ? QStringLiteral("Загрузить «%1»").arg(filename)
                                         : QStringLiteral("Загрузить на робота");
     m_uploadRobotButton->setAccessibleName(uploadLabel);
     m_uploadRobotButton->setToolTip(uploadLabel + QStringLiteral(" · F6"));
@@ -1212,6 +1226,7 @@ void MainWindow::syncWorkspaceLanguage() {
     const auto language = activeLanguage();
     auto *activeDiagram = activeDiagramEditor();
     const bool sceneDiagram = modelProgram && activeDiagram;
+    const auto *hardwareDiagram = activeZMROBODiagram();
     if (m_compileAction) {
         m_compileAction->setText(sceneDiagram ? "Проверить блок-схему" :
             language == "python" ? "Проверить программу" : "Скомпилировать программу");
@@ -1239,7 +1254,7 @@ void MainWindow::syncWorkspaceLanguage() {
         VisualProgram::kind(diagram->project()) == "diagram";
     const bool code = m_kind != "field" && !blocks && compatible &&
         !(ino && m_programs.value(m_contextRobot).endsWith(".rmcircuit", Qt::CaseInsensitive));
-    const bool executable = !modelProgram && !buildBusy() && (diagramOpen ? diagram->isReady()
+    const bool executable = !modelProgram && !buildBusy() && (hardwareDiagram ? hardwareDiagram->isReady() : diagramOpen ? diagram->isReady()
         : compatible && ((!activeProgramPath().isEmpty() && !blocks) || code || (ino && !m_programs.value(m_contextRobot).isEmpty()) ||
           (blocks && m_blocks && m_blocks->isReady())));
     if (auto *menu = findChild<QMenu *>("mainProgramMenu")) menu->setEnabled(!modelProgram || sceneDiagram);
@@ -1252,7 +1267,7 @@ void MainWindow::syncWorkspaceLanguage() {
         m_compileAction->setEnabled(sceneDiagram ? activeDiagram->isReady() && !buildBusy() : executable);
     if (m_uploadAction) {
         const auto active = activeProgramPath();
-        const auto file = QFileInfo(active).fileName();
+        const auto file = hardwareDiagram ? zmroboDiagramProgramName(active) : QFileInfo(active).fileName();
         const auto label = file.isEmpty()
             ? (zm ? QStringLiteral("Загрузка программы") : QStringLiteral("Загрузить на робота"))
             : QStringLiteral("Загрузить «%1»").arg(file);
@@ -2791,6 +2806,7 @@ void MainWindow::createMenus() {
         saveProject();
     }, QKeySequence::Save);
     auto *saveAsAction=file->addAction("Сохранить как…", this, [this] {
+        ensureFolderProjectLocation(false);
         const auto source = activeProgramPath();
         if (auto *diagram = activeDiagramEditor(); diagram && diagram != m_blocks)
             save3DProgram(diagram, true);
@@ -3157,6 +3173,7 @@ bool MainWindow::editing3DProgram() const {
 }
 
 bool MainWindow::save3DProgram(QWidget *tab, bool copy, bool onlyIfChanged, QString *savedPath) {
+    if (!copy && !ensureFolderProjectLocation()) return false;
     const auto source = tab->property("path").toString();
     QFileInfo file(source);
     QString path = source;
@@ -3303,8 +3320,11 @@ void MainWindow::openVisualProgram(const QString &path, const QString &controlle
             if (m_editors->currentWidget() == blocks)
                 transferCurrentProgram(blocks->property("controller3D").isValid());
         });
-        connect(blocks, &BlocksEditor::compileRequested, this, [this, blocks, diagram](const QString &) {
-            if (blocks->property("scene3D").toBool())
+        connect(blocks, &BlocksEditor::compileRequested, this, [this, blocks, diagram](const QString &code) {
+            if (m_editors->currentWidget() != blocks) return;
+            if (activeZMROBODiagram() == blocks)
+                processZMROBODiagram(blocks, ZMROBODiagramAction::Check, code);
+            else if (blocks->property("scene3D").toBool())
                 statusBar()->showMessage(diagram ? "Блок-схема проверена. Запуск доступен в 3D-модели."
                                                  : "Программа из блоков проверена. Запуск доступен в 3D-модели.", 5000);
             else compileProgram();
@@ -3314,8 +3334,11 @@ void MainWindow::openVisualProgram(const QString &path, const QString &controlle
                 if (blocks->property("scene3D").toBool()) m_workspace->setCurrentWidget(m_simulation3D);
                 else runSimulation();
             });
-            connect(blocks, &BlocksEditor::uploadRequested, this, [this, blocks](const QString &) {
-                if (!blocks->property("scene3D").toBool()) upload();
+            connect(blocks, &BlocksEditor::uploadRequested, this, [this, blocks](const QString &code) {
+                if (activeDiagramEditor() != blocks) return;
+                if (activeZMROBODiagram() == blocks)
+                    processZMROBODiagram(blocks, ZMROBODiagramAction::Upload, code);
+                else if (!blocks->property("scene3D").toBool()) upload();
             });
             connect(blocks, &BlocksEditor::connectDeviceRequested, this, &MainWindow::connectDevice);
             connect(blocks, &BlocksEditor::stopRequested, this, &MainWindow::stopSimulationByUser);
@@ -3736,6 +3759,7 @@ void MainWindow::openProject(const QString &path) {
 }
 
 bool MainWindow::saveSources() {
+    if (!ensureFolderProjectLocation()) return false;
     for (int index = 0; index < m_editors->count(); ++index) {
         auto *tab = m_editors->widget(index);
         if (!qobject_cast<BlocksEditor *>(tab)) continue;
@@ -5529,6 +5553,10 @@ void MainWindow::stop() {
 }
 
 void MainWindow::upload() {
+    if (auto *diagram = activeZMROBODiagram()) {
+        processZMROBODiagram(diagram, ZMROBODiagramAction::Upload);
+        return;
+    }
     if (!selectDiagramRobot()) return;
     if (!programCompatible(m_contextRobot)) { log("Программа предназначена для другого контроллера. Назначь совместимую программу. Исходная программа сохранена."); return; }
     if (robotBlocksPageActive() && VisualProgram::isVisual(m_kind) && !m_blockProgramFiles.contains(m_contextRobot) && !m_dispatchingBlocks) { m_blocks->requestUpload(); return; }
@@ -5538,6 +5566,10 @@ void MainWindow::upload() {
 
 void MainWindow::compileProgram() {
     if (m_arduino && m_stack->currentWidget() == m_arduino) return;
+    if (auto *diagram = activeZMROBODiagram()) {
+        processZMROBODiagram(diagram, ZMROBODiagramAction::Check);
+        return;
+    }
     if (auto *diagram = activeDiagramEditor(); diagram && editing3DProgram()) {
         diagram->requestCompile();
         return;
@@ -5640,16 +5672,24 @@ void MainWindow::buildBrick(bool uploadAfterBuild) {
             QMessageBox::warning(this, "Python", error.isEmpty() ? tr("Не удалось проверить синтаксис Python.") : error);
             return;
         }
-        if (uploadAfterBuild)
+        if (uploadAfterBuild && editingSpike()) {
             statusBar()->showMessage(QStringLiteral("Загрузка «%1» на контроллер…").arg(QFileInfo(file).fileName()), 6000);
-        if (uploadAfterBuild && editingSpike()) { sendSpikeProgram(file, snapshotSource, false); return; }
+            sendSpikeProgram(file, snapshotSource, false);
+            return;
+        }
         if (uploadAfterBuild) {
-            const auto validation = ZMROBOConnection::validFileName(QFileInfo(file).fileName());
+            const int robot = m_robotCombo->currentData().toInt();
+            const bool diagram = sourceFromEditor.isEmpty() && m_programKinds.value(robot) == "diagram";
+            const auto diagramPath = m_blockProgramFiles.value(robot);
+            const auto destination = diagram ? zmroboDiagramProgramName(diagramPath) : QFileInfo(file).fileName();
+            const auto validation = ZMROBOConnection::validFileName(destination);
             if (!validation.isEmpty()) {
                 QMessageBox::warning(this, "Файл для загрузки", validation);
                 return;
             }
-            m_zmPendingProgram = {file, snapshotSource, controller, false};
+            statusBar()->showMessage(QStringLiteral("Загрузка «%1» на контроллер…").arg(destination), 6000);
+            m_zmPendingProgram = {diagram && !diagramPath.isEmpty() ? diagramPath : file,
+                                  snapshotSource, controller, false, {}, destination};
             connectZMROBO();
         }
         else { log("Python: синтаксис проверен."); m_stateLabel->setText("Python: проверка завершена"); }

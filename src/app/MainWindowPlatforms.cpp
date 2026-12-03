@@ -393,6 +393,86 @@ void MainWindow::removeSelectedRobot() {
     refreshConfiguration();
 }
 
+QString MainWindow::ZMROBOProgram::filename() const {
+    return destination.isEmpty() ? QFileInfo(path).fileName() : destination;
+}
+
+BlocksEditor *MainWindow::activeZMROBODiagram() const {
+    auto *diagram = activeDiagramEditor();
+    if (!diagram || editing3DProgram()) return nullptr;
+    return ZMRobotData::supportedController(diagram->project().value("controller").toString())
+        ? diagram : nullptr;
+}
+
+QString MainWindow::zmroboDiagramProgramName(const QString &diagramPath) const {
+    auto name = QFileInfo(diagramPath).completeBaseName();
+    if (name.isEmpty()) name = QFileInfo(m_projectPath).completeBaseName();
+    if (name.isEmpty()) name = QStringLiteral("program");
+    return name + QStringLiteral(".py");
+}
+
+void MainWindow::processZMROBODiagram(BlocksEditor *diagram, ZMROBODiagramAction action, QString source) {
+    if (!diagram || activeZMROBODiagram() != diagram || buildBusy()) return;
+    const bool sending = action != ZMROBODiagramAction::Check;
+    const auto controller = diagram->project().value("controller").toString();
+    const auto component = InstalledComponents::forController(controller);
+    if (!InstalledComponents::available(component)) {
+        QMessageBox::information(this, "Программа робота", InstalledComponents::unavailableReason(component));
+        return;
+    }
+    if (!diagram->isReady()) {
+        statusBar()->showMessage(QStringLiteral("Блочный редактор ещё открывается. Дождись появления рабочего поля."), 5000);
+        return;
+    }
+    const auto path = activeProgramPath();
+    if (source.isNull()) {
+        QString error;
+        if (!diagram->flush(&error)) {
+            statusBar()->showMessage(error, 9000);
+            return;
+        }
+        if (activeZMROBODiagram() != diagram || activeProgramPath() != path ||
+            diagram->project().value("controller") != controller) return;
+        if (!diagram->errors().isEmpty()) {
+            statusBar()->showMessage(diagram->errors().join(' '), 9000);
+            return;
+        }
+        source = diagram->cppSource();
+    }
+    if (sending && (m_zmConnectionDialogOpen || m_zmDevice->busy() || !m_zmPendingProgram.path.isEmpty())) {
+        statusBar()->showMessage(QStringLiteral("Дождись завершения текущей команды ZMROBO."), 4000);
+        return;
+    }
+    if (source.trimmed().isEmpty()) {
+        statusBar()->showMessage(QStringLiteral("В программе нет исполняемых блоков."), 9000);
+        return;
+    }
+
+    const auto filename = zmroboDiagramProgramName(path);
+    QString error;
+    if (!m_python->check(filename, source, &error)) {
+        QMessageBox::warning(this, "Python", error);
+        return;
+    }
+    if (!sending) {
+        log(QStringLiteral("Python: синтаксис проверен."));
+        m_stateLabel->setText(QStringLiteral("Python: проверка завершена"));
+        statusBar()->showMessage(QStringLiteral("Блок-схема проверена."), 5000);
+        return;
+    }
+    const auto validation = ZMROBOConnection::validFileName(filename);
+    if (!validation.isEmpty()) {
+        QMessageBox::warning(this, "Файл для загрузки", validation);
+        return;
+    }
+    if (action == ZMROBODiagramAction::Upload)
+        statusBar()->showMessage(QStringLiteral("Загрузка «%1» на контроллер…").arg(filename), 6000);
+    auto sourcePath = path.isEmpty() ? m_projectPath : path;
+    if (sourcePath.isEmpty()) sourcePath = filename;
+    m_zmPendingProgram = {sourcePath, source, controller, action == ZMROBODiagramAction::Run, {}, filename};
+    connectZMROBO();
+}
+
 void MainWindow::sendPendingZMROBOProgram() {
     const auto program = std::exchange(m_zmPendingProgram, {});
     if (program.path.isEmpty()) return;
@@ -406,7 +486,7 @@ void MainWindow::sendPendingZMROBOProgram() {
         statusBar()->showMessage(QStringLiteral("Подключи контроллер %1 для этой программы.").arg(program.controller), 9000);
         return;
     }
-    const auto filename = QFileInfo(program.path).fileName();
+    const auto filename = program.filename();
     if (program.play) m_zmDevice->play(filename, program.source);
     else if (transport == ZMROBOConnection::USBStorage || transport == ZMROBOConnection::Bluetooth)
         m_zmDevice->upload(filename, program.source);
@@ -435,7 +515,7 @@ void MainWindow::connectZMROBO(bool usbOnly) {
     const auto sendOnUsbDisk = [this](const QString &address = {}, const QString &identity = {}) {
         const auto program = m_zmPendingProgram;
         if (program.path.isEmpty() || program.play ||
-            !m_zmDevice->uploadToUsb(QFileInfo(program.path).fileName(), program.source, program.controller,
+            !m_zmDevice->uploadToUsb(program.filename(), program.source, program.controller,
                                     address, identity)) return false;
         m_zmPendingProgram = {};
         return true;
@@ -504,10 +584,10 @@ void MainWindow::connectZMROBO(bool usbOnly) {
     auto *layout = new QVBoxLayout(&dialog);
     if (uploadingProgram) {
         const QFileInfo file(m_zmPendingProgram.path);
-        auto *source = new QLabel(QStringLiteral("Файл для загрузки: %1").arg(file.fileName()), &dialog);
+        auto *source = new QLabel(QStringLiteral("Файл для загрузки: %1").arg(m_zmPendingProgram.filename()), &dialog);
         source->setTextFormat(Qt::PlainText);
         source->setWordWrap(true);
-        source->setToolTip(QDir::toNativeSeparators(file.absoluteFilePath()));
+        if (file.isAbsolute()) source->setToolTip(QDir::toNativeSeparators(file.absoluteFilePath()));
         source->setObjectName("zmUploadSource");
         layout->addWidget(source);
     }
@@ -993,6 +1073,10 @@ void MainWindow::checkZMROBOFirmware() {
 
 void MainWindow::runOnZMROBO() {
     if (activePlatform() != "zmrobo") return;
+    if (auto *diagram = activeZMROBODiagram()) {
+        processZMROBODiagram(diagram, ZMROBODiagramAction::Run);
+        return;
+    }
     if (m_zmConnectionDialogOpen || m_zmDevice->busy() || !m_zmPendingProgram.path.isEmpty()) {
         statusBar()->showMessage(QStringLiteral("Дождись завершения текущей команды ZMROBO."), 4000);
         return;
@@ -1010,7 +1094,7 @@ void MainWindow::runOnZMROBO() {
     if (!input.open(QIODevice::ReadOnly)) { log(input.errorString()); return; }
     const auto source = QString::fromUtf8(input.readAll());
     if (!m_python->check(filename, source, &error)) { log(error); return; }
-    m_zmPendingProgram = {filename, source, editorRobotProfile(editor()).value("controller").toString(), true};
+    m_zmPendingProgram = {filename, source, editorRobotProfile(editor()).value("controller").toString(), true, {}, {}};
     connectZMROBO();
 }
 
