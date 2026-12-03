@@ -253,8 +253,11 @@ void checkRenamedProject(const QDir &sandbox) {
     QString warning;
     QObject::connect(&dialog, &QTimer::timeout, &window, [&] {
         if (auto *picker = qobject_cast<QFileDialog *>(QApplication::activeModalWidget())) {
-            picker->selectFile(chosen);
-            QMetaObject::invokeMethod(picker, "accept");
+            const QFileInfo selected(chosen);
+            picker->setDirectory(selected.absolutePath());
+            picker->selectFile(selected.fileName());
+            if (auto *name = picker->findChild<QLineEdit *>("fileNameEdit")) name->setText(selected.fileName());
+            QMetaObject::invokeMethod(picker, "accept", Qt::DirectConnection);
         } else if (auto *message = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
             warning = message->text();
             message->reject();
