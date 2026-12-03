@@ -8,6 +8,7 @@
 #include "../sim/Canvas.h"
 #include "../sim/World.h"
 #include "../ui/CommandBrowser.h"
+#include <QDirIterator>
 #include <QtWidgets>
 #include <algorithm>
 #include <memory>
@@ -17,6 +18,11 @@ namespace {
 constexpr int ItemKindRole = Qt::UserRole + 71;
 constexpr int FolderLoadedRole = Qt::UserRole + 72;
 constexpr int FolderLimit = 2000;
+#ifdef Q_OS_WIN
+constexpr auto PathCaseSensitivity = Qt::CaseInsensitive;
+#else
+constexpr auto PathCaseSensitivity = Qt::CaseSensitive;
+#endif
 
 QString canonical(const QString &path) {
     const QFileInfo file(path);
@@ -26,6 +32,28 @@ QString canonical(const QString &path) {
 bool projectFile(const QString &path) {
     const auto suffix = QFileInfo(path).suffix().toLower();
     return QStringList{"robomost", "iofe", "ev3project", "zmproject"}.contains(suffix);
+}
+QString dedicatedProjectFolder(const QString &path) {
+    const QFileInfo manifest(path);
+    if (!manifest.isFile() || manifest.isSymLink()) return {};
+    const auto directory = manifest.absoluteDir();
+    const auto folder = directory.absolutePath();
+    if (directory.isRoot() || directory.dirName().compare(manifest.completeBaseName(), PathCaseSensitivity) != 0 ||
+        directory.canonicalPath().compare(folder, PathCaseSensitivity) != 0 ||
+        folder.compare(canonical(QDir::homePath()), PathCaseSensitivity) == 0) return {};
+
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) return {};
+    const auto project = QJsonDocument::fromJson(file.readAll()).object();
+    if (project["format"] != "robomost-folder-project" || project["version"].toInt() != 1 ||
+        project["field2D"] != "field-2d.ev3field" || !QFileInfo(directory.filePath("field-2d.ev3field")).isFile()) return {};
+
+    QDirIterator entries(folder, QDir::Files | QDir::Hidden | QDir::System, QDirIterator::Subdirectories);
+    while (entries.hasNext()) {
+        const auto candidate = entries.next();
+        if (projectFile(candidate) && candidate.compare(path, PathCaseSensitivity) != 0) return {};
+    }
+    return folder;
 }
 bool programFile(const QString &path) {
     return !VisualProgram::fileKind(path).isEmpty() ||
@@ -693,28 +721,38 @@ void MainWindow::workspaceProjectClosed() {
 void MainWindow::deleteRecentProject(const QString &path) {
     const auto full = QFileInfo(path).absoluteFilePath();
     const auto target = canonical(full);
+    const auto folder = dedicatedProjectFolder(full);
     const auto sameFile = [&target](const QString &candidate) {
+        return !candidate.isEmpty() && canonical(candidate).compare(target, PathCaseSensitivity) == 0;
+    };
+    const auto affected = [&folder, &target](const QString &candidate) {
         if (candidate.isEmpty()) return false;
-#ifdef Q_OS_WIN
-        return canonical(candidate).compare(target, Qt::CaseInsensitive) == 0;
-#else
-        return canonical(candidate) == target;
-#endif
+        const auto resolved = canonical(candidate);
+        return resolved.compare(target, PathCaseSensitivity) == 0 ||
+               (!folder.isEmpty() && resolved.startsWith(folder + '/', PathCaseSensitivity));
     };
     const auto canMoveToTrash = [&] {
         const QFileInfo file(full);
-        if (!full.endsWith(".robomost", Qt::CaseInsensitive) || !file.isFile() || file.isSymLink() || canonical(full) != target) {
+        if (!full.endsWith(".robomost", Qt::CaseInsensitive) || !file.isFile() || file.isSymLink() ||
+            !sameFile(full) || dedicatedProjectFolder(full) != folder) {
             QMessageBox::information(this, "Удаление проекта", "Выбранный файл проекта недоступен.");
             return false;
         }
-        if (sameFile(m_projectPath) || (m_folderWorkspace && sameFile(m_folderWorkspace->activePath))) {
+        if (affected(m_projectPath) || affected(m_standaloneProgram) || affected(m_entry) ||
+            (m_folderWorkspace && affected(m_folderWorkspace->activePath))) {
             QMessageBox::information(this, "Удаление проекта", "Закрой проект перед удалением.");
             return false;
         }
-        if (m_folderWorkspace && std::any_of(m_folderWorkspace->projects.keyBegin(), m_folderWorkspace->projects.keyEnd(), sameFile)) {
+        if (m_folderWorkspace && std::any_of(m_folderWorkspace->projects.keyBegin(), m_folderWorkspace->projects.keyEnd(), affected)) {
             QMessageBox::information(this, "Удаление проекта",
                 "Выбери проект в «Файлы проекта → Открытые проекты и программы» и закрой его.");
             return false;
+        }
+        for (int i = 0; i < m_editors->count(); ++i) {
+            if (affected(m_editors->widget(i)->property("path").toString())) {
+                QMessageBox::information(this, "Удаление проекта", "Закрой открытые файлы проекта перед удалением.");
+                return false;
+            }
         }
         return true;
     };
@@ -723,7 +761,10 @@ void MainWindow::deleteRecentProject(const QString &path) {
     QMessageBox confirm(QMessageBox::Question, "Удаление проекта", {}, QMessageBox::NoButton, this);
     confirm.setObjectName("deleteRecentProjectConfirm");
     confirm.setTextFormat(Qt::PlainText);
-    confirm.setText(QStringLiteral("Переместить файл проекта в корзину?\n\n%1").arg(QDir::toNativeSeparators(full)));
+    const auto trashPath = folder.isEmpty() ? full : folder;
+    const auto question = folder.isEmpty() ? QStringLiteral("Переместить файл проекта в корзину?\n\n%1") :
+        QStringLiteral("Переместить папку проекта со всеми её файлами в корзину?\n\n%1");
+    confirm.setText(question.arg(QDir::toNativeSeparators(trashPath)));
     auto *trash = confirm.addButton("В корзину", QMessageBox::DestructiveRole);
     auto *cancel = confirm.addButton(QMessageBox::Cancel);
     cancel->setText("Отмена");
@@ -735,12 +776,18 @@ void MainWindow::deleteRecentProject(const QString &path) {
     QSettings settings;
     auto recent = settings.value("projects/recent").toStringList();
     recent.erase(std::remove_if(recent.begin(), recent.end(), sameFile), recent.end());
-    QFile file(full);
+    auto controllers = settings.value("projects/recentControllers").toMap();
+    for (auto it = controllers.begin(); it != controllers.end();) {
+        if (sameFile(it.key())) it = controllers.erase(it);
+        else ++it;
+    }
+    QFile file(trashPath);
     if (!file.moveToTrash()) {
-        QMessageBox::warning(this, "Удаление проекта", QStringLiteral("Не удалось переместить файл в корзину. %1").arg(file.errorString()));
+        QMessageBox::warning(this, "Удаление проекта", QStringLiteral("Не удалось переместить проект в корзину. %1").arg(file.errorString()));
         return;
     }
     settings.setValue("projects/recent", recent);
+    settings.setValue("projects/recentControllers", controllers);
     refreshWelcome();
     refreshFiles();
 }

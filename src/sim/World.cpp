@@ -626,6 +626,12 @@ bool World::loadScene(const QJsonObject &input, QString *error) {
                     return fail(error, "Некорректный цвет умного глаза.");
             }
         }
+        if (cfg.contains("startPose")) {
+            const auto pose = cfg.value("startPose").toObject();
+            for (const char *key : {"x", "y", "angle"})
+                if (!finite(pose.value(key)) || std::abs(pose.value(key).toDouble()) > 1000000)
+                    return fail(error, "Некорректная точка старта робота.");
+        }
         robots.append(cfg);
     }
     const QSet<QString> kinds{"line", "wall", "rect", "rectangle", "circle",  "ellipse",
@@ -775,8 +781,9 @@ void World::paintFloor() {
     }
 }
 
-void World::rebuild() {
+void World::rebuild(bool atStart) {
     m_time = 0;
+    m_relayElapsedOffset = 0;
     m_finishedAt = -1;
     m_visitedZones.clear();
     m_task = {};
@@ -799,8 +806,10 @@ void World::rebuild() {
     for (const auto &v : m_scene["robots"].toArray()) {
         Robot r;
         r.config = v.toObject();
-        r.position = {r.config["x"].toDouble(), r.config["y"].toDouble()};
-        r.heading = r.config["angle"].toDouble();
+        const auto start = r.config.value("startPose").toObject();
+        const auto &pose = atStart && !start.isEmpty() ? start : r.config;
+        r.position = {pose.value("x").toDouble(), pose.value("y").toDouble()};
+        r.heading = pose.value("angle").toDouble();
         const auto reverse = r.config["motorReverse"].toObject();
         const auto brakes = r.config["motorBrake"].toObject();
         for (int port = 0; port < motorCapacity(r.config); ++port) {
@@ -883,6 +892,8 @@ void World::rebuild() {
         m_robots[1].peer = m_robots[0].config["id"].toInt();
     }
     const auto items = m_scene["items"].toArray();
+    const auto rules = m_scene.value("courseRules").toObject();
+    const bool seniorTravel = rules.value("type") == "travelSenior";
     for (int i = 0; i < items.size(); ++i) {
         const auto o = items[i].toObject();
         const auto type = o["type"].toString();
@@ -905,10 +916,30 @@ void World::rebuild() {
             p.type = type;
             p.position = {o["x"].toDouble(), o["y"].toDouble()};
             p.radius = o["radius"].toDouble(type == "can" ? 33 : 25);
+            const auto motion = o.value("motion").toObject();
+            p.smoothCylinder = seniorTravel && type == "can" && o.value("role") == "obstacle" &&
+                               !motion.isEmpty() &&
+                               o.value("id") == rules.value("obstacle").toString("course-0");
+            if (p.smoothCylinder && p.radius == 33)
+                p.radius = 80;
             p.color = validColor(o, "color", QColor("#e1e4ea"));
             p.mass = type == "can" ? 1 : .3;
             p.drag = type == "can" ? 8 : 1.8;
             p.bounce = type == "can" ? 0 : .45;
+            // Imported lane geometry is in centimetres and radians.
+            const double motionMin = motion.value("min").toDouble() * 10;
+            const double motionMax = motion.value("max").toDouble() * 10;
+            const double motionSpeed = motion.value("speed").toDouble() * 10;
+            if (std::isfinite(motionMax - motionMin) && motionMax > motionMin &&
+                motionSpeed > 0 && motionSpeed <= 1000) {
+                const double heading = motion.value("heading").toDouble();
+                p.motionOrigin = {motion.value("originX").toDouble(p.position.x() / 10) * 10,
+                                  motion.value("originY").toDouble(p.position.y() / 10) * 10};
+                p.motionAxis = {std::cos(heading), std::sin(heading)};
+                p.motionMin = motionMin;
+                p.motionMax = motionMax;
+                p.motionSpeed = motionSpeed;
+            }
             if (o["ballType"].toString() == "pingpong") {
                 p.radius = 20;
                 p.mass = .08;
@@ -924,7 +955,6 @@ void World::rebuild() {
             m_props.append(p);
         }
     }
-    const auto rules = m_scene["courseRules"].toObject();
     const auto reference = rules["centerline"].toArray();
     if (reference.size() > 1) {
         QPainterPath line;
@@ -1291,6 +1321,10 @@ QJsonObject World::state() const {
         auto o = items[p.itemIndex].toObject();
         o["x"] = p.position.x();
         o["y"] = p.position.y();
+        if (p.smoothCylinder) {
+            o["radius"] = p.radius;
+            o["appearance"] = "smooth-cylinder";
+        }
         o["heldBy"] = p.heldBy;
         o["vx"] = p.velocity.x();
         o["vy"] = p.velocity.y();
@@ -1304,7 +1338,39 @@ QJsonObject World::state() const {
 }
 
 void World::reset() {
+    rebuild(true);
+    emit advanced();
+}
+
+bool World::relayRestartRequired() const {
+    return m_task.value("restartRequired").toBool();
+}
+
+bool World::relayAttemptFinished() const {
+    return m_task.value("relayVersion") == "5.3" && m_task.value("finished").toBool();
+}
+
+bool World::finishRelayAttemptEarly() {
+    if (m_task.value("relayVersion") != "5.3" || m_task.value("status") != "running")
+        return false;
+    m_courseTaskMemory["relayOperatorStop"] = true;
+    updateTask();
+    emit advanced();
+    return true;
+}
+
+void World::restartRelayAttempt() {
+    if (!relayRestartRequired())
+        return;
+    const double elapsed = m_relayElapsedOffset + m_time;
+    auto memory = m_courseTaskMemory;
+    memory.remove("relayRestartRequired");
+    memory.remove("reason");
+    memory.remove("previous");
     rebuild();
+    m_relayElapsedOffset = elapsed;
+    m_courseTaskMemory = memory;
+    updateTask();
     emit advanced();
 }
 
@@ -1427,6 +1493,7 @@ int World::addRobot(const QJsonObject &configuration) {
     auto robot = defaultRobot(id);
     for (auto it = configuration.constBegin(); it != configuration.constEnd(); ++it) robot[it.key()] = it.value();
     robot["id"] = id;
+    robot.remove("startPose");
     if (UnoRobotGeometry::matches(robot)) robot["name"] = UnoRobotGeometry::configuration(id)["name"];
     robot["x"] = m_scene["fieldOriginX"].toDouble() + std::min(300. + (id % 5) * 300., m_scene["width"].toDouble() * .85);
     robot["y"] = m_scene["fieldOriginY"].toDouble() + std::min(300. + (id / 5) * 300., m_scene["height"].toDouble() * .85);
@@ -1466,13 +1533,35 @@ bool World::replaceRobot(int id, const QJsonObject &update, QString *error) {
         if (a[i].toObject()["id"].toInt() == id) {
             auto cfg = a[i].toObject();
             for (auto it = update.begin(); it != update.end(); ++it)
-                cfg[it.key()] = it.value();
+                if (it.key() != "startPose") cfg[it.key()] = it.value();
             cfg["id"] = id;
             a[i] = cfg;
             s["robots"] = a;
             return loadScene(s, error);
         }
     return fail(error, "Робот не найден.");
+}
+
+bool World::setRobotStart(int id, const QPointF &position, double heading) {
+    auto *robot = findRobot(id);
+    if (!robot || !std::isfinite(position.x()) || !std::isfinite(position.y()) || !std::isfinite(heading) ||
+        std::abs(position.x()) > 1000000 || std::abs(position.y()) > 1000000)
+        return false;
+    const QJsonObject pose{{"x", position.x()}, {"y", position.y()}, {"angle", std::remainder(heading, 360.0)}};
+    auto configurations = m_scene.value("robots").toArray();
+    for (int i = 0; i < configurations.size(); ++i) {
+        auto cfg = configurations[i].toObject();
+        if (cfg.value("id").toInt() != id) continue;
+        if (cfg.value("startPose").toObject() == pose) return false;
+        cfg["startPose"] = pose;
+        configurations[i] = cfg;
+        robot->config["startPose"] = pose;
+        m_scene["robots"] = configurations;
+        emit sceneChanged();
+        emit advanced();
+        return true;
+    }
+    return false;
 }
 
 void World::setInitialCells(int id, const QJsonObject &cells, bool updateLive) {
@@ -1786,7 +1875,7 @@ bool World::propSweepBlocked(const Prop &p, const QPointF &from, const QPointF &
         if (swept.intersects(robotBody(robot, robot.position, robot.heading)))
             return true;
     for (const auto &other : m_props) {
-        if (&other == &p || other.inactive || other.heldBy < 0)
+        if (&other == &p || other.inactive || (other.heldBy < 0 && other.motionSpeed == 0))
             continue;
         QPainterPath held;
         held.addEllipse(other.position, other.radius, other.radius);
@@ -1798,7 +1887,7 @@ bool World::propSweepBlocked(const Prop &p, const QPointF &from, const QPointF &
 
 bool World::gripContacts(const Robot &r, const Prop &prop, double margin) const {
     const auto m = r.config["mechanism"].toObject();
-    if (m["type"].toString() != "gripper" || prop.inactive ||
+    if (m["type"].toString() != "gripper" || prop.inactive || prop.motionSpeed > 0 ||
         (prop.heldBy >= 0 && prop.heldBy != r.config["id"].toInt()))
         return false;
     const auto parts = mechanismPolygons(r);
@@ -1831,6 +1920,8 @@ bool World::pushPropFromPolygons(Prop &prop, const QVector<QPolygonF> &parts, co
         }
         if (!deepest.touching || deepest.depth < .00001)
             return true;
+        if (prop.motionSpeed > 0)
+            return false;
         const QPointF target = prop.position + deepest.normal * (deepest.depth + .0001);
         if (propBlocked(prop, target))
             return false;
@@ -4668,7 +4759,7 @@ void World::integrate(double dt) {
                 prop.velocity = {};
                 continue;
             }
-            if (prop.heldBy >= 0) {
+            if (prop.heldBy >= 0 || prop.motionSpeed > 0) {
                 for (const auto &part : parts)
                     if (circleContact(prop.position, prop.radius - .0001, part).touching) {
                         blockedByProp = true;
@@ -4715,7 +4806,23 @@ void World::integrate(double dt) {
             continue;
         if (prop.heldBy >= 0)
             continue;
-        const QPointF from = prop.position, next = from + prop.velocity * dt;
+        const QPointF from = prop.position;
+        if (prop.motionSpeed > 0) {
+            const double span = prop.motionMax - prop.motionMin;
+            const double travelled = clamp(dot(from - prop.motionOrigin, prop.motionAxis),
+                                           prop.motionMin, prop.motionMax) - prop.motionMin;
+            const double phase = std::fmod((prop.motionDirection > 0 ? travelled : 2 * span - travelled) +
+                                           prop.motionSpeed * dt, 2 * span);
+            const auto next = prop.motionOrigin + prop.motionAxis *
+                                  (prop.motionMin + std::min(phase, 2 * span - phase));
+            if (!propSweepBlocked(prop, from, next)) {
+                prop.position = next;
+                prop.motionDirection = phase < span ? 1 : -1;
+            }
+            prop.velocity = (prop.position - from) / dt;
+            continue;
+        }
+        const QPointF next = from + prop.velocity * dt;
         if (!propSweepBlocked(prop, from, next))
             prop.position = next;
         else {
@@ -4747,7 +4854,7 @@ void World::integrate(double dt) {
                     }
                 }
             for (const auto &other : m_props)
-                if (&other != &prop && !other.inactive && other.heldBy >= 0 &&
+                if (&other != &prop && !other.inactive && (other.heldBy >= 0 || other.motionSpeed > 0) &&
                     length(probe - other.position) < prop.radius + other.radius + .00001) {
                     normal = probe - other.position;
                     if (length(normal) > 1e-9)
@@ -4773,20 +4880,28 @@ void World::integrate(double dt) {
             auto &b = m_props[j];
             if (a.inactive || b.inactive || a.heldBy >= 0 || b.heldBy >= 0)
                 continue;
+            const double invA = a.motionSpeed > 0 ? 0 : 1 / a.mass;
+            const double invB = b.motionSpeed > 0 ? 0 : 1 / b.mass;
+            const double invTotal = invA + invB;
+            if (invTotal == 0)
+                continue;
             const auto gap = b.position - a.position;
             const double d = length(gap), sum = a.radius + b.radius;
             if (d > 0 && d < sum) {
-                const QPointF n = gap / d, shift = n * ((sum - d) / 2 + .01);
-                if (!propBlocked(a, a.position - shift))
-                    a.position -= shift;
-                if (!propBlocked(b, b.position + shift))
-                    b.position += shift;
+                const QPointF n = gap / d;
+                const double overlap = sum - d + .02;
+                const auto shiftA = n * overlap * (invA / invTotal);
+                const auto shiftB = n * overlap * (invB / invTotal);
+                if (invA && !propBlocked(a, a.position - shiftA))
+                    a.position -= shiftA;
+                if (invB && !propBlocked(b, b.position + shiftB))
+                    b.position += shiftB;
                 const double rel = dot(b.velocity - a.velocity, n);
                 if (rel < 0) {
                     const double impulse =
-                        -(1 + std::max(a.bounce, b.bounce)) * rel / (1 / a.mass + 1 / b.mass);
-                    a.velocity -= n * (impulse / a.mass);
-                    b.velocity += n * (impulse / b.mass);
+                        -(1 + std::max(a.bounce, b.bounce)) * rel / invTotal;
+                    a.velocity -= n * (impulse * invA);
+                    b.velocity += n * (impulse * invB);
                 }
             }
         }
@@ -4809,7 +4924,9 @@ void World::updateTask() {
                    {"reason", m_task["reason"]}};
         return;
     }
-    const auto courseResult = CourseEngine::evaluate(m_scene, state(), m_courseTaskMemory);
+    auto courseState = state();
+    courseState["time"] = (m_time + m_relayElapsedOffset) * 1000;
+    const auto courseResult = CourseEngine::evaluate(m_scene, courseState, m_courseTaskMemory);
     if (!courseResult.isEmpty()) {
         m_task = courseResult;
         m_judge = {{"terminated", m_task["finished"].toBool() || m_task["failed"].toBool()},

@@ -4,6 +4,7 @@
 namespace studio { namespace UserPaths {
 QString rootDirectory();
 QString programDirectory();
+void setProgramDirectory(const QString &path);
 QString fieldDirectory();
 QString safeFileName(const QString &title);
 QString programSuggestion(const QString &name);

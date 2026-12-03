@@ -105,6 +105,61 @@ int main(int argc, char **argv) {
     studio::World world;
     studio::test::checkpoint("World initialized");
     {
+        studio::World world;
+        studio::Canvas canvas(&world);
+        canvas.resize(1000, 700);
+        canvas.show();
+        app.processEvents();
+        auto scenario = studio::World::defaultScene("empty");
+        auto first = scenario.value("robots").toArray()[0].toObject();
+        first["x"] = 600;
+        first["y"] = 500;
+        first["angle"] = 0;
+        first["sensors"] = QJsonArray{};
+        auto second = first;
+        second["id"] = 1;
+        second["x"] = 1700;
+        second["y"] = 1000;
+        scenario["robots"] = QJsonArray{first, second};
+        check(world.loadScene(scenario), "Older project inherits each start from the saved robot pose");
+        canvas.clearHistory();
+        canvas.fitToView();
+        canvas.setTool("select");
+        const auto start = screen(canvas, world, {600, 500});
+        const auto parked = screen(canvas, world, {850, 500});
+        const auto movedStart = screen(canvas, world, {420, 660});
+        drag(canvas, start, parked);
+        const auto near = [](const QJsonValue &actual, double expected) { return std::abs(actual.toDouble() - expected) < .001; };
+        auto pose = world.robotConfig(0).value("startPose").toObject();
+        check(near(pose.value("x"), 600) && near(world.snapshot(0).value("x"), 850),
+              "Moving only the robot leaves its original start in place");
+        drag(canvas, start, movedStart);
+        pose = world.robotConfig(0).value("startPose").toObject();
+        check(near(pose.value("x"), 420) && near(world.snapshot(0).value("x"), 850),
+              "Dragging the cross moves only the associated robot's start");
+        const double tip = std::max(first.value("bodyLength").toDouble(124) * .65,
+                                    first.value("bodyWidth").toDouble(164) * .5) * canvas.zoom() + 50;
+        const auto arrow = movedStart + QPointF(tip, 0), turned = movedStart + QPointF(0, tip);
+        mouse(canvas, QEvent::MouseButtonPress, arrow, Qt::LeftButton, Qt::LeftButton, Qt::ShiftModifier);
+        mouse(canvas, QEvent::MouseMove, turned, Qt::NoButton, Qt::LeftButton, Qt::ShiftModifier);
+        mouse(canvas, QEvent::MouseButtonRelease, turned, Qt::LeftButton, Qt::NoButton, Qt::ShiftModifier);
+        check(near(world.robotConfig(0).value("startPose").toObject().value("angle"), 90) &&
+              near(world.snapshot(0).value("angle"), 0),
+              "Rotating the start arrow snaps the heading without turning the parked robot");
+        canvas.undo();
+        check(near(world.robotConfig(0).value("startPose").toObject().value("angle"), 0),
+              "One undo restores an entire start rotation");
+        canvas.redo();
+        check(world.loadScene(world.scene()), "Separate starts survive a scenario reload");
+        world.reset();
+        const auto ready = world.snapshot(0);
+        check(near(ready.value("x"), 420) && near(ready.value("y"), 660) &&
+              near(ready.value("angle"), 90) && near(world.snapshot(1).value("x"), 1700),
+              "Start positions and headings apply separately for each robot");
+        qInfo("2D start marker regression checks passed");
+    }
+
+    {
         // The actual application creates the 2D canvas in a hidden tab. Its
         // provisional layout must not become the permanent initial zoom.
         QTabWidget workspace;

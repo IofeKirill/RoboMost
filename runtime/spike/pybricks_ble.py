@@ -58,23 +58,34 @@ class Pybricks:
         self.status_received = asyncio.Event()
 
     async def initialize(self):
+        self.connection_phase = 'определении модели хаба'
         identity = await self.client.read_gatt_char(DEVICE_ID)
         if len(identity) != 7:
-            raise ValueError('Pybricks не сообщил тип хаба.')
+            raise ValueError(f'Ответ с идентификатором хаба содержит {len(identity)} байт вместо 7.')
         source, vendor, product, revision = unpack_from('<BHHH', identity)
         if source != 1 or vendor != 0x0397 or product not in (0x81, 0x83) or revision != 0:
-            raise ValueError('Выбери SPIKE Prime или SPIKE Essential с Pybricks.')
+            raise ValueError(
+                'Нужен SPIKE Prime или SPIKE Essential с Pybricks. '
+                f'Идентификатор хаба {source:02x}/{vendor:04x}/{product:04x}/{revision:04x}.'
+            )
         self.model = 'Prime' if product == 0x81 else 'Essential'
+        self.connection_phase = 'чтении версии прошивки'
+        self.version = bytes(await self.client.read_gatt_char(FIRMWARE)).rstrip(b'\0').decode('ascii', 'replace')
+        if not self.version:
+            raise ValueError('Хаб вернул пустой номер версии.')
+        self.connection_phase = 'чтении параметров загрузки Pybricks'
         data = await self.client.read_gatt_char(CAPABILITIES)
         if len(data) not in (10, 11):
-            raise ValueError('Версия Pybricks на хабе не поддерживает этот формат загрузки.')
+            raise ValueError(f'Ответ с параметрами загрузки содержит {len(data)} байт вместо 10 или 11.')
         self.write_size, flags, self.max_program = unpack_from('<HII', data)
         if self.write_size <= 5 or not flags & 0x26:
-            raise ValueError('Этот хаб Pybricks не принимает программы MicroPython ABI 6.')
+            raise ValueError(f'Хаб не поддерживает загрузку программ ABI 6. Размер пакета {self.write_size}, возможности 0x{flags:x}.')
         self.abi = (6, 3) if flags & 0x20 else (6, 1) if flags & 4 else 6
         self.slots = data[10] if len(data) > 10 else 0
-        self.version = bytes(await self.client.read_gatt_char(FIRMWARE)).rstrip(b'\0').decode('ascii', 'replace')
+        self.slot = None if self.slots else 0
+        self.connection_phase = 'подписке на сообщения хаба'
         await self.client.start_notify(COMMAND, self.received)
+        self.connection_phase = 'ожидании состояния хаба'
         await asyncio.wait_for(self.status_received.wait(), 8)
 
     def received(self, _, data):
@@ -82,10 +93,9 @@ class Pybricks:
             return
         if data[0] == 0 and len(data) >= 5:
             self.running = bool(unpack_from('<I', data, 1)[0] & (1 << 6))
-            if len(data) >= 7:
-                self.slot = data[6]
-            if not self.slots or len(data) >= 7:
-                self.status_received.set()
+            if self.slots and len(data) >= 7:
+                self.slot = data[6] if data[6] < self.slots else None
+            self.status_received.set()
             self.state_changed()
         elif data[0] == 1:
             text = self.stdout.decode(bytes(data[1:]))
@@ -98,6 +108,8 @@ class Pybricks:
     async def upload(self, path, source, slot):
         if self.running:
             raise ValueError('Останови программу Pybricks перед загрузкой.')
+        if self.slots and self.slot is None:
+            raise ValueError('Хаб Pybricks не сообщил выбранную ячейку. Выбери ячейку на хабе и повтори загрузку.')
         if self.slots and slot != self.slot:
             raise ValueError('Ячейка Pybricks изменилась. Подтверди загрузку в новую ячейку.')
         # The editor saves files before dispatch. Check the exact main file before

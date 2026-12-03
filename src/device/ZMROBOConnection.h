@@ -18,7 +18,7 @@ class ZMROBOConnection final : public QObject {
     Q_ENUM(Transport)
     explicit ZMROBOConnection(QObject *parent = nullptr);
     ~ZMROBOConnection() override;
-    void scan(Transport transport);
+    void scan(Transport transport, bool refresh = false);
     void connectDevice(Transport transport, const QString &address, const QString &mountpoint = {},
                        const QString &storageIdentity = {});
     bool connectUsb(const QString &controller);

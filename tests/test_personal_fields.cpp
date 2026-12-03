@@ -71,6 +71,22 @@ int main(int argc, char **argv) {
     QSettings().setValue("paths/programs", "");
     check(UserPaths::programDirectory() == UserPaths::rootDirectory(), "An empty saved directory falls back to the default root");
 
+    const auto cloudRoot = temporary.filePath("OneDrive/Documents/RoboMost");
+    const auto cloudProject = QDir(cloudRoot).filePath("Lesson");
+    const auto manifest = QDir(cloudProject).filePath("Lesson.robomost");
+    check(QDir().mkpath(cloudProject) && writeFile(manifest, "{}") &&
+              writeFile(QDir(cloudProject).filePath("field-2d.ev3field"), "{}"), "A legacy project folder exists");
+    QSettings().setValue("projects/recent", QStringList{manifest});
+    UserPaths::rememberProjectFile(manifest);
+    UserPaths::rememberProgramFile(manifest);
+    check(UserPaths::projectSuggestion("New.robomost") == QDir(cloudRoot).filePath("New.robomost"),
+          "The project folder in the old program path stays a sibling of the next project");
+    UserPaths::setProgramDirectory(programs);
+    UserPaths::rememberProgramFile(manifest);
+    check(UserPaths::projectSuggestion("New.robomost") == QDir(programs).filePath("New.robomost") &&
+              UserPaths::programSuggestion("New.rmcircuit") == QDir(programs).filePath("New.rmcircuit"),
+          "The chosen folder overrides remembered OneDrive paths for new projects and programs");
+
     check(UserPaths::safeFileName("  lesson  ") == "lesson", "File titles trim surrounding whitespace");
     check(UserPaths::safeFileName("") == QString::fromUtf8("Новый полигон") &&
               UserPaths::safeFileName("..") == QString::fromUtf8("Новый полигон"),

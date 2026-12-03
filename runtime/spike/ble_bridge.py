@@ -21,6 +21,16 @@ def emit(event=None, **fields):
     print(json.dumps(fields, ensure_ascii=True), flush=True)
 
 
+def reply_error(request, message):
+    action = request.get('action')
+    if action == 'scan':
+        message = 'Не удалось выполнить поиск SPIKE по Bluetooth.\n' + message
+    logged = action in ('scan', 'connect')
+    if logged:
+        emit('log', text=message + '\n')
+    emit(id=request.get('id'), ok=False, error=message, logged=logged)
+
+
 class Bridge:
     def __init__(self):
         self.devices = {}
@@ -40,9 +50,11 @@ class Bridge:
 
     def disconnected(self, client):
         if self.client is client:
-            self.hub = None
+            hub, self.hub = self.hub, None
             self.client = None
             self.state_changed()
+            if hub is not None:
+                emit('log', text=f'Прервалась связь по Bluetooth с хабом «{self.label}».\n')
 
     async def close(self):
         client, self.client = self.client, None
@@ -76,22 +88,43 @@ class Bridge:
                 for address, (_, name, driver) in candidates.items()]
 
     async def connect(self, address):
-        device, self.label, driver = self.devices[address]
-        await self.close()
-        client_class, _ = self.bleak()
-        client = client_class(device, disconnected_callback=self.disconnected, timeout=12)
-        self.client = client
+        device, label, driver = self.devices[address]
+        protocol = 'Pybricks' if driver is Pybricks else 'SPIKE App 3'
+        phase = 'подготовке Bluetooth'
+        hub = None
         try:
+            await self.close()
+            self.label = label
+            client_class, _ = self.bleak()
+            client = client_class(device, disconnected_callback=self.disconnected, timeout=12)
+            self.client = client
+            phase = 'установлении связи Bluetooth'
             await asyncio.wait_for(client.connect(), 15)
+            if self.client is not client or not client.is_connected:
+                raise ConnectionError('Соединение с хабом прервалось.')
+            phase = 'обмене данными с хабом'
             hub = driver(client, emit, self.state_changed)
             await asyncio.wait_for(hub.initialize(), 25)
             if self.client is not client or not client.is_connected:
-                raise ConnectionError('Хаб отключился при подключении.')
+                raise ConnectionError('Соединение с хабом прервалось.')
             self.hub = hub
             self.state_changed()
-        except Exception:
-            await self.close()
-            raise
+        except Exception as error:
+            phase = getattr(hub, 'connection_phase', phase)
+            hub_info = [protocol]
+            if model := getattr(hub, 'model', ''):
+                hub_info.append(f'SPIKE {model}')
+            if version := getattr(hub, 'version', ''):
+                hub_info.append(f'прошивка {version}')
+            detail = ('Истекло время ожидания ответа.' if isinstance(error, (TimeoutError, asyncio.TimeoutError))
+                      else str(error).strip() or type(error).__name__)
+            message = (f'Не удалось подключить «{label}» ({", ".join(hub_info)}).\n'
+                       f'Сбой при {phase}.\n{detail}')
+            try:
+                await self.close()
+            except Exception:
+                pass  # Preserve the connection failure if cleanup also fails.
+            raise ConnectionError(message) from error
 
     async def dispatch(self, request):
         action = request['action']
@@ -146,9 +179,9 @@ async def main():
                     await bridge.close()
                 except Exception:
                     pass
-                emit(id=request.get('id'), ok=False, error='Хаб SPIKE не ответил вовремя. Подключи его снова.')
+                reply_error(request, 'Истекло время ожидания ответа по Bluetooth.')
             except Exception as error:
-                emit(id=request.get('id'), ok=False, error=str(error) or type(error).__name__)
+                reply_error(request, str(error) or type(error).__name__)
     finally:
         try:
             await bridge.close()

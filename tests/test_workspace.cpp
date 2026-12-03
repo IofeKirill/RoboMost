@@ -303,6 +303,32 @@ int main(int argc, char **argv) {
             model.findChild<QAction *>("mainSaveAction")->trigger();
             check(read(python).contains("motor.SetMotor(") && !source->isModified(),
                   "Save writes the bound program file directly");
+            QTreeWidgetItem *loop = nullptr, *branch = nullptr;
+            for (QTreeWidgetItemIterator it(model.m_commands); *it; ++it) {
+                const auto id = (*it)->data(0, Qt::UserRole).toString();
+                if (id == "zm:control.for") loop = *it;
+                if (id == "zm:control.ifelse") branch = *it;
+            }
+            check(loop && branch, "The E6 catalog has Python control templates");
+            if (loop && branch) {
+                const auto insert = [&](const QString &initial, QTreeWidgetItem *item) {
+                    source->setSource(initial);
+                    source->moveCursor(QTextCursor::End);
+                    model.m_commands->itemDoubleClicked(item, 0);
+                    return source->source();
+                };
+                check(insert("", loop) == "for count in range(10):\n    pass",
+                      "The top-level for template indents its body with four spaces");
+                check(insert("if True:\n    while True:\n        ", loop) ==
+                          "if True:\n    while True:\n        for count in range(10):\n            pass",
+                      "The for template preserves the current indentation at two nesting levels");
+                check(insert("if True:\n    ", branch) == "if True:\n    if condition:\n        pass\n    else:\n        pass",
+                      "The if/else template aligns both branches at the current indentation");
+                check(insert("while True:\n\t", loop) == "while True:\n\tfor count in range(10):\n\t\tpass",
+                      "The for template uses tabs inside an existing tab-indented suite");
+                source->setSource(read(python));
+                source->markSaved();
+            }
             const auto cameraProgram = temporary.filePath("CameraE7.py");
             write(cameraProgram, "import rcu\n");
             model.open3DProgram(cameraProgram, "E7");

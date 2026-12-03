@@ -1,13 +1,11 @@
 {
-  "version": "0.3.3",
-  "baselineVersion": "0.3.2",
+  "version": "0.4.2",
+  "baselineVersion": "0.4.0",
   "developmentStage": "alpha",
   "newReleaseNumberAssigned": true,
-  "date": "2026-11-30",
+  "date": "2026-12-03",
   "software_validation": {
-    "windowsX64": "Qt 6.8.3 MinGW cross-build and installer integrity validation.",
-    "linuxX64": "Qt 6.8.3 native build and installation smoke test.",
-    "macOS": "Native macOS packages for Apple Silicon and Intel build and run automated compiler checks in GitHub Actions. USB and Bluetooth acceptance tests require physical controllers."
+    "windowsX64": "Local MinGW cross-build, protocol and simulator regression tests, and package integrity checks. Physical SPIKE and ZMROBO controllers require a hardware test."
   },
   "bundledArduinoSdk": {
     "bundleId": "d13c09e025849d4ced3edca58e49029e23a0839cdc501a0a1f6bd3067b04cceb",
@@ -43,8 +41,8 @@
     },
     {
       "path": ".github/workflows/macos.yml",
-      "size": 2982,
-      "sha256": "33baba5ec2fab8022e1ca82f24e752c35d1b640721fd9475aaabf287bf91b5d1"
+      "size": 2994,
+      "sha256": "2b0a0f07098de772fb23dbceffefd63baabdd3c4acb49b91c4aa74f1c97b3cf5"
     },
     {
       "path": ".gitignore",
@@ -53,8 +51,8 @@
     },
     {
       "path": "CMakeLists.txt",
-      "size": 72369,
-      "sha256": "9a56e05a3bec8486f94b56b2761108705d76a431a02551dea476094111cd48c5"
+      "size": 73021,
+      "sha256": "210304265b3adc43b1b18059ed39775137c96e1668dd6a7144860e1f5ea9b154"
     },
     {
       "path": "README-UPDATE_RU.md",
@@ -63,8 +61,8 @@
     },
     {
       "path": "README.md",
-      "size": 12229,
-      "sha256": "71392d8826277e417a6ca5dec43b8fe01e071685556374095c4f0c4f36575e77"
+      "size": 12855,
+      "sha256": "804021a586304c57a7efb3b2fb9943db34cc3c896ff9626079f561fc1d0175c8"
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
@@ -78,8 +76,8 @@
     },
     {
       "path": "cmake/DesktopBuildSettings.h.in",
-      "size": 314,
-      "sha256": "e2ee6fd9cfa427313790554ffe3f230ab919756cf5c804438779841352593c03"
+      "size": 332,
+      "sha256": "a7100ad56b2feee31435698e496b210f7bf4d0de6ae4ac05ae401b2d32db6c55"
     },
     {
       "path": "cmake/MacOSBundleInfo.plist.in",
@@ -248,8 +246,8 @@
     },
     {
       "path": "docs/ROBOMOST_AQUAROBOTS_RU.md",
-      "size": 11646,
-      "sha256": "7519aa075f5085272467be1222214001a3f638b95ce76ea0b26f78ef990d1cb3"
+      "size": 11628,
+      "sha256": "32f4a36fa97ec8e71b60f50b44b6a5f2b9635c8f23bf7f8808789aa3c1d274a9"
     },
     {
       "path": "docs/ROBOMOST_ARDUINO_3D_RU.md",
@@ -278,8 +276,8 @@
     },
     {
       "path": "docs/TEST_ALPHA_RU.txt",
-      "size": 6173,
-      "sha256": "4018a01196a245eb4de886ce2712d75fe95ab8cd84eacf94ce7855a50f5906c9"
+      "size": 8823,
+      "sha256": "1906459a48039455c18f2e6b7d04323a941f55a74b33516a78ce3e95afc88182"
     },
     {
       "path": "docs/UPDATE_0.2_RU.html",
@@ -308,8 +306,8 @@
     },
     {
       "path": "docs/UPDATE_0.4.2_RU.md",
-      "size": 7823,
-      "sha256": "e0b7d7495fdbd4bca4d91a4a3c80f93965ff4dc5ae5d1e4a9bde077caac37f88"
+      "size": 4123,
+      "sha256": "29ae792fbc29d97a2b42f0e2126fdf687d370cf4a41b2be39271957520886254"
     },
     {
       "path": "docs/UPDATE_0.4_RU.md",
@@ -722,6 +720,11 @@
       "sha256": "9b3ade03850f700e65f856b3fab532289f17bab50c2d4ad04a77d186c9c7fd5c"
     },
     {
+      "path": "resources/arduino/components/chips-fragment.json",
+      "size": 79115,
+      "sha256": "d53db88ffcf4b6ce7e569353ccbee8918a5d2a5d4bf079780d54359fcc594747"
+    },
+    {
       "path": "resources/arduino/components/chips/comparator-lm339.png",
       "size": 2042,
       "sha256": "762dae026d5c9a0b7e4380448fe824d0c34f5a254e9f18f9ba4de424ba039376"
@@ -920,11 +923,6 @@
       "path": "resources/arduino/components/chips/transistor-pnp.png",
       "size": 1326,
       "sha256": "487aae235cea36be9c37a82c51a679141a30e3eeba6f0de25392f4cbcf740bf5"
-    },
-    {
-      "path": "resources/arduino/components/chips-fragment.json",
-      "size": 79115,
-      "sha256": "d53db88ffcf4b6ce7e569353ccbee8918a5d2a5d4bf079780d54359fcc594747"
     },
     {
       "path": "resources/arduino/components/dc-motor.png",
@@ -1343,8 +1341,8 @@
     },
     {
       "path": "resources/blocks/diagram.html",
-      "size": 8868,
-      "sha256": "18e6b4d54c3f066e3f46f0e5bdcbaa7161557db9ae527babea75ec19a94f4b88"
+      "size": 8995,
+      "sha256": "7fe709511aeba2b9d1b8400c10cb4cc9594894246e4f386558fad63212f12a5d"
     },
     {
       "path": "resources/blocks/ev3-blocks.js",
@@ -1358,13 +1356,13 @@
     },
     {
       "path": "resources/blocks/ev3-diagram-canvas.css",
-      "size": 9520,
-      "sha256": "bb488925310e78fb048fb0e4fa07e0f4140e4381c51ace5c1b8852241c5ea9e6"
+      "size": 9890,
+      "sha256": "f87cece7d4194a571ef8305d12e4d8a2c69543152cf58b445f362a2436c6392b"
     },
     {
       "path": "resources/blocks/ev3-diagram-canvas.js",
-      "size": 48322,
-      "sha256": "07200d4404355b3010eff2bbc06cb5b77238190c395843f70efd7ca8f39340f4"
+      "size": 48115,
+      "sha256": "58dbf4d5d4bb7bd21fe0e02b374c7bd22ef9f1fc93c315af6acbed8d452b9f24"
     },
     {
       "path": "resources/blocks/ev3-diagram-expressions.js",
@@ -1373,8 +1371,8 @@
     },
     {
       "path": "resources/blocks/ev3-diagram-generator.js",
-      "size": 84657,
-      "sha256": "b8de23305d819f7215a4d9dc6d1c88c09fb15a1544393ef4189210bd5a76d162"
+      "size": 85519,
+      "sha256": "413cbc53ffd8e6f0ecefeb071ac92f40e61c5f11b165fcae755d058dc718033d"
     },
     {
       "path": "resources/blocks/ev3-diagram-icons.js",
@@ -1383,8 +1381,8 @@
     },
     {
       "path": "resources/blocks/ev3-diagram-reference.js",
-      "size": 26473,
-      "sha256": "ea018764acc5c3945fbc17bba5cd72eda355719789f861fc55d61c6d7f694ae9"
+      "size": 30637,
+      "sha256": "fdc99c9f6a67819c8af1a15d01db1d1bf72a4a3469427c8dfe61bba37459d0c9"
     },
     {
       "path": "resources/blocks/ev3-diagram-splitters.css",
@@ -1398,13 +1396,13 @@
     },
     {
       "path": "resources/blocks/ev3-diagram.css",
-      "size": 10117,
-      "sha256": "fcb15ed5f3a8a99aa6dc488c9de0c56ca81babe4dfff05f0702f780115ea90a9"
+      "size": 11964,
+      "sha256": "ef4e96e07436266819d07ae8762b08172aaf3aeddc9bd3cfc0fff9ce60277269"
     },
     {
       "path": "resources/blocks/ev3-diagram.js",
-      "size": 77550,
-      "sha256": "a8812cd6fd6d464a39a79af0b93b46c6db74b6893837c464cd5508a2e0358604"
+      "size": 84066,
+      "sha256": "d5ff599c8cc3ecf86a8332f77973fc5d8601b0b661a30620008de71b7d28cfd8"
     },
     {
       "path": "resources/blocks/ev3-generator.js",
@@ -1437,6 +1435,11 @@
       "sha256": "ea113798d649e8d1331fe8bef9190975991f6a9d441cc7b6ddf02eee83dfaca1"
     },
     {
+      "path": "resources/blocks/native-bridge.js",
+      "size": 2901,
+      "sha256": "4e50566ee6c62f743c2fa312baae566267ce2094ba6f04d908508a97e0fb16a4"
+    },
+    {
       "path": "resources/blocks/native/WebView2-LICENSE.txt",
       "size": 1487,
       "sha256": "0af8f1b807512aae39c2ac1aa4d0cae65cabecb6fd554b8439a5162a0d6eca55"
@@ -1450,11 +1453,6 @@
       "path": "resources/blocks/native/WebView2Loader.dll",
       "size": 141224,
       "sha256": "184574b9c36b044888644fc1f2b19176e0e76ccc3ddd2f0a5f0d618c88661f86"
-    },
-    {
-      "path": "resources/blocks/native-bridge.js",
-      "size": 2901,
-      "sha256": "4e50566ee6c62f743c2fa312baae566267ce2094ba6f04d908508a97e0fb16a4"
     },
     {
       "path": "resources/blocks/navigation.js",
@@ -1503,8 +1501,8 @@
     },
     {
       "path": "resources/blocks/python-highlight.js",
-      "size": 3261,
-      "sha256": "3e2841fc4c1240076a7ba781cb17d70760461fe69af77a97ee08cdc47165fb88"
+      "size": 3853,
+      "sha256": "87c278a1a6457c363254700b775471fde9c9fd8ebe58c5fe8d75f84e13e982f6"
     },
     {
       "path": "resources/blocks/robocode-locale.js",
@@ -1538,8 +1536,8 @@
     },
     {
       "path": "resources/blocks/style.css",
-      "size": 15089,
-      "sha256": "5dfd149d5dfe8d5eb12daae3fb3205e0137744f4d0f4fab822fc55630bf03f29"
+      "size": 15802,
+      "sha256": "4d7f5ef46ef0fa9559185f4e5c4939206f18b7cbfc9a8c3622da7f48fa604d81"
     },
     {
       "path": "resources/blocks/ui-icons.js",
@@ -2123,13 +2121,13 @@
     },
     {
       "path": "resources/blocks/zmrobo-catalog.js",
-      "size": 157009,
-      "sha256": "0f2ebd4743dfd30a48d03fcb2494252cf8b4b869e9b70d0676bc4cccbcc71e6a"
+      "size": 157418,
+      "sha256": "d9ccb8cbd1c2986341d10a4e0c500855bdb4b4e63a4ef54d98c265e25d100835"
     },
     {
       "path": "resources/blocks/zmrobo-catalog.json",
-      "size": 106546,
-      "sha256": "5d9ef7d07303e1eee6bd746184f64fc1289c4f014d9aefa682dd066df3ea3577"
+      "size": 106955,
+      "sha256": "5e5e9de70e7d40144d791b4a98b31e92cc17cba02af01450bf5b21c34419fd0e"
     },
     {
       "path": "resources/blocks/zmrobo-controls.js",
@@ -2143,8 +2141,8 @@
     },
     {
       "path": "resources/blocks/zmrobo-diagram-generator.js",
-      "size": 44024,
-      "sha256": "d8bf10a200d86b5829c460137e50d54a5130970c507daf3dc9c117294894c91e"
+      "size": 47218,
+      "sha256": "2efdbd12823242c9242e43e80d7a964df34f938c0dad32004b78014e236f2a4c"
     },
     {
       "path": "resources/blocks/zmrobo-generator.js",
@@ -2843,53 +2841,53 @@
     },
     {
       "path": "resources/fields/relay-10.json",
-      "size": 86292,
-      "sha256": "c62ed540964639699e4b7d1af4fda51412aa1de046c65cfe9e81601fb04ca0d5"
+      "size": 91349,
+      "sha256": "5d3e5a3ea27c6ab78919ad8210896244bd4780cf1c66f3c27737c335524443fa"
     },
     {
       "path": "resources/fields/relay-2.json",
-      "size": 86290,
-      "sha256": "c930b254df0515ea96f61b50340c221a18cf32e1e270ba3f8293862c74379539"
+      "size": 91347,
+      "sha256": "b250d745ad2264aad3b8f01c119ea04bb6a8ace4f9af67648efac64e57e733c7"
     },
     {
       "path": "resources/fields/relay-3.json",
-      "size": 86290,
-      "sha256": "1c4db298e8173ec5dfd73ddd33ef144086a5f87d518c81d1f959a63718ff9336"
+      "size": 91347,
+      "sha256": "a1c7c403587174d460d4a6bc0e90c8fa8c3c4b7a660de6e24a06277ceb2f871e"
     },
     {
       "path": "resources/fields/relay-4.json",
-      "size": 86290,
-      "sha256": "c43127a2fcf253c7ba529c92f9320ed8ccb4fff192c5dbaad0b6a6594f2630b3"
+      "size": 91347,
+      "sha256": "27c27b7debdeb8389372967a616a95601cbd001865ccf78be4c930e66e98bfcd"
     },
     {
       "path": "resources/fields/relay-5.json",
-      "size": 86290,
-      "sha256": "e088e97a8207a5ac7e23a4852131e4b2e33cb4b412e169ebf28cedfcd61f36ed"
+      "size": 91347,
+      "sha256": "db0ba07656ead8272f341007ade64ce3ef07603bbf10096a00b1420e2e76c541"
     },
     {
       "path": "resources/fields/relay-6.json",
-      "size": 86290,
-      "sha256": "7372fb278d6cbcf67b72a6233f9ac8b2249eeba903d10d82251603feae3b09f1"
+      "size": 91347,
+      "sha256": "e740519985b495fd5125d5613da524c7bb4d9bdfe259227a7c33e2fa9d0b4cff"
     },
     {
       "path": "resources/fields/relay-7.json",
-      "size": 86290,
-      "sha256": "79f812aed763b685324b2af82b43259e9bb6da14d660719f010531989447767c"
+      "size": 91347,
+      "sha256": "9f6f862273e3dab6bd624473281ea84f02d1f925c663c895759d0a638a0a5c72"
     },
     {
       "path": "resources/fields/relay-8.json",
-      "size": 86290,
-      "sha256": "603140dfdce17270a3e2e7c019510c4008738d3f839bfd589c2f1a908ad319d8"
+      "size": 91347,
+      "sha256": "f65f313d1dc2d9c4292bc62101cc12be4f5213eea63614f389443ab04cf70c2a"
     },
     {
       "path": "resources/fields/relay-9.json",
-      "size": 86290,
-      "sha256": "df9280227799ca088999d7872ecc4991ed893a660f6923bb5a9b557996415f85"
+      "size": 91347,
+      "sha256": "e923e7a868609bd9acdc4c90ccbbb04cf442dc0f94cd72f1d5f24b1f130b4503"
     },
     {
       "path": "resources/fields/relay.json",
-      "size": 86290,
-      "sha256": "41f0e01b9a3bf255166ccb1c65fb589c5d7da80871d906c0a613d0f2b4da5eb8"
+      "size": 91347,
+      "sha256": "c373b13a289eb43a55486d5d3cd49c171db6a2ccca2b602e1d458988bd0af491"
     },
     {
       "path": "resources/fields/rescue-10.json",
@@ -3144,52 +3142,52 @@
     {
       "path": "resources/fields/travelSenior-10.json",
       "size": 116378,
-      "sha256": "d448662fe2063198232d4ad1c1657661e76dc92abf0108182128c90fec392c32"
+      "sha256": "5a16af73aa03d41cecae053a5fef36557f29c0a40f7563073c5b32d76f0e1a3f"
     },
     {
       "path": "resources/fields/travelSenior-2.json",
       "size": 116362,
-      "sha256": "46d99d9405b7f05e22452d2fa088c94f2c611dbae4ea4699c888e840daabe91a"
+      "sha256": "0ada5f26eadcfac9bf5df7c87835d195a27ee42d46b127c9bb106d7c92e617b3"
     },
     {
       "path": "resources/fields/travelSenior-3.json",
       "size": 116373,
-      "sha256": "b41d536e7cf0821d238ba6b22351cfa045a6dd4685cfd445119436f10e246dd2"
+      "sha256": "2655ea36762f9052eb3d14c672da2cb0874af8b507c5aca059bf68f8296c43f1"
     },
     {
       "path": "resources/fields/travelSenior-4.json",
       "size": 116330,
-      "sha256": "3c67c5e7ff637b74f5de2b9e6cd98a884fd57e172a0db0554c06ecda01436f2f"
+      "sha256": "77aefabed4d29b11b9dfacd691aa34daf23a5be9cf6035f5b8c7e069ae03330a"
     },
     {
       "path": "resources/fields/travelSenior-5.json",
       "size": 116400,
-      "sha256": "ebe97b76165b7d14d7f4e35736f88c020eccd9bd271f64448edfbcf97a022938"
+      "sha256": "1e17ca58eaa51c1abb370e907578431acda273d91b884de6da9795ca347749de"
     },
     {
       "path": "resources/fields/travelSenior-6.json",
       "size": 116375,
-      "sha256": "95decf0c317165436c048d993a0a6c986ed14782f602908387606e42fadce1d0"
+      "sha256": "935b85a4434afcb8ce0659bb14babd8d5a5cddbbe949252b4b10744807b4a9bc"
     },
     {
       "path": "resources/fields/travelSenior-7.json",
       "size": 116342,
-      "sha256": "780cd9ec68d791775e7b9064ff5e0701dbe4b07606db3effcf3f0777d4c4aa31"
+      "sha256": "8cee9eab7b206864d66c1bcfd5f9720c150105e275ed85ae395ea6c8e087be57"
     },
     {
       "path": "resources/fields/travelSenior-8.json",
       "size": 116312,
-      "sha256": "de5e60989bfe9db1837d56cabf49562030f575c576a5c02863223db1b644e112"
+      "sha256": "0f1adc84b8faa5d3447c6b3c959eef0d90af7437e2be8562d0bd485f23b93b45"
     },
     {
       "path": "resources/fields/travelSenior-9.json",
       "size": 116402,
-      "sha256": "dd0bcdfb37cc1755405cd32cf7eac2f2de0fd0602a288b80ca9fc99bef54f2e7"
+      "sha256": "b79de88767291f9457b63a409e44506ddbc8f7e8a1b14ba4c50c7f3e9b77e68c"
     },
     {
       "path": "resources/fields/travelSenior.json",
       "size": 116317,
-      "sha256": "461f080ec86a619ca21d067d22a1d96b63f3742dbebb27b8212ddfcb0e58eac6"
+      "sha256": "fb2462cb3d7916a6134f713d8497b59b627391be4fe476d191a6ce82de0d10e5"
     },
     {
       "path": "resources/fields/twins-10.json",
@@ -3359,7 +3357,7 @@
     {
       "path": "resources/icons/robomost.rc",
       "size": 975,
-      "sha256": "e9a3a229861275687c3a9eb7a5ed0b997ad4cf6134f6c4a8583153fca53090f6"
+      "sha256": "c1b0abc739643e786e5af586555828b2e4d9e2d818526609b6d895a3419dd512"
     },
     {
       "path": "resources/icons/robomost.svg",
@@ -3753,13 +3751,13 @@
     },
     {
       "path": "resources/simulator3d/all-presets.json",
-      "size": 275665,
-      "sha256": "41b419babbe21f5807f5abd890f21e05b2817844d77fb53e680d69b52084efda"
+      "size": 276367,
+      "sha256": "a9ab6379d40f22a774ce3108c68fc155523e4fdbd8bbeeea4fae13024da50392"
     },
     {
       "path": "resources/simulator3d/app.js",
-      "size": 3829191,
-      "sha256": "6ae38e21e76ec26839d2e1a4f2c4a77d2e68534808bfee4412da7528ece4d616"
+      "size": 3839590,
+      "sha256": "8920d45b70ac1763e22ddb03b7c66fed3b877b0bb5698aec29e03cce1cd39e27"
     },
     {
       "path": "resources/simulator3d/arduino-uno/robot.glb",
@@ -3938,8 +3936,8 @@
     },
     {
       "path": "resources/simulator3d/desktop.css",
-      "size": 7177,
-      "sha256": "2d526f5d097754feccd3c64b03fff33153c0f395aa72b7f77afe48cd891b62d4"
+      "size": 11472,
+      "sha256": "78ea3808c50535ce8ee1c982cd5e7e39a47fb5451660531ec1e75111fcc2eedb"
     },
     {
       "path": "resources/simulator3d/desktop.js",
@@ -3948,8 +3946,8 @@
     },
     {
       "path": "resources/simulator3d/index.html",
-      "size": 10932,
-      "sha256": "e45b85ec7efe72cf3089f66b78dcbd395bf9ba74baec53f822cd96a43cddf0ed"
+      "size": 10850,
+      "sha256": "28f0f5cf67abae1fc8df80731f745329d59f82fd635527eeb6b51cc71235a170"
     },
     {
       "path": "resources/simulator3d/klann-e6/robot.glb",
@@ -4077,21 +4075,6 @@
       "sha256": "f012c4e28145161ffdc10ffa2bd557af7469abc9b810df9bdc3a7596bbade276"
     },
     {
-      "path": "resources/simulator3d/mecanum/SOURCE.md",
-      "size": 1109,
-      "sha256": "f85d3afe4e9f9f52472e5f9f04fc5de4a214f05b851b51773f512939e1d40da6"
-    },
-    {
-      "path": "resources/simulator3d/mecanum/robot.glb",
-      "size": 7375048,
-      "sha256": "204cf2b0153d699067445c57120738a0dfee5a9a029d1da9191c8fd5743858d5"
-    },
-    {
-      "path": "resources/simulator3d/mecanum/robot.json",
-      "size": 25419,
-      "sha256": "7c3a73ef0f9b8db75dfed9e2fd94359adb00e7c9027263e35119af1ff0f0b927"
-    },
-    {
       "path": "resources/simulator3d/mecanum-camera/SOURCE.md",
       "size": 1649,
       "sha256": "58d46fe80a19c9d04f92cb9bb03e24be3b1ad3f7bb915cdf8c16d96e9a50c8fa"
@@ -4105,6 +4088,21 @@
       "path": "resources/simulator3d/mecanum-camera/robot.json",
       "size": 40159,
       "sha256": "00eac0d964515b285360653d0138dc456630db1343700fa89a203f797c61dee6"
+    },
+    {
+      "path": "resources/simulator3d/mecanum/SOURCE.md",
+      "size": 1109,
+      "sha256": "f85d3afe4e9f9f52472e5f9f04fc5de4a214f05b851b51773f512939e1d40da6"
+    },
+    {
+      "path": "resources/simulator3d/mecanum/robot.glb",
+      "size": 7375048,
+      "sha256": "204cf2b0153d699067445c57120738a0dfee5a9a029d1da9191c8fd5743858d5"
+    },
+    {
+      "path": "resources/simulator3d/mecanum/robot.json",
+      "size": 25419,
+      "sha256": "7c3a73ef0f9b8db75dfed9e2fd94359adb00e7c9027263e35119af1ff0f0b927"
     },
     {
       "path": "resources/simulator3d/native-bridge.js",
@@ -4122,21 +4120,6 @@
       "sha256": "e673756538b6c312aa6a0baa48bf6d407e7f9231b2042090cbf3f62ff87a284d"
     },
     {
-      "path": "resources/simulator3d/robot-e6/SOURCE.md",
-      "size": 2313,
-      "sha256": "366fbc31add2000fbad63902144cd71bcc6119225b68a282fd70b5690cd3a9aa"
-    },
-    {
-      "path": "resources/simulator3d/robot-e6/robot.glb",
-      "size": 3437492,
-      "sha256": "b8d9c9c2a5932501c77ab2ba086d40bda56aa3f83191dfa413ebf32bf174017c"
-    },
-    {
-      "path": "resources/simulator3d/robot-e6/robot.json",
-      "size": 19493,
-      "sha256": "b2b21fd664dfe8656678abd0148e25a3f54fa4fb5dceea295f34556e019ebe2c"
-    },
-    {
       "path": "resources/simulator3d/robot-e6-sonar/SOURCE.md",
       "size": 1236,
       "sha256": "171a89110d40bb6fba858ddaf9cd152cc2ebd69a01be284e9196ef9b229bf1be"
@@ -4150,6 +4133,21 @@
       "path": "resources/simulator3d/robot-e6-sonar/robot.json",
       "size": 21422,
       "sha256": "eaa36cefe76d5a7fdfa85481d96213b6ddc653349251845f78c050806f098cbc"
+    },
+    {
+      "path": "resources/simulator3d/robot-e6/SOURCE.md",
+      "size": 2313,
+      "sha256": "366fbc31add2000fbad63902144cd71bcc6119225b68a282fd70b5690cd3a9aa"
+    },
+    {
+      "path": "resources/simulator3d/robot-e6/robot.glb",
+      "size": 3437492,
+      "sha256": "b8d9c9c2a5932501c77ab2ba086d40bda56aa3f83191dfa413ebf32bf174017c"
+    },
+    {
+      "path": "resources/simulator3d/robot-e6/robot.json",
+      "size": 19493,
+      "sha256": "b2b21fd664dfe8656678abd0148e25a3f54fa4fb5dceea295f34556e019ebe2c"
     },
     {
       "path": "resources/simulator3d/robot-e7/SOURCE.md",
@@ -4478,8 +4476,8 @@
     },
     {
       "path": "resources/zmrobo/commands.json",
-      "size": 142020,
-      "sha256": "363be61c6c6911bc06fce56049c6e0ba71a2c374accd9cd7b7f043d000de56d5"
+      "size": 147048,
+      "sha256": "6420cf7bff333c96c6d308ea0689d3fd1eaa652422ff6798f5ec9fef9a9ffe55"
     },
     {
       "path": "resources/zmrobo/diagrams/line-regulator.rmdiagram",
@@ -4490,6 +4488,11 @@
       "path": "resources/zmrobo/diagrams/move-and-limit.rmdiagram",
       "size": 3561,
       "sha256": "091a88eff31f2bd5de894e68acdf0e05ec9fc27a11e5bf865248d81bed3ad9b7"
+    },
+    {
+      "path": "resources/zmrobo_transport.qrc",
+      "size": 171,
+      "sha256": "891aa1fafe09a85f8770f9edfa64fe299721ad276a0cd2d39c125f0223272284"
     },
     {
       "path": "runtime/PROTOCOL.md",
@@ -4713,13 +4716,33 @@
     },
     {
       "path": "runtime/spike/ble_bridge.py",
-      "size": 6443,
-      "sha256": "52aede7d1ac870911d184b7444f681c7dee44d3739c9c0b1a536693aa3aedb88"
+      "size": 8267,
+      "sha256": "389c1702e8f380e6c16df99ea9e150e373d2083d93fb91cb4d1ed685db5c9db0"
     },
     {
       "path": "runtime/spike/compiler/MICROPYTHON-LICENSE.txt",
       "size": 3287,
       "sha256": "0f678c2abd7fe2cfca36693630506bbcbdfc219bd04bf4a02fe3b094ae4c666f"
+    },
+    {
+      "path": "runtime/spike/compiler/common/pybricksdev-2.3.2.dist-info/METADATA",
+      "size": 6395,
+      "sha256": "128f3a73d2f820a09838e87293b8adf318dd8649db2e199ce906e1491f1a38af"
+    },
+    {
+      "path": "runtime/spike/compiler/common/pybricksdev-2.3.2.dist-info/WHEEL",
+      "size": 88,
+      "sha256": "de7cbe6d98695eb53abd243550f1b7e05a31641a7795572f2b42e4814cfa54b9"
+    },
+    {
+      "path": "runtime/spike/compiler/common/pybricksdev-2.3.2.dist-info/licenses/AUTHORS.md",
+      "size": 194,
+      "sha256": "b84aff26b6f797feb9373540008f08708ff5bf35c23e1bc746706a0e0361ea42"
+    },
+    {
+      "path": "runtime/spike/compiler/common/pybricksdev-2.3.2.dist-info/licenses/LICENSE",
+      "size": 1082,
+      "sha256": "b2eef9242527aa132fcc945d744b11f573c1e1351f356cff33ab977dbc7d713f"
     },
     {
       "path": "runtime/spike/compiler/common/pybricksdev/__init__.py",
@@ -4747,24 +4770,19 @@
       "sha256": "b9480c57d6d8b99b91f738f46fa4178761003fd9c2d68096b0ffc1589aec2a16"
     },
     {
-      "path": "runtime/spike/compiler/common/pybricksdev-2.3.2.dist-info/METADATA",
-      "size": 6395,
-      "sha256": "128f3a73d2f820a09838e87293b8adf318dd8649db2e199ce906e1491f1a38af"
+      "path": "runtime/spike/compiler/linux-x64/mpy_cross_v5-1.1.2.dist-info/METADATA",
+      "size": 903,
+      "sha256": "8c6e9c8b3b509c8edbc02bec69419a74b1a6e1f87b2a112a30f7031312e508fb"
     },
     {
-      "path": "runtime/spike/compiler/common/pybricksdev-2.3.2.dist-info/WHEEL",
-      "size": 88,
-      "sha256": "de7cbe6d98695eb53abd243550f1b7e05a31641a7795572f2b42e4814cfa54b9"
+      "path": "runtime/spike/compiler/linux-x64/mpy_cross_v5-1.1.2.dist-info/WHEEL",
+      "size": 181,
+      "sha256": "c17502f8cf6593e1917eeae3547fa7fc49f4a0927a3c597a7ee19bcd058b49de"
     },
     {
-      "path": "runtime/spike/compiler/common/pybricksdev-2.3.2.dist-info/licenses/AUTHORS.md",
-      "size": 194,
-      "sha256": "b84aff26b6f797feb9373540008f08708ff5bf35c23e1bc746706a0e0361ea42"
-    },
-    {
-      "path": "runtime/spike/compiler/common/pybricksdev-2.3.2.dist-info/licenses/LICENSE",
-      "size": 1082,
-      "sha256": "b2eef9242527aa132fcc945d744b11f573c1e1351f356cff33ab977dbc7d713f"
+      "path": "runtime/spike/compiler/linux-x64/mpy_cross_v5-1.1.2.dist-info/top_level.txt",
+      "size": 13,
+      "sha256": "6a06312cce763cbf6226d2d48c28ff8709d97f9a48ec3555eee85f302c713d7d"
     },
     {
       "path": "runtime/spike/compiler/linux-x64/mpy_cross_v5/__init__.py",
@@ -4787,19 +4805,19 @@
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     {
-      "path": "runtime/spike/compiler/linux-x64/mpy_cross_v5-1.1.2.dist-info/METADATA",
+      "path": "runtime/spike/compiler/linux-x64/mpy_cross_v6-1.1.2.dist-info/METADATA",
       "size": 903,
-      "sha256": "8c6e9c8b3b509c8edbc02bec69419a74b1a6e1f87b2a112a30f7031312e508fb"
+      "sha256": "cc8316f3b575298c37c84bfa7798706e104d6eade78f7436d5d50a600f740658"
     },
     {
-      "path": "runtime/spike/compiler/linux-x64/mpy_cross_v5-1.1.2.dist-info/WHEEL",
+      "path": "runtime/spike/compiler/linux-x64/mpy_cross_v6-1.1.2.dist-info/WHEEL",
       "size": 181,
       "sha256": "c17502f8cf6593e1917eeae3547fa7fc49f4a0927a3c597a7ee19bcd058b49de"
     },
     {
-      "path": "runtime/spike/compiler/linux-x64/mpy_cross_v5-1.1.2.dist-info/top_level.txt",
+      "path": "runtime/spike/compiler/linux-x64/mpy_cross_v6-1.1.2.dist-info/top_level.txt",
       "size": 13,
-      "sha256": "6a06312cce763cbf6226d2d48c28ff8709d97f9a48ec3555eee85f302c713d7d"
+      "sha256": "bcde9c682fd950498af2f69926e3c00af12c8ac27bf1f5149144ebf5f2addff9"
     },
     {
       "path": "runtime/spike/compiler/linux-x64/mpy_cross_v6/__init__.py",
@@ -4822,19 +4840,19 @@
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     {
-      "path": "runtime/spike/compiler/linux-x64/mpy_cross_v6-1.1.2.dist-info/METADATA",
-      "size": 903,
-      "sha256": "cc8316f3b575298c37c84bfa7798706e104d6eade78f7436d5d50a600f740658"
+      "path": "runtime/spike/compiler/windows-x64/mpy_cross_v5-1.1.2.dist-info/METADATA",
+      "size": 939,
+      "sha256": "deff522a5e4f3f3dccaf367db9843aef4af253a87477bca3d53dbef340df249a"
     },
     {
-      "path": "runtime/spike/compiler/linux-x64/mpy_cross_v6-1.1.2.dist-info/WHEEL",
-      "size": 181,
-      "sha256": "c17502f8cf6593e1917eeae3547fa7fc49f4a0927a3c597a7ee19bcd058b49de"
+      "path": "runtime/spike/compiler/windows-x64/mpy_cross_v5-1.1.2.dist-info/WHEEL",
+      "size": 98,
+      "sha256": "0655c6f1092afe60932a963eb68093a004009863c4ef7c5ac133a195af3fe291"
     },
     {
-      "path": "runtime/spike/compiler/linux-x64/mpy_cross_v6-1.1.2.dist-info/top_level.txt",
+      "path": "runtime/spike/compiler/windows-x64/mpy_cross_v5-1.1.2.dist-info/top_level.txt",
       "size": 13,
-      "sha256": "bcde9c682fd950498af2f69926e3c00af12c8ac27bf1f5149144ebf5f2addff9"
+      "sha256": "6a06312cce763cbf6226d2d48c28ff8709d97f9a48ec3555eee85f302c713d7d"
     },
     {
       "path": "runtime/spike/compiler/windows-x64/mpy_cross_v5/__init__.py",
@@ -4857,19 +4875,19 @@
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     {
-      "path": "runtime/spike/compiler/windows-x64/mpy_cross_v5-1.1.2.dist-info/METADATA",
+      "path": "runtime/spike/compiler/windows-x64/mpy_cross_v6-1.1.2.dist-info/METADATA",
       "size": 939,
-      "sha256": "deff522a5e4f3f3dccaf367db9843aef4af253a87477bca3d53dbef340df249a"
+      "sha256": "5ffc1247beb3f695ed8af54269ec7f00b2d53c11361476ea362ee809ee4aba03"
     },
     {
-      "path": "runtime/spike/compiler/windows-x64/mpy_cross_v5-1.1.2.dist-info/WHEEL",
+      "path": "runtime/spike/compiler/windows-x64/mpy_cross_v6-1.1.2.dist-info/WHEEL",
       "size": 98,
       "sha256": "0655c6f1092afe60932a963eb68093a004009863c4ef7c5ac133a195af3fe291"
     },
     {
-      "path": "runtime/spike/compiler/windows-x64/mpy_cross_v5-1.1.2.dist-info/top_level.txt",
+      "path": "runtime/spike/compiler/windows-x64/mpy_cross_v6-1.1.2.dist-info/top_level.txt",
       "size": 13,
-      "sha256": "6a06312cce763cbf6226d2d48c28ff8709d97f9a48ec3555eee85f302c713d7d"
+      "sha256": "bcde9c682fd950498af2f69926e3c00af12c8ac27bf1f5149144ebf5f2addff9"
     },
     {
       "path": "runtime/spike/compiler/windows-x64/mpy_cross_v6/__init__.py",
@@ -4892,29 +4910,14 @@
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     {
-      "path": "runtime/spike/compiler/windows-x64/mpy_cross_v6-1.1.2.dist-info/METADATA",
-      "size": 939,
-      "sha256": "5ffc1247beb3f695ed8af54269ec7f00b2d53c11361476ea362ee809ee4aba03"
-    },
-    {
-      "path": "runtime/spike/compiler/windows-x64/mpy_cross_v6-1.1.2.dist-info/WHEEL",
-      "size": 98,
-      "sha256": "0655c6f1092afe60932a963eb68093a004009863c4ef7c5ac133a195af3fe291"
-    },
-    {
-      "path": "runtime/spike/compiler/windows-x64/mpy_cross_v6-1.1.2.dist-info/top_level.txt",
-      "size": 13,
-      "sha256": "bcde9c682fd950498af2f69926e3c00af12c8ac27bf1f5149144ebf5f2addff9"
-    },
-    {
       "path": "runtime/spike/prime_ble.py",
       "size": 7734,
       "sha256": "af0de580d224b8eb6b92593f8557a4f783c917af663ebae26c3e4e8650c5e025"
     },
     {
       "path": "runtime/spike/pybricks_ble.py",
-      "size": 6068,
-      "sha256": "ed481090efd34a90982decf1b9dc9497e726cddf161783ecbc8913f6ed63e60e"
+      "size": 7158,
+      "sha256": "de5a133189bd212ed747565cf8480d811807666a907bb990fc6e7714f753a36d"
     },
     {
       "path": "runtime/spike/pybricks_sim.py",
@@ -5463,8 +5466,8 @@
     },
     {
       "path": "runtime/zmrobo/SOURCE.json",
-      "size": 3801,
-      "sha256": "dc4ea6293fe88e7f04df96ea6cb3a2b2829dc2e51cfbfa232178c4f7c162623f"
+      "size": 5183,
+      "sha256": "940c56b8149723490420535db4e15b540a78e7c72ca49c996048760bf826905b"
     },
     {
       "path": "runtime/zmrobo/check_program.py",
@@ -5635,6 +5638,26 @@
       "path": "runtime/zmrobo/python/select.pyd",
       "size": 33112,
       "sha256": "ddf1221851814943a82ed8a986d228463404da2ada969661bdd69223f14fc050"
+    },
+    {
+      "path": "runtime/zmrobo/python/site-packages/bleak-3.0.2.dist-info/METADATA",
+      "size": 4698,
+      "sha256": "f89f15daa2ac2415cebc33952fbdd3ad7bf853aee3ca20e66e8a68ec15daf401"
+    },
+    {
+      "path": "runtime/zmrobo/python/site-packages/bleak-3.0.2.dist-info/RECORD",
+      "size": 4531,
+      "sha256": "cf57864ab270c72a8415c4ffd47d408d52dc2e3098b59f18f8a250393b74ebff"
+    },
+    {
+      "path": "runtime/zmrobo/python/site-packages/bleak-3.0.2.dist-info/WHEEL",
+      "size": 80,
+      "sha256": "ab9205d2adb10a9de4b541510955ac40b8e5d8284d9565c126d9c8d4b086749f"
+    },
+    {
+      "path": "runtime/zmrobo/python/site-packages/bleak-3.0.2.dist-info/licenses/LICENSE",
+      "size": 1072,
+      "sha256": "c4029a2b63b3824ab68be841f414addbdde20cb79cdbe272fa80c0b2abe65374"
     },
     {
       "path": "runtime/zmrobo/python/site-packages/bleak/__init__.py",
@@ -5870,26 +5893,6 @@
       "path": "runtime/zmrobo/python/site-packages/bleak/uuids.py",
       "size": 49038,
       "sha256": "8a777eeb43a335fa045cbce109f6095931a12ee4e0c09b8dd2f2cf9ef64bf0e7"
-    },
-    {
-      "path": "runtime/zmrobo/python/site-packages/bleak-3.0.2.dist-info/METADATA",
-      "size": 4698,
-      "sha256": "f89f15daa2ac2415cebc33952fbdd3ad7bf853aee3ca20e66e8a68ec15daf401"
-    },
-    {
-      "path": "runtime/zmrobo/python/site-packages/bleak-3.0.2.dist-info/RECORD",
-      "size": 4531,
-      "sha256": "cf57864ab270c72a8415c4ffd47d408d52dc2e3098b59f18f8a250393b74ebff"
-    },
-    {
-      "path": "runtime/zmrobo/python/site-packages/bleak-3.0.2.dist-info/WHEEL",
-      "size": 80,
-      "sha256": "ab9205d2adb10a9de4b541510955ac40b8e5d8284d9565c126d9c8d4b086749f"
-    },
-    {
-      "path": "runtime/zmrobo/python/site-packages/bleak-3.0.2.dist-info/licenses/LICENSE",
-      "size": 1072,
-      "sha256": "c4029a2b63b3824ab68be841f414addbdde20cb79cdbe272fa80c0b2abe65374"
     },
     {
       "path": "runtime/zmrobo/python/site-packages/pyserial-3.5.dist-info/DESCRIPTION.rst",
@@ -6598,13 +6601,13 @@
     },
     {
       "path": "runtime/zmrobo/transport/bluetooth_bridge.py",
-      "size": 21755,
-      "sha256": "7e5d8f8f917d6b64d87a94336dc014ec89ffcfa5a8731604934f6c09b3095128"
+      "size": 30445,
+      "sha256": "20978dbecd47b7ffa5b92ad100643fa120de9664784e4e9f845336acb7f15d38"
     },
     {
       "path": "runtime/zmrobo/transport/bluetooth_protocol.py",
-      "size": 4550,
-      "sha256": "dd9f717d4191e311f4fa0e99bec8916a9682ac600e762c417846ccaaed033942"
+      "size": 4661,
+      "sha256": "2781ad714b2720aab909108446a76629bc0d7438fbecb0a24dfe8f09b49a03da"
     },
     {
       "path": "runtime/zmrobo/transport/bridge_launcher.py",
@@ -6618,8 +6621,13 @@
     },
     {
       "path": "runtime/zmrobo/transport/firmware_update.py",
-      "size": 15233,
-      "sha256": "a8486b3fb54b4352177125918d13376b78b722d8e5839cde54d3463e64991fc8"
+      "size": 22562,
+      "sha256": "e6ab9305ff3f096c60fefe1953d1d9b7e76b7bebaf5b5c196529220571dc0b86"
+    },
+    {
+      "path": "runtime/zmrobo/transport/remembered_bluetooth.py",
+      "size": 1960,
+      "sha256": "6655d53188049c191e5cb647dedeb1aabbbcfe2ec44e994b61e0fe0e1c623656"
     },
     {
       "path": "runtime/zmrobo/transport/runtime_probe.py",
@@ -6627,24 +6635,34 @@
       "sha256": "2cc77f1712e53d8bca41ce42d66eb006419195baac78fe3804aa40a88fc93251"
     },
     {
+      "path": "runtime/zmrobo/transport/transliterate_program.py",
+      "size": 8564,
+      "sha256": "c2d6cdfa775b9c2fcd374ef5849bc3de7415d116e07b1baaa2a1d7d2ee55fa6d"
+    },
+    {
       "path": "runtime/zmrobo/transport/usb_bridge.py",
-      "size": 16136,
-      "sha256": "4d1558f44774c7bb84ff3629aa242b370c4d92dfdc57755d22fd3b7bb2950658"
+      "size": 31398,
+      "sha256": "1f1651afe6d2108d354e912946656082581d76a908055d5ea2cc7c42f5d58620"
     },
     {
       "path": "runtime/zmrobo/transport/usb_identity.ps1",
-      "size": 5550,
-      "sha256": "d66a075e069f61c77939b00e2ee19527278e99802179befa9b25e0ff8822c2ea"
+      "size": 6310,
+      "sha256": "03526805eab502de9ac44a721b2999db23b2b91dcb7fc89ac27722b8aeecd1e2"
     },
     {
       "path": "runtime/zmrobo/transport/usb_identity.py",
-      "size": 1950,
-      "sha256": "0ccdcdce0a10ecced0eb6760f02fa899af3ad6d9f08e23475fd8d58d915ef941"
+      "size": 9085,
+      "sha256": "70c3ef7211ce001a182aff89b59298bdbe9aecf75ad3f983a4ae64464266cc82"
+    },
+    {
+      "path": "runtime/zmrobo/transport/windows_usb_devices.py",
+      "size": 15875,
+      "sha256": "e0190525175f852980491bd9b4d56b184ef6fc0967bc9e9db58b1b4850806f90"
     },
     {
       "path": "runtime/zmrobo3d/SOURCE.json",
       "size": 7796,
-      "sha256": "684c93f896ccd7dc536bd05559e15ac29d2d0480581fe4a2eedece6b5c6bb9e8"
+      "sha256": "8b95ccc1beec50f5987df324b727d691a19265a2a6976a2ec4ba0237f2f81525"
     },
     {
       "path": "runtime/zmrobo3d/ZMROBO-LICENSE.md",
@@ -6908,8 +6926,8 @@
     },
     {
       "path": "scripts/RoboMostAlpha.nsi",
-      "size": 35040,
-      "sha256": "a279ea353e69a330c37487284b23c218a084e1a76afa1559262a3bbcadb2c396"
+      "size": 35214,
+      "sha256": "dcab27255f651f39d901ef23597c44e71e4a0d5131948c318dd0759f98c2a773"
     },
     {
       "path": "scripts/RoboMostLinuxInstaller.sh",
@@ -6978,13 +6996,13 @@
     },
     {
       "path": "scripts/install-components.ps1",
-      "size": 8015,
-      "sha256": "a1ba479414cff0bc1ee9a4934679b806a2af3752bde58924d4753ce52e830411"
+      "size": 8529,
+      "sha256": "f3a7f7b815754463844b5b8d15c5994293d83a27029062757b1a9520f6145f82"
     },
     {
       "path": "scripts/package-alpha.py",
-      "size": 18815,
-      "sha256": "b2a295077d28080d97446fcfb2aed395212396dba38955f2d12ded6064a303fa"
+      "size": 18816,
+      "sha256": "a7088649d03a350f6fce91c08861f1bf77c2fde3f0bd42e1fecad1fcdc2ce8ca"
     },
     {
       "path": "scripts/package-linux.py",
@@ -7003,8 +7021,8 @@
     },
     {
       "path": "scripts/package.ps1",
-      "size": 17326,
-      "sha256": "c9ae9af60e7094320bdf924936ecc8acf54ecefd14ee8e6394cb5c98517c1269"
+      "size": 17342,
+      "sha256": "0bd6dd6c09d4d6ffeb131a4ec07d914296fed1961be3e5496c83c0bf719eeebe"
     },
     {
       "path": "scripts/prepare-desktop-runtime.ps1",
@@ -7033,8 +7051,8 @@
     },
     {
       "path": "src/app/BuildManager.cpp",
-      "size": 118944,
-      "sha256": "afd35be05291492984a7b08fb8b99236c5319cf717e20af5ee1a6e74a364be8a"
+      "size": 120959,
+      "sha256": "c55e9db8face82775393c97d318bd299ae2e71d76fad4853ef9c26e4f5e07f94"
     },
     {
       "path": "src/app/BuildManager.h",
@@ -7083,13 +7101,13 @@
     },
     {
       "path": "src/app/MainWindow.cpp",
-      "size": 321005,
-      "sha256": "b7eb8408b288db682279595fad784afb86088b8a85d999d01acda57ef45af438"
+      "size": 328628,
+      "sha256": "9694b934054083eca881e5a2c1d8ab2cd837f9a2e920c79790b394700635e83c"
     },
     {
       "path": "src/app/MainWindow.h",
-      "size": 16490,
-      "sha256": "ca91b9d746d521b417105a1dbbfdc5879a5abb975ebdc0d729d7e2d9860321a8"
+      "size": 16877,
+      "sha256": "ba286555de272f74b60bad3272eb21fc089cc75ee672f6d6fc0d7dcc35c5a530"
     },
     {
       "path": "src/app/MainWindowArduino.cpp",
@@ -7103,28 +7121,28 @@
     },
     {
       "path": "src/app/MainWindowFiles.cpp",
-      "size": 45942,
-      "sha256": "fe6198226abf760cd694c9655ab2d20ef2f38024e28e8d773dd953479ddb1da9"
+      "size": 45922,
+      "sha256": "ba5d1bf2da39466a9176feab4e2013b176fc4ca16a2fa98e546dae4b2eaf7bc0"
     },
     {
       "path": "src/app/MainWindowImport.cpp",
-      "size": 14128,
-      "sha256": "4b049fd93fec8dcbf8c36b217243cb60aeda78ba84a4a674568330456e91d1de"
+      "size": 17517,
+      "sha256": "d670f0ec0a83395dbb1073e2f6c8a6d3c2c57c74f2e21919dd96a853cc212f1d"
     },
     {
       "path": "src/app/MainWindowPlatforms.cpp",
-      "size": 63444,
-      "sha256": "1f5af33467c20ccea4a6b3b62ca74e7d7cf67df518a690bb4605b96c4d56af90"
+      "size": 79863,
+      "sha256": "e2f012739cb7127104bbd25f0dc1d4d44b4b31fab046baa73bdd516f6af210ea"
     },
     {
       "path": "src/app/MainWindowProgramPorts.cpp",
-      "size": 15597,
-      "sha256": "cc4b6114421794c7647fc17aa2ea9d53ef59c1585a6eb9d11892a08c0d895b2e"
+      "size": 17868,
+      "sha256": "4d636ce3be2aca9acd027ee46689f465d8b700a7ffb415b20875c60aeef0a164"
     },
     {
       "path": "src/app/MainWindowSpike.cpp",
-      "size": 8710,
-      "sha256": "b322aec0e4d8fccf6105e41fdf14a87d4607de7ca6d76a11e222967494629b6a"
+      "size": 8847,
+      "sha256": "599910ebb87b6c0d3f533445f073297284d947180b788c844b4cbca45f95c020"
     },
     {
       "path": "src/app/MainWindowUno.cpp",
@@ -7133,8 +7151,8 @@
     },
     {
       "path": "src/app/MainWindowWorkspace.cpp",
-      "size": 47214,
-      "sha256": "81ed6b925cd8a7a9d049e7c3ea89696aa7190fe835a0975f64d71eb84d93e2cf"
+      "size": 52783,
+      "sha256": "ab8296160c53716b4c0d7df4074ad9351cedd2690dd36fd60d87139fc80ed224"
     },
     {
       "path": "src/app/NXCCompiler.cpp",
@@ -7180,6 +7198,11 @@
       "path": "src/app/PortDeclarations.h",
       "size": 724,
       "sha256": "9be9fbc584d72835a42967de1aeec5831309233be38567a858673795c82fc9c6"
+    },
+    {
+      "path": "src/app/ProgramPortNames.h",
+      "size": 460,
+      "sha256": "57f85cadad3231d0f6ef283ada9e3eec3455b9326737c7f4308906ee4e3ed342"
     },
     {
       "path": "src/app/ProjectBundle.cpp",
@@ -7243,13 +7266,13 @@
     },
     {
       "path": "src/app/Simulation3DPage.cpp",
-      "size": 43776,
-      "sha256": "c08d9cbd2331d199cc2a2fff04975fddead012e729bf2c0cbbd98ef44f78e7c5"
+      "size": 46112,
+      "sha256": "c38a4505bd79027acc7516e6f3812f8b3e9455017e5c137cba0804be066461cb"
     },
     {
       "path": "src/app/Simulation3DPage.h",
-      "size": 4124,
-      "sha256": "5d8ceb6eec0cdcd195fb9f6923c71f82d81068e0679134ca6a90c370bd722c65"
+      "size": 4276,
+      "sha256": "d23ae8c000c6d16709e916f5d965af1ebf1d18f8139b2ffac32d2c1be8265952"
     },
     {
       "path": "src/app/SimulationServer.cpp",
@@ -7273,13 +7296,13 @@
     },
     {
       "path": "src/app/UserPaths.cpp",
-      "size": 3573,
-      "sha256": "4e938bc1fa7607fce154fd851f26a6d8a6a467634094e6dbe1225355ff5186fc"
+      "size": 4159,
+      "sha256": "11aad914efbc9f1335fbd4f825dfe4f59a0b085b3748f577a702f6f5e63a6353"
     },
     {
       "path": "src/app/UserPaths.h",
-      "size": 480,
-      "sha256": "4d1c618f00707fc777d620e3573b06bb7d1a8fbd1a52df6e00adca727e2d55ca"
+      "size": 527,
+      "sha256": "127a841212f17716da3db1d594a8f8031307bbbafcdf4a9a5779737c34bc9966"
     },
     {
       "path": "src/arduino/AnalogModels.cpp",
@@ -7289,7 +7312,7 @@
     {
       "path": "src/arduino/ArduinoReference.cpp",
       "size": 9748,
-      "sha256": "2ab3f7373a96b20b3af5f683fa530cec03beb9a688a659e80ea87f5af75bbc6c"
+      "sha256": "e8dbbf8041e600ae0f725cce51579913bc522a3e274cf87397963a81fe078809"
     },
     {
       "path": "src/arduino/ArduinoReference.h",
@@ -7354,7 +7377,7 @@
     {
       "path": "src/arduino/CircuitWorkspace.cpp",
       "size": 155901,
-      "sha256": "8a51e5592ba1ca191a46c776d37b8a79fdd3b79a2685a113cd8a177701347257"
+      "sha256": "713353a3bb0e905b0dd6c133e95a63fc21089c6e4fc03a2f996b7fbc257782b1"
     },
     {
       "path": "src/arduino/CircuitWorkspace.h",
@@ -7399,7 +7422,7 @@
     {
       "path": "src/arduino/ComponentReference.cpp",
       "size": 22359,
-      "sha256": "e5089d57f5662cb1752848e940220930369c19d3bb05bd412290d3e4c1adb6f1"
+      "sha256": "b478aeb8019c3cd2c180af34b4d94b7fc634646ca8e11c654b1a16d6215209f2"
     },
     {
       "path": "src/arduino/ComponentReference.h",
@@ -7469,7 +7492,7 @@
     {
       "path": "src/arduino/SchematicWorkspace.cpp",
       "size": 31256,
-      "sha256": "ae46ae186de22412f8108f77538ace2df3cccfaac0ec34c7cd7c767f9950f8ce"
+      "sha256": "13186c0705200427b8ae75790a0a753f20205baa39e63d9f616c6695bc18d325"
     },
     {
       "path": "src/arduino/SchematicWorkspace.h",
@@ -7518,13 +7541,13 @@
     },
     {
       "path": "src/blocks/BlocksEditor.cpp",
-      "size": 30816,
-      "sha256": "53a979fd2e22a5a88c7c8f359749db6a9534d80979c713aaddfca77c6fd319a1"
+      "size": 30810,
+      "sha256": "5446e896b009404bf17ad57acd73d22782bdcc79e23ce38816118f6130d61b07"
     },
     {
       "path": "src/blocks/BlocksEditor.h",
-      "size": 3230,
-      "sha256": "5801fef269dd483713c45ca07bde84ff9769fed9bd12de9e584f54ec6c782dcd"
+      "size": 3231,
+      "sha256": "ab83be862530b7e1e78113b562f6c638dd9c3d61fc7f8ac4bd966ecaacc55de8"
     },
     {
       "path": "src/blocks/BlocksWebView.cpp",
@@ -7593,28 +7616,28 @@
     },
     {
       "path": "src/device/SpikeConnection.cpp",
-      "size": 4368,
-      "sha256": "7546812e75c5011aaf12c5a8d2e4e59dff225785552922782887117ba93a39cd"
+      "size": 4511,
+      "sha256": "bcc7f095ccb9ebea3f754a1cdfa8a2741a1571e01420e720c39df0ac19844cb5"
     },
     {
       "path": "src/device/SpikeConnection.h",
-      "size": 1054,
-      "sha256": "42bd01e60efa84ad9c453dde3ce22c00e7ec13a7fe430f75424eab6a9fd58232"
+      "size": 1075,
+      "sha256": "ae57ee5f074caa1fa8be5dd29349f5193302424bdb03ec8433c0f9ce483c95d0"
     },
     {
       "path": "src/device/ZMROBOConnection.cpp",
-      "size": 20907,
-      "sha256": "5f7aa7c566c483e028956d5ed6f2bb200fc547c122ac51bd4caffe90ae92dbca"
+      "size": 35553,
+      "sha256": "ccdad169b9201f30d14c1ae5173f9731dfc1ff76ecee13a244e1158fb3118e9a"
     },
     {
       "path": "src/device/ZMROBOConnection.h",
-      "size": 2667,
-      "sha256": "056299d582361cea6f82e00f9e0463c063a92a721c81c9b21b95e44954240ee9"
+      "size": 3659,
+      "sha256": "6fba95ca0747c95911fda8cf07097e6d45b0d5bb7360ee996a0f926a5f9abd82"
     },
     {
       "path": "src/editor/CodeEditor.cpp",
       "size": 76628,
-      "sha256": "b52b966cda66419d0d82cd5e404771b4dec7ce673535f0d332b6fca825572572"
+      "sha256": "4767229b8712864e5e93dce8bb8fd159b38286e781f3ba5774e39302b323a1f0"
     },
     {
       "path": "src/editor/CodeEditor.h",
@@ -7638,18 +7661,18 @@
     },
     {
       "path": "src/sim/Canvas.cpp",
-      "size": 123991,
-      "sha256": "e782e800c7b205bcdae00d39c701bd0df6690f294404609d947f379f5172df3c"
+      "size": 129929,
+      "sha256": "231eb2dfe2bc28f95cb7d86330da442dcc60df90a442cab4332edbba3a05107c"
     },
     {
       "path": "src/sim/Canvas.h",
-      "size": 5049,
-      "sha256": "e772294df12acf8b35a59b24aae3aefa80513d950c590a325a9879d618d32dfb"
+      "size": 5319,
+      "sha256": "e1474cdbce2786aeccb878f3bcf3864c51ed8b8b3c7389dc4531be6fc0bcd3a1"
     },
     {
       "path": "src/sim/CourseEngine.cpp",
-      "size": 61738,
-      "sha256": "2a2e84c867ab86298789fd1f1f94d2c603c653f58542107811b77a6977953259"
+      "size": 67519,
+      "sha256": "a481573b4430821fad0a7c83c969d3ba7287deaea96bf8d074cd22ccbedd3a66"
     },
     {
       "path": "src/sim/CourseEngine.h",
@@ -7713,13 +7736,13 @@
     },
     {
       "path": "src/sim/World.cpp",
-      "size": 246102,
-      "sha256": "68ba97e956bd8c46fe9a5035e74d8fd87f816b6e4576311ccb514d3fa2fdf183"
+      "size": 251672,
+      "sha256": "89be6220ad9dababdd91003e58887b52cd70cb836b68e42aa9dd4d37c166d65b"
     },
     {
       "path": "src/sim/World.h",
-      "size": 8799,
-      "sha256": "a551e9f7539ac7b9a06ef66c6dbab4ea1d5c6b7596d1d8edad76cb2728dbcde9"
+      "size": 9249,
+      "sha256": "ec9b1b14511c222d3aab144a3f3e4d0dc9c0b7e4df854a597e308ef522128af1"
     },
     {
       "path": "src/sim/ZMArtworkData.h",
@@ -7813,13 +7836,13 @@
     },
     {
       "path": "src/ui/PortsDialog.cpp",
-      "size": 28051,
-      "sha256": "ded743845c5853a7cc4c7879f30d87642d4b266626f470ee770a291f1015179d"
+      "size": 28311,
+      "sha256": "da891efcde1529ea513a90aff082934ee2b0572bf7c9515934f123bd19121495"
     },
     {
       "path": "src/ui/PortsDialog.h",
-      "size": 1791,
-      "sha256": "a1d3d871ae4cacc71fe372b47281b55eed0db9012e077bb80b9f7f206acec5d5"
+      "size": 2076,
+      "sha256": "2ac83ed88f220bfa4f92a084f6f26344f34ca5e980af16050a6bc8ff95b6ad1a"
     },
     {
       "path": "src/ui/RobotSettingsPanel.cpp",
@@ -7848,8 +7871,8 @@
     },
     {
       "path": "src/ui/Theme.cpp",
-      "size": 9826,
-      "sha256": "6a44400314d2621e8f51b680e6f13292fdee637858c03db339ae0c143920467f"
+      "size": 9999,
+      "sha256": "68abe3aed380073abda68fcd177b89b00a26c38b66f656a54b7ba9140e919926"
     },
     {
       "path": "src/ui/Theme.h",
@@ -7923,8 +7946,8 @@
     },
     {
       "path": "tests/diagram_command_help.test.cjs",
-      "size": 3404,
-      "sha256": "43444f797c5449b186e07ea13cc807807a741146f19e981923b32b5d7481ab02"
+      "size": 4575,
+      "sha256": "a454558fdda52c1c6d46f8eb410484f32ba1e38a4d0e67a0489a54e3f7d65a02"
     },
     {
       "path": "tests/ev3_3d.test.cjs",
@@ -7933,8 +7956,8 @@
     },
     {
       "path": "tests/ev3_diagram_canvas.test.cjs",
-      "size": 2957,
-      "sha256": "5a5979e3c6de41788a539c2ecf2a2f8c8bb32afccab27480eb1426fcd8c801bb"
+      "size": 5321,
+      "sha256": "dbc54404c587176c2b113c8bae5472a9495840ce183941cd44640a525f1837a3"
     },
     {
       "path": "tests/ev3_diagram_expressions.test.cjs",
@@ -7943,8 +7966,8 @@
     },
     {
       "path": "tests/ev3_diagram_generator.test.cjs",
-      "size": 22601,
-      "sha256": "8e9673901b340f5ddd8303c4edb27663901d2f06c8535348ba0900440679e6ad"
+      "size": 25064,
+      "sha256": "d2098c31e312e228e8e2a7d72a2074a31ed1c721b98329026459837806fd8c09"
     },
     {
       "path": "tests/extra_api_sample.cpp",
@@ -8098,8 +8121,8 @@
     },
     {
       "path": "tests/scene_program_editor.test.cjs",
-      "size": 22922,
-      "sha256": "55e8b85922787262242b04f80d69062391f13e392b1fe4f7c15ee7b2cd7738cc"
+      "size": 27101,
+      "sha256": "9b89d34d755ec1b8578b166cd172ca6d993241ecb65c26564a4bda97e5b00c2a"
     },
     {
       "path": "tests/sensor_api_sample.cpp",
@@ -8258,8 +8281,8 @@
     },
     {
       "path": "tests/test_canvas.cpp",
-      "size": 57766,
-      "sha256": "68ec9bcd24c2695f753fae64ec8de9185ef30c4080e89df1ac640898a458bc82"
+      "size": 60916,
+      "sha256": "110d2c91698759e03fd126fdedd655be939e7f9e1bebea6f97e2b3bc5e24d97d"
     },
     {
       "path": "tests/test_circuit_direct_controls.cpp",
@@ -8328,8 +8351,8 @@
     },
     {
       "path": "tests/test_course_engine.cpp",
-      "size": 27249,
-      "sha256": "b2a81ee4f760de40e88da1ab12cd0b026cba110e754dbbbb1d0e2afcb258e3e3"
+      "size": 30553,
+      "sha256": "390a64b6b9a62930e0806900f9a7beeaa4db3d009d20c1bf067836ca8c17929f"
     },
     {
       "path": "tests/test_desktop_build_cache.cpp",
@@ -8433,8 +8456,8 @@
     },
     {
       "path": "tests/test_personal_fields.cpp",
-      "size": 13503,
-      "sha256": "32377e0fe1e676067022eeaecce32a91b1db9da4ff68a58c1624b3bb2ea93e9f"
+      "size": 14657,
+      "sha256": "e65093026880919cde79ef29649436411a35334db3cb41c3a8a3488c9b958921"
     },
     {
       "path": "tests/test_physical_backend.cpp",
@@ -8473,8 +8496,8 @@
     },
     {
       "path": "tests/test_python_runner.cpp",
-      "size": 11926,
-      "sha256": "87490d41c53ba91be0c965d39bf038e5dcd32321363218a1520e2ff34a2dfebe"
+      "size": 15053,
+      "sha256": "513c40957f282193415669e74dd280a9fbd23274f1efd626aae30b02723bc05f"
     },
     {
       "path": "tests/test_realtime_blink.cpp",
@@ -8533,8 +8556,8 @@
     },
     {
       "path": "tests/test_spike_transport.py",
-      "size": 3490,
-      "sha256": "da2b0c75fce935244b6bb9f5263e65f15d991bb75e4d50e59e34db9bb834ec54"
+      "size": 6184,
+      "sha256": "d7d8962cc5319a1f84d7daf35a3de48da3c2e931ae7536c1b5b9125167c1004a"
     },
     {
       "path": "tests/test_spike_world.cpp",
@@ -8553,8 +8576,8 @@
     },
     {
       "path": "tests/test_view_connection_ui.cpp",
-      "size": 18077,
-      "sha256": "eada70ca2a614285b6961d0c864caa5cfa6ff181bcb553dbd2e21ca86cde8cd9"
+      "size": 21516,
+      "sha256": "9bafbcb6758eeaf32ce7d84ae23fcb9aa95c1f109deec0efa7f64615dce66c3a"
     },
     {
       "path": "tests/test_wall_rendering.cpp",
@@ -8563,18 +8586,18 @@
     },
     {
       "path": "tests/test_welcome_ui.cpp",
-      "size": 12170,
-      "sha256": "b570891751f06c0c1aa469420ab8c6a5c5877df81fe13fa7d47e182ab2f79782"
+      "size": 15946,
+      "sha256": "9ebddee549643543b5c12643455e6242c6b4b05d06e19a5666cec20fdfa054ba"
     },
     {
       "path": "tests/test_workspace.cpp",
-      "size": 24890,
-      "sha256": "58bca1f34bbcebdddf8496aa27d7963770274b872e8b532bebbd84d33b89e973"
+      "size": 26646,
+      "sha256": "2d2d58c60a9010541d7f17f0eb3f6baaece8ae362dc368dbbf8ece969f74b869"
     },
     {
       "path": "tests/test_world.cpp",
-      "size": 43390,
-      "sha256": "670d9d60926c46417d23e8ef916cd4cd8eeb6f5228bb14de2cd2950572a2d6e6"
+      "size": 45926,
+      "sha256": "eec070e58532cae697d1dc568b41fddcb00ad351dd8a35a065575c89ba6f8ada"
     },
     {
       "path": "tests/test_zm_field_world.cpp",
@@ -8597,19 +8620,34 @@
       "sha256": "da66049c032759931a52a33161174de5359a71c533b92b0cb82634bfcd2c8cce"
     },
     {
+      "path": "tests/test_zmrobo_com_interfaces.py",
+      "size": 6988,
+      "sha256": "2b41974bf3e66339fef31527f6930b0eaf02b3608b29dee563db9296768919fe"
+    },
+    {
+      "path": "tests/test_zmrobo_e6_play.py",
+      "size": 7276,
+      "sha256": "3e41c33e2d434f6647a8da5ea2019e0fdd01060015726bc60622626071d550d9"
+    },
+    {
+      "path": "tests/test_zmrobo_remembered_bluetooth.py",
+      "size": 3775,
+      "sha256": "1521d4718a867566275f7bebb29e9cff5d16b3cb29638bac940faaa4dbe185f8"
+    },
+    {
       "path": "tests/test_zmrobo_transport.py",
-      "size": 15543,
-      "sha256": "96ed94a53d8a78a8a14f3251a392628eef57784557f7965a451e4408f347ed88"
+      "size": 45643,
+      "sha256": "cde82da5df2f814ac5dc80666a70b8aa69eee73f2a9b788d68a0e33526ba9bd3"
     },
     {
       "path": "tests/zmrobo_blocks_generator.test.cjs",
-      "size": 13201,
-      "sha256": "478911445dc1e0da91326c55c31e8629654c97a500ef76bd250b2a4680df75e1"
+      "size": 13303,
+      "sha256": "f5f496735dba2f8e05bbdd7222f3b6c16d9c2ba1c6a30cd52b03002f4cf0e9ad"
     },
     {
       "path": "tests/zmrobo_blocks_highlight.test.cjs",
-      "size": 817,
-      "sha256": "626cc6224a77e3861fa91a043d8b2e10e071e3ad9118460d660964b83beb98af"
+      "size": 1473,
+      "sha256": "f6a4dae9a4f9dccfb13576c5176590a3b9334efcf66a8ec30d03daffbb75b412"
     },
     {
       "path": "tests/zmrobo_blocks_ui.browser.js",
@@ -8618,8 +8656,8 @@
     },
     {
       "path": "tests/zmrobo_diagram_generator.test.cjs",
-      "size": 8291,
-      "sha256": "3fd2d4ab2e6d05e058240c3db7a7a1834b28c25dc2a737818ceaa54470a95133"
+      "size": 10513,
+      "sha256": "7c417e6026d7ba6944938fbf9bf73554c40a262aaca8c8901efc17e90f4ee840"
     },
     {
       "path": "third_party/hidapi/hid.c",
@@ -9107,5 +9145,5 @@
       "sha256": "593b349c607597d85a791ec9cbb4cbcca9a6bca28156b9ecfbb90d8ec8fdbc3e"
     }
   ],
-  "alphaVersion": "0.3.3-alpha"
+  "alphaVersion": "0.4.2-alpha"
 }

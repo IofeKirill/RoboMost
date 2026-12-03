@@ -40,12 +40,17 @@ class World final : public QObject {
     QJsonValue zmCommand(int robotId, const QString &op, const QJsonArray &args, QString *error = nullptr);
     void step(double seconds);
     void reset();
+    void restartRelayAttempt();
+    bool finishRelayAttemptEarly();
+    bool relayRestartRequired() const;
+    bool relayAttemptFinished() const;
     void stopAll();
     int addRobot(const QJsonObject &configuration = {});
     QJsonObject arduinoSensors(int id) const;
     void applyArduinoFrame(int id, const QJsonArray &motors, const QJsonArray &servos);
     bool removeRobot(int id);
     bool replaceRobot(int id, const QJsonObject &, QString *error = nullptr);
+    bool setRobotStart(int id, const QPointF &position, double heading);
     void setInitialCells(int id, const QJsonObject &cells, bool updateLive);
     QJsonObject robotConfig(int id) const;
     void setButton(int robotId, int bit, bool pressed);
@@ -132,9 +137,13 @@ class World final : public QObject {
     struct Prop {
         int itemIndex = -1, heldBy = -1;
         QPointF position, velocity, localHeld;
+        QPointF motionOrigin, motionAxis;
+        double motionMin = 0, motionMax = 0, motionSpeed = 0;
+        int motionDirection = 1;
         double radius = 33, mass = 1, drag = 8, bounce = 0;
         QColor color = QColor("#d9dce2");
         QString type;
+        bool smoothCylinder = false;
         bool inactive = false;
     };
 
@@ -152,6 +161,7 @@ class World final : public QObject {
     QVector<QColor> m_obstacleColors;
     QImage m_floor, m_opticalCoatings;
     double m_floorScale = 1, m_time = 0;
+    double m_relayElapsedOffset = 0;
     QJsonObject m_task;
     QJsonObject m_judge;
     QJsonObject m_customTaskMemory;
@@ -167,7 +177,7 @@ class World final : public QObject {
 
     Robot *findRobot(int);
     const Robot *findRobot(int) const;
-    void rebuild();
+    void rebuild(bool atStart = false);
     void paintFloor();
     void integrate(double dt);
     QJsonObject robotState(const Robot &) const;

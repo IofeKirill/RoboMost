@@ -280,11 +280,11 @@ void ZMROBOConnection::sendRequest() {
     m_request = {};
 }
 
-void ZMROBOConnection::scan(Transport transport) {
+void ZMROBOConnection::scan(Transport transport, bool refresh) {
     if (busy()) { emit errorOccurred(QStringLiteral("Дождись завершения текущей команды ZMROBO.")); return; }
     if (transport == USBStorage) { emit devicesFound(storageDevices(), transport); return; }
     if (transport != m_transport) { closeBridge(); m_transport = transport; }
-    request("scan");
+    request("scan", transport == Bluetooth ? QJsonObject{{"refresh", refresh}} : QJsonObject{});
 }
 
 void ZMROBOConnection::connectDevice(Transport transport, const QString &address, const QString &mount,

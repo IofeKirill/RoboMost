@@ -5,11 +5,13 @@
 #include "BuildManager.h"
 #include "InstalledComponents.h"
 #include "PythonPortDeclarations.h"
+#include "ProgramPortNames.h"
 #include "PythonRunner.h"
 #include "../arduino/UnoRobotWiring.h"
 #include "../blocks/BlocksEditor.h"
 #include "../blocks/BlocksWebView.h"
 #include "../device/SensorCatalog.h"
+#include "../editor/CodeEditor.h"
 #include "../sim/ZMRobotData.h"
 
 #include <QCoreApplication>
@@ -432,13 +434,14 @@ void Simulation3DPage::attachArduinoSketch(const QString &reference, const QJson
 }
 
 void Simulation3DPage::editProgramPorts(const QString &path, const QString &controller, const QString &robotId,
-                                       const QJsonValue &water, QWidget *owner, BlocksEditor *diagram) {
+                                       const QJsonValue &water, QWidget *owner, BlocksEditor *diagram, CodeEditor *code) {
     if (!m_frontendReady) {
         QMessageBox::information(owner, tr("Устройства и порты"), tr("Открой 3D-модель и дождись загрузки полигона."));
         return;
     }
     m_editorPortsOwner = owner;
     m_editorPortsDiagram = diagram;
+    m_editorPortsCode = code;
     m_editorPortsRequest = {{"kind", "requestEditorPorts"}, {"requestId", ++m_editorPortsSequence},
                             {"path", path}, {"controller", controller}, {"robotId", robotId}, {"water", water}};
     m_view->send({{"type", "scene"}, {"message", m_editorPortsRequest}});
@@ -449,6 +452,17 @@ void Simulation3DPage::receiveEditorPorts(const QJsonObject &data) {
         data.value("requestId") != m_editorPortsRequest.value("requestId")) return;
     const auto owner = m_editorPortsOwner;
     const auto request = m_editorPortsRequest;
+    const QPointer<CodeEditor> code = m_editorPortsCode;
+    const auto controller = request.value("controller").toString();
+    auto profile = code ? code->property("robot3DConfig").toJsonObject() : QJsonObject();
+    profile["controller"] = controller;
+    if (ZMRobotData::supportedController(controller)) profile["platform"] = "zmrobo";
+    const auto applyCodeNames = [&](const QJsonObject &names) {
+        if (!code) return;
+        const auto update = ProgramPortNames::prepare(code, profile, names);
+        if (update.error.isEmpty()) ProgramPortNames::apply(code, update, names);
+        else QMessageBox::warning(owner, tr("Имена портов"), update.error);
+    };
     const auto error = data.value("error").toString();
     if (!error.isEmpty()) {
         m_editorPortsRequest = {};
@@ -459,16 +473,19 @@ void Simulation3DPage::receiveEditorPorts(const QJsonObject &data) {
         m_editorPortsRequest = {};
         if (m_editorPortsDiagram && request.value("programPortNames").isObject())
             m_editorPortsDiagram->setProgramPortNames(request.value("programPortNames").toObject());
+        if (code && request.value("programPortNames").isObject())
+            applyCodeNames(request.value("programPortNames").toObject());
         const auto pins = data.value("pins").toObject();
         if (!pins.isEmpty()) emit editorPinsChanged(request.value("path").toString(), request.value("robotId").toString(), pins);
         return;
     }
 
     const QPointer<BlocksEditor> diagram = m_editorPortsDiagram;
+    const bool aliases = diagram || code;
     QDialog dialog(owner);
     dialog.setObjectName("sceneProgramPortsDialog");
     dialog.setWindowTitle(tr("Устройства и порты · %1").arg(data.value("title").toString()));
-    dialog.resize(diagram ? 660 : 510, diagram ? 540 : 380);
+    dialog.resize(aliases ? 660 : 510, aliases ? 540 : 380);
     auto *layout = new QVBoxLayout(&dialog);
     auto *scroll = new QScrollArea(&dialog);
     scroll->setWidgetResizable(true);
@@ -503,17 +520,20 @@ void Simulation3DPage::receiveEditorPorts(const QJsonObject &data) {
         form->addRow(hint);
     }
     QMap<QString, QLineEdit *> motorNames, sensorNames;
-    const auto controller = request.value("controller").toString();
-    if (diagram) {
-        const auto names = diagram->project().value("portNames").toObject();
-        auto *group = new QGroupBox(tr("Имена в блок-схеме"), body);
+    if (aliases) {
+        const auto names = code ? ProgramPortNames::read(code, profile) : diagram->project().value("portNames").toObject();
+        const bool zm = ZMRobotData::supportedController(controller);
+        const bool spike = controller == "SPIKE";
+        auto *group = new QGroupBox(diagram ? tr("Имена в блок-схеме") : tr("Имена в программе"), body);
         auto *grid = new QGridLayout(group);
         const auto addAliases = [&](const QString &kind, int count, int column, auto portKey,
                                     QMap<QString, QLineEdit *> &controls) {
             const auto previous = names.value(kind).toObject();
             for (int i = 0; i < count; ++i) {
                 const auto key = portKey(i);
-                const auto label = QString(kind == "motorNames" ? "M%1" : "P%1").arg(i + 1);
+                const bool motor = kind == "motorNames";
+                const auto label = zm ? QString(motor ? "M%1" : "P%1").arg(i + 1)
+                    : motor || spike ? ZMRobotData::portName(i) : QStringLiteral("S%1").arg(i + 1);
                 auto *field = new QLineEdit(previous.value(key).toString(), group);
                 field->setObjectName(QString(kind == "motorNames" ? "motorName" : "sensorName") + key);
                 field->setAccessibleName(label);
@@ -523,9 +543,10 @@ void Simulation3DPage::receiveEditorPorts(const QJsonObject &data) {
                 controls[key] = field;
             }
         };
-        const QJsonObject profile{{"controller", controller}};
-        addAliases("motorNames", ZMRobotData::motorCount(profile), 0, ZMRobotData::portName, motorNames);
-        addAliases("sensorNames", ZMRobotData::sensorCount(profile), 2,
+        const int motors = zm ? ZMRobotData::motorCount(profile) : spike ? 0 : controller == "NXT" ? 3 : 4;
+        const int sensors = zm ? ZMRobotData::sensorCount(profile) : spike ? 6 : 4;
+        addAliases("motorNames", motors, 0, ZMRobotData::portName, motorNames);
+        addAliases("sensorNames", sensors, 2,
                    [](int i) { return QString::number(i + 1); }, sensorNames);
         form->addRow(group);
     }
@@ -543,12 +564,19 @@ void Simulation3DPage::receiveEditorPorts(const QJsonObject &data) {
     auto *status = new QLabel(&dialog);
     status->setWordWrap(true);
     layout->addWidget(status);
-    auto *buttons = new QDialogButtonBox(fields.isEmpty() && !diagram ? QDialogButtonBox::Close :
+    auto *buttons = new QDialogButtonBox(fields.isEmpty() && !aliases ? QDialogButtonBox::Close :
                                           QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
     if (auto *apply = buttons->button(QDialogButtonBox::Ok)) apply->setText(tr("Применить"));
     if (auto *cancel = buttons->button(QDialogButtonBox::Cancel)) cancel->setText(tr("Отмена"));
     if (auto *close = buttons->button(QDialogButtonBox::Close)) close->setText(tr("Закрыть"));
     connect(buttons, &QDialogButtonBox::accepted, &dialog, [&] {
+        if (code) {
+            const auto names = readNames();
+            if (names != originalNames) {
+                const auto error = ProgramPortNames::prepare(code, profile, names).error;
+                if (!error.isEmpty()) { status->setText(error); return; }
+            }
+        }
         if (diagram) {
             const auto names = readNames();
             for (const auto &group : names)
@@ -579,10 +607,11 @@ void Simulation3DPage::receiveEditorPorts(const QJsonObject &data) {
     for (auto it = fields.cbegin(); it != fields.cend(); ++it)
         values[it.key()] = it.value()->currentData().toString();
     const auto names = readNames();
-    const bool namesChanged = diagram && names != originalNames;
+    const bool namesChanged = aliases && names != originalNames;
     if (values == originalValues) {
         m_editorPortsRequest = {};
-        if (namesChanged) diagram->setProgramPortNames(names);
+        if (namesChanged && diagram) diagram->setProgramPortNames(names);
+        if (namesChanged && code) applyCodeNames(names);
         return;
     }
     if (namesChanged) m_editorPortsRequest["programPortNames"] = names;

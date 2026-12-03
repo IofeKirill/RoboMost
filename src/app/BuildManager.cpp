@@ -23,6 +23,7 @@
 #include <QDebug>
 #include <QThread>
 #include <QtEndian>
+#include <array>
 
 namespace studio {
 namespace {
@@ -332,6 +333,45 @@ QJsonObject toolSearchDirectories(const QStringList &directories) {
 
 // New search-directory entries invalidate memoized tool path resolution.
 QMap<QByteArray, QJsonObject> desktopToolResolutions;
+
+bool probeDesktopCompiler(const QString &compiler, const QStringList &extraFlags, const QStringList &queries,
+                          const QProcessEnvironment &environment, const QString &directory,
+                          bool parallel, QStringList *answers, QString *failedQuery) {
+    // The bundled compiler only answers independent path queries. Start a few
+    // together, with one timeout per batch, then keep their original order.
+    constexpr int maxJobs = 4;
+    const int jobs = parallel ? qBound(1, QThread::idealThreadCount(), maxJobs) : 1;
+    std::array<QProcess, maxJobs> processes;
+    for (auto &process : processes) {
+        process.setProcessEnvironment(environment);
+        process.setWorkingDirectory(directory);
+    }
+    for (qsizetype offset = 0; offset < queries.size(); offset += jobs) {
+        const auto count = qMin<qsizetype>(jobs, queries.size() - offset);
+        QElapsedTimer timer;
+        timer.start();
+        for (qsizetype i = 0; i < count; ++i)
+            processes[i].start(compiler, extraFlags + QStringList{queries.at(offset + i)});
+        for (qsizetype i = 0; i < count; ++i) {
+            auto &process = processes[i];
+            const auto timeLeft = qMax<qint64>(0, 3000 - timer.elapsed());
+            const bool finished = process.state() == QProcess::NotRunning || process.waitForFinished(int(timeLeft));
+            if (!finished || process.error() == QProcess::FailedToStart ||
+                process.exitStatus() != QProcess::NormalExit || process.exitCode()) {
+                for (qsizetype j = 0; j < count; ++j)
+                    if (processes[j].state() != QProcess::NotRunning)
+                        processes[j].kill();
+                for (qsizetype j = 0; j < count; ++j)
+                    if (processes[j].state() != QProcess::NotRunning)
+                        processes[j].waitForFinished(1000);
+                *failedQuery = queries.at(offset + i);
+                return false;
+            }
+            *answers << QString::fromLocal8Bit(process.readAllStandardOutput()).trimmed();
+        }
+    }
+    return true;
+}
 
 struct DesktopToolFingerprint {
     QString metadata;
@@ -1408,18 +1448,17 @@ void BuildManager::startDesktopBuild(const QString &compiler, const QStringList 
                 if (extraFlags[i] == "-L" && i + 1 < extraFlags.size()) directories << extraFlags[++i];
                 else if (extraFlags[i].startsWith("-L")) directories << extraFlags[i].mid(2);
             }
-            for (const auto &query : queries + QStringList{"-print-search-dirs"}) {
-                QProcess probe;
-                probe.setProcessEnvironment(environment);
-                probe.setWorkingDirectory(probeDirectory);
-                probe.start(m_desktopCompiler, extraFlags + QStringList{query});
-                if (!probe.waitForFinished(3000) || probe.exitStatus() != QProcess::NormalExit || probe.exitCode()) {
-                    probe.kill();
-                    probe.waitForFinished(1000);
-                    failDesktopBuild(tr("Не удалось проверить состав компилятора 2D: %1").arg(query));
-                    return;
-                }
-                auto path = QString::fromLocal8Bit(probe.readAllStandardOutput()).trimmed();
+            const auto allQueries = queries + QStringList{"-print-search-dirs"};
+            QStringList answers;
+            QString failedQuery;
+            if (!probeDesktopCompiler(m_desktopCompiler, extraFlags, allQueries, environment, probeDirectory,
+                                      isolatedCompiler, &answers, &failedQuery)) {
+                failDesktopBuild(tr("Не удалось проверить состав компилятора 2D: %1").arg(failedQuery));
+                return;
+            }
+            for (qsizetype i = 0; i < allQueries.size(); ++i) {
+                const auto &query = allQueries.at(i);
+                auto path = answers.at(i);
                 if (query == "-print-search-dirs") {
                     for (const auto &line : path.split('\n')) {
                         const int separator = line.indexOf(": ");

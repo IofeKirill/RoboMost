@@ -454,6 +454,69 @@ int main(int argc, char **argv) {
     s = scene(relayRules, QJsonArray{prop("baton", 100, 100)}, QJsonArray{robot()});
     r = tick(s, memory);
     check(r["failed"].toBool(), "Relay rejects one robot");
+    relayRules["limit"] = 180;
+    relayRules["relayVersion"] = "5.3";
+    relayRules["relayBoundaryWidth"] = 3;
+    const auto relay53 = scene(relayRules, QJsonArray{prop("baton", 51.5, 100)},
+                               QJsonArray{robot(0, 900, 1000), robot(1, 1200, 1000)});
+    memory = {};
+    s = alterProp(relay53, "baton", 100, 100);
+    check(tick(s, memory)["failed"].toBool(), "Relay 5.3 requires the baton on a boundary mark");
+    memory = {};
+    s = move(relay53, 90, 110, 0);
+    check(tick(s, memory)["failed"].toBool(), "Relay 5.3 places both robots along the centerline");
+    memory = {};
+    s = relay53;
+    check(tick(s, memory)["status"].toString() == "running", "Relay 5.3 accepts regulation placement");
+    s = alterProp(move(s, 90, 100, 20), "baton", 90, 100, 0);
+    check(tick(s, memory)["elapsed"].toDouble() == 0, "Relay 5.3 does not time the prestart");
+    s = alterProp(move(s, 146, 100, 25), "baton", 146, 100, 0);
+    tick(s, memory);
+    s = alterProp(move(s, 200, 100, 27), "baton", 200, 100, 0);
+    check(tick(s, memory)["elapsed"].toDouble() == 2, "Relay 5.3 begins timing at the boundary crossing");
+    s = alterProp(move(s, 100, 100, 30), "baton", 100, 100, 0);
+    tick(s, memory);
+    s = alterProp(s, "baton", 100, 100);
+    tick(s, memory);
+    s = alterProp(s, "baton", 100, 100, 1);
+    tick(s, memory);
+    s = alterProp(move(s, 200, 100, 34, 1), "baton", 200, 100, 1);
+    r = tick(s, memory);
+    check(r["score"].toInt() == 1 && r["variables"].toObject()["Первая передача, с"].toDouble() == 9,
+          "Relay 5.3 scores a release and a complete exit, timed from the crossing");
+    s = alterProp(s, "baton", 200, 100);
+    tick(s, memory);
+    s = alterProp(s, "baton", 220, 100);
+    r = tick(s, memory);
+    check(r["restartRequired"].toBool() && !r["finished"].toBool() && r["score"].toInt() == 0 &&
+              r["variables"].toObject()["Сходы"].toInt() == 1 && !memory.contains("lastHolder"),
+          "Relay 5.3 records a lost baton as one restartable departure");
+    s["time"] = 45000;
+    r = tick(s, memory);
+    check(r["elapsed"].toDouble() == 20 && r["variables"].toObject()["Сходы"].toInt() == 1,
+          "Relay 5.3 keeps the attempt clock through the pending restart");
+    memory["relayOperatorStop"] = true;
+    r = tick(s, memory);
+    check(r["finished"].toBool() && !r["restartRequired"].toBool() && r["score"].toInt() == -1 &&
+              r["elapsed"].toDouble() == 180,
+          "Relay 5.3 scores an early stop as one further departure at the full attempt time");
+    relayRules["line"] = true;
+    relayRules["centerline"] = QJsonArray{QJsonArray{30, 100}, QJsonArray{300, 100}};
+    memory = {};
+    s = relay53;
+    s["courseRules"] = relayRules;
+    tick(s, memory);
+    s = move(s, 146, 100, 25);
+    tick(s, memory);
+    s = move(s, 120, 115, 27, 1);
+    r = tick(s, memory);
+    check(r["restartRequired"].toBool() && r["reason"].toString().contains("сошёл с линии"),
+          "Relay 5.3 checks line contact for the robot without the baton");
+    s["time"] = 205000;
+    r = tick(s, memory);
+    check(r["timedOut"].toBool() && !r["restartRequired"].toBool() && r["elapsed"].toDouble() == 180,
+          "Relay 5.3 ends on its deadline even during a pending restart");
+
     QJsonObject rallyRules{
         {"type", "rallyCircle"},
         {"car", true},

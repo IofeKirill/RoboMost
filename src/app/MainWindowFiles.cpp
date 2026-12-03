@@ -246,7 +246,8 @@ void MainWindow::updateFileWorkspaceControls() {
     const QSignalBlocker minimapButtonSignals(m_codeMinimapButton);
     m_codeMinimapButton->setVisible(code != nullptr);
     m_codeMinimapButton->setChecked(code && code->minimapVisible());
-    const bool codePage = m_stack->currentWidget() == m_workspace && m_workspace->currentWidget() == m_codeWorkspace;
+    const bool work = m_stack->currentWidget() == m_workspace;
+    const bool codePage = work && m_workspace->currentWidget() == m_codeWorkspace;
     const bool hasFile = !path.isEmpty() && !controllersForFile(path).isEmpty();
     const bool blocksPage = robotBlocksPageActive();
     const bool inlineVisual = blocksPage && VisualProgram::isVisual(m_kind) && m_contextRobot >= 0;
@@ -254,22 +255,25 @@ void MainWindow::updateFileWorkspaceControls() {
     const auto bound2D = hasFile ? bound2DRobotName(path) : inlineVisual
         ? m_world->robotConfig(m_contextRobot).value("name").toString() : QString();
     const auto bound3D = hasFile ? m_simulation3D->boundRobotName(path) : QString();
-    auto *modelControls = findChild<QWidget *>(blocksPage ? "blockModelControls" : "codeModelControls");
-    if (m_sendTo2D->parentWidget() != modelControls) {
-        modelControls->layout()->addWidget(m_sendTo2D);
-        modelControls->layout()->addWidget(m_sendTo3D);
-    }
-    findChild<QAction *>("blockModelTools")->setVisible(codePage && blocksPage);
-    m_sendTo2D->setVisible(codePage && !waterWorkspaceActive());
-    m_sendTo3D->setVisible(codePage);
+    const int codeIndex = m_workspace->indexOf(m_codeWorkspace);
+    const int scene3D = m_workspace->indexOf(m_simulation3D);
+    auto *codeMode = findChild<QPushButton *>("workspaceCode");
     const bool water = waterWorkspaceActive();
+    findChild<QAction *>("workspaceModesTool")->setVisible(work);
+    codeMode->setVisible(work && m_workspace->isTabVisible(codeIndex));
+    codeMode->setChecked(codePage);
+    m_sendTo2D->setVisible(work && !water);
+    m_sendTo2D->setChecked(work && m_workspace->currentIndex() == 1);
+    m_sendTo3D->setVisible(work);
+    m_sendTo3D->setChecked(work && m_workspace->currentIndex() == scene3D);
+    m_sendTo3D->setText(m_workspace->tabText(scene3D));
     const auto simulation3D = InstalledComponents::for3DSection(water);
     const bool has3D = InstalledComponents::available(simulation3D);
     m_sendTo2D->setToolTip(!bound2D.isEmpty() ? "Обновить программу робота «" + bound2D + "» и открыть 2D" :
         hasFile ? "Назначить текущую программу роботу и открыть 2D" : "Открыть 2D");
     const bool compatible3D = controller.isEmpty() ||
         (controller != "SPIKE" && InstalledComponents::availableIn3D(controller, water));
-    m_sendTo3D->setEnabled(has3D && compatible3D);
+    m_sendTo3D->setEnabled(has3D && (!codePage || compatible3D));
     m_sendTo3D->setToolTip(!has3D ? InstalledComponents::unavailableReason(simulation3D) :
         controller == "SPIKE" ? QString("Программы SPIKE запускаются в 2D-модели.") :
         water && !compatible3D ? QString("На водных полигонах доступны EV3, E6 и Arduino Uno.") :
@@ -479,7 +483,6 @@ void MainWindow::newPlatformProject(const QString &platform) {
         if (id != "UNO" && (!spike || spikeProfile->currentData() == "lego-prime"))
             kind->addItem("Блоки", "blocks");
         if (VisualProgram::supportsDiagram(id)) kind->addItem("Блок-схема", "diagram");
-        kind->addItem("Без программы", "empty");
     };
     connect(controller, &QComboBox::currentIndexChanged, &dialog, fillKinds);
     connect(spikeProfile, &QComboBox::currentIndexChanged, &dialog, fillKinds);
@@ -502,20 +505,17 @@ void MainWindow::newPlatformProject(const QString &platform) {
     const auto programKind = kind->currentData().toString();
     const bool blocks = VisualProgram::isVisual(programKind);
     const auto extension = blocks ? VisualProgram::extension(programKind) : ControllerProfile::extension(controllerProfile(id));
-    const auto program = kind->currentData() == "empty" ? QString() :
-        file.absoluteDir().absoluteFilePath(file.completeBaseName() + extension);
+    const auto program = file.absoluteDir().absoluteFilePath(file.completeBaseName() + extension);
+    if (QFileInfo::exists(program)) {
+        QMessageBox::warning(this, "Создание проекта", "В этой папке уже есть файл «" + QFileInfo(program).fileName() + "».");
+        return;
+    }
+    const auto contents = programKind == "diagram" ? QJsonDocument(BlocksEditor::emptyDiagram(id)).toJson() :
+                          blocks ? QJsonDocument(BlocksEditor::emptyProject(id)).toJson() : starterProgram(id, selectedSpike);
     QString error;
-    if (!program.isEmpty()) {
-        if (QFileInfo::exists(program)) {
-            QMessageBox::warning(this, "Создание проекта", "В этой папке уже есть файл «" + QFileInfo(program).fileName() + "».");
-            return;
-        }
-        const auto contents = programKind == "diagram" ? QJsonDocument(BlocksEditor::emptyDiagram(id)).toJson() :
-                              blocks ? QJsonDocument(BlocksEditor::emptyProject(id)).toJson() : starterProgram(id, selectedSpike);
-        if (!writeFile(program, contents, &error)) {
-            QMessageBox::warning(this, "Создание проекта", error);
-            return;
-        }
+    if (!writeFile(program, contents, &error)) {
+        QMessageBox::warning(this, "Создание проекта", error);
+        return;
     }
 
     workspaceProjectClosed();
@@ -528,13 +528,11 @@ void MainWindow::newPlatformProject(const QString &platform) {
         m_canvas->setSelectedRobot(robotId);
     }
     m_stack->setCurrentWidget(m_workspace);
-    if (!program.isEmpty()) {
-        rememberProgramController(program, id);
-        if (programKind == "diagram" && robotId >= 0 && setRobotProgram2D(robotId, program))
-            showRobotProgram2D(robotId);
-        else if (blocks) openBlockProgramFile(program, id);
-        else openSource(program);
-    }
+    rememberProgramController(program, id);
+    if (programKind == "diagram" && robotId >= 0 && setRobotProgram2D(robotId, program))
+        showRobotProgram2D(robotId);
+    else if (blocks) openBlockProgramFile(program, id);
+    else openSource(program);
     showCodePage();
     if (writeProject(path)) {
         UserPaths::rememberProjectFile(path);

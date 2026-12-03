@@ -328,7 +328,7 @@
                     keyProperty(fields,'mode','Тип кода',{value:native?'native':'',refresh:true,
                         options:[['','Команды и формулы'],['native',nativeLabel]]}),
                     keyProperty(fields,'text',native?nativeLabel:'Команды и формулы',{area:true,indent:true,inline:true,
-                        codeLanguage:native?(isZm()?'python':'cpp'):null,
+                        codeLanguage:isZm()?'python':'cpp',
                         placeholder:native?(isZm()?'for i in range(3):\n    print(i)':'for (int i = 0; i < 3; ++i) {\n    Wait(100);\n}')
                             :'speed = 70\nx[5] = {1, 4, 2, 3, 0}'})
                 ];
@@ -901,22 +901,40 @@
             root.append(tab);
         }
     }
-    function insertIndent(event) {
-        if (event.key!=='Tab' || event.shiftKey || event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
-        const editor=event.currentTarget, indent='    ';
-        event.preventDefault();
-        const start=editor.selectionStart, end=editor.selectionEnd;
-        if (editor.value.slice(start,end).includes('\n')) {
-            const firstLine=start ? editor.value.lastIndexOf('\n',start-1)+1 : 0;
-            const lines=editor.value.slice(firstLine,end).split('\n');
-            const count=lines.length-Number(lines.at(-1)==='');
-            const value=lines.map((line,index)=>index<count?indent+line:line).join('\n');
-            editor.setRangeText(value,firstLine,end,'select');
-        } else {
-            if (document.execCommand?.('insertText',false,indent)) return;
-            editor.setRangeText(indent,start,end,'end');
-        }
+    const indentUnit='    ';
+
+    function replaceEditorText(editor,value,start,end) {
+        editor.setSelectionRange(start,end);
+        if (document.execCommand?.('insertText',false,value)) return;
+        editor.setRangeText(value,start,end,'end');
         editor.dispatchEvent(new Event('input',{bubbles:true}));
+    }
+    function indentCode(event) {
+        if (event.key!=='Tab' || event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
+        const editor=event.currentTarget;
+        const {value,selectionStart:start,selectionEnd:end}=editor;
+        if (!event.shiftKey && !value.slice(start,end).includes('\n')) {
+            event.preventDefault();
+            replaceEditorText(editor,indentUnit,start,end);
+            return;
+        }
+        const firstLine=start ? value.lastIndexOf('\n',start-1)+1 : 0;
+        const newline=value.indexOf('\n',end);
+        const lastLine=end>start && value[end-1]==='\n' ? end-1 : newline<0 ? value.length : newline;
+        const selectedLines=value.slice(firstLine,lastLine);
+        let lineStart=firstLine, selectionStart=start, selectionEnd=end;
+        const replacement=selectedLines.split('\n').map(line=>{
+            const removed=event.shiftKey ? (line.match(/^(?: {0,3}\t| {1,4})/)?.[0].length || 0) : 0;
+            const added=event.shiftKey ? '' : indentUnit;
+            if (start>=lineStart) selectionStart+=added.length-Math.min(removed,start-lineStart);
+            if (end>=lineStart) selectionEnd+=added.length-Math.min(removed,end-lineStart);
+            lineStart+=line.length+1;
+            return added+line.slice(removed);
+        }).join('\n');
+        if (replacement===selectedLines) return;
+        event.preventDefault();
+        replaceEditorText(editor,replacement,firstLine,lastLine);
+        editor.setSelectionRange(selectionStart,selectionEnd);
     }
     function pythonNewline(event) {
         if (event.key!=='Enter' || event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
@@ -924,10 +942,7 @@
         const indent=globalThis.RoboPythonHighlight.newlineIndent(editor.value,start);
         if (!indent) return;
         event.preventDefault();
-        const value='\n'+indent;
-        if (document.execCommand?.('insertText',false,value)) return;
-        editor.setRangeText(value,start,end,'end');
-        editor.dispatchEvent(new Event('input',{bubbles:true}));
+        replaceEditorText(editor,'\n'+indent,start,end);
     }
     function inputControl(property) {
         const {options,area,value,placeholder=''}=property;
@@ -940,7 +955,7 @@
             element.spellcheck=false;
             element.placeholder=placeholder;
             if (area) element.className='code-editor';
-            if (property.indent) element.addEventListener('keydown',insertIndent);
+            if (property.indent) element.addEventListener('keydown',indentCode);
             if (property.codeLanguage==='python') element.addEventListener('keydown',pythonNewline);
         }
         element.value=value ?? '';

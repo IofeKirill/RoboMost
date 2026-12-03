@@ -14,6 +14,7 @@
 #include "PersonalFields.h"
 #include "UserPaths.h"
 #include "PortDeclarations.h"
+#include "ProgramPortNames.h"
 #include "PythonPortDeclarations.h"
 #include "ControllerProfile.h"
 #include "NXCCompiler.h"
@@ -68,6 +69,41 @@ static const char *starter = R"CPP(int main()
     return 0;
 }
 )CPP";
+
+static QString indentPythonCommand(const QTextCursor &cursor, const QString &snippet) {
+    auto lines = snippet.split(QLatin1Char('\n'));
+    if (lines.size() < 2)
+        return snippet;
+
+    const auto textBeforeCursor = cursor.block().text().left(cursor.positionInBlock());
+    int indentationLength = 0;
+    while (indentationLength < textBeforeCursor.size() &&
+           (textBeforeCursor[indentationLength] == QLatin1Char(' ') ||
+            textBeforeCursor[indentationLength] == QLatin1Char('\t')))
+        ++indentationLength;
+    const auto indentation = textBeforeCursor.left(indentationLength);
+    // Keep an existing tab-based suite consistent with neighboring statements.
+    const bool usesTabs = indentation.startsWith(QLatin1Char('\t')) &&
+                          !indentation.contains(QLatin1Char(' '));
+    for (int lineNumber = 1; lineNumber < lines.size(); ++lineNumber) {
+        auto &line = lines[lineNumber];
+        if (line.trimmed().isEmpty())
+            continue;
+        int tabCount = 0;
+        while (tabCount < line.size() && line[tabCount] == QLatin1Char('\t'))
+            ++tabCount;
+        if (usesTabs) {
+            int spaceCount = 0;
+            while (tabCount + spaceCount < line.size() && line[tabCount + spaceCount] == QLatin1Char(' '))
+                ++spaceCount;
+            line.replace(tabCount, spaceCount / 4 * 4, QString(spaceCount / 4, QLatin1Char('\t')));
+        } else {
+            line.replace(0, tabCount, QString(tabCount * 4, QLatin1Char(' ')));
+        }
+        line.prepend(indentation);
+    }
+    return lines.join(QLatin1Char('\n'));
+}
 
 static bool portableProject(const QString &path) {
     return path.endsWith(".robomost", Qt::CaseInsensitive) || path.endsWith(".iofe", Qt::CaseInsensitive);
@@ -382,21 +418,39 @@ MainWindow::MainWindow(QWidget *p)
     m_returnToArduinoNavigation = projectButton("В Arduino", "workspaceReturnToArduino",
                                                   &MainWindow::returnToArduinoFromModel);
     m_returnToArduinoNavigation->setVisible(false);
-    const auto modelControls = [](const char *name, QWidget *parent) {
-        auto *controls = new QWidget(parent);
-        controls->setObjectName(name);
-        auto *layout = new QHBoxLayout(controls);
-        layout->setContentsMargins(0, 0, 0, 0);
-        layout->setSpacing(5);
-        return controls;
-    };
-    auto *blockModelsTool = navigation->addWidget(modelControls("blockModelControls", navigation));
-    blockModelsTool->setObjectName("blockModelTools");
-    blockModelsTool->setVisible(false);
+    auto *modes = new QWidget(navigation);
+    modes->setObjectName("workspaceModeControls");
+    auto *modesLayout = new QHBoxLayout(modes);
+    modesLayout->setContentsMargins(0, 0, 0, 0);
+    modesLayout->setSpacing(5);
+    auto *codeMode = button("Код", modesLayout, [this] {
+        m_workspace->setCurrentWidget(m_codeWorkspace);
+        updateFileWorkspaceControls();
+    });
+    codeMode->setObjectName("workspaceCode");
+    codeMode->setCheckable(true);
+    m_sendTo2D = button("2D", modesLayout, [this] {
+        if (m_workspace->currentWidget() == m_codeWorkspace) transferCurrentProgram(false);
+        else open2D();
+        updateFileWorkspaceControls();
+    });
+    m_sendTo2D->setObjectName("workspace2D");
+    m_sendTo2D->setCheckable(true);
+    m_sendTo3D = button("3D", modesLayout, [this] {
+        if (m_workspace->currentWidget() == m_codeWorkspace) transferCurrentProgram(true);
+        else open3D();
+        updateFileWorkspaceControls();
+    });
+    m_sendTo3D->setObjectName("workspace3D");
+    m_sendTo3D->setCheckable(true);
+    auto *modesTool = navigation->addWidget(modes);
+    modesTool->setObjectName("workspaceModesTool");
+    modesTool->setVisible(false);
     addToolBar(Qt::TopToolBarArea, navigation);
     connect(homeButton, &QPushButton::clicked, this, &MainWindow::returnToHome);
     m_stack->addWidget(welcomePage());
     m_workspace = new QTabWidget;
+    m_workspace->tabBar()->hide();
     m_editors = new QTabWidget;
     m_editors->setTabsClosable(true);
     m_editors->setTabBarAutoHide(true);
@@ -466,12 +520,6 @@ MainWindow::MainWindow(QWidget *p)
     });
     m_uploadRobotButton = tool("codeUploadRobot", "Загрузить на робота", "programUpload");
     connect(m_uploadRobotButton, &QToolButton::clicked, this, &MainWindow::upload);
-    auto *codeModels = modelControls("codeModelControls", assignment);
-    m_sendTo2D = button("2D", codeModels->layout(), [this] { transferCurrentProgram(false); });
-    m_sendTo2D->setObjectName("transferProgramTo2D");
-    m_sendTo3D = button("3D", codeModels->layout(), [this] { transferCurrentProgram(true); });
-    m_sendTo3D->setObjectName("transferProgramTo3D");
-    assignmentLayout->addWidget(codeModels);
     m_programMemoryButton = button("Ячейки памяти", assignmentLayout, [this] { configureProgramMemory(); });
     m_programMemoryButton->setObjectName("programMemoryButton");
     m_programMemoryButton->hide();
@@ -599,6 +647,7 @@ MainWindow::MainWindow(QWidget *p)
         syncWorkspaceLanguage();
         refreshPlatformCommands();
         updateWorkspaceVisibility();
+        updateFileWorkspaceControls();
     });
     updateWorkspaceVisibility();
     connect(m_editors, &QTabWidget::currentChanged, this, [this](int) {
@@ -657,7 +706,7 @@ MainWindow::MainWindow(QWidget *p)
         runSimulation();
     });
     connect(m_blocks, &BlocksEditor::connectDeviceRequested, this, &MainWindow::connectDevice);
-    connect(m_blocks, &BlocksEditor::stopRequested, this, &MainWindow::stop);
+    connect(m_blocks, &BlocksEditor::stopRequested, this, &MainWindow::stopSimulationByUser);
     connect(m_blocks, &BlocksEditor::themeToggleRequested, this, [this] { setTheme(!Theme::isLight()); });
     connect(m_blocks, &BlocksEditor::errorOccurred, this, [this](const QString &error) {
         if (!m_blocks->isActive() || !VisualProgram::isVisual(m_kind)) return;
@@ -872,6 +921,13 @@ MainWindow::MainWindow(QWidget *p)
         const auto elapsed = m_clock.nsecsElapsed();
         m_clock.restart();
         m_world->step(PlanarSimulationTiming::advanceSeconds(elapsed, multiplier));
+        if (m_world->relayRestartRequired()) {
+            stop();
+            launchPrograms();
+        } else if (m_world->relayAttemptFinished()) {
+            stop();
+            updateMonitor();
+        }
     });
     m_timer.start();
     m_monitorTimer.setInterval(100);
@@ -1955,7 +2011,6 @@ void MainWindow::updateWorkspaceVisibility() {
     const bool visualTab = codePage && visualEditor && (source3D || VisualProgram::kind(visualEditor->project()) == "diagram");
     const bool sceneDiagram = source3D && activeDiagramEditor();
     const bool full3D = scene3D && isFullScreen();
-    m_workspace->tabBar()->setVisible(!full3D && !codePage);
     setMinimumSize(work || circuits ? 1120 : 680, work || circuits ? 720 : 540);
     updateArduinoUiVisibility(circuits);
     menuBar()->setVisible((work || circuits) && !full3D);
@@ -1982,7 +2037,7 @@ void MainWindow::updateWorkspaceVisibility() {
     }
     for (auto *t : findChildren<QToolBar *>()) {
         if (t->objectName() == "workspaceNavigation") {
-            t->setVisible(work || circuits || schematic);
+            t->setVisible((work || circuits || schematic) && !full3D);
             continue;
         }
         if (m_arduino && m_arduino->isAncestorOf(t)) continue;
@@ -2135,7 +2190,7 @@ void MainWindow::refreshPortAliases() {
             }
             ed->setPythonCommands(filtered);
         }
-        ed->setPortAliases(SensorCatalog::portAliases(robot).keys());
+        ed->setPortAliases(ProgramPortNames::identifiers(ProgramPortNames::read(ed, robot)));
     }
 }
 
@@ -2333,6 +2388,8 @@ void MainWindow::configurePorts() {
         return;
     }
     auto *diagram = activeDiagramEditor();
+    auto *code = !diagram && m_workspace->currentWidget() == m_codeWorkspace &&
+                 m_codeWorkspace->currentWidget() == m_textCodePage ? editor() : nullptr;
     if (diagram && diagram->isReady()) {
         QString error;
         if (!diagram->flush(&error)) {
@@ -2359,22 +2416,20 @@ void MainWindow::configurePorts() {
             return;
         }
         m_simulation3D->editProgramPorts(tab->property("path").toString(), tab->property("controller3D").toString(),
-                                        tab->property("robot3D").toString(), QJsonValue::fromVariant(tab->property("water3D")), this, diagram);
+                                        tab->property("robot3D").toString(), QJsonValue::fromVariant(tab->property("water3D")),
+                                        this, diagram, code);
         return;
     }
     int id = m_robotCombo && m_robotCombo->currentIndex() >= 0 ? m_robotCombo->currentData().toInt() : -1;
     const auto programPath = activeProgramPath();
     if (VisualProgram::fileKind(programPath) == "diagram") {
         id = robotBoundToProgram2D(programPath);
-    } else if (m_workspace->currentWidget() == m_codeWorkspace && m_codeWorkspace->currentWidget() == m_textCodePage && editor()) {
-        const auto path = QFileInfo(editor()->property("path").toString()).absoluteFilePath();
-        if (QFileInfo(m_programs.value(id)).absoluteFilePath() != path)
-            for (auto it = m_programs.cbegin(); it != m_programs.cend(); ++it)
-                if (!it.value().isEmpty() && QFileInfo(it.value()).absoluteFilePath() == path) { id = it.key(); break; }
+    } else if (code) {
+        id = robotBoundToProgram2D(code->property("path").toString());
     }
     const auto robot = m_world->robotConfig(id);
     if (id < 0 || robot.isEmpty()) {
-        if (diagram) {
+        if (diagram || code) {
             configureProgramPorts(true);
             return;
         }
@@ -2382,18 +2437,27 @@ void MainWindow::configurePorts() {
         return;
     }
     if (ControllerProfile::arduino(robot)) { configureUnoPins(id); return; }
-    if (ZMRobotData::isZM(robot)) { configureZMPorts(id, diagram); return; }
+    if (ZMRobotData::isZM(robot)) { configureZMPorts(id, diagram, code); return; }
     if (m_running) {
         QMessageBox::information(this, "Порты", "Останови программу перед изменением подключений.");
         return;
     }
-    PortsDialog dlg(robot, this, diagram ? PortsDialog::Scope::Diagram : PortsDialog::Scope::Robot,
-                    sensorModes, portNames);
+    const auto scope = diagram ? PortsDialog::Scope::Diagram : code ? PortsDialog::Scope::Code : PortsDialog::Scope::Robot;
+    PortsDialog::PortValidator validate;
+    if (code) validate = [code](const QJsonObject &configuration, const QJsonObject &names) {
+        return ProgramPortNames::prepare(code, configuration, names).error;
+    };
+    const auto names = code ? QJsonValue(ProgramPortNames::read(code, robot)) : portNames;
+    PortsDialog dlg(robot, this, scope, sensorModes, names, validate);
     if (dlg.exec() == QDialog::Accepted) {
         if (!m_canvas->applyRobotConfiguration(id, dlg.configuration())) return;
         if (diagram) {
             if (dlg.programPortNamesChanged()) diagram->setProgramPortNames(dlg.programPortNames());
             diagram->setInitialSensorModes(dlg.initialSensorModes());
+        }
+        if (code && dlg.programPortNamesChanged()) {
+            const auto names = dlg.programPortNames();
+            ProgramPortNames::apply(code, ProgramPortNames::prepare(code, dlg.configuration(), names), names);
         }
         if (VisualProgram::fileKind(programPath) == "diagram") refreshConfiguration();
         if (m_kind == "cpp") synchronizePortDeclarations();
@@ -2501,6 +2565,7 @@ void MainWindow::createDocks() {
                         import.setPosition(plan.importOffset);
                         import.insertText(plan.imports);
                     }
+                    snippet = indentPythonCommand(cursor, snippet);
                 }
                 cursor.insertText(snippet);
                 cursor.endEditBlock();
@@ -2700,7 +2765,7 @@ void MainWindow::createMenus() {
             m_stateLabel->setText(m_running ? "Выполнение в 2D" : "Пауза");
         },
         QKeySequence(Qt::Key_F8))->setObjectName("pause2DAction");
-    m_stopAction = run->addAction("■ Стоп", this, &MainWindow::stop, QKeySequence(Qt::SHIFT | Qt::Key_F5));
+    m_stopAction = run->addAction("■ Стоп", this, &MainWindow::stopSimulationByUser, QKeySequence(Qt::SHIFT | Qt::Key_F5));
     addDiagramAction(run, "Отменить действие в схеме", "undo");
     addDiagramAction(run, "Повторить действие в схеме", "redo");
     run->addSeparator();
@@ -2854,7 +2919,7 @@ void MainWindow::createMenus() {
         if (dialog.exec() == QDialog::Accepted) {
             QSettings settings;
             settings.setValue("commands/coloured", coloured->isChecked());
-            settings.setValue("paths/programs", folder->text());
+            UserPaths::setProgramDirectory(folder->text());
             if (auto *action = findChild<QAction *>("colouredCommandsAction")) {
                 QSignalBlocker guard(action);
                 action->setChecked(coloured->isChecked());
@@ -3109,7 +3174,7 @@ void MainWindow::openVisualProgram(const QString &path, const QString &controlle
                 if (!blocks->property("scene3D").toBool()) upload();
             });
             connect(blocks, &BlocksEditor::connectDeviceRequested, this, &MainWindow::connectDevice);
-            connect(blocks, &BlocksEditor::stopRequested, this, &MainWindow::stop);
+            connect(blocks, &BlocksEditor::stopRequested, this, &MainWindow::stopSimulationByUser);
         }
         connect(blocks, &BlocksEditor::themeToggleRequested, this, [this] { setTheme(!Theme::isLight()); });
         connect(blocks, &BlocksEditor::errorOccurred, this, [this](const QString &message) {
@@ -4237,20 +4302,24 @@ bool MainWindow::prepareBlocksSource(const QString &code) {
     return writeBlocksSource(m_contextRobot, code);
 }
 
+QString MainWindow::generatedBlockSourcePath(int robotId) const {
+    const auto extension = ControllerProfile::extension(m_world->robotConfig(robotId));
+    return QDir(m_projectDir).absoluteFilePath(QString(".build/blocks/robot-%1").arg(robotId) + extension);
+}
+
 bool MainWindow::writeBlocksSource(int robotId, const QString &code) {
     if (code.trimmed().isEmpty()) { log("В программе нет исполняемых блоков."); return false; }
     if (m_projectDir.isEmpty()) m_projectDir = projectWorkspace();
     const bool canonical = m_blockProgramFiles.contains(robotId);
-    const auto extension = ControllerProfile::extension(m_world->robotConfig(robotId));
     auto entry = robotId == m_contextRobot ? m_entry : m_programs.value(robotId);
     if (canonical) {
-        const auto directory = QDir(m_projectDir).filePath(".build/blocks");
-        if (!QDir().mkpath(directory)) {
+        entry = generatedBlockSourcePath(robotId);
+        if (!QDir().mkpath(QFileInfo(entry).absolutePath())) {
             log("Не удалось создать папку для подготовки блоков.");
             return false;
         }
-        entry = QDir(directory).filePath(QString("robot-%1").arg(robotId) + extension);
     } else if (entry.isEmpty()) {
+        const auto extension = ControllerProfile::extension(m_world->robotConfig(robotId));
         entry = QDir(m_programScopes.value(robotId, m_projectDir))
             .filePath(QString("block_program_%1").arg(robotId) + extension);
     }
@@ -4761,6 +4830,15 @@ void MainWindow::showRobotProgram2D(int id) {
         openArduinoRobotCode(program, robot.value("arduinoPins").toObject());
     } else if (!program.isEmpty()) {
         openSource(program);
+        auto *code = editor();
+        if (code && QFileInfo(code->property("path").toString()) == QFileInfo(program) &&
+            code->property("controller3D").isValid()) {
+            code->setProperty("controller3D", QVariant());
+            code->setProperty("robot3D", QVariant());
+            code->setProperty("water3D", QVariant());
+            refreshPortAliases();
+            updateWorkspaceVisibility();
+        }
     }
 }
 
@@ -5015,6 +5093,15 @@ void MainWindow::runSimulation() {
         QMessageBox::information(this, "Запуск", "Создай или открой программу.");
         return;
     }
+    const auto scene = m_world->scene();
+    if (!scene["training"].toBool() && scene["courseRules"].toObject()["relayVersion"] == "5.3") {
+        const auto robots = scene["robots"].toArray();
+        if (robots.size() != 2 || m_programs.value(robots.at(0).toObject()["id"].toInt()).isEmpty() ||
+            m_programs.value(robots.at(1).toObject()["id"].toInt()).isEmpty()) {
+            QMessageBox::information(this, "Эстафета", "Назначь программу каждому из двух роботов.");
+            return;
+        }
+    }
     stop();
     reconcileProgramCells();
     if (m_world->scene().value("fieldProfile").toObject().value("mode") == "competitions" && !m_training->isChecked()) {
@@ -5107,8 +5194,16 @@ void MainWindow::buildNext() {
 void MainWindow::launchPrograms() {
     m_runAfterBuild = false;
     if (waterWorkspaceActive()) return;
-    m_world->reset();
-    m_graph->clear();
+    if (m_world->relayRestartRequired()) {
+        m_world->restartRelayAttempt();
+    } else {
+        m_world->reset();
+        m_graph->clear();
+    }
+    if (m_world->relayAttemptFinished()) {
+        updateMonitor();
+        return;
+    }
     m_canvas->setRunning(true);
     m_running = true;
     syncWorkspaceLanguage();
@@ -5156,6 +5251,7 @@ void MainWindow::launchPrograms() {
                     log(QString("[%1 %2] Завершено, код %3\n").arg(ControllerProfile::title(m_world->robotConfig(id))).arg(id + 1).arg(code));
                     p->deleteLater();
                     if (m_processes.isEmpty() && !m_python->running() && m_unoProcesses.isEmpty()) {
+                        m_world->finishRelayAttemptEarly();
                         m_running = false;
                         m_canvas->setRunning(false);
                         m_world->stopAll();
@@ -5188,6 +5284,13 @@ void MainWindow::launchPrograms() {
         m_canvas->setRunning(false);
         syncWorkspaceLanguage();
     }
+}
+
+void MainWindow::stopSimulationByUser() {
+    if (m_running || !m_processes.isEmpty() || m_python->running() || !m_unoProcesses.isEmpty())
+        m_world->finishRelayAttemptEarly();
+    stop();
+    updateMonitor();
 }
 
 void MainWindow::stop() {

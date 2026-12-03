@@ -3325,7 +3325,7 @@
       "id": "course-0",
       "x": 1926.2417555010804,
       "y": 2470.9171703567135,
-      "radius": 33,
+      "radius": 80,
       "color": "#eeeeee",
       "role": "obstacle",
       "motion": {

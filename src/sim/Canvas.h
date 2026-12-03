@@ -130,6 +130,8 @@ class Canvas final : public QWidget {
     bool selectionPose(QPointF *center, double *angle, double *radius) const;
     void setSelectionAngle(QJsonObject &scene, double angle) const;
     bool movableItem(const QJsonObject &item) const;
+    bool pickStart(const QPointF &screen, bool arrowOnly);
+    void drawStarts(QPainter &painter, const QJsonObject &scene) const;
 
     World *m_world;
     QString m_tool = QStringLiteral("select");
@@ -143,7 +145,10 @@ class Canvas final : public QWidget {
     bool m_autoFit = true, m_fitQueued = false;
     int m_robot = 0, m_item = -1, m_sensor = -1, m_handle = -1;
     bool m_drag = false, m_pan = false, m_draw = false, m_robotHit = false, m_rotating = false;
-    QPointF m_rotationCenter;
+    int m_startDragRobot = -1;
+    bool m_startDragRotate = false;
+    QJsonObject m_startDragPose, m_startDragPreview;
+    QPointF m_rotationCenter, m_robotDragOrigin;
     double m_rotationStartPointer = 0, m_rotationStartAngle = 0;
     QPointF m_pressScreen, m_lastScreen, m_pressWorld, m_currentWorld;
     QJsonObject m_before;

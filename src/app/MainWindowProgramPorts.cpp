@@ -2,6 +2,7 @@
 #include "ControllerProfile.h"
 #include "NXCCompiler.h"
 #include "PortDeclarations.h"
+#include "ProgramPortNames.h"
 #include "PythonPortDeclarations.h"
 #include "../arduino/CircuitWorkspace.h"
 #include "../blocks/BlocksEditor.h"
@@ -173,10 +174,53 @@ void replaceManagedText(QPlainTextEdit *editor, const QString &before, const QSt
 }
 }
 
+QJsonObject ProgramPortNames::read(const CodeEditor *code, const QJsonObject &robot) {
+    const auto source = code->toPlainText();
+    const auto language = ControllerProfile::sourceKind(code->property("path").toString());
+    auto names = language == "python" ? PythonPortDeclarations::readNames(source, robot)
+               : language == "nxc" ? namesFromDefines(source, false) : PortDeclarations::readNames(source);
+    if (names.isEmpty()) names = namesFromProfile(robot);
+    return names;
+}
+
+PortDeclarationUpdate ProgramPortNames::prepare(const CodeEditor *code, const QJsonObject &robot, const QJsonObject &names) {
+    const auto source = code->toPlainText();
+    const auto language = ControllerProfile::sourceKind(code->property("path").toString());
+    const auto config = programConfiguration(robot, names);
+    if (language == "python") return PythonPortDeclarations::synchronize(source, config, true);
+    if (language == "nxc") return NXCCompiler::synchronizeAliases(source, config, true);
+    return PortDeclarations::synchronize(source, config, true);
+}
+
+QStringList ProgramPortNames::identifiers(const QJsonObject &names) {
+    QStringList aliases;
+    for (const auto &group : names) {
+        for (const auto &value : group.toObject()) {
+            for (const auto &name : value.toString().split(',', Qt::SkipEmptyParts)) {
+                if (!name.trimmed().isEmpty()) aliases.append(name.trimmed());
+            }
+        }
+    }
+    return aliases;
+}
+
+void ProgramPortNames::apply(CodeEditor *code, const PortDeclarationUpdate &update, const QJsonObject &names) {
+    if (!update.error.isEmpty()) return;
+    if (update.changed) replaceManagedText(code, code->toPlainText(), update.text);
+    code->setPortAliases(identifiers(names));
+}
+
 void MainWindow::configureProgramPorts(bool namesOnly) {
-    if (!namesOnly && activeDiagramEditor()) {
-        configurePorts();
-        return;
+    if (!namesOnly) {
+        auto *native = m_workspace->currentWidget() == m_codeWorkspace &&
+                       m_codeWorkspace->currentWidget() == m_textCodePage ? editor() : nullptr;
+        const auto path = native ? native->property("path").toString() : QString();
+        const bool boundText = native && ControllerProfile::sourceKind(path) != "ino" &&
+                               (editing3DProgram() || robotBoundToProgram2D(path) >= 0);
+        if (boundText || activeDiagramEditor()) {
+            configurePorts();
+            return;
+        }
     }
     auto *code = static_cast<QPlainTextEdit *>(editor());
     auto *blocks = qobject_cast<BlocksEditor *>(m_editors->currentWidget());

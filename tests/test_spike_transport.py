@@ -1,11 +1,14 @@
 """Check public SPIKE BLE message handling and the packaged compiler locally."""
+import asyncio
 from pathlib import Path
 from struct import pack
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'runtime' / 'spike'))
+from ble_bridge import Bridge, reply_error
 from prime_ble import Prime, frame, unframe
 from pybricks_ble import COMMAND, CAPABILITIES, DEVICE_ID, FIRMWARE, Pybricks, compile_program
 from source_profile import profile
@@ -41,8 +44,9 @@ class TransportTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_pybricks_identifies_hubs(self):
         class Client:
-            def __init__(self, product):
+            def __init__(self, product, status=bytes((0, 0, 0, 0, 0, 0, 3))):
                 self.product = product
+                self.status = status
 
             async def read_gatt_char(self, uuid):
                 return {
@@ -53,7 +57,7 @@ class TransportTests(unittest.IsolatedAsyncioTestCase):
 
             async def start_notify(self, uuid, receive):
                 self.uuid = uuid
-                receive(uuid, bytes((0, 0, 0, 0, 0, 0, 3)))
+                receive(uuid, self.status)
 
         for product, model in ((0x81, 'Prime'), (0x83, 'Essential')):
             client = Client(product)
@@ -61,6 +65,58 @@ class TransportTests(unittest.IsolatedAsyncioTestCase):
             await hub.initialize()
             self.assertEqual((hub.model, hub.abi, hub.slot), (model, (6, 3), 3))
             self.assertEqual(client.uuid, COMMAND)
+
+        for size in (5, 6):
+            hub = Pybricks(Client(0x81, bytes(size)), lambda *_args, **_kw: None, lambda: None)
+            await asyncio.wait_for(hub.initialize(), 1)
+            self.assertIsNone(hub.slot)
+            with self.assertRaisesRegex(ValueError, 'не сообщил выбранную ячейку'):
+                await hub.upload(Path('program.py'), 'pass', 0)
+            hub.received(COMMAND, bytes((0, 0, 0, 0, 0, 0, 2)))
+            self.assertEqual(hub.slot, 2)
+
+    async def test_connection_reports_ble_and_gatt_failures_and_preserves_cause(self):
+        class Client:
+            is_connected = False
+
+            def __init__(self, device, **_):
+                self.device = device
+
+            async def connect(self):
+                if self.device == 'timeout':
+                    raise asyncio.TimeoutError
+                self.is_connected = True
+
+            async def read_gatt_char(self, uuid):
+                if uuid == DEVICE_ID:
+                    return pack('<BHHH', 1, 0x0397, 0x83, 0)
+                if uuid == FIRMWARE:
+                    return b'4.1.1'
+                raise OSError('GATT unavailable')
+
+            async def disconnect(self):
+                raise OSError('Cleanup failed')
+
+        for device, phase, cause in (
+                ('timeout', 'установлении связи Bluetooth', 'Истекло время ожидания'),
+                ('gatt', 'чтении параметров загрузки Pybricks', 'GATT unavailable')):
+            with self.subTest(device=device), patch('ble_bridge.emit') as emit:
+                bridge = Bridge()
+                bridge.bleak = lambda: (Client, None)
+                bridge.devices = {device: (device, 'Test hub', Pybricks)}
+                with self.assertRaisesRegex(ConnectionError, phase) as failed:
+                    await bridge.connect(device)
+                message = str(failed.exception)
+                self.assertIn(cause, message)
+                self.assertIn('Test hub', message)
+                self.assertNotIn('Cleanup failed', message)
+                if device == 'gatt':
+                    self.assertIn('SPIKE Essential', message)
+                    self.assertIn('прошивка 4.1.1', message)
+                self.assertEqual(bridge.state(), {})
+                reply_error({'action': 'connect', 'id': 42}, message)
+                emit.assert_any_call('log', text=message + '\n')
+                emit.assert_called_with(id=42, ok=False, error=message, logged=True)
 
     async def test_packaged_compiler(self):
         with tempfile.TemporaryDirectory() as temporary:

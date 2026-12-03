@@ -3,6 +3,7 @@
 #include "InstalledComponents.h"
 #include "PythonRunner.h"
 #include "PythonPortDeclarations.h"
+#include "ProgramPortNames.h"
 #include "ControllerProfile.h"
 #include "InstalledComponents.h"
 #include "NXCCompiler.h"
@@ -223,7 +224,12 @@ void MainWindow::switchProgramContext(int id) {
 }
 
 void MainWindow::programFinished() {
-    if (!m_running || !m_processes.isEmpty() || m_python->running() || !m_unoProcesses.isEmpty()) {
+    if (!m_processes.isEmpty() || m_python->running() || !m_unoProcesses.isEmpty()) {
+        refreshSimulationControls();
+        return;
+    }
+    const bool finishedRelay = m_world->finishRelayAttemptEarly();
+    if (!m_running && !finishedRelay) {
         refreshSimulationControls();
         return;
     }
@@ -562,7 +568,7 @@ void MainWindow::connectZMROBO(bool usbOnly) {
             : transport == ZMROBOConnection::Bluetooth ? "Подключить по Bluetooth"
             : uploadingProgram ? "Загрузка программы" : "Выбрать диск");
     };
-    const auto discover = [&](ZMROBOConnection::Transport method) {
+    const auto discover = [&](ZMROBOConnection::Transport method, bool refresh = false) {
         if (method != transport || pages->currentWidget() != results) devices->clear();
         transport = method;
         searching = true;
@@ -571,7 +577,7 @@ void MainWindow::connectZMROBO(bool usbOnly) {
                         : transport == ZMROBOConnection::USBStorage ? "Ищем USB-диски роботов…"
                                                                     : "Ищем COM-порты для отладки по USB…");
         updateControls();
-        m_zmDevice->scan(transport);
+        m_zmDevice->scan(transport, refresh);
     };
     connect(disk, &QPushButton::clicked, &dialog, [&] {
 #ifdef Q_OS_WIN
@@ -591,7 +597,7 @@ void MainWindow::connectZMROBO(bool usbOnly) {
 #endif
         discover(ZMROBOConnection::Bluetooth);
     });
-    connect(scan, &QPushButton::clicked, &dialog, [&] { discover(transport); });
+    connect(scan, &QPushButton::clicked, &dialog, [&] { discover(transport, true); });
     connect(back, &QPushButton::clicked, &dialog, [&] {
         m_zmDevice->cancelConnectionAttempt();
         pages->setCurrentWidget(methods);
@@ -990,17 +996,21 @@ void MainWindow::refreshRobotMemory() {
     const int id = m_robotCombo->currentIndex() < 0 ? -1 : m_robotCombo->currentData().toInt();
     const auto robot = m_world->robotConfig(id);
     const bool hasMemory = ZMRobotData::isZM(robot);
-    m_robotPanel->setTabEnabled(m_robotPanel->indexOf(m_robotMemory), hasMemory);
+    if (!hasMemory && m_robotPanel->currentWidget() == m_robotMemory)
+        m_robotPanel->setCurrentWidget(m_robotConfiguration);
+    m_robotPanel->setTabVisible(m_robotPanel->indexOf(m_robotMemory), hasMemory);
     m_robotMemory->setEnabled(hasMemory && !m_running && m_processes.isEmpty());
     const auto cells = robot.value("cells").toObject();
     m_robotMemory->setValues(hasMemory ? programCells(robotProgramFile(id), cells) : QJsonObject{});
 }
 
-void MainWindow::configureZMPorts(int id, BlocksEditor *diagram) {
+void MainWindow::configureZMPorts(int id, BlocksEditor *diagram, CodeEditor *code) {
     if (m_running || !m_processes.isEmpty()) return;
     const auto robot = m_world->robotConfig(id);
     if (!ZMRobotData::isZM(robot)) return;
-    const auto storedNames = diagram ? diagram->project().value("portNames") : QJsonValue();
+    const bool programAliases = diagram || code;
+    const auto storedNames = code ? QJsonValue(ProgramPortNames::read(code, robot))
+        : diagram ? diagram->project().value("portNames") : QJsonValue();
     const auto motorNameDefaults = (storedNames.isObject() ? storedNames.toObject() : robot).value("motorNames").toObject();
     const auto sensorNameDefaults = (storedNames.isObject() ? storedNames.toObject() : robot).value("sensorNames").toObject();
     const auto drive = robot.value("drive").toObject();
@@ -1008,7 +1018,7 @@ void MainWindow::configureZMPorts(int id, BlocksEditor *diagram) {
     QDialog dialog(this);
     dialog.setObjectName("zmPortsDialog");
     dialog.setWindowTitle(QStringLiteral("Устройства и порты · ") + robot.value("controller").toString());
-    dialog.resize(diagram ? 750 : 600, 620);
+    dialog.resize(programAliases ? 750 : 600, 620);
     auto *layout = new QVBoxLayout(&dialog);
     auto *scroll = new QScrollArea(&dialog);
     scroll->setWidgetResizable(true);
@@ -1057,7 +1067,7 @@ void MainWindow::configureZMPorts(int id, BlocksEditor *diagram) {
     auto *sensorLayout = new QGridLayout(sensorGroup);
     sensorLayout->setColumnStretch(1, 1);
     QStringList sensorHeaders{"Порт", "Устройство", "Высота, см", "Направление"};
-    if (diagram) sensorHeaders.append("Имя в программе");
+    if (programAliases) sensorHeaders.append("Имя в программе");
     for (int col = 0; col < sensorHeaders.size(); ++col)
         sensorLayout->addWidget(new QLabel(sensorHeaders.at(col)), 0, col);
     content->addWidget(sensorGroup);
@@ -1099,7 +1109,7 @@ void MainWindow::configureZMPorts(int id, BlocksEditor *diagram) {
         motorNamesForm->addRow(QStringLiteral("Имя M%1 в программе").arg(i + 1), name);
         motorNames.append(name);
     }
-    if (diagram)
+    if (programAliases)
         motorLayout->addRow(motorNamesForm);
     else
         detailsLayout->addLayout(motorNamesForm);
@@ -1107,7 +1117,7 @@ void MainWindow::configureZMPorts(int id, BlocksEditor *diagram) {
 
     for (int port = 1; port <= sensorCount; ++port) {
         const auto sensor = sensors.value(port);
-        const auto label = QString(diagram ? "P%1" : "S%1").arg(port);
+        const auto label = QString(programAliases ? "P%1" : "S%1").arg(port);
         auto *type = new QComboBox(sensorGroup);
         type->addItem(QStringLiteral("Не подключён"), "none");
         for (const auto &info : definitions) type->addItem(info.title, info.id);
@@ -1127,7 +1137,7 @@ void MainWindow::configureZMPorts(int id, BlocksEditor *diagram) {
 
         auto *page = new QWidget(placements);
         auto *form = new QFormLayout(page);
-        auto *name = new QLineEdit(diagram ? sensorNameDefaults.value(QString::number(port)).toString(
+        auto *name = new QLineEdit(programAliases ? sensorNameDefaults.value(QString::number(port)).toString(
             storedNames.isObject() ? QString() : sensor.value("name").toString()) : sensor.value("name").toString());
         name->setObjectName("sensorName" + QString::number(port));
         name->setPlaceholderText(tr("Необязательно"));
@@ -1136,7 +1146,7 @@ void MainWindow::configureZMPorts(int id, BlocksEditor *diagram) {
         for (auto *coordinate : {x, y}) { coordinate->setRange(-1000, 1000); coordinate->setDecimals(1); }
         x->setValue(sensor.value("x").toDouble(100));
         y->setValue(sensor.value("y").toDouble(0));
-        if (diagram)
+        if (programAliases)
             sensorLayout->addWidget(name, port, 4);
         else
             form->addRow(QStringLiteral("Имя в программе"), name);
@@ -1194,8 +1204,9 @@ void MainWindow::configureZMPorts(int id, BlocksEditor *diagram) {
     for (const auto &row : rows)
         connect(row.type, qOverload<int>(&QComboBox::currentIndexChanged), &dialog, refreshLighting);
     refreshLighting();
-    if (diagram) {
-        auto *hint = new QLabel(tr("Имена портов сохраняются в блок-схеме."), &dialog);
+    if (programAliases) {
+        auto *hint = new QLabel(diagram ? tr("Имена портов сохраняются в блок-схеме.")
+                                        : tr("Имена портов сохраняются в программе."), &dialog);
         hint->setWordWrap(true);
         content->addWidget(hint);
     }
@@ -1209,7 +1220,7 @@ void MainWindow::configureZMPorts(int id, BlocksEditor *diagram) {
             sensorAliases[QString::number(i + 1)] = rows.at(i).name->text().trimmed();
         return QJsonObject{{"motorNames", motors}, {"sensorNames", sensorAliases}};
     };
-    const auto initialNames = diagram ? readProgramNames() : QJsonObject{};
+    const auto initialNames = programAliases ? readProgramNames() : QJsonObject{};
 
     auto *status = new QLabel(&dialog);
     status->setWordWrap(true);
@@ -1242,7 +1253,7 @@ void MainWindow::configureZMPorts(int id, BlocksEditor *diagram) {
             const auto name = motorNames.at(i)->text().trimmed();
             if (!name.isEmpty()) names[ZMRobotData::portName(i)] = name;
         }
-        if (!diagram) next["motorNames"] = names;
+        if (!programAliases) next["motorNames"] = names;
         QJsonArray connected;
         for (int i = 0; i < rows.size(); ++i) {
             const auto &row = rows.at(i);
@@ -1252,7 +1263,7 @@ void MainWindow::configureZMPorts(int id, BlocksEditor *diagram) {
             sensor["port"] = i + 1;
             sensor["type"] = type;
             sensor["platform"] = "zmrobo";
-            if (!diagram) sensor["name"] = row.name->text().trimmed();
+            if (!programAliases) sensor["name"] = row.name->text().trimmed();
             sensor["x"] = row.x->value();
             sensor["y"] = row.y->value();
             if (hasAngle(type) || type == "line") {
@@ -1263,9 +1274,9 @@ void MainWindow::configureZMPorts(int id, BlocksEditor *diagram) {
             connected.append(sensor);
         }
         next["sensors"] = connected;
-        const auto programNames = diagram ? readProgramNames() : QJsonObject{};
+        const auto programNames = programAliases ? readProgramNames() : QJsonObject{};
         auto aliasConfiguration = next;
-        if (diagram) {
+        if (programAliases) {
             aliasConfiguration["motorNames"] = programNames.value("motorNames");
             aliasConfiguration["sensorNames"] = programNames.value("sensorNames");
         }
@@ -1280,8 +1291,15 @@ void MainWindow::configureZMPorts(int id, BlocksEditor *diagram) {
             status->setText(error);
             return;
         }
+        const auto codeUpdate = code && programNames != initialNames
+            ? ProgramPortNames::prepare(code, next, programNames) : PortDeclarationUpdate{};
+        if (!codeUpdate.error.isEmpty()) {
+            status->setText(codeUpdate.error);
+            return;
+        }
         if (m_canvas->applyRobotConfiguration(id, next)) {
             if (diagram && programNames != initialNames) diagram->setProgramPortNames(programNames);
+            if (code && programNames != initialNames) ProgramPortNames::apply(code, codeUpdate, programNames);
             synchronizePortDeclarations();
             dialog.accept();
         }

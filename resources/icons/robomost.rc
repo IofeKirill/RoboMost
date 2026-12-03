@@ -3,8 +3,8 @@
 1 ICON "robomost.ico"
 
 1 VERSIONINFO
-FILEVERSION 0,4,0,0
-PRODUCTVERSION 0,4,0,0
+FILEVERSION 0,4,2,0
+PRODUCTVERSION 0,4,2,0
 FILEFLAGSMASK 0x3fL
 FILEFLAGS 0x0L
 FILEOS 0x40004L
@@ -16,12 +16,12 @@ BEGIN
         BLOCK "040904B0"
         BEGIN
             VALUE "FileDescription", "RoboMost - Robot Programming Environment\0"
-            VALUE "FileVersion", "0.4.0.0\0"
+            VALUE "FileVersion", "0.4.2.0\0"
             VALUE "InternalName", "RoboMost\0"
             VALUE "LegalCopyright", L"\x00a9 \x0418\x043e\x0444\x0435 \x041a\x0438\x0440\x0438\x043b\x043b \x0414\x043c\x0438\x0442\x0440\x0438\x0435\x0432\x0438\x0447\0"
             VALUE "OriginalFilename", "RoboMost.exe\0"
             VALUE "ProductName", "RoboMost\0"
-            VALUE "ProductVersion", "0.4.0-alpha\0"
+            VALUE "ProductVersion", "0.4.2-alpha\0"
         END
     END
     BLOCK "VarFileInfo"

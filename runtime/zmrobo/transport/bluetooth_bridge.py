@@ -6,6 +6,13 @@ import re
 import sys
 from bluetooth_protocol import SERVICE, NOTIFY, WRITE, Replies, command, firmware_version, file_header, pages
 from controller_policy import unsupported_h_device, reject_unsupported_h_device
+from remembered_bluetooth import directory, remember_device, remembered_devices
+
+
+E6_BUFFERED_SOURCE_THRESHOLD = 2048
+E6_SOURCE_CHUNK = 192
+SOURCE_BUFFER = b'__robomost_repl_source'
+TRACEBACK = b'Traceback (most recent call last):'
 
 
 def emit(message):
@@ -14,6 +21,23 @@ def emit(message):
 
 def event(event_name, **fields):
     emit({'event': event_name, **fields})
+
+
+def python_error(payload, source=None):
+    text = payload.decode('gbk', errors='backslashreplace').replace('\r\n', '\n')
+    text = text.strip('\x04\r\n ')
+    text = re.sub(r'(?:\x04+>|\n>{1,3})$', '', text).strip('\x04\r\n ')
+    if source and 'SyntaxError:' in text:
+        frames = re.findall(r'File "<(?:stdin|string)>", line (\d+)', text)
+        lines = source.splitlines()
+        if frames and 0 < (line := int(frames[-1])) <= len(lines):
+            text += f'\nСтрока {line} отправленного кода: {lines[line - 1].strip()}'
+    return 'Ошибка Python на контроллере:\n' + text
+
+
+def raw_prompt_received(buffer):
+    # Current MicroPython sends Ctrl-D before the prompt. Older E6 replies can omit it.
+    return buffer.endswith((b'\x04>', b'\r\n>'))
 
 
 def encode_source(value):
@@ -41,7 +65,7 @@ def validate_filename(name, extension=".py"):
 
 
 class ControllerBLE:
-    def __init__(self, scanner, client_class):
+    def __init__(self, scanner, client_class, remembered_directory=None):
         self.scanner = scanner
         self.client_class = client_class
         self.client = None
@@ -56,11 +80,16 @@ class ControllerBLE:
         self.closing = False
         self.session = 0
         self.scan_results = {}
+        self.remembered_directory = remembered_directory
+        self.offer_remembered = True
         self.version = None
         self.controller = None
         self.ble_recovery_address = None
         self.prepare_opcodes = (0x90, 0x87)
         self.runtime_tail = bytearray()
+        self.runtime_source = None
+        self.runtime_starting = False
+        self.runtime_error = None
 
     def info(self):
         state = {'address': self.address, 'name': self.name, 'version': self.version, 'running': self.running}
@@ -68,9 +97,18 @@ class ControllerBLE:
             state['controller'] = self.controller
         return state
 
-    async def scan(self):
+    async def scan(self, refresh=None):
         if self.running:
             raise ValueError('Остановите программу перед новым поиском Bluetooth-устройств.')
+        show_remembered = refresh is False or (refresh is None and self.offer_remembered)
+        self.offer_remembered = False
+        if show_remembered:
+            known = [device for device in remembered_devices(self.remembered_directory)
+                     if not unsupported_h_device(device['address'], device['name'])]
+            if known:
+                # The desktop's next scan is the explicit «Найти снова» action.
+                self.scan_results.clear()
+                return [{**device, 'name': device['name'] + ' · сохранён'} for device in known]
         found = await self.scanner.discover(timeout=8, return_adv=True)
         self.scan_results = {device.address: (device, adv) for device, adv in found.values()
                              if not unsupported_h_device(device.address, device.name, adv.local_name,
@@ -83,18 +121,25 @@ class ControllerBLE:
     def notify(self, _sender, data):
         event('log', message='RX: ' + bytes(data).hex(' '))
         self.replies.feed(data)
-        if self.running:
-            # Runtime diagnostics only: OK does not imply successful program completion.
-            self.runtime_tail.extend(data)
-            completed = b'\x04>' in self.runtime_tail
-            if b'\x04Traceback (most recent call last)' in self.runtime_tail:
-                event('runtimeError', message=bytes(self.runtime_tail).decode('gbk', errors='backslashreplace'))
-                self.runtime_tail.clear()
-            if len(self.runtime_tail) > 2048:
-                del self.runtime_tail[:-512]
-            if completed:
-                self.running = False
-                event('state', **self.info())
+        if not self.running:
+            return
+        # A traceback and its final prompt can span several BLE notifications.
+        self.runtime_tail.extend(data)
+        trace = self.runtime_tail.find(b'\x04' + TRACEBACK)
+        completed = self.runtime_tail.endswith(b'\x04>') or (trace >= 0 and raw_prompt_received(self.runtime_tail))
+        if not completed:
+            if len(self.runtime_tail) > 16384:
+                del self.runtime_tail[:-8192]
+            return
+        if trace >= 0:
+            self.runtime_error = python_error(bytes(self.runtime_tail[trace + 1:]), self.runtime_source)
+        self.runtime_tail.clear()
+        self.runtime_source = None
+        self.running = False
+        if not self.runtime_starting:
+            if self.runtime_error:
+                event('runtimeError', message=self.runtime_error)
+            event('state', **self.info())
 
     def disconnected(self, client, session):
         if session != self.session or client is not self.client or not self.address:
@@ -116,6 +161,9 @@ class ControllerBLE:
         self.running = False
         self.raw = False
         self.runtime_tail.clear()
+        self.runtime_source = None
+        self.runtime_starting = False
+        self.runtime_error = None
 
     def require_connection(self):
         if not self.address or self.client is None or not self.client.is_connected:
@@ -135,8 +183,14 @@ class ControllerBLE:
             return self.info()
         await self.disconnect(stop=not recovering, forget=not recovering)
         pair = None if recovering else self.scan_results.get(address)
-        device = pair[0] if pair else await self.scanner.find_device_by_address(address, timeout=3 if recovering else 8)
+        saved = not recovering and pair is None and any(
+            device['address'].casefold() == address.casefold()
+            for device in remembered_devices(self.remembered_directory))
+        device = pair[0] if pair else await self.scanner.find_device_by_address(
+            address, timeout=3 if recovering or saved else 8)
         if device is None or device.address.casefold() != address.casefold():
+            if saved:
+                raise ValueError('Сохранённый робот не ответил. Включи его и нажми «Найти снова».')
             raise ValueError('Контроллер не найден. Повторите поиск.')
         reject_unsupported_h_device(address, device.name, pair[1].local_name if pair else None,
                                     getattr(device, 'metadata', {}))
@@ -221,6 +275,11 @@ class ControllerBLE:
             self.version = version
             self.controller = model
             self.ble_recovery_address = address if model == 'E7' else None
+            try:
+                remember_device(self.remembered_directory, address, self.name, model)
+            except OSError as error:
+                event('log', message='Не удалось сохранить подключение Bluetooth: ' + str(error))
+            self.offer_remembered = True
             event('state', **self.info())
             return self.info()
         except BaseException:
@@ -250,16 +309,18 @@ class ControllerBLE:
     async def request(self, opcode, timeout=5):
         return await self.exchange(command(opcode), bytes([0x86, 0xAB, 0x14, 0xE8, opcode]), 20, timeout)
 
-    async def text_request(self, packet, marker, echo=None, timeout=5):
-        future = self.replies.expect_text(marker, echo)
+    async def text_request(self, packet, marker, echo=None, timeout=5, *, check_traceback=True, predicate=None):
+        future = self.replies.expect_text(marker, echo, predicate)
         event('log', message=f'TX REPL: {len(packet)} bytes')
         try:
             await self.write(packet)
             result = await asyncio.wait_for(future, timeout)
             # A delayed raw-REPL KeyboardInterrupt belongs to the Stop we requested.
             expected_interrupt = packet == b'\x02' and b'KeyboardInterrupt' in result
-            if b'Traceback' in result and not expected_interrupt:
-                raise ValueError('Ошибка Python на контроллере: ' + repr(result))
+            after_echo = result.find(echo) + len(echo) if echo else 0
+            trace = result.find(TRACEBACK, after_echo)
+            if check_traceback and trace >= 0 and not expected_interrupt:
+                raise ValueError(python_error(result[trace:]))
             return result
         finally:
             if not future.done():
@@ -271,6 +332,8 @@ class ControllerBLE:
         self.require_connection()
         self.running = False  # KeyboardInterrupt is expected for the stop we requested.
         self.runtime_tail.clear()
+        self.runtime_source = None
+        self.runtime_error = None
         await self.write(b'\x03')
         await asyncio.sleep(0.05)
         await self.write(b'\x03')
@@ -281,12 +344,32 @@ class ControllerBLE:
         event('state', **self.info())
         return self.info()
 
+    async def stage_long_source(self, content):
+        # Separate short REPL commands avoid a single large, unacknowledged raw input.
+        initialize = SOURCE_BUFFER + b' = bytearray(); print(0)\n'
+        await self.write(initialize)
+        await self.text_request(b'\x04', b'OK', predicate=raw_prompt_received)
+        checksum = 0
+        for offset in range(0, len(content), E6_SOURCE_CHUNK):
+            chunk = content[offset:offset + E6_SOURCE_CHUNK]
+            size = offset + len(chunk)
+            checksum += sum(chunk)
+            packet = (SOURCE_BUFFER + b'.extend(' + repr(chunk).encode('ascii')
+                      + b'); print(len(' + SOURCE_BUFFER + b'), sum(' + SOURCE_BUFFER + b'))\n')
+            await self.write(packet)
+            result = await self.text_request(b'\x04', b'OK', predicate=raw_prompt_received)
+            expected = f'{size} {checksum}'.encode('ascii')
+            if not re.fullmatch(rb'OK' + expected + rb'\r?\n\x04{0,2}>', result):
+                raise IOError(f'E6 не подтвердил приём кода до байта {size} из {len(content)}.')
+        return b"exec(bytes(globals().pop('" + SOURCE_BUFFER + b"')))\n"
+
     async def play(self, source):
         content = encode_source(source)
         self.require_connection()
         if self.running or self.raw:
             await self.stop()
         stage = 'подготовка режима Python'
+        staged = False
         try:
             for opcode in self.prepare_opcodes:
                 stage = f'команда {opcode:02X}'
@@ -306,20 +389,36 @@ class ControllerBLE:
             await asyncio.sleep(0.05)
             await self.text_request(b'\x01', b'\r\n>', echo=b'raw REPL')
             self.raw = True
+            if self.info().get('controller') == 'E6' and len(content) > E6_BUFFERED_SOURCE_THRESHOLD:
+                stage = 'передача кода с подтверждением E6'
+                staged = True
+                event('log', message=f'E6: передаём {len(content)} байт кода короткими командами с подтверждением.')
+                content = await self.stage_long_source(content)
             stage = 'передача кода'
             for offset in range(0, len(content), 512):
                 await self.write(content[offset:offset + 512])
                 await asyncio.sleep(0.02)
             self.runtime_tail.clear()
+            self.runtime_source = source
+            self.runtime_error = None
             self.running = True
             stage = 'подтверждение запуска кода'
-            await self.text_request(b'\x04', b'OK')
+            self.runtime_starting = True
+            try:
+                await self.text_request(b'\x04', b'OK', check_traceback=False)
+            finally:
+                self.runtime_starting = False
+            if self.runtime_error:
+                raise ValueError(self.runtime_error)
             event('state', **self.info())
             return {'accepted': True, **self.info()}
         except BaseException as error:
             event('log', message='Play: сбой на этапе «' + stage + '»: ' + (str(error) or type(error).__name__))
             try:
                 await self.stop()
+                if staged:
+                    cleanup = b"globals().pop('" + SOURCE_BUFFER + b"', None); pass"
+                    await self.text_request(cleanup + b'\r\n', b'>>> ', echo=cleanup)
             except Exception:
                 event('log', message='После ошибки Play остановку подтвердить не удалось. Остановите программу на контроллере.')
             if isinstance(error, asyncio.TimeoutError):
@@ -413,7 +512,7 @@ async def main():
     except ImportError as error:
         event('fatal', message='Не удалось загрузить библиотеку Bluetooth: ' + str(error) + '. Проверьте комплектность сборки ZMROBO или выбранный внешний Python.')
         return
-    backend = ControllerBLE(BleakScanner, BleakClient)
+    backend = ControllerBLE(BleakScanner, BleakClient, remembered_directory=directory())
     event('ready')
     try:
         while True:
@@ -425,7 +524,7 @@ async def main():
                 request = json.loads(line)
                 action = request.get('action')
                 if action == 'scan':
-                    result = await backend.scan()
+                    result = await backend.scan(refresh=request.get('refresh'))
                 elif action == 'connect':
                     result = await backend.connect(request.get('address'))
                 elif action == 'reconnect':

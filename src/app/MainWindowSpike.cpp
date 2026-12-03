@@ -63,6 +63,8 @@ bool MainWindow::connectSpike() {
     found->setObjectName("spikeDevicePicker");
     layout->addWidget(found);
     auto *status = new QLabel;
+    status->setTextFormat(Qt::PlainText);
+    status->setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::TextSelectableByKeyboard);
     status->setWordWrap(true);
     layout->addWidget(status);
     auto *slotForm = new QFormLayout;

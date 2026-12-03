@@ -330,12 +330,12 @@
           maxSize: 30,
           strictSize: true,
           runningMaxSize: 50,
-          source: "\u042D\u0441\u0442\u0430\u0444\u0435\u0442\u0430, \u0432\u0435\u0440\u0441\u0438\u044F 5.1 \u043E\u0442 06.02.2026, \u043F\u043F. 2\u20137",
+          source: "Эстафета, версия 5.3 от 23.11.2026, пп. 1–7",
           goal: "\u041F\u043E\u043E\u0447\u0435\u0440\u0451\u0434\u043D\u043E \u043F\u0440\u043E\u0445\u043E\u0434\u0438\u0442\u0435 \u043F\u043E\u043B\u043D\u044B\u0435 \u043A\u0440\u0443\u0433\u0438 \u0441 \u043F\u0430\u043B\u043E\u0447\u043A\u043E\u0439 \u0438 \u043F\u0435\u0440\u0435\u0434\u0430\u0432\u0430\u0439\u0442\u0435 \u0435\u0451 \u0432 \u0437\u043E\u043D\u0435 \u043F\u0435\u0440\u0435\u0434\u0430\u0447\u0438. \u041F\u043E\u0441\u0442\u0430\u0440\u0430\u0439\u0442\u0435\u0441\u044C \u0432\u044B\u043F\u043E\u043B\u043D\u0438\u0442\u044C \u0431\u043E\u043B\u044C\u0448\u0435 \u043F\u0435\u0440\u0435\u0434\u0430\u0447 \u0437\u0430 3 \u043C\u0438\u043D\u0443\u0442\u044B.",
-          start: "\u0414\u0432\u0430 \u0440\u043E\u0431\u043E\u0442\u0430 \u0446\u0435\u043B\u0438\u043A\u043E\u043C \u0432\u043D\u0443\u0442\u0440\u0438 \u0437\u043E\u043D\u044B \u043F\u0435\u0440\u0435\u0434\u0430\u0447\u0438, \u0432\u0434\u043E\u043B\u044C \u043B\u0438\u043D\u0438\u0438, \u043F\u043E \u0443\u043C\u043E\u043B\u0447\u0430\u043D\u0438\u044E \u043B\u0438\u0446\u043E\u043C \u0434\u0440\u0443\u0433 \u043A \u0434\u0440\u0443\u0433\u0443. \u041F\u0430\u043B\u043E\u0447\u043A\u0430 \u0441\u0442\u043E\u0438\u0442 \u043D\u0430 \u043F\u0435\u0440\u0435\u0441\u0435\u0447\u0435\u043D\u0438\u0438 \u0442\u0440\u0430\u0441\u0441\u044B \u0438 \u043F\u0435\u0440\u0435\u0434\u043D\u0435\u0439 \u0433\u0440\u0430\u043D\u0438\u0446\u044B \u0437\u043E\u043D\u044B; \u043F\u0440\u043E\u0441\u0432\u0435\u0442 \u043C\u0435\u0436\u0434\u0443 \u0433\u0440\u0430\u043D\u0438\u0446\u0430\u043C\u0438 \u2014 60 \u0441\u043C.",
-          restrictions: "\u041D\u0430 \u0441\u0442\u0430\u0440\u0442\u0435 \u0433\u0430\u0431\u0430\u0440\u0438\u0442 \u043A\u0430\u0436\u0434\u043E\u0433\u043E \u043C\u0435\u043D\u0435\u0435 30 \xD7 30 \u0441\u043C, \u043F\u043E\u0441\u043B\u0435 \u0441\u0442\u0430\u0440\u0442\u0430 \u2014 \u043D\u0435 \u0431\u043E\u043B\u0435\u0435 50 \xD7 50 \u0441\u043C. \u041F\u0435\u0440\u0435\u0434\u0430\u0447\u0430: \u043F\u043E\u0441\u0442\u0430\u0432\u0438\u0442\u044C \u043F\u0430\u043B\u043E\u0447\u043A\u0443 \u043D\u0430 \u043F\u043E\u043B \u0432 \u0437\u043E\u043D\u0435 \u0438 \u043E\u0442\u043F\u0443\u0441\u0442\u0438\u0442\u044C, \u0437\u0430\u0442\u0435\u043C \u0434\u0440\u0443\u0433\u043E\u0439 \u0440\u043E\u0431\u043E\u0442 \u0437\u0430\u0445\u0432\u0430\u0442\u044B\u0432\u0430\u0435\u0442 \u0435\u0451 \u0438 \u043F\u043E\u043B\u043D\u043E\u0441\u0442\u044C\u044E \u0432\u044B\u0435\u0437\u0436\u0430\u0435\u0442 \u0441 \u043D\u0435\u0439 \u043D\u0430 \u0442\u0440\u0430\u0441\u0441\u0443.",
-          result: "\u041E\u0434\u043D\u0430 \u043F\u043E\u0434\u0442\u0432\u0435\u0440\u0436\u0434\u0451\u043D\u043D\u0430\u044F \u043F\u0435\u0440\u0435\u0434\u0430\u0447\u0430 \u2014 1 \u0431\u0430\u043B\u043B. \u041F\u043E\u0442\u0435\u0440\u044F \u043F\u0430\u043B\u043E\u0447\u043A\u0438 \u0432\u043D\u0435 \u0437\u043E\u043D\u044B \u0438\u043B\u0438 \u0441\u0445\u043E\u0434 \u0441 \u043B\u0438\u043D\u0438\u0438 \u2014 \u043C\u0438\u043D\u0443\u0441 1 \u0431\u0430\u043B\u043B. \u041F\u0440\u0438 \u0440\u0430\u0432\u0435\u043D\u0441\u0442\u0432\u0435 \u043F\u0435\u0440\u0435\u0434\u0430\u0447 \u0441\u0440\u0430\u0432\u043D\u0438\u0432\u0430\u0435\u0442\u0441\u044F \u0432\u0440\u0435\u043C\u044F \u043F\u0435\u0440\u0432\u043E\u0439 \u043F\u0435\u0440\u0435\u0434\u0430\u0447\u0438.",
-          adaptation: "\u0413\u043E\u0440\u043A\u0438 \u0438 \u0431\u043E\u0440\u0434\u044E\u0440\u044B \u043D\u0435 \u0438\u043C\u0435\u044E\u0442 \u0432\u044B\u0441\u043E\u0442\u044B \u0432 \u043C\u043E\u0434\u0435\u043B\u0438. \u041F\u043E\u0441\u043B\u0435 \u0441\u0445\u043E\u0434\u0430 \u0442\u0435\u043A\u0443\u0449\u0438\u0439 \u0437\u0430\u0435\u0437\u0434 \u0437\u0430\u0432\u0435\u0440\u0448\u0430\u0435\u0442\u0441\u044F \u0441 \u0441\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u0438\u0435\u043C \u0448\u0442\u0440\u0430\u0444\u0430; \u0440\u0443\u0447\u043D\u043E\u0439 \u043F\u0435\u0440\u0435\u0437\u0430\u043F\u0443\u0441\u043A \u043D\u0430\u0447\u0438\u043D\u0430\u0435\u0442 \u043D\u043E\u0432\u044B\u0439 \u0437\u0430\u0435\u0437\u0434."
+          start: "Оба робота стоят целиком внутри зоны передачи, вдоль линии один за другим. Поставь палочку вертикально на одну из двух круглых отметок. Направление движения выбирает команда. Отсчёт 180 секунд начинается с первого пересечения проекцией робота линии зоны. К этому моменту должны быть запущены оба робота.",
+          restrictions: "Стартовый габарит меньше 30 × 30 см, после старта до 50 × 50 см. Горка и бордюры расположены на прямых не менее чем за 15 см до закругления. В команде до двух участников в возрасте 12–15 лет.",
+          result: "Число подтверждённых передач минус число сходов. При равенстве сравнивается время первой передачи. После схода роботы перезапускаются со старта, отсчёт продолжается. Досрочная остановка добавляет один сход и фиксирует время попытки 180 секунд.",
+          adaptation: "В 3D горка и бордюры имеют регламентную высоту. Результат заезда определяет судья."
         },
         rescue: {
           limit: 480,
@@ -1085,6 +1085,8 @@
             data.rules.limit = 180;
             data.rules.maxSize = 30;
             data.rules.relay = true;
+            data.rules.relayVersion = "5.3";
+            data.rules.relayBoundaryWidth = 3;
             data.rules.line = true;
             data.starts = structuredClone(approved.relay.starts);
             data.rules.transfer = zone("\u041F\u0435\u0440\u0435\u0434\u0430\u0447\u0430", 307.5, 235, 83, 30);
@@ -1096,7 +1098,19 @@
             }
             data.rules.transfer.rect = [left - 1.5, y - 15, 66, 30];
             data.starts = [[left + 15, y, 0], [right - 15, y, 180]];
-            data.rules.baton = prop(left, y, "can", { color: "#da7b2c", role: "baton" });
+            for (const x of [left, right]) {
+              shape("ellipse", [[x - 2.9, y - 2.9], [x + 2.9, y + 2.9]], 0.5, "#7a8a91", null, true);
+              data.shapes.at(-1).marker = "relay-baton-start";
+            }
+            const curbAngle = Math.atan2(21, 47.5);
+            data.rules.terrain = {
+              hill: { point: [291.75, 259.5], heading: Math.atan2(-141, 62.5) * 180 / Math.PI, length: 30, height: 4, width: 30 },
+              curbs: [-2.5, 2.5].map((offset) => ({
+                point: [398.75 + offset * Math.cos(curbAngle), 177 + offset * Math.sin(curbAngle)],
+                heading: curbAngle * 180 / Math.PI, length: 0.75, height: 0.75, width: 30
+              }))
+            };
+            data.rules.baton = prop(left, y, "can", { color: "#959aa0", role: "baton", appearance: "relay-baton" });
             const lapRoute = (reverse) => {
               const dense = resample(reverse ? points.slice().reverse() : points, 5), exit = reverse ? right : left, arrival = reverse ? left - 12 : right + 12;
               let begin = 0;
@@ -3022,7 +3036,8 @@
     if (typeof water === "boolean" && water !== aquaMode2) return -1;
     const key = programPath(path);
     if (!key) return -1;
-    const matches = slots2.map((slot, index) => programPath(slot.program?.reference?.path) === key && (!controller || robots2[index]?.options.controller === controller) ? index : -1).filter((index) => index >= 0);
+    const matches = slots2.map((slot, index) => slot.program?.assigned === true && programPath(slot.program.reference?.path) === key &&
+      (!controller || robots2[index]?.options.controller === controller) ? index : -1).filter((index) => index >= 0);
     if (robotId) return matches.find((index) => slots2[index].id === robotId) ?? -1;
     return matches.length === 1 ? matches[0] : -1;
   }
@@ -3057,6 +3072,10 @@
     });
     for (const [index, port] of (options2.ports || []).entries()) {
       rows.push(row("drive:" + index, driveNames[index] || "\u041C\u043E\u0442\u043E\u0440 " + (index + 1), port, motorName, motorChoices));
+      const direction = (reversed) => reversed ? "Обратное" : "Обычное";
+      rows.push(row("reverse:" + index, (driveNames[index] || "Мотор " + (index + 1)) + " · направление",
+        options2.reversed?.[index] === true, direction,
+        [false, true].map((reversed) => ({ id: String(reversed), label: direction(reversed) }))));
     }
     for (const joint of descriptor.articulation?.joints || []) {
       if (joint.motor) rows.push(row(
@@ -3068,13 +3087,32 @@
       ));
     }
     for (const [port, device] of Object.entries(devices || {})) {
+      const camera = device.kind === "camera";
+      const portLabel = (value) => (camera ? "P" : "S") + value;
+      const validPorts = camera
+        ? roboMostVision.cameraPorts(controller, device.cameraModel).map((value) => ({ id: String(value), label: portLabel(value) }))
+        : sensorChoices;
+      const title = device.title || DEVICE_NAMES[device.kind] || device.kind;
       rows.push(row(
         "sensor:" + port,
-        device.title || DEVICE_NAMES[device.kind] || device.kind,
+        title,
         port,
-        (value) => "S" + value,
-        sensorChoices
+        portLabel,
+        validPorts
       ));
+      const geometry = [];
+      if (Number.isFinite(device.height)) {
+        const heightCm = (device.height * (options2.modelScale ?? 1) * 100).toLocaleString("ru", { maximumFractionDigits: 1 });
+        geometry.push("Высота " + heightCm + " см");
+      }
+      if (device.direction) {
+        const direction = { down: "вниз", forward: "вперёд", model: "по конструкции" }[device.direction];
+        if (direction) geometry.push("Направление " + direction);
+      }
+      if (geometry.length) {
+        const display = geometry.join(" · ");
+        rows.push({ key: "geometry:" + port, label: title + " · " + portLabel(port), value: display, display });
+      }
     }
     return rows;
   }
@@ -3088,6 +3126,7 @@
       if (row.choices ? !row.choices.some((choice) => choice.id === value) : value !== row.value)
         throw Error("\u041D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u043D\u043E\u0435 \u043F\u043E\u0434\u043A\u043B\u044E\u0447\u0435\u043D\u0438\u0435 \u0434\u043B\u044F \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0430 \xAB" + row.label + "\xBB.");
       picked[row.key] = value;
+      if (!row.choices || row.key.startsWith("reverse:")) continue;
       const family = options2.controller === UNO ? "pin" : row.key.startsWith("sensor:") ? "sensor" : "motor";
       const key = family + ":" + value;
       const unchanged = row.value === value;
@@ -3099,6 +3138,7 @@
     if (water) return {};
     return {
       ports: (options2.ports || []).map((_, index) => Number(picked["drive:" + index])),
+      reversed: (options2.ports || []).map((_, index) => picked["reverse:" + index] === "true"),
       jointPorts: Object.fromEntries(rows.filter((row) => row.key.startsWith("joint:")).map((row) => [row.key.slice(6), Number(picked[row.key])])),
       devices: Object.fromEntries(Object.entries(devices || {}).map(([port, device]) => [picked["sensor:" + port], device])),
       sensorPorts: options2.sensorPorts?.map((port) => Number(picked["sensor:" + port] ?? port)),
@@ -72742,6 +72782,19 @@ void main() {
 
   // src/participants.js
   var MAX_ROBOTS = 8;
+  const startColors = [0xff4a5d, 0x1675ed, 0x229646, 0xbe47db, 0xf38405, 0x009b9b, 0xdf398d, 0x906919];
+  function assignStartColors(participants) {
+    const used = new Set();
+    const unmatched = [];
+    for (const slot of participants) {
+      if (startColors.includes(slot.startColor) && !used.has(slot.startColor)) used.add(slot.startColor);
+      else unmatched.push(slot);
+    }
+    for (const slot of unmatched) {
+      slot.startColor = startColors.find((color) => !used.has(color));
+      used.add(slot.startColor);
+    }
+  }
   var KEYS2 = ["arduinoPins", "profile", "studio", "geometry", "drive", "wheelDirt", "ports", "sensorPorts", "reversed", "motorModels", "devices", "jointPorts", "totalMass", "mass", "rpm", "torque", "friction", "modelScale", "realistic", "realism", "mecanum", "robotLibraryId"];
   function revisedKlannOptions(o) {
     if (o?.profile !== "klann-e6" || o.mass !== 0.92) return o;
@@ -72762,7 +72815,7 @@ void main() {
     const bank = participantBank(field2), profiles = bank === "twins" ? ["robotSonar", "robot1"] : bank === "relay" || bank === "tennis" ? ["robotSonar", "robotSonar"] : bank === "slalom" || bank === "travel" ? ["robotSonar"] : bank === "rally" ? ["car"] : [initial.profile || "robot1"];
     return profiles.map((profile, i) => ({ id: "robot-" + (i + 1), name: bank === "twins" ? i ? "\u0412\u0435\u0434\u043E\u043C\u044B\u0439" : "\u0412\u0435\u0434\u0443\u0449\u0438\u0439" : "\u0420\u043E\u0431\u043E\u0442 " + (i + 1), options: bank === "normal" ? robotOptions(initial) : { profile, realistic: !!initial.realistic, realism: initial.realism ?? 75 }, cells: {} }));
   }
-  var copySlots = (slots2) => slots2.map((p, i) => ({ id: "robot-" + (i + 1), name: String(p.name || "\u0420\u043E\u0431\u043E\u0442 " + (i + 1)).slice(0, 100), options: robotOptions(p.options || p), cells: structuredClone(p.cells || {}), program: p.program ? structuredClone(p.program) : null }));
+  var copySlots = (slots2) => slots2.map((p, i) => ({ id: "robot-" + (i + 1), name: String(p.name || "\u0420\u043E\u0431\u043E\u0442 " + (i + 1)).slice(0, 100), startColor: p.startColor, options: robotOptions(p.options || p), cells: structuredClone(p.cells || {}), program: p.program ? structuredClone(p.program) : null }));
   function createParticipants(saved2, field2, initial) {
     let current = participantBank(field2), banks = {};
     const load = (state, nextField = field2, active = initial) => {
@@ -72786,6 +72839,9 @@ void main() {
     } };
   }
   var teamField = (field2) => ["twins", "relay", "tennis"].includes(participantBank(field2)) && !isPersonalField(field2);
+  function requiredPrograms(field2, robotCount) {
+    return teamField(field2) && (courseId(field2) !== "tennis" || robotCount > 1) ? 2 : 1;
+  }
   function validateParticipants(field2, robots2) {
     const bank = participantBank(field2);
     if (teamField(field2) && robots2.length > 2) throw Error("\u0414\u043B\u044F \u044D\u0442\u043E\u0433\u043E \u043A\u043E\u043C\u0430\u043D\u0434\u043D\u043E\u0433\u043E \u043F\u043E\u043B\u0438\u0433\u043E\u043D\u0430 \u043D\u0443\u0436\u043D\u044B \u0434\u0432\u0430 \u0440\u043E\u0431\u043E\u0442\u0430.");
@@ -73900,6 +73956,16 @@ void main() {
         d.objects.push({ id: "travel-hill", kind: "hill", x, z, size: [r.length / 100, r.height / 100, r.width / 100], heading: -r.heading * Math.PI / 180, mass: 0, color: "#ffffff", surface: true });
       }
     }
+    if (id === "relay") {
+      const { hill, curbs = [] } = terrain;
+      const obstacles = [...(hill ? [["hill", hill]] : []), ...curbs.map((curb) => ["platform", curb])];
+      for (const [index, [kind, feature]] of obstacles.entries()) {
+        const [x, z] = point2(feature.point);
+        d.objects.push({ id: "relay-obstacle-" + index, kind, x, z,
+          size: [feature.length / 100, feature.height / 100, feature.width / 100],
+          heading: -feature.heading * Math.PI / 180, mass: 0, color: "#f6f6f6", surface: true });
+      }
+    }
     if (id === "rescue") {
       for (const [role, key, color2] of [["live", "liveTriangle", "#279a51"], ["dead", "deadTriangle", "#b12d2d"]]) {
         const source = scene2.evacuation?.[role] || scene2.rules?.[key];
@@ -73987,7 +74053,7 @@ void main() {
     d.starts = (scene2.starts || [start]).map((s) => [...point2(s), s[2] * Math.PI / 180]);
     d.objects = (scene2.props || []).map((p, i) => {
       const cfg = scene2.propSettings?.[scene2.propIds?.[i]] || {}, radius = cfg.radius != null ? cfg.radius / 100 : cfg.role === "obstacle" ? 0.08 : cfg.role === "baton" ? 0.025 : ["white", "black"].includes(cfg.role) ? 0.035 : ["live", "dead"].includes(cfg.role) ? 0.0225 : null, position = point2(p);
-      return { id: "prop-" + i, kind: p[2], x: position[0], z: position[1], color: cfg.color || (p[2] === "can" ? "#eeeeee" : BALLS[cfg.ballType || "tennis"].color), ...radius != null ? { radius } : {}, ...p[2] === "ball" ? { ballType: cfg.ballType || "tennis" } : p[2] === "can" ? { mass: CAN_MASS } : {}, ...cfg.role ? { role: cfg.role } : {}, ...cfg.material ? { material: cfg.material, metallic: cfg.material === "silver" } : {}, ...cfg.reflectance != null ? { reflectance: cfg.reflectance } : {}, ...cfg.role === "obstacle" ? { height: 0.2, material: "matte", mass: 0 } : {}, ...cfg.motion ? { motion: { min: cfg.motion.min / 100, max: cfg.motion.max / 100, speed: cfg.motion.speed / 100, originX: point2([cfg.motion.originX || 0, cfg.motion.originY || 0])[0], originZ: point2([cfg.motion.originX || 0, cfg.motion.originY || 0])[1], heading: cfg.motion.heading || 0 } } : {} };
+      return { id: "prop-" + i, kind: p[2], x: position[0], z: position[1], color: cfg.color || (p[2] === "can" ? "#eeeeee" : BALLS[cfg.ballType || "tennis"].color), ...radius != null ? { radius } : {}, ...p[2] === "ball" ? { ballType: cfg.ballType || "tennis" } : p[2] === "can" ? { mass: CAN_MASS } : {}, ...cfg.role ? { role: cfg.role } : {}, ...cfg.material ? { material: cfg.material, metallic: cfg.material === "silver" } : {}, ...cfg.reflectance != null ? { reflectance: cfg.reflectance } : {}, ...cfg.role === "obstacle" ? { height: 0.2, material: "matte", mass: 0 } : {}, ...cfg.appearance === "relay-baton" ? { appearance: "relay-baton", height: 0.1, material: "matte" } : {}, ...cfg.motion ? { motion: { min: cfg.motion.min / 100, max: cfg.motion.max / 100, speed: cfg.motion.speed / 100, originX: point2([cfg.motion.originX || 0, cfg.motion.originY || 0])[0], originZ: point2([cfg.motion.originX || 0, cfg.motion.originY || 0])[1], heading: cfg.motion.heading || 0 } } : {} };
     });
     let courseRules = scene2.rules || scene2.task?.course || {};
     if (family === "parking" && !courseRules.blackWalls) {
@@ -75653,7 +75719,7 @@ void main() {
   var uid = () => Math.random().toString(36).slice(2, 10);
   var copy = (x) => x?.background ? { ...structuredClone({ ...x, background: null }), background: { ...x.background, rect: x.background.rect.slice() } } : structuredClone(x);
   var distance = (a2, b2) => Math.hypot(a2[0] - b2[0], a2[1] - b2[1]);
-  function fieldEditor({ $: $2, renderer: renderer2, camera: camera2, scene: scene2, controls: controls2, busy, getData, getWorld, change, vscode: vscode2, fit: fit2, status: status2, legacy, getRobotIndex = () => 0, onSelectRobot, pickDevice: pickDevice2, aqua }) {
+  function fieldEditor({ $: $2, renderer: renderer2, camera: camera2, scene: scene2, controls: controls2, busy, getData, getWorld, change, vscode: vscode2, fit: fit2, status: status2, legacy, getRobotIndex = () => 0, getStartMarkers = () => [], invalidate, onSelectRobot, pickDevice: pickDevice2, aqua }) {
     const variant = $2("newVariant"), pane = $2("field");
     pane.replaceChildren();
     pane.innerHTML = `<p id="fieldName" class="muted"></p><select id="fieldPreset"><option value="">\u0412\u044B\u0431\u0435\u0440\u0438 \u0442\u0440\u0430\u0441\u0441\u0443\u2026</option></select><div class="row"><button id="loadField">\u041E\u0442\u043A\u0440\u044B\u0442\u044C XML / \u043F\u043E\u043B\u0435\u2026</button><button id="saveField">\u0421\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u044C \u043F\u043E\u043B\u0435\u2026</button></div><div class="row"><button id="loadFieldImage">\u041F\u043E\u0434\u043B\u043E\u0436\u0438\u0442\u044C \u0438\u0437\u043E\u0431\u0440\u0430\u0436\u0435\u043D\u0438\u0435\u2026</button><button id="newField">\u0411\u0435\u043B\u043E\u0435 \u043F\u043E\u043B\u0435</button></div><div class="form"><label>\u0428\u0438\u0440\u0438\u043D\u0430 \u043F\u043E\u043B\u044F, \u043C<input id="fieldW" type="number" min="0.2" max="40" step="0.1" value="8"></label><label>\u0412\u044B\u0441\u043E\u0442\u0430 \u043F\u043E\u043B\u044F, \u043C<input id="fieldH" type="number" min="0.2" max="40" step="0.1" value="7"></label></div><button id="resizeField">\u041F\u0440\u0438\u043C\u0435\u043D\u0438\u0442\u044C \u0440\u0430\u0437\u043C\u0435\u0440</button><label>\u0421\u043A\u043E\u0440\u043E\u0441\u0442\u044C \u0441\u0438\u043C\u0443\u043B\u044F\u0446\u0438\u0438<select id="rate"><option value="1">1\xD7</option><option value="2">2\xD7</option><option value="4">4\xD7</option></select></label><div id="fieldTools" class="field-tools"></div><div class="row"><button id="undoField">\u21B6 \u041E\u0442\u043C\u0435\u043D\u0438\u0442\u044C</button><button id="redoField">\u21B7 \u041F\u043E\u0432\u0442\u043E\u0440\u0438\u0442\u044C</button><button id="deleteField">\u0423\u0434\u0430\u043B\u0438\u0442\u044C</button></div><label id="snapLabel"><input id="snapField" type="checkbox"> \u041F\u0440\u0438\u0432\u044F\u0437\u043A\u0430 1 \u0441\u043C</label>`;
@@ -75770,7 +75836,7 @@ void main() {
     properties.setAttribute("role", "dialog");
     properties.setAttribute("aria-label", "\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u0432\u044B\u0431\u0440\u0430\u043D\u043D\u043E\u0433\u043E \u043F\u0440\u0435\u0434\u043C\u0435\u0442\u0430");
     properties.hidden = true;
-    properties.innerHTML = `<div class="inspector-head"><strong id="fieldSelection">\u041D\u0438\u0447\u0435\u0433\u043E \u043D\u0435 \u0432\u044B\u0431\u0440\u0430\u043D\u043E</strong><button id="closeInspector" title="\u0417\u0430\u043A\u0440\u044B\u0442\u044C \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438" aria-label="\u0417\u0430\u043A\u0440\u044B\u0442\u044C \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438">\xD7</button></div><section id="shapeProperties"><div class="form"><label>\u041B\u0438\u043D\u0438\u044F, \u043C\u043C<input id="lineWidth" type="number" min="1" max="1000" value="20"></label><label>\u0426\u0432\u0435\u0442<input id="inkColor" type="color" value="#111111"></label><label><input id="fillShape" type="checkbox"> \u0417\u0430\u043B\u0438\u0432\u043A\u0430</label></div><button id="applyShape">\u041F\u0440\u0438\u043C\u0435\u043D\u0438\u0442\u044C \u043A \u0444\u0438\u0433\u0443\u0440\u0435</button></section><section id="objectPosition"><div class="form"><label>X, \u0441\u043C<input id="objectX" type="number" step="0.5"></label><label>Z, \u0441\u043C<input id="objectZ" type="number" step="0.5"></label><label>\u041F\u043E\u0432\u043E\u0440\u043E\u0442, \xB0<input id="objectAngle" type="number" min="-180" max="180" step="1"></label><label>\u0426\u0435\u043D\u0442\u0440 \u043F\u043E \u0432\u044B\u0441\u043E\u0442\u0435, \u0441\u043C<input id="objectY" type="number" step="0.1"></label></div></section><section id="objectProperties"><div class="form"><label>\u0426\u0432\u0435\u0442 \u043F\u0440\u0435\u0434\u043C\u0435\u0442\u0430<input id="objectColor" type="color" value="#eeeeee"></label><label>\u0414\u0438\u0430\u043C\u0435\u0442\u0440 / \u0441\u0442\u043E\u0440\u043E\u043D\u0430, \u0441\u043C<input id="objectSize" type="number" min="1" max="100" value="6.6"></label><label id="canHeightLabel">\u0412\u044B\u0441\u043E\u0442\u0430, \u0441\u043C<input id="canHeight" type="number" min="0.1" max="100" value="12"></label><label>\u041C\u0430\u0441\u0441\u0430, \u0433<input id="objectMass" type="number" min="0" max="100000" value="40"></label><label id="ballTypeLabel">\u041C\u044F\u0447<select id="ballType"></select></label><label id="ballBounceLabel">\u041E\u0442\u0441\u043A\u043E\u043A<input id="ballBounce" type="number" min="0" max="1" step="0.05" value="0.5"></label></div><button id="applyObject">\u041F\u0440\u0438\u043C\u0435\u043D\u0438\u0442\u044C \u043A \u043F\u0440\u0435\u0434\u043C\u0435\u0442\u0443</button></section><section id="motionProperties" hidden><h2>\u0414\u0432\u0438\u0436\u0435\u043D\u0438\u0435 \u043C\u0435\u0436\u0434\u0443 \u0442\u043E\u0447\u043A\u0430\u043C\u0438</h2><div class="form"><label>\u0421\u043A\u043E\u0440\u043E\u0441\u0442\u044C, \u043C\u043C/\u0441<input id="motionSpeed" type="number" min="1" max="1000" step="5"></label><span></span><label>\u041D\u0430\u0447\u0430\u043B\u043E X, \u0441\u043C<input id="motionAX" type="number" step="0.5"></label><label>\u041D\u0430\u0447\u0430\u043B\u043E Z, \u0441\u043C<input id="motionAZ" type="number" step="0.5"></label><label>\u041A\u043E\u043D\u0435\u0446 X, \u0441\u043C<input id="motionBX" type="number" step="0.5"></label><label>\u041A\u043E\u043D\u0435\u0446 Z, \u0441\u043C<input id="motionBZ" type="number" step="0.5"></label></div><button id="applyMotion">\u041F\u0440\u0438\u043C\u0435\u043D\u0438\u0442\u044C \u0434\u0432\u0438\u0436\u0435\u043D\u0438\u0435</button></section><section id="wallProperties" hidden><div class="form"><label>\u0414\u043B\u0438\u043D\u0430, \u0441\u043C<input id="wallLength" type="number" min="1" max="4000" step="1" value="100"></label><label>\u0422\u043E\u043B\u0449\u0438\u043D\u0430, \u0441\u043C<input id="wallThickness" type="number" min="0.1" max="100" step="0.1" value="2"></label><label>\u0412\u044B\u0441\u043E\u0442\u0430, \u0441\u043C<input id="wallHeight" type="number" min="0.1" max="300" step="1" value="10"></label><label>\u0423\u0433\u043E\u043B, \xB0<input id="wallAngle" type="number" min="-180" max="180" step="1" value="0"></label><label>\u0426\u0432\u0435\u0442 \u0441\u0442\u0435\u043D\u044B<input id="wallColor" type="color" value="#ce6b22"></label></div><button id="applyWall">\u041F\u0440\u0438\u043C\u0435\u043D\u0438\u0442\u044C \u043A \u0441\u0442\u0435\u043D\u0435</button></section><section id="solidProperties" hidden><div class="form"><label>\u0414\u043B\u0438\u043D\u0430, \u0441\u043C<input id="solidLength" type="number" min="0.1" max="4000" step="0.1"></label><label>\u0428\u0438\u0440\u0438\u043D\u0430, \u0441\u043C<input id="solidWidth" type="number" min="0.1" max="4000" step="0.1"></label><label>\u0412\u044B\u0441\u043E\u0442\u0430, \u0441\u043C<input id="solidHeight" type="number" min="0.01" max="300" step="0.1"></label><label>\u0426\u0432\u0435\u0442<input id="solidColor" type="color"></label><label>\u041C\u0430\u0441\u0441\u0430, \u0433<input id="solidMass" type="number" min="0" max="100000" step="1" value="0"></label></div><button id="applySolid">\u041F\u0440\u0438\u043C\u0435\u043D\u0438\u0442\u044C \u043A \u043F\u0440\u0435\u0434\u043C\u0435\u0442\u0443</button></section><section id="robotProperties" hidden><div class="form"><label>X, \u0441\u043C<input id="robotX" type="number" step="0.5"></label><label>Z, \u0441\u043C<input id="robotZ" type="number" step="0.5"></label><label>\u041D\u0430\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u0438\u0435, \xB0<input id="robotHeading" type="number" min="-180" max="180" step="1"></label></div><button id="applyRobotPose">\u041F\u0440\u0438\u043C\u0435\u043D\u0438\u0442\u044C \u043F\u043E\u043B\u043E\u0436\u0435\u043D\u0438\u0435</button><button id="openRobotSettings">\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u0440\u043E\u0431\u043E\u0442\u0430</button><details><summary>\u0421\u043C\u0435\u0449\u0435\u043D\u0438\u0435 \u043E\u0442\u043D\u043E\u0441\u0438\u0442\u0435\u043B\u044C\u043D\u043E \u0441\u0442\u0430\u0440\u0442\u0430</summary><div class="form"><label>\u0421\u043C\u0435\u0449\u0435\u043D\u0438\u0435, \u0441\u043C<input id="startOffset" type="number" value="0" min="-100" max="100" step="0.5"></label><label>\u0423\u0433\u043E\u043B, \xB0<input id="startAngle" type="number" value="0" min="-180" max="180" step="5"></label></div><button id="applyField">\u0412\u0435\u0440\u043D\u0443\u0442\u044C \u0440\u043E\u0431\u043E\u0442\u0430 \u043D\u0430 \u0441\u0442\u0430\u0440\u0442</button></details><p class="muted">\u0422\u044F\u043D\u0438 \u0441\u0442\u0440\u0435\u043B\u043A\u0443 \u043D\u0430 \u043F\u043E\u043B\u0443, \u0447\u0442\u043E\u0431\u044B \u043F\u043E\u0432\u0435\u0440\u043D\u0443\u0442\u044C \u0440\u043E\u0431\u043E\u0442\u0430.</p></section>`;
+    properties.innerHTML = `<div class="inspector-head"><strong id="fieldSelection">\u041D\u0438\u0447\u0435\u0433\u043E \u043D\u0435 \u0432\u044B\u0431\u0440\u0430\u043D\u043E</strong><button id="closeInspector" title="\u0417\u0430\u043A\u0440\u044B\u0442\u044C \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438" aria-label="\u0417\u0430\u043A\u0440\u044B\u0442\u044C \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438">\xD7</button></div><section id="shapeProperties"><div class="form"><label>\u041B\u0438\u043D\u0438\u044F, \u043C\u043C<input id="lineWidth" type="number" min="1" max="1000" value="20"></label><label>\u0426\u0432\u0435\u0442<input id="inkColor" type="color" value="#111111"></label><label><input id="fillShape" type="checkbox"> \u0417\u0430\u043B\u0438\u0432\u043A\u0430</label></div><button id="applyShape">\u041F\u0440\u0438\u043C\u0435\u043D\u0438\u0442\u044C \u043A \u0444\u0438\u0433\u0443\u0440\u0435</button></section><section id="objectPosition"><div class="form"><label>X, \u0441\u043C<input id="objectX" type="number" step="0.5"></label><label>Z, \u0441\u043C<input id="objectZ" type="number" step="0.5"></label><label>\u041F\u043E\u0432\u043E\u0440\u043E\u0442, \xB0<input id="objectAngle" type="number" min="-180" max="180" step="1"></label><label>\u0426\u0435\u043D\u0442\u0440 \u043F\u043E \u0432\u044B\u0441\u043E\u0442\u0435, \u0441\u043C<input id="objectY" type="number" step="0.1"></label></div></section><section id="objectProperties"><div class="form"><label>\u0426\u0432\u0435\u0442 \u043F\u0440\u0435\u0434\u043C\u0435\u0442\u0430<input id="objectColor" type="color" value="#eeeeee"></label><label>\u0414\u0438\u0430\u043C\u0435\u0442\u0440 / \u0441\u0442\u043E\u0440\u043E\u043D\u0430, \u0441\u043C<input id="objectSize" type="number" min="1" max="100" value="6.6"></label><label id="canHeightLabel">\u0412\u044B\u0441\u043E\u0442\u0430, \u0441\u043C<input id="canHeight" type="number" min="0.1" max="100" value="12"></label><label>\u041C\u0430\u0441\u0441\u0430, \u0433<input id="objectMass" type="number" min="0" max="100000" value="40"></label><label id="ballTypeLabel">\u041C\u044F\u0447<select id="ballType"></select></label><label id="ballBounceLabel">\u041E\u0442\u0441\u043A\u043E\u043A<input id="ballBounce" type="number" min="0" max="1" step="0.05" value="0.5"></label></div><button id="applyObject">\u041F\u0440\u0438\u043C\u0435\u043D\u0438\u0442\u044C \u043A \u043F\u0440\u0435\u0434\u043C\u0435\u0442\u0443</button></section><section id="motionProperties" hidden><h2>\u0414\u0432\u0438\u0436\u0435\u043D\u0438\u0435 \u043C\u0435\u0436\u0434\u0443 \u0442\u043E\u0447\u043A\u0430\u043C\u0438</h2><div class="form"><label>\u0421\u043A\u043E\u0440\u043E\u0441\u0442\u044C, \u043C\u043C/\u0441<input id="motionSpeed" type="number" min="1" max="1000" step="5"></label><span></span><label>\u041D\u0430\u0447\u0430\u043B\u043E X, \u0441\u043C<input id="motionAX" type="number" step="0.5"></label><label>\u041D\u0430\u0447\u0430\u043B\u043E Z, \u0441\u043C<input id="motionAZ" type="number" step="0.5"></label><label>\u041A\u043E\u043D\u0435\u0446 X, \u0441\u043C<input id="motionBX" type="number" step="0.5"></label><label>\u041A\u043E\u043D\u0435\u0446 Z, \u0441\u043C<input id="motionBZ" type="number" step="0.5"></label></div><button id="applyMotion">\u041F\u0440\u0438\u043C\u0435\u043D\u0438\u0442\u044C \u0434\u0432\u0438\u0436\u0435\u043D\u0438\u0435</button></section><section id="wallProperties" hidden><div class="form"><label>\u0414\u043B\u0438\u043D\u0430, \u0441\u043C<input id="wallLength" type="number" min="1" max="4000" step="1" value="100"></label><label>\u0422\u043E\u043B\u0449\u0438\u043D\u0430, \u0441\u043C<input id="wallThickness" type="number" min="0.1" max="100" step="0.1" value="2"></label><label>\u0412\u044B\u0441\u043E\u0442\u0430, \u0441\u043C<input id="wallHeight" type="number" min="0.1" max="300" step="1" value="10"></label><label>\u0423\u0433\u043E\u043B, \xB0<input id="wallAngle" type="number" min="-180" max="180" step="1" value="0"></label><label>\u0426\u0432\u0435\u0442 \u0441\u0442\u0435\u043D\u044B<input id="wallColor" type="color" value="#ce6b22"></label></div><button id="applyWall">\u041F\u0440\u0438\u043C\u0435\u043D\u0438\u0442\u044C \u043A \u0441\u0442\u0435\u043D\u0435</button></section><section id="solidProperties" hidden><div class="form"><label>\u0414\u043B\u0438\u043D\u0430, \u0441\u043C<input id="solidLength" type="number" min="0.1" max="4000" step="0.1"></label><label>\u0428\u0438\u0440\u0438\u043D\u0430, \u0441\u043C<input id="solidWidth" type="number" min="0.1" max="4000" step="0.1"></label><label>\u0412\u044B\u0441\u043E\u0442\u0430, \u0441\u043C<input id="solidHeight" type="number" min="0.01" max="300" step="0.1"></label><label>\u0426\u0432\u0435\u0442<input id="solidColor" type="color"></label><label>\u041C\u0430\u0441\u0441\u0430, \u0433<input id="solidMass" type="number" min="0" max="100000" step="1" value="0"></label></div><button id="applySolid">\u041F\u0440\u0438\u043C\u0435\u043D\u0438\u0442\u044C \u043A \u043F\u0440\u0435\u0434\u043C\u0435\u0442\u0443</button></section><section id="robotProperties" hidden><div class="form"><label>X, \u0441\u043C<input id="robotX" type="number" step="0.5"></label><label>Z, \u0441\u043C<input id="robotZ" type="number" step="0.5"></label><label>\u041D\u0430\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u0438\u0435, \xB0<input id="robotHeading" type="number" min="-180" max="180" step="1"></label></div><button id="applyRobotPose">\u041F\u0440\u0438\u043C\u0435\u043D\u0438\u0442\u044C \u043F\u043E\u043B\u043E\u0436\u0435\u043D\u0438\u0435</button><button id="openRobotSettings">\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u0440\u043E\u0431\u043E\u0442\u0430</button><details><summary>\u0421\u043C\u0435\u0449\u0435\u043D\u0438\u0435 \u043E\u0442\u043D\u043E\u0441\u0438\u0442\u0435\u043B\u044C\u043D\u043E \u0441\u0442\u0430\u0440\u0442\u0430</summary><div class="form"><label>\u0421\u043C\u0435\u0449\u0435\u043D\u0438\u0435, \u0441\u043C<input id="startOffset" type="number" value="0" min="-100" max="100" step="0.5"></label><label>\u0423\u0433\u043E\u043B, \xB0<input id="startAngle" type="number" value="0" min="-180" max="180" step="5"></label></div><button id="applyField">\u0412\u0435\u0440\u043D\u0443\u0442\u044C \u0440\u043E\u0431\u043E\u0442\u0430 \u043D\u0430 \u0441\u0442\u0430\u0440\u0442</button></details><p id="robotPoseHint" class="muted"></p></section>`;
     $2("viewport").append(properties);
     const cameraProperties = document.createElement("section");
     cameraProperties.id = "cameraCardProperties";
@@ -75816,7 +75882,7 @@ void main() {
     const wallControls = ["wallLength", "wallThickness", "wallHeight", "wallAngle", "wallColor"], positionControls = ["objectX", "objectZ", "objectAngle", "objectY"], motionControls = ["motionSpeed", "motionAX", "motionAZ", "motionBX", "motionBZ"], solidControls = ["solidLength", "solidWidth", "solidHeight", "solidColor", "solidMass"], propertyControls = ["lineWidth", "inkColor", "fillShape", "objectColor", "objectSize", "canHeight", "objectMass", "ballType", "ballBounce", ...wallControls, ...positionControls, ...solidControls, ...motionControls];
     const solidKind = (r) => ["rock", "hill", "ramp", "platform"].includes(r?.kind);
     function propertyVisibility() {
-      const r = row(), cameraCard = tool === "vision" || !!r?.vision, editingWall = r?.kind === "wall" && !r.vision, wall = tool === "wall" || editingWall, object2 = selected?.type === "object", robot = selected?.type === "start", solid = object2 && solidKind(r), ink = selected?.type === "shape" || ["pen", "line", "curve", "rectangle", "ellipse", "polygon"].includes(tool), ordinary = object2 && !wall && !solid && !cameraCard || ["ball", "can", "cube"].includes(tool);
+      const r = row(), cameraCard = tool === "vision" || !!r?.vision, editingWall = r?.kind === "wall" && !r.vision, wall = tool === "wall" || editingWall, object2 = selected?.type === "object", robot = isPositionSelection(), solid = object2 && solidKind(r), ink = selected?.type === "shape" || ["pen", "line", "curve", "rectangle", "ellipse", "polygon"].includes(tool), ordinary = object2 && !wall && !solid && !cameraCard || ["ball", "can", "cube"].includes(tool);
       $2("motionProperties").hidden = !r?.motion;
       cameraProperties.hidden = !cameraCard;
       $2("applyCameraCard").hidden = !r?.vision;
@@ -75827,6 +75893,9 @@ void main() {
       $2("objectProperties").hidden = !ordinary;
       $2("solidProperties").hidden = !solid;
       $2("robotProperties").hidden = !robot;
+      $2("robotPoseHint").textContent = selected?.type === "start"
+        ? "Перетащи крестик для перемещения старта или его стрелку для поворота."
+        : "Перетащи робота или потяни дугу, чтобы повернуть его. При запуске он вернётся на крестик.";
       $2("canHeightLabel").hidden = (r?.kind || tool) !== "can";
       $2("ballTypeLabel").hidden = (r?.kind || tool) !== "ball";
       $2("ballBounceLabel").hidden = (r?.kind || tool) !== "ball";
@@ -75837,6 +75906,13 @@ void main() {
       for (const id of ["wallLength", "wallAngle"]) $2(id).disabled = busy() || working || !editingWall;
       properties.hidden = inspectorDismissed || !(wall || ordinary || solid || ink || robot || cameraCard);
     }
+    function isPositionSelection() {
+      return selected?.type === "start" || selected?.type === "robot";
+    }
+    function startMarker() {
+      return getStartMarkers().find((marker) => marker.robotId === selected?.robotId)
+        || getStartMarkers()[getRobotIndex()];
+    }
     function robotPose() {
       const w = getWorld(), p = w?.chassis?.position;
       if (p) {
@@ -75846,18 +75922,23 @@ void main() {
       const d = getData();
       return (d.starts?.[getRobotIndex()] || d.start).slice();
     }
-    function storeRobotPose(d, pose) {
+    function storeStartPose(d, pose) {
       const index = getRobotIndex();
       d.starts ??= [d.start.slice()];
-      d.starts[index] = pose.slice();
       d.manualStarts ??= [];
+      for (let i = 0; i < index; i++) {
+        if (d.starts[i]) continue;
+        d.starts[i] = (getStartMarkers()[i]?.pose || d.start).slice();
+        d.manualStarts[i] = i > 0;
+      }
+      d.starts[index] = pose.slice();
       d.manualStarts[index] = true;
       if (index === 0) d.start = pose.slice();
     }
     function selectionValues() {
       inspectorDismissed = false;
-      if (selected?.type === "start") {
-        const p = robotPose();
+      if (isPositionSelection()) {
+        const p = selected.type === "start" ? startMarker()?.pose || getData().start : robotPose();
         $2("robotX").value = +(p[0] * 100).toFixed(3);
         $2("robotZ").value = +(p[1] * 100).toFixed(3);
         $2("robotHeading").value = +(p[2] * 180 / Math.PI).toFixed(3);
@@ -75970,6 +76051,7 @@ void main() {
       const b2 = document.createElement("button");
       b2.textContent = label;
       b2.dataset.tool = id;
+      if (id === "start") b2.title = "Переместить крестик старта или задать новое место для выбранного робота";
       b2.onclick = () => selectTool(id);
       $2("fieldTools").append(b2);
     }
@@ -76000,12 +76082,32 @@ void main() {
       const [length, , thickness] = r.size, c2 = Math.cos(r.heading || 0), s = Math.sin(r.heading || 0);
       return [[-1, -1], [1, -1], [1, 1], [-1, 1], [-1, -1]].map(([x, z]) => [r.x + c2 * x * length / 2 + s * z * thickness / 2, r.z - s * x * length / 2 + c2 * z * thickness / 2]);
     }
+    function drawStartMarker(marker, pose = marker.pose) {
+      const [x, z, heading] = pose, { arrowLength, color } = marker;
+      const cos = Math.cos(heading), sin = Math.sin(heading), y = 0.012;
+      const vertex = (along, across) => [x + along * cos - across * sin, y, z + along * sin + across * cos];
+      const stroke = selected?.robotId === marker.robotId && selected.type === "start" ? 0.011 : 0.008;
+      const length = Math.min(0.055, arrowLength / 3), arm = Math.min(0.095, arrowLength / 2);
+      const vertices = [
+        ...vertex(-arm, -stroke), ...vertex(arrowLength - length, -stroke), ...vertex(arrowLength - length, stroke),
+        ...vertex(-arm, -stroke), ...vertex(arrowLength - length, stroke), ...vertex(-arm, stroke),
+        ...vertex(-stroke, -arm), ...vertex(stroke, -arm), ...vertex(stroke, arm),
+        ...vertex(-stroke, -arm), ...vertex(stroke, arm), ...vertex(-stroke, arm),
+        ...vertex(arrowLength, 0), ...vertex(arrowLength - length, -length * 0.55), ...vertex(arrowLength - length, length * 0.55)
+      ];
+      const geometry = new BufferGeometry();
+      geometry.setAttribute("position", new Float32BufferAttribute(vertices, 3));
+      const mark = new Mesh(geometry, new MeshBasicMaterial({ color, depthTest: false, depthWrite: false, side: DoubleSide }));
+      mark.renderOrder = 21;
+      overlay.add(mark);
+    }
     function drawOverlay() {
       disposeOverlay();
-      const d = getData(), s = d.starts?.[getRobotIndex()] || d.start;
-      polyline([[s[0], s[1]], [s[0] + Math.cos(s[2]) * 0.18, s[1] + Math.sin(s[2]) * 0.18]], 1416569);
-      dot([s[0], s[1]], 1416569);
-      if (selected?.type === "start") drawYawArrow();
+      for (const marker of getStartMarkers()) {
+        const preview = selected?.type === "start" && marker.robotId === selected.robotId ? drag?.previewPose : null;
+        drawStartMarker(marker, preview || marker.pose);
+      }
+      if (selected?.type === "robot") drawYawArrow();
       const r = row();
       if (selected?.type === "shape" && r) {
         polyline(r.points);
@@ -76030,18 +76132,19 @@ void main() {
           overlay.add(preview2);
         }
       }
-      $2("fieldSelection").textContent = selected ? selected.type === "start" ? "\u0421\u0442\u0430\u0440\u0442 \u0440\u043E\u0431\u043E\u0442\u0430" : selected.type === "object" ? r?.kind === "wall" ? "\u0412\u044B\u0431\u0440\u0430\u043D\u0430 \u0441\u0442\u0435\u043D\u0430" : "\u0412\u044B\u0431\u0440\u0430\u043D \u043F\u0440\u0435\u0434\u043C\u0435\u0442: " + (r?.kind || "") : "\u0412\u044B\u0431\u0440\u0430\u043D\u0430 \u0444\u0438\u0433\u0443\u0440\u0430" : "\u041D\u0438\u0447\u0435\u0433\u043E \u043D\u0435 \u0432\u044B\u0431\u0440\u0430\u043D\u043E";
+      invalidate();
+      $2("fieldSelection").textContent = selected ? selected.type === "robot" ? "Положение робота" : selected.type === "start" ? "\u0421\u0442\u0430\u0440\u0442 \u0440\u043E\u0431\u043E\u0442\u0430" : selected.type === "object" ? r?.kind === "wall" ? "\u0412\u044B\u0431\u0440\u0430\u043D\u0430 \u0441\u0442\u0435\u043D\u0430" : "\u0412\u044B\u0431\u0440\u0430\u043D \u043F\u0440\u0435\u0434\u043C\u0435\u0442: " + (r?.kind || "") : "\u0412\u044B\u0431\u0440\u0430\u043D\u0430 \u0444\u0438\u0433\u0443\u0440\u0430" : "\u041D\u0438\u0447\u0435\u0433\u043E \u043D\u0435 \u0432\u044B\u0431\u0440\u0430\u043D\u043E";
     }
-    async function commit(d, history2 = true) {
+    async function commit(d, history2 = true, startsOnly = false) {
       if (!enabled || busy() || working) return false;
       working = true;
       variantState();
       const old = copy(getData());
       try {
         d = validateField(d);
-        await change(d);
+        await change(d, startsOnly);
         if (history2) {
-          undo.push(old);
+          undo.push({ field: old, startsOnly });
           if (undo.length > 50) undo.shift();
           redo = [];
         }
@@ -76059,7 +76162,7 @@ void main() {
       const stack = back ? undo : redo;
       if (!stack.length || busy() || working) return;
       const target = stack.pop(), old = copy(getData());
-      if (await commit(target, false)) (back ? redo : undo).push(old);
+      if (await commit(target.field, false, target.startsOnly)) (back ? redo : undo).push({ field: old, startsOnly: target.startsOnly });
       else stack.push(target);
       sync();
       selectionValues();
@@ -76081,7 +76184,8 @@ void main() {
     }
     function sync() {
       const d = getData();
-      if (selected && selected.type !== "start" && !row()) selected = null;
+      if (selected && !isPositionSelection() && !row()) selected = null;
+      if (isPositionSelection() && selected.robotId !== getStartMarkers()[getRobotIndex()]?.robotId) selected = null;
       $2("fieldName").textContent = d.title + " \xB7 \u0444\u0438\u0433\u0443\u0440 " + d.shapes.length + " \xB7 \u043F\u0440\u0435\u0434\u043C\u0435\u0442\u043E\u0432 " + d.objects.length;
       syncPreset();
       variantState();
@@ -76096,20 +76200,35 @@ void main() {
       const x = b2[0] - a2[0], z = b2[1] - a2[1], t = Math.max(0, Math.min(1, ((p[0] - a2[0]) * x + (p[1] - a2[1]) * z) / (x * x + z * z || 1)));
       return distance(p, [a2[0] + x * t, a2[1] + z * t]);
     };
+    function hitStartMarker(p, arrowOnly = false) {
+      const markers = getStartMarkers();
+      for (const { pose: [x, z, heading], arrowLength, robotId } of markers) {
+        const tip = [x + Math.cos(heading) * (arrowLength - 0.02), z + Math.sin(heading) * (arrowLength - 0.02)];
+        if (distance(p, tip) < 0.05) return { type: "start", robotId, rotate: true };
+      }
+      if (!arrowOnly) {
+        const cross = markers.find((marker) => distance(p, marker.pose) < 0.11);
+        if (cross) return { type: "start", robotId: cross.robotId };
+      }
+      return null;
+    }
     function hit(p, e) {
+      const startArrow = hitStartMarker(p, true);
+      if (startArrow) return startArrow;
       if (e) {
         scene2.updateMatrixWorld(true);
         for (const found of ray.intersectObjects(scene2.children, true)) {
           for (let o = found.object; o; o = o.parent) {
             if (o.userData.fieldId) return { type: "object", id: o.userData.fieldId };
-            if (o.userData.editorRobot) return { type: "start", robotId: o.userData.robotId };
+            if (o.userData.editorRobot) return { type: "robot", robotId: o.userData.robotId };
           }
         }
       }
-      if (selected?.type === "start") {
-        const pose = robotPose();
-        if (Math.abs(distance(p, pose) - yawRadius()) < 0.035) return { type: "start", rotate: true };
+      if (selected?.type === "robot" && Math.abs(distance(p, robotPose()) - yawRadius()) < 0.035) {
+        return { ...selected, rotate: true };
       }
+      const cross = hitStartMarker(p);
+      if (cross) return cross;
       const d = getData(), w = getWorld();
       for (let i = d.objects.length - 1; i >= 0; i--) {
         const o = d.objects[i], position = w?.obstacles[i]?.position || { x: o.x, z: o.z }, r = o.radius || Math.max(...o.size || [0.07]) / 2;
@@ -76123,7 +76242,7 @@ void main() {
         if (body && p[0] >= body.aabb.lowerBound.x - 0.015 && p[0] <= body.aabb.upperBound.x + 0.015 && p[1] >= body.aabb.lowerBound.z - 0.015 && p[1] <= body.aabb.upperBound.z + 0.015 || distance(p, [position.x, position.z]) < r + 0.025) return { type: "object", id: o.id };
       }
       const robot = w?.chassis?.position;
-      if (distance(p, robot ? [robot.x, robot.z] : d.start) < 0.1) return { type: "start" };
+      if (robot && distance(p, [robot.x, robot.z]) < 0.1) return { type: "robot", robotId: w.robotId };
       for (let i = d.shapes.length - 1; i >= 0; i--) {
         const s = d.shapes[i];
         for (const q of s.points) if (distance(p, q) < 0.025) return { type: "shape", id: s.id, handle: s.points.indexOf(q) };
@@ -76198,9 +76317,12 @@ void main() {
         drawOverlay();
         return;
       }
-      if (tool === "select") {
-        selected = hit(p, e);
-        if (selected?.robotId && onSelectRobot) await onSelectRobot(selected.robotId);
+      if (tool === "select" || tool === "start") {
+        const target = tool === "select" ? hit(p, e) : hitStartMarker(p);
+        if (target?.robotId && target.robotId !== getStartMarkers()[getRobotIndex()]?.robotId) {
+          await onSelectRobot?.(target.robotId);
+        }
+        selected = target;
         selectionValues();
         propertyVisibility();
       }
@@ -76212,7 +76334,7 @@ void main() {
           before.objects[i].z = pos.z;
         }
       }
-      const pose = selected?.type === "start" ? robotPose() : null;
+      const pose = selected?.type === "start" ? startMarker()?.pose : selected?.type === "robot" ? robotPose() : null;
       drag = { from: p, to: p, points: [p], before, screen: [e.clientX, e.clientY], moved: false, robotPose: pose, rotate: selected?.rotate === true };
       drawOverlay();
     }, true);
@@ -76223,7 +76345,7 @@ void main() {
       e.stopImmediatePropagation();
       drag.to = p;
       drag.moved = drag.moved || Math.hypot(e.clientX - drag.screen[0], e.clientY - drag.screen[1]) > 4;
-      if (tool === "select" && drag.moved) {
+      if ((tool === "select" || tool === "start") && drag.moved) {
         const dx = p[0] - drag.from[0], dz = p[1] - drag.from[1], w = getWorld();
         if (selected?.type === "object") {
           const i = drag.before.objects.findIndex((o2) => o2.id === selected.id), b2 = w.obstacles[i], o = drag.before.objects[i];
@@ -76232,13 +76354,15 @@ void main() {
           b2.velocity.setZero();
           b2.angularVelocity.setZero();
           b2.aabbNeedsUpdate = true;
-        } else if (selected?.type === "start") {
+        } else if (drag.robotPose && isPositionSelection()) {
           let pose;
           if (drag.rotate) {
             const c2 = drag.robotPose, initial = Math.atan2(drag.from[1] - c2[1], drag.from[0] - c2[0]), now = Math.atan2(p[1] - c2[1], p[0] - c2[0]);
-            pose = [c2[0], c2[1], c2[2] + now - initial];
+            const step = e.shiftKey ? Math.PI / 2 : e.ctrlKey ? Math.PI / 4 : 0;
+            const angle = c2[2] + now - initial, snapped = step ? Math.round(angle / step) * step : angle;
+            pose = [c2[0], c2[1], Math.atan2(Math.sin(snapped), Math.cos(snapped))];
           } else pose = [drag.robotPose[0] + dx, drag.robotPose[1] + dz, drag.robotPose[2]];
-          w?.setStart?.(...pose);
+          if (selected.type === "robot") w?.setStart?.(...pose);
           drag.previewPose = pose;
         }
       }
@@ -76251,7 +76375,7 @@ void main() {
       const a2 = drag;
       drag = null;
       if (tool === "select" && !a2.moved) {
-        if (!a2.rotate && selected?.type !== "object" && await pickDevice2?.(e)) {
+        if (!a2.rotate && selected?.type !== "object" && selected?.type !== "start" && await pickDevice2?.(e)) {
           selected = null;
           properties.hidden = true;
         }
@@ -76263,6 +76387,25 @@ void main() {
         return;
       }
       const d = a2.before, p = point2(e) || a2.to, delta = [p[0] - a2.from[0], p[1] - a2.from[1]];
+      if (selected?.type === "robot" && tool === "select") {
+        selectionValues();
+        drawOverlay();
+        return;
+      }
+      if ((tool === "select" || tool === "start") && selected?.type === "start") {
+        if (a2.previewPose) {
+          storeStartPose(d, a2.previewPose);
+          if (await commit(d, true, true)) selectionValues();
+        } else drawOverlay();
+        return;
+      }
+      if (tool === "start") {
+        const marker = getStartMarkers()[getRobotIndex()];
+        storeStartPose(d, [...a2.from, a2.moved ? Math.atan2(delta[1], delta[0]) : marker?.pose[2] ?? d.start[2]]);
+        if (marker) selected = { type: "start", robotId: marker.robotId };
+        if (await commit(d, true, true)) selectionValues();
+        return;
+      }
       if (tool === "wall" && distance(a2.from, p) <= 0.01) {
         drawOverlay();
         return;
@@ -76272,19 +76415,22 @@ void main() {
           const o = d.objects.find((r) => r.id === selected.id);
           o.x += delta[0];
           o.z += delta[1];
+          if (d.presetId === "relay" && o.appearance === "relay-baton") {
+            const starts = d.guides.filter((s) => s.marker === "relay-baton-start").map(({ points: [a, b] }) =>
+              [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]);
+            starts.sort((a, b) => distance(a, [o.x, o.z]) - distance(b, [o.x, o.z]));
+            if (starts.length) [o.x, o.z] = starts[0];
+          }
           if (o.motion) {
             o.motion.originX += delta[0];
             o.motion.originZ = (o.motion.originZ ?? o.motion.originY ?? 0) + delta[1];
           }
-        } else if (selected.type === "start") {
-          storeRobotPose(d, a2.previewPose || [a2.robotPose[0] + delta[0], a2.robotPose[1] + delta[1], a2.robotPose[2]]);
         } else {
           const s = d.shapes.find((r) => r.id === selected.id);
           if (selected.handle != null) s.points[selected.handle] = p;
           else s.points = s.points.map((q) => [q[0] + delta[0], q[1] + delta[1]]);
         }
-      } else if (tool === "start") storeRobotPose(d, [...a2.from, Math.atan2(delta[1], delta[0])]);
-      else if (tool === "wall" && distance(a2.from, p) > 0.01) {
+      } else if (tool === "wall" && distance(a2.from, p) > 0.01) {
         const wall = wallSpec(a2.from, p);
         d.objects.push(wall);
         selected = { type: "object", id: wall.id };
@@ -76298,12 +76444,16 @@ void main() {
       }
       if (await commit(d)) selectionValues();
     }, true);
-    canvas2.addEventListener("pointercancel", () => {
-      if (drag?.moved) void change(drag.before);
+    function cancelDrag() {
+      if (drag?.moved && tool === "select") {
+        if (selected?.type === "robot" && drag.robotPose) getWorld()?.setStart?.(...drag.robotPose);
+        else if (selected?.type === "object") void change(drag.before);
+      }
       drag = null;
       polygon = [];
       drawOverlay();
-    });
+    }
+    canvas2.addEventListener("pointercancel", cancelDrag);
     async function remove() {
       if (!selected || busy()) return;
       const d = copy(getData());
@@ -76318,9 +76468,7 @@ void main() {
       if (e.target.isContentEditable || e.target.closest?.('input,textarea,select,[contenteditable]:not([contenteditable="false"]),.camera-tools')) return;
       const fallback2 = !e.code || e.code === "Unidentified", key = e.key.toLowerCase(), undoKey = e.code === "KeyZ" || fallback2 && ["z", "\u044F"].includes(key), redoKey = e.code === "KeyY" || fallback2 && ["y", "\u043D"].includes(key);
       if (e.key === "Escape") {
-        if (drag?.moved) void change(drag.before);
-        drag = null;
-        polygon = [];
+        cancelDrag();
         selected = null;
         properties.hidden = true;
         drawOverlay();
@@ -76385,11 +76533,17 @@ void main() {
     }
     $2("ballType").onchange = setBallDefaults;
     $2("applyRobotPose").onclick = () => {
-      const d = copy(getData());
-      storeRobotPose(d, [Number($2("robotX").value) / 100, Number($2("robotZ").value) / 100, Number($2("robotHeading").value) * Math.PI / 180]);
-      $2("startOffset").value = 0;
-      $2("startAngle").value = 0;
-      void commit(d);
+      if (!isPositionSelection() || busy() || working) return;
+      const pose = [Number($2("robotX").value) / 100, Number($2("robotZ").value) / 100, Number($2("robotHeading").value) * Math.PI / 180];
+      if (!pose.every(Number.isFinite)) return;
+      if (selected.type === "robot") {
+        getWorld()?.setStart?.(...pose);
+        drawOverlay();
+      } else {
+        const d = copy(getData());
+        storeStartPose(d, pose);
+        void commit(d, true, true);
+      }
     };
     $2("applySolid").onclick = () => {
       if (selected?.type !== "object" || !solidKind(row())) return;
@@ -76599,6 +76753,11 @@ void main() {
           group.add(stripe);
         }
       }
+    } else if (spec.appearance === "relay-baton") {
+      const top = height / 2, bottom = -top, inset = radius * 0.88, inside = radius * 0.74;
+      const profile = [[inside, bottom], [radius, bottom], [radius, bottom + 0.02], [inset, bottom + 0.02],
+        [inset, top - 0.02], [radius, top - 0.02], [radius, top], [inside, top], [inside, bottom]];
+      group.add(new Mesh(new LatheGeometry(profile.map(([r, y]) => new Vector2(r, y)), 32), material));
     } else if (kind === "can") {
       group.add(new Mesh(new CylinderGeometry(radius, radius, height, 32), material));
       if (spec.role === "obstacle") {
@@ -85840,6 +85999,7 @@ var CameraFeatures = (() => {
   var bench;
   var cameraScreen;
   var author;
+  let startMarkers = [];
   var fieldSurface;
   var fieldData;
   var fieldUpdating = false;
@@ -86134,13 +86294,15 @@ var CameraFeatures = (() => {
     const competition = waterSettings.mode === "competition", programs = runnableSlots().length;
     const canAdvance = aquaAttemptIndex + 1 < waterSettings.attemptLimit;
     const spent = aquaMode && competition && (aquaAttemptIndex >= waterSettings.attemptLimit || aquaResults.some((result) => result.attempt === aquaAttemptIndex));
-    $("run").disabled = !ready || busy || !programs || spent || !aquaMode && teamField(fieldData) && programs !== 2;
+    const minimumPrograms = aquaMode ? 1 : requiredPrograms(fieldData, slots.length);
+    $("run").disabled = !ready || busy || spent || programs < minimumPrograms;
     $("run").title = aquaMode && !programs ? "\u0421\u043D\u0430\u0447\u0430\u043B\u0430 \u043D\u0430\u0437\u043D\u0430\u0447\u044C \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u0443" : spent ? canAdvance ? "\u041F\u0435\u0440\u0435\u0439\u0434\u0438 \u043A \u0441\u043B\u0435\u0434\u0443\u044E\u0449\u0435\u0439 \u043F\u043E\u043F\u044B\u0442\u043A\u0435 \u0438\u043B\u0438 \u0432\u044B\u0431\u0435\u0440\u0438 \u0442\u0440\u0435\u043D\u0438\u0440\u043E\u0432\u043A\u0443" : "\u0421\u0435\u0440\u0438\u044F \u0437\u0430\u0432\u0435\u0440\u0448\u0435\u043D\u0430. \u0412\u044B\u0431\u0435\u0440\u0438 \u0442\u0440\u0435\u043D\u0438\u0440\u043E\u0432\u043A\u0443 \u0438\u043B\u0438 \u043D\u043E\u0432\u044B\u0439 \u0432\u0430\u0440\u0438\u0430\u043D\u0442" : "\u0417\u0430\u043F\u0443\u0441\u0442\u0438\u0442\u044C \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u0443";
     const unavailable = controllerError(world?.options.controller);
     const spike = world?.options.controller === "SPIKE";
     if (spike) $("programHint").textContent = "Программы SPIKE Prime запускаются в 2D-модели. Для проверки сборки в 3D доступно ручное управление.";
     if (!programs && (unavailable || spike)) $("run").title = unavailable || "Запусти программу SPIKE Prime в 2D-модели.";
-    else if (landEv3 && teamField(fieldData)) $("run").title = "Запуск EV3 на командном полигоне пока недоступен.";
+    else if (landEv3 && minimumPrograms === 2) $("run").title = "Запуск EV3 на командном полигоне пока недоступен.";
+    else if (minimumPrograms === 2 && programs < minimumPrograms) $("run").title = "Назначь программы двум роботам.";
     else if (landEv3 && !programs) $("run").title = "Назначь программу выбранному роботу EV3.";
     $("run").setAttribute("aria-label", $("run").title);
     const noController = ORDER.every((controller) => controllerError(controller));
@@ -86157,7 +86319,6 @@ var CameraFeatures = (() => {
       $(id).title = unavailable;
       if (unavailable) $(id).disabled = true;
     }
-    $("skipProgram").hidden = programAssigned;
     $("manualControl").disabled = aquaMode || !ready || busy || !world || !!unavailable || world.driveCount === 0;
     $("follow").disabled = !hasRobot;
     $("manualControl").title = world?.driveCount === 0 ? "\u041F\u0440\u0438\u0432\u043E\u0434\u044B \u043D\u043E\u0433 \u0443\u043F\u0440\u0430\u0432\u043B\u044F\u044E\u0442\u0441\u044F \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u043E\u0439" : "\u0420\u0443\u0447\u043D\u043E\u0435 \u0443\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u0438\u0435";
@@ -86366,7 +86527,7 @@ var CameraFeatures = (() => {
       rebuildAqua({ preserveView: true });
       aquaSession.start();
       ui();
-      status("\u0422\u0435\u0441\u0442 \u0431\u0435\u0437 \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u044B");
+      status("Тест полигона");
     } catch (e) {
       fail2(e);
     }
@@ -86380,9 +86541,19 @@ var CameraFeatures = (() => {
     d.objects = structuredClone(obstacleSpecs);
     return d;
   }
-  async function applyFieldData(data) {
+  async function applyFieldData(data, startsOnly = false) {
     if (aquaMode) return;
     if (running || starting || manual) throw Error("\u0421\u043D\u0430\u0447\u0430\u043B\u0430 \u043E\u0441\u0442\u0430\u043D\u043E\u0432\u0438 \u0443\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u0438\u0435 \u0440\u043E\u0431\u043E\u0442\u043E\u043C.");
+    if (startsOnly) {
+      const updatedField = validateField(data);
+      const markers = computeStartMarkers(updatedField, slots.map((slot) => fullOptions(slot.options)), 0, 0);
+      fieldData = updatedField;
+      startMarkers = markers;
+      $("startOffset").value = 0;
+      $("startAngle").value = 0;
+      persist();
+      return;
+    }
     const previous = options(), previousField = fieldData, previousSurface = fieldSurface, previousIndex = activeIndex, oldSlots = structuredClone(slots);
     fieldUpdating = true;
     ui();
@@ -86437,6 +86608,18 @@ var CameraFeatures = (() => {
       }
     });
   }
+  function computeStartMarkers(data, specs, offset = +$("startOffset").value / 100, angle = +$("startAngle").value * Math.PI / 180) {
+    assignStartColors(slots);
+    const placed = [];
+    return specs.map((options2, index) => {
+      const radius = robotRadius(options2);
+      const pose = index === 0 || data.starts?.[index]
+        ? startPose(data, options2, { index, offset: index === activeIndex ? offset : 0, angle: index === activeIndex ? angle : 0 })
+        : freeStart(options2, placed, placed[0].position, data.start[2], data);
+      placed.push({ position: { x: pose[0], z: pose[1] }, radius });
+      return { pose, robotId: slots[index].id, color: slots[index].startColor, arrowLength: Math.max(0.18, Math.min(0.45, radius + 0.08)) };
+    });
+  }
   function rebuild({ preserveView = false } = {}) {
     if (running || starting || manual || !fieldData || !fieldSurface) return;
     saveActive();
@@ -86446,15 +86629,13 @@ var CameraFeatures = (() => {
     }
     const specs = slots.map((p) => fullOptions(p.options));
     validateParticipants(fieldData, specs);
-    const placed = [];
+    startMarkers = computeStartMarkers(fieldData, specs);
     robots = specs.map((o, i) => {
       const r = new Physics(o);
       r.surface = fieldSurface;
-      const pose = i === 0 || fieldData.starts?.[i] ? startPose(fieldData, o, { index: i, offset: i === activeIndex ? +$("startOffset").value / 100 : 0, angle: i === activeIndex ? +$("startAngle").value * Math.PI / 180 : 0 }) : freeStart(o, placed, placed[0].position);
-      r.setStart(...pose);
+      r.setStart(...startMarkers[i].pose);
       r.cells = structuredClone(slots[i].cells || {});
       r.robotId = slots[i].id;
-      placed.push({ position: r.chassis.position, radius: robotRadius(o) });
       return r;
     });
     multiWorld = robots.length ? sharePhysicsWorld(robots) : new PhysicsField();
@@ -86476,6 +86657,7 @@ var CameraFeatures = (() => {
     scene.add(floorVisual);
     cameraRange();
     useVisual();
+    author?.sync();
     for (const [i, v] of robotVisuals.entries()) scaleVisualRoots(robotVisualRoots(v), specs[i]?.modelScale ?? 1);
     if (wallBatch) {
       scene.remove(wallBatch.group);
@@ -86922,7 +87104,7 @@ var CameraFeatures = (() => {
       });
       ["reverseL", "reverseR"].forEach((id, i) => $(id).checked = !!saved.options.reversed?.[i]);
     }
-    author = fieldEditor({ pickDevice: selectDeviceAt, $, renderer, camera, scene, controls, busy: () => running || starting || fieldUpdating || manual || !!aquaSession?.active, getData: () => fieldData || blankField(), getWorld: () => world || multiWorld, change: applyFieldData, vscode, fit, status: (text) => status(text), legacy: legacyField, getRobotIndex: () => activeIndex, onSelectRobot: (id) => selectRobotIndex(slots.findIndex((slot) => slot.id === id)), aqua: !desktopProject && aquaPanel && { select: setAquaMode, newVariant: newAquaVariant } });
+    author = fieldEditor({ pickDevice: selectDeviceAt, $, renderer, camera, scene, controls, busy: () => running || starting || fieldUpdating || manual || !!aquaSession?.active, getData: () => fieldData || blankField(), getWorld: () => world || multiWorld, change: applyFieldData, vscode, fit, status: (text) => status(text), legacy: legacyField, getRobotIndex: () => activeIndex, getStartMarkers: () => aquaMode ? [] : startMarkers, invalidate: () => { needsRender = true; }, onSelectRobot: (id) => selectRobotIndex(slots.findIndex((slot) => slot.id === id)), aqua: !desktopProject && aquaPanel && { select: setAquaMode, newVariant: newAquaVariant } });
     if (desktopProject) $("waterNewVariant").onclick = newAquaVariant;
     manualDriver = manualControl({ window, document, canvas: renderer.domElement, getWorld: () => world, canStart: () => !aquaMode && !!world && ready && !running && !starting && !fieldUpdating && !bench.importActive, onChange: manualChanged, onError: fail2 });
     $("manualControl").onclick = () => manualDriver.start();
@@ -87149,15 +87331,14 @@ var CameraFeatures = (() => {
     const next = structuredClone(slots), data = structuredClone(fieldData);
     data.starts = next.map((_, i) => {
       if (fieldData.starts?.[i] || i === 0) return (fieldData.starts?.[i] || fieldData.start).slice();
-      const robot = robots[i];
-      return [robot.chassis.position.x, robot.chassis.position.z, robot.yawContinuous * Math.PI / 180];
+      return startMarkers[i].pose.slice();
     });
     data.manualStarts = next.map((_, i) => !!fieldData.manualStarts?.[i] || i > 0 && !fieldData.starts?.[i]);
     try {
       if (newOptions) {
         if (next.length >= (teamField(data) ? 2 : MAX_ROBOTS)) return false;
         const desired = fieldData.starts?.[next.length] || fieldData.start;
-        const obstacles = robots.map((r, i) => ({ position: r.chassis.position, radius: robotRadius(fullOptions(slots[i].options)) }));
+        const obstacles = startMarkers.map(({ pose: [x, z] }, i) => ({ position: { x, z }, radius: robotRadius(fullOptions(slots[i].options)) }));
         const start = freeStart(definition, obstacles, { x: desired[0], z: desired[1] }, desired[2]);
         data.starts.push(start);
         data.manualStarts.push(true);
@@ -87228,9 +87409,9 @@ var CameraFeatures = (() => {
     const [a2, b2, c2, d] = footprintBounds(o);
     return Math.hypot(Math.max(Math.abs(a2), Math.abs(c2)), Math.max(Math.abs(b2), Math.abs(d)));
   }
-  function freeStart(o, others, base, heading = fieldData.start[2]) {
-    const [x, z, w, h] = fieldData.bounds, margin = robotRadius(o) + 0.015;
-    const occupied = (xx, zz) => others.some(({ position: p, radius }) => Math.hypot(p.x - xx, p.z - zz) < margin + radius) || fieldData.objects.some((ob) => {
+  function freeStart(o, others, base, heading = fieldData.start[2], data = fieldData) {
+    const [x, z, w, h] = data.bounds, margin = robotRadius(o) + 0.015;
+    const occupied = (xx, zz) => others.some(({ position: p, radius }) => Math.hypot(p.x - xx, p.z - zz) < margin + radius) || data.objects.some((ob) => {
       if (ob.kind === "ramp" || ob.kind === "platform" || ob.kind === "hill") return false;
       const dx = xx - ob.x, dz = zz - ob.z;
       if (ob.radius) return Math.hypot(dx, dz) < margin + ob.radius;
@@ -87362,7 +87543,6 @@ var CameraFeatures = (() => {
   }
   $("choose").onclick = () => programAction("chooseProgram");
   $("createProgram").onclick = () => programAction("createProgram");
-  $("skipProgram").onclick = () => activateTab("robot");
   $("openBound").onclick = () => programAction("openProgram");
   $("clearProgram").onclick = () => vscode.postMessage({ kind: "clearProgram" });
   $("extractProgram").onclick = () => programAction("extractProgram");
@@ -87371,7 +87551,10 @@ var CameraFeatures = (() => {
     try {
       saveActive();
       const candidates = runnableSlots();
-      if (!candidates.length || !aquaMode && teamField(fieldData) && candidates.length !== 2) throw Error("\u041D\u0430\u0437\u043D\u0430\u0447\u044C \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u0443 \u0434\u043B\u044F \u0432\u044B\u0431\u0440\u0430\u043D\u043D\u043E\u0433\u043E \u0440\u043E\u0431\u043E\u0442\u0430.");
+      const minimumPrograms = aquaMode ? 1 : requiredPrograms(fieldData, slots.length);
+      if (candidates.length < minimumPrograms) {
+        throw Error(minimumPrograms === 2 ? "Назначь программы двум роботам." : "Назначь программу роботу.");
+      }
       bench.resetScreen();
       robotScreens.clear();
       variableReadouts.clearAll();

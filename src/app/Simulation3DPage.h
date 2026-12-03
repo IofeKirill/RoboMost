@@ -13,6 +13,7 @@ namespace studio {
 class BlocksWebView;
 class BlocksEditor;
 class BuildManager;
+class CodeEditor;
 
 class Simulation3DPage final : public QWidget {
     Q_OBJECT
@@ -26,7 +27,8 @@ public:
     void offerRobot(const QString &controller, const QString &chassis);
     void attachArduinoSketch(const QString &reference, const QJsonObject &pins);
     void editProgramPorts(const QString &path, const QString &controller, const QString &robotId,
-                          const QJsonValue &water, QWidget *owner, BlocksEditor *diagram = nullptr);
+                          const QJsonValue &water, QWidget *owner, BlocksEditor *diagram = nullptr,
+                          CodeEditor *code = nullptr);
     QJsonObject projectState(const QString &projectDirectory = {}) const;
     QString activeController() const;
     void setProjectState(const QJsonObject &state, const QString &projectDirectory = {});
@@ -89,6 +91,7 @@ private:
     QJsonObject m_editorPortsRequest;
     QPointer<QWidget> m_editorPortsOwner;
     QPointer<BlocksEditor> m_editorPortsDiagram;
+    QPointer<CodeEditor> m_editorPortsCode;
     int m_editorPortsSequence = 0;
     QJsonObject m_projectState;
     QJsonObject m_restoredProjectState;

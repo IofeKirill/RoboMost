@@ -76,8 +76,9 @@ protected:
 } // namespace
 
 PortsDialog::PortsDialog(const QJsonObject &robot, QWidget *parent, Scope scope, const QJsonObject &initialModes,
-                         const QJsonValue &portNames)
-    : QDialog(parent), m_robot(robot), m_scope(scope), m_initialSensorModes(initialModes) {
+                         const QJsonValue &portNames, PortValidator portValidator)
+    : QDialog(parent), m_robot(robot), m_scope(scope), m_initialSensorModes(initialModes),
+      m_portValidator(std::move(portValidator)) {
     m_nxt = robot.value("controller").toString() == "NXT";
     m_spike = robot.value("controller").toString() == "SPIKE";
     const bool essential = m_spike && robot["spikeModel"] == "Essential";
@@ -235,7 +236,7 @@ PortsDialog::PortsDialog(const QJsonObject &robot, QWidget *parent, Scope scope,
     sensors->setColumnStretch(2, 1);
     sensors->setColumnStretch(3, 1);
     layout->addWidget(sensorGroup);
-    auto *modeHint = new QLabel(m_scope == Scope::Robot
+    auto *modeHint = new QLabel(editsDeviceModes()
         ? tr("Режимы и параметры зависят от типа датчика. Команды чтения могут переключать режим автоматически. "
              "Параметры отдельного датчика открываются щелчком по нему на поле.")
         : tr("Имена портов и начальные режимы сохраняются в блок-схеме. «Как у робота» использует настройку робота. "
@@ -272,7 +273,7 @@ void PortsDialog::updateSensorType(int i, const QString &requestedMode) {
     const bool initial = m_sensorModes[i]->count() == 0;
     if (!initial && previousType != "none") {
         auto profile = m_sensorProfiles[i].value(previousType);
-        if (m_scope == Scope::Robot) profile["mode"] = m_sensorModes[i]->currentData().toString();
+        if (editsDeviceModes()) profile["mode"] = m_sensorModes[i]->currentData().toString();
         profile["settings"] = m_sensorSettings[i];
         m_sensorProfiles[i][previousType] = profile;
         auto &base = m_sensorBases[i];
@@ -298,7 +299,7 @@ void PortsDialog::updateSensorType(int i, const QString &requestedMode) {
     if (entry.modes.isEmpty())
         m_sensorModes[i]->addItem("Не применимо", QString());
     else {
-        if (m_scope != Scope::Robot) {
+        if (!editsDeviceModes()) {
             const auto inherited = std::find_if(entry.modes.cbegin(), entry.modes.cend(),
                 [&](const SensorModeInfo &mode) { return mode.id == defaultMode; });
             m_sensorModes[i]->addItem(inherited == entry.modes.cend() ? tr("Как у робота")
@@ -307,7 +308,7 @@ void PortsDialog::updateSensorType(int i, const QString &requestedMode) {
         for (const auto &mode : entry.modes)
             m_sensorModes[i]->addItem(mode.title, mode.id);
     }
-    if (m_scope == Scope::Robot) selectData(m_sensorModes[i], defaultMode);
+    if (editsDeviceModes()) selectData(m_sensorModes[i], defaultMode);
     else if (initial) selectData(m_sensorModes[i], m_initialSensorModes.value(QString::number(i + 1)).toString());
     m_sensorModes[i]->setEnabled(!entry.modes.isEmpty() && type != "none");
     m_sensorModes[i]->setToolTip(entry.settingsHint);
@@ -322,8 +323,10 @@ QString PortsDialog::validationError() const {
         if (m_sensorNames[i])
             names.append(m_sensorNames[i]->text());
     }
-    if (m_scope == Scope::DiagramReadOnlyRobot)
-        return SensorCatalog::aliasError(names);
+    if (m_scope == Scope::DiagramReadOnlyRobot) {
+        const auto error = SensorCatalog::aliasError(names);
+        return error.isEmpty() && m_portValidator ? m_portValidator(m_robot, programPortNames()) : error;
+    }
     if (m_nxt || m_spike) {
         for (int i = 0; i < m_motorCount; ++i) {
             const auto type = m_motorTypes[i]->currentData().toString();
@@ -365,7 +368,7 @@ QString PortsDialog::validationError() const {
             ? QString("Назначь один мотор тяги и один мотор руля на разных портах %1.").arg(range)
             : QString("Назначь ровно одно левое и одно правое колесо на разных портах %1.").arg(range);
     }
-    return {};
+    return m_portValidator ? m_portValidator(configuration(), programPortNames()) : QString();
 }
 
 void PortsDialog::updateValidation() {
@@ -485,7 +488,7 @@ QJsonObject PortsDialog::configuration() const {
             sensor.remove("name");
         else
             sensor["name"] = name;
-        const auto mode = m_scope == Scope::Robot ? m_sensorModes[i]->currentData().toString()
+        const auto mode = editsDeviceModes() ? m_sensorModes[i]->currentData().toString()
             : SensorCatalog::normaliseMode(type, m_sensorProfiles[i].value(type).value("mode"), m_robot);
         if (!mode.isEmpty())
             sensor["mode"] = mode;

@@ -4,6 +4,7 @@
 #include <QJsonArray>
 #include <QMap>
 #include <QPainterPath>
+#include <QPainterPathStroker>
 #include <QPolygonF>
 #include <QSet>
 #include <QTransform>
@@ -160,8 +161,14 @@ class Judge {
             return {};
         if (!m["initialized"].toBool() || now < m["time"].toDouble())
             init();
-        if (m["status"].toString() == "running")
-            tick();
+        if (m["status"].toString() == "running") {
+            if (relay53() && m["relayOperatorStop"].toBool()) {
+                relayDeparture("Попытка завершена досрочно.", true);
+                setVariable("Результат, с", c["limit"].toDouble(180));
+            } else {
+                tick();
+            }
+        }
         return snapshot();
     }
 
@@ -343,6 +350,29 @@ class Judge {
         }
         const auto b = c["zoneBindings"].toObject();
         const auto starts = b["starts"].toArray();
+        if (relay53()) {
+            const auto start = relayStartArea();
+            const auto transfer = relayTransfer();
+            for (const auto &v : robots) {
+                const auto bounds = body(v.toObject()).boundingRect();
+                if (!start.contains(bounds) || bounds.top() > transfer.center().y() ||
+                    bounds.bottom() < transfer.center().y()) {
+                    fail("Оба робота должны стоять целиком внутри зоны передачи, вдоль линии.");
+                    return;
+                }
+            }
+            const auto batonKey = c["baton"].toString();
+            const auto baton = pos(props.value(batonKey));
+            const double offset = c["relayBoundaryWidth"].toDouble(3) / 2;
+            const QPointF left(transfer.left() + offset, transfer.center().y());
+            const QPointF right(transfer.right() - offset, transfer.center().y());
+            if (!props.contains(batonKey) || (magnitude(baton - left) >= 1 && magnitude(baton - right) >= 1)) {
+                fail("Поставь эстафетную палочку на одну из двух отметок зоны передачи.");
+                return;
+            }
+            setVariable("Сходы", 0);
+            return;
+        }
         for (int i = 0; i < std::min(starts.size(), robots.size()); ++i)
             if (coverage(starts[i].toString(), robots[i].toObject()) < .99999) {
                 fail("Робот должен полностью находиться в своей зоне старта.");
@@ -424,18 +454,20 @@ class Judge {
             travel(r);
         else if (c["rescue"].toBool())
             rescue(r);
-        else if (c["relay"].toBool())
+        else if (c["relay"].toBool() && !m["relayRestartRequired"].toBool())
             relay(dt);
-        if (m["status"].toString() == "running" && now >= c["limit"].toDouble(180)) {
-            if (c["relay"].toBool())
+        const double elapsed = relay53() ? relayElapsed() : now;
+        if (m["status"].toString() == "running" && elapsed >= c["limit"].toDouble(180)) {
+            if (c["relay"].toBool()) {
+                m.remove("relayRestartRequired");
                 finish("success", "Время эстафеты истекло.");
-            else if (c["rescue"].toBool())
+            } else if (c["rescue"].toBool())
                 finish("incomplete", "Время попытки истекло. Сохранён частичный результат.");
             else
                 fail("Превышено время попытки.");
         }
         setVariable("Этап", stage());
-        setVariable("Результат, с", now + variable("Штраф, с"));
+        setVariable("Результат, с", elapsed + variable("Штраф, с"));
         auto previous = m["previous"].toObject();
         for (const auto &v : robots) {
             auto o = v.toObject();
@@ -688,6 +720,68 @@ class Judge {
         return true;
     }
 
+    bool relay53() const {
+        return c["relay"].toBool() && c["relayVersion"].toString() == "5.3";
+    }
+
+    QRectF relayTransfer() const {
+        return rect(c["transfer"].toObject()["rect"].toArray());
+    }
+
+    QRectF relayStartArea() const {
+        const double width = c["relayBoundaryWidth"].toDouble(3);
+        return relayTransfer().adjusted(width, 0, -width, 0);
+    }
+
+    double relayElapsed() const {
+        return std::clamp(now - m.value("relayStart").toDouble(now), 0., c["limit"].toDouble(180));
+    }
+
+    void relayDeparture(const QString &reason, bool stoppedEarly = false) {
+        const int departures = static_cast<int>(variable("Сходы")) + 1;
+        setVariable("Сходы", departures);
+        event(QString("relay-departure-%1").arg(departures), reason, -1);
+        if (stoppedEarly) {
+            m.remove("relayRestartRequired");
+            finish("incomplete", reason);
+        } else {
+            m["relayRestartRequired"] = true;
+            m["reason"] = reason;
+            for (const auto key : {"lastHolder", "batonLap", "batonReady", "relayPending", "relayDirections",
+                                   "relayLocked", "relayExited", "route", "offline", "stationary"})
+                m.remove(QLatin1String(key));
+        }
+    }
+
+    bool relayChecksLine(const QJsonArray &centerline) {
+        if (!c["line"].toBool() || centerline.size() < 2)
+            return true;
+        QPainterPath path(point(centerline[0].toArray()));
+        for (int i = 1; i < centerline.size(); ++i)
+            path.lineTo(point(centerline[i].toArray()));
+        QPainterPathStroker stroke;
+        stroke.setWidth(c["lineWidth"].toDouble(5));
+        const auto line = stroke.createStroke(path);
+        for (const auto &v : robots)
+            if (!line.intersects(body(v.toObject()))) {
+                relayDeparture("Робот сошёл с линии.");
+                return false;
+            }
+        return true;
+    }
+
+    bool relayBatonTouchesRobot(const QJsonObject &baton, const QString &last) const {
+        QPainterPath contact;
+        const double radius = baton["radius"].toDouble(25) / 10 + .05;
+        contact.addEllipse(pos(baton), radius, radius);
+        for (const auto &v : robots) {
+            const auto r = v.toObject();
+            if (id(r) == last)
+                return contact.intersects(body(r));
+        }
+        return false;
+    }
+
     void relay(double dt) {
         const auto batonKey = c["baton"].toString();
         if (!props.contains(batonKey)) {
@@ -704,9 +798,24 @@ class Judge {
                 holder = id(robot);
                 break;
             }
-        const auto transfer = rect(c["transfer"].toObject()["rect"].toArray());
+        const auto transfer = relayTransfer();
         const bool inside = transfer.contains(pos(baton));
         const auto last = m["lastHolder"].toString();
+        const bool currentRules = relay53();
+        if (currentRules) {
+            if (!m.contains("relayStart")) {
+                const auto start = relayStartArea();
+                for (const auto &v : robots) {
+                    if (!start.contains(body(v.toObject()).boundingRect())) {
+                        m["relayStart"] = now;
+                        log("Начат отсчёт времени эстафеты.");
+                        break;
+                    }
+                }
+            }
+            if (m.contains("relayStart") && !relayChecksLine(c["centerline"].toArray()))
+                return;
+        }
         if (!holder.isEmpty()) {
             auto directions = m["relayDirections"].toObject();
             auto locked = m["relayLocked"].toObject();
@@ -714,6 +823,8 @@ class Judge {
             if (holder != last) {
                 if (!last.isEmpty() && m["batonLap"].toBool() && m["batonReady"].toBool() && inside)
                     m["relayPending"] = holder;
+                else if (currentRules)
+                    m.remove("relayPending");
                 m["lastHolder"] = holder;
                 auto route = m["route"].toObject();
                 route[holder] = 0;
@@ -721,8 +832,12 @@ class Judge {
                 m["batonLap"] = false;
                 m["batonReady"] = false;
                 locked.remove(holder);
+                if (currentRules)
+                    exited.remove(holder);
                 directions[holder] = std::cos(angle(robot)) > 0 ? 0 : 1;
             }
+            if (currentRules)
+                m["batonReady"] = false;
             if (!locked[holder].toBool()) {
                 const double dx =
                     pos(robot).x() - at(m["previous"].toObject()[holder].toArray(), 0).toDouble();
@@ -738,33 +853,40 @@ class Judge {
             const auto route =
                 routes.isEmpty() ? c["route"].toArray() : at(routes, directions[holder].toInt()).toArray();
             progress(robot, route);
-            if (wholeOutside(robot, transfer)) {
+            const bool outside = currentRules ? !body(robot).intersects(transfer) : wholeOutside(robot, transfer);
+            if (outside) {
                 exited[holder] = true;
                 locked[holder] = true;
             }
             if (m["route"].toObject()[holder].toInt() >= route.size() && exited[holder].toBool())
                 m["batonLap"] = true;
-            if (m["relayPending"].toString() == holder && wholeOutside(robot, transfer) && !inside) {
+            if (m["relayPending"].toString() == holder && outside && !inside) {
                 setVariable("Баллы", variable("Баллы") + 1);
                 setVariable("Круги", variable("Круги") + 1);
                 log("Эстафета передана, следующий робот выехал на круг.");
                 if (!variables().contains("Первая передача, с"))
-                    setVariable("Первая передача, с", now);
+                    setVariable("Первая передача, с", currentRules ? relayElapsed() : now);
                 m.remove("relayPending");
             }
             m["relayDirections"] = directions;
             m["relayLocked"] = locked;
             m["relayExited"] = exited;
-            checkLine(robot, dt);
-            if (m["offline"].toObject()[holder].toDouble() > 0) {
+            if (!currentRules)
+                checkLine(robot, dt);
+            if (!currentRules && m["offline"].toObject()[holder].toDouble() > 0) {
                 event("off-" + QString::number(int(variable("Круги"))), "Сход с линии.", -1);
                 fail("Сход с линии: заезд прерван, сохранён штраф.");
             }
         } else if (inside && m["batonLap"].toBool())
             m["batonReady"] = true;
         else if (!last.isEmpty() && !inside) {
-            event("drop-" + QString::number(int(variable("Круги"))), "Потеря палочки вне зоны передачи.", -1);
-            fail("Палочка потеряна вне зоны передачи.");
+            if (currentRules) {
+                if (!relayBatonTouchesRobot(baton, last))
+                    relayDeparture("Палочка потеряна вне зоны передачи.");
+            } else {
+                event("drop-" + QString::number(int(variable("Круги"))), "Потеря палочки вне зоны передачи.", -1);
+                fail("Палочка потеряна вне зоны передачи.");
+            }
         }
     }
 
@@ -847,7 +969,10 @@ class Judge {
             score = std::round(score * vars["Множитель эвакуации"].toDouble(1) * 1000) / 1000;
             vars["Баллы"] = score;
         }
-        score = std::max(0., score);
+        const bool currentRelay = relay53();
+        if (!currentRelay)
+            score = std::max(0., score);
+        const double elapsed = currentRelay ? variable("Результат, с") : now;
         const auto status = m["status"].toString();
         QJsonArray checks;
         auto check = [&](QString key, QString title, double value, double target, QString unit = QString()) {
@@ -891,7 +1016,7 @@ class Judge {
                   robots.isEmpty() ? 0 : std::min(5., stationary(id(robots[0].toObject()))), 5, "с");
         } else if (c["relay"].toBool()) {
             check("transfers", "Подтверждённые передачи", variable("Круги"), 1);
-            check("clock", "Время попытки", std::min(now, c["limit"].toDouble(180)), c["limit"].toDouble(180),
+            check("clock", "Время попытки", std::min(elapsed, c["limit"].toDouble(180)), c["limit"].toDouble(180),
                   "с");
         } else {
             check("route", "Маршрут по порядку",
@@ -903,9 +1028,9 @@ class Judge {
         const QString metric = c["car"].toBool() ? "time" : c["relay"].toBool() ? "transfers" : "points";
         QJsonObject outcome{{"metric", metric},
                             {"score", score},
-                            {"time", now},
+                            {"time", elapsed},
                             {"penalty", variable("Штраф, с")},
-                            {"adjustedTime", now + variable("Штраф, с")},
+                            {"adjustedTime", elapsed + variable("Штраф, с")},
                             {"limit", c["limit"]}};
         QJsonObject zoneCoverage;
         for (auto i = zones.begin(); i != zones.end(); ++i) {
@@ -925,12 +1050,14 @@ class Judge {
                 {"zones", zoneCoverage},
                 {"events", m["events"]},
                 {"messages", m["messages"]},
-                {"elapsed", now},
-                {"time", now},
+                {"elapsed", elapsed},
+                {"time", elapsed},
                 {"limit", c["limit"]},
                 {"finished", status != "running"},
                 {"failed", status == "failed"},
-                {"timedOut", now >= c["limit"].toDouble(180) && status != "running"},
+                {"timedOut", elapsed >= c["limit"].toDouble(180) && status != "running"},
+                {"restartRequired", m["relayRestartRequired"].toBool()},
+                {"relayVersion", c["relayVersion"]},
                 {"automaticSupported", true},
                 {"course", QJsonObject{{"type", type}, {"seed", c["seed"]}, {"stage", stage()}}}};
     }

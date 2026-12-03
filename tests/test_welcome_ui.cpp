@@ -123,6 +123,34 @@ int main(int argc, char **argv) {
         window.deleteRecentProject(path);
         check(confirmedScope && QFileInfo(path).isFile() && QSettings().value("projects/recent").toStringList().contains(path),
               "Canceling trash confirmation preserves the file and recent entry");
+
+        const auto dedicated = temporary.filePath("Dedicated");
+        check(QDir().mkpath(dedicated), "Create a dedicated project folder");
+        const auto save = [&dedicated](const QString &name, const QByteArray &contents) {
+            QFile file(QDir(dedicated).filePath(name));
+            return file.open(QIODevice::WriteOnly) && file.write(contents) == contents.size();
+        };
+        check(save("Dedicated.robomost", R"({"format":"robomost-folder-project","version":1,"field2D":"field-2d.ev3field"})") &&
+                  save("field-2d.ev3field", "{}") && save("Dedicated.py", "pass\n"), "Write the project files");
+        const auto dedicatedManifest = QDir(dedicated).filePath("Dedicated.robomost");
+        const auto checkScope = [&window, &dedicatedManifest](const QString &expected) {
+            bool matches = false;
+            QTimer::singleShot(0, &window, [&] {
+                if (auto *confirm = window.findChild<QMessageBox *>("deleteRecentProjectConfirm")) {
+                    matches = confirm->text().endsWith(QDir::toNativeSeparators(expected));
+                    confirm->button(QMessageBox::Cancel)->click();
+                } else if (auto *dialog = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+                    dialog->reject();
+                }
+            });
+            window.deleteRecentProject(dedicatedManifest);
+            return matches;
+        };
+        check(checkScope(dedicated), "Deletion offers the whole dedicated project folder");
+        check(save("Another.robomost", "{}") && checkScope(dedicatedManifest),
+              "Another project in the folder limits the deletion to the selected manifest");
+        check(QFileInfo(dedicatedManifest).isFile() && QFileInfo(QDir(dedicated).filePath("Dedicated.py")).isFile(),
+              "Canceling both scope confirmations preserves the project files");
         check(!window.findChild<QPushButton *>("homeExampleProject"),
               "Home with projects has no example button");
         for (auto *menu : window.menuBar()->findChildren<QMenu *>())

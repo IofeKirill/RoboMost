@@ -274,7 +274,7 @@ class MainWindow : public QMainWindow {
     void setProgramCells(const QString &path, const QJsonObject &cells, bool store = true);
     void reconcileProgramCells();
     void refreshRobotMemory();
-    void configureZMPorts(int id, BlocksEditor *diagram = nullptr);
+    void configureZMPorts(int id, BlocksEditor *diagram = nullptr, CodeEditor *code = nullptr);
     void addRobot(const QString &controllerFilter = {});
     int addBareRobot2D(const QString &controller, const QString &chassis = {},
                        const QString &spikeProfile = {});
@@ -385,6 +385,7 @@ class MainWindow : public QMainWindow {
     void openWaterPolygons();
     bool waterWorkspaceActive() const;
     bool prepareBlocksSource(const QString &source);
+    QString generatedBlockSourcePath(int robotId) const;
     bool writeBlocksSource(int robotId, const QString &source);
     void rememberRobotBank();
     QJsonObject robotBanksJson() const;
@@ -392,6 +393,7 @@ class MainWindow : public QMainWindow {
     void buildOnly();
     void buildNext();
     void launchPrograms();
+    void stopSimulationByUser();
     void stop();
     void upload();
     void compileProgram();

@@ -19,6 +19,7 @@ public:
     static QJsonObject emptyProject(const QString &controller = QStringLiteral("EV3"));
     static QJsonObject emptyDiagram(const QString &controller = QStringLiteral("EV3"));
     static bool validateProject(const QJsonObject &project, QString *error = nullptr);
+    static QString assetDirectory();
 
     void setProject(const QJsonObject &project);
     QJsonObject project() const;
@@ -70,7 +71,6 @@ private:
     void receive(const QJsonObject &message);
     void synchronize();
     void showFailure(const QString &message);
-    QString assetDirectory() const;
 
     BlocksWebView *m_view = nullptr;
     QWidget *m_statusPage = nullptr;

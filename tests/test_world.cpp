@@ -151,6 +151,49 @@ void lineFollowingChecks() {
           "Reset restores the initial position and simulation clock");
 }
 
+void movingCourseObstacleChecks() {
+    World world;
+    auto scene = physicsScene();
+    scene["training"] = true;
+    scene["courseRules"] = QJsonObject{{"type", "travelSenior"}, {"obstacle", "course-0"}};
+    auto cylinder = QJsonObject{{"type", "can"}, {"id", "course-0"}, {"role", "obstacle"},
+                                {"radius", 33}, {"x", 1200}, {"y", 1800},
+                                {"motion", QJsonObject{{"originX", 100}, {"originY", 180},
+                                                       {"heading", 0}, {"min", 20}, {"max", 26},
+                                                       {"speed", 6}}}};
+    const auto cargo = QJsonObject{{"type", "can"}, {"id", "course-1"}, {"role", "cargo"},
+                                   {"radius", 33}, {"x", 2000}, {"y", 1800}};
+    scene["items"] = QJsonArray{cylinder, cargo};
+    QString error;
+    check(world.loadScene(scene, &error), "Senior obstacle scene loads");
+    const auto obstacle = [&] { return world.state().value("items").toArray().at(0).toObject(); };
+    const auto x = [&] { return obstacle().value("x").toDouble(); };
+    check(obstacle().value("radius").toDouble() == 80 && obstacle().value("appearance") == "smooth-cylinder",
+          "Old senior can becomes a smooth 160 mm cylinder");
+    advance(world, 1);
+    check(std::abs(x() - 1260) < .001, "Moving cylinder reaches the far marker at 60 mm/s");
+    advance(world, .5);
+    check(std::abs(x() - 1230) < .001 && obstacle().value("vx").toDouble() < 0,
+          "Moving cylinder reverses at the far marker");
+    const auto unchanged = world.state().value("items").toArray().at(1).toObject();
+    check(unchanged.value("x").toDouble() == 2000 && unchanged.value("radius").toDouble() == 33 &&
+              !unchanged.contains("appearance"), "Cargo cans retain their original size and appearance");
+
+    auto robot = scene.value("robots").toArray().at(0).toObject();
+    robot["x"] = 1365;
+    robot["y"] = 1800;
+    scene["robots"] = QJsonArray{robot};
+    check(world.loadScene(scene, &error), "Moving cylinder loads with a robot in the lane");
+    advance(world, .8);
+    const double contactX = x();
+    advance(world, 1);
+    check(contactX > 1200 && contactX < 1260 && std::abs(x() - contactX) < .001 &&
+              obstacle().value("vx").toDouble() == 0,
+          "The cylinder pauses while a stationary robot blocks its lane");
+    world.reset();
+    check(std::abs(x() - 1200) < .001, "Reset restores the original cylinder position");
+}
+
 void robotPhysicsChecks() {
     World w;
     QString error;
@@ -833,6 +876,7 @@ int main(int argc, char **argv) {
         }
     }
     robotPhysicsChecks();
+    movingCourseObstacleChecks();
     lineFollowingChecks();
     std::cout << checks << " checks, " << failures << " failures\n";
     return failures ? 1 : 0;

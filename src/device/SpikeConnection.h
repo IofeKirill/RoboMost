@@ -35,7 +35,7 @@ class SpikeConnection final : public QObject {
 
     void receive();
     void send();
-    void complete(const QString &error = {});
+    void complete(const QString &error = {}, bool logged = false);
     void closeBridge();
 };
 }

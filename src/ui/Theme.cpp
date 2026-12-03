@@ -110,7 +110,7 @@ QPushButton,QToolButton {background:@button; border:1px solid @border; border-ra
    padding would squeeze their icons to a few pixels inside that fixed box. */
 QFileDialog QToolButton {padding:4px; min-width:20px; min-height:20px; icon-size:20px;}
 QPushButton:hover,QToolButton:hover {background:@hover; border-color:@accent;}
-QPushButton:pressed,QToolButton:checked {background:@selected; border-color:@accent;}
+QPushButton:pressed,#workspaceModeControls QPushButton:checked,QToolButton:checked {background:@selected; border-color:@accent;}
 QPushButton:disabled,QToolButton:disabled {background:@alternate; color:@disabled; border-color:@border;}
 QPushButton[primary="true"] {background:@primary; border-color:@primaryBorder; color:@primaryText;}
 QPushButton[primary="true"]:hover {background:@primaryHover;}

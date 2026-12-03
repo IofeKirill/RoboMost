@@ -339,7 +339,7 @@ bool BlocksEditor::flush(QString *error, int timeoutMs) {
     return received;
 }
 
-QString BlocksEditor::assetDirectory() const {
+QString BlocksEditor::assetDirectory() {
     QStringList candidates{ApplicationPaths::dataDirectory() + "/resources/blocks"};
 #ifdef STUDIO_SOURCE_DIR
     candidates.append(QString::fromUtf8(STUDIO_SOURCE_DIR) + "/resources/blocks");
