@@ -1,0 +1,70 @@
+name: Archive RoboMost 0.4.4 Windows revision 16 source
+
+on:
+  push:
+    branches: [build/0.4.4-rev16-source]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: robomost-0.4.4-windows-source
+  cancel-in-progress: false
+
+jobs:
+  archive:
+    name: Verify and archive 0.4.4-alpha Windows revision 16
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: true
+      - name: Restore and archive the complete source
+        shell: bash
+        env:
+          BASE_COMMIT: b30d0572c88e8b988b111a91e5e2efbdab7a118a
+          BASE_TREE: ccb0708ca054b8c9740b1199b18766163e427e3e
+          RELEASE_TREE: 3978f9a69de8d14adbf6e69720b209cb053ac2c9
+          RELEASE_REF: refs/heads/release/0.4.4-windows
+          PATCH_SHA256: ad22adf73ccbf14125fe8c1726c2f41262bbe543d99dde76d5a68a52e6ed6e13
+          PART_COUNT: '1'
+        run: |
+          set -euo pipefail
+          export LC_ALL=C
+          inputs=recovery/0.4.4-rev16-source
+          temporary_dir="$(mktemp -d "$RUNNER_TEMP/robomost-rev16-source.XXXXXXXX")"
+          trap 'rm -fr -- "$temporary_dir"' EXIT
+
+          test "$(git rev-parse HEAD^)" = "$BASE_COMMIT"
+          test "$(git rev-parse "$BASE_COMMIT^{tree}")" = "$BASE_TREE"
+          parts=("$inputs"/patch.part*)
+          test "${#parts[@]}" -eq "$PART_COUNT"
+          cat "${parts[@]}" > "$temporary_dir/change.patch.gz"
+          printf '%s  %s\n' "$PATCH_SHA256" "$temporary_dir/change.patch.gz" | sha256sum --strict --check
+
+          export GIT_INDEX_FILE="$temporary_dir/index"
+          git read-tree "$BASE_COMMIT"
+          gzip -dc "$temporary_dir/change.patch.gz" | git apply --cached
+          tree="$(git write-tree)"
+          test "$tree" = "$RELEASE_TREE"
+
+          current="$(git ls-remote --exit-code --refs origin "$RELEASE_REF" | cut -f1)"
+          if [ "$current" != "$BASE_COMMIT" ]; then
+            git fetch --no-tags --depth=2 origin "$RELEASE_REF"
+            test "$(git rev-parse FETCH_HEAD)" = "$current"
+            test "$(git rev-parse FETCH_HEAD^)" = "$BASE_COMMIT"
+            test "$(git rev-parse 'FETCH_HEAD^{tree}')" = "$tree"
+            printf 'Release source already archived at %s with tree %s\n' "$current" "$tree"
+            exit 0
+          fi
+
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          commit="$(git commit-tree "$tree" -p "$BASE_COMMIT" -m 'RoboMost 0.4.4-alpha Windows source, installer revision 16')"
+          git push origin "$commit:$RELEASE_REF"
+          test "$(git ls-remote --exit-code --refs origin "$RELEASE_REF" | cut -f1)" = "$commit"
+          printf 'Archived release source at %s with parent %s and tree %s\n' "$commit" "$BASE_COMMIT" "$tree"
