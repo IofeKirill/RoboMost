@@ -256,9 +256,12 @@ int main(int argc, char **argv) {
           "port aliases appear in the completion model");
     check(completer && !containsWord(completer, "bad name"), "invalid aliases do not appear in completion");
     QApplication::processEvents();
-    const int alias = editor.toPlainText().indexOf("LEFT_MOTOR");
-    check(colorAt(editor.document(), alias) == QColor("#f0ce80"), "port aliases receive constant coloring");
-    check(colorAt(editor.document(), editor.toPlainText().lastIndexOf("LEFT_MOTOR")) == QColor("#67778e"),
+    const auto aliasSource = editor.toPlainText();
+    const auto aliasColor = colorAt(editor.document(), aliasSource.indexOf("LEFT_MOTOR"));
+    const auto commentColor = colorAt(editor.document(), aliasSource.indexOf("//"));
+    check(aliasColor == QColor("#f0ce80"), "port aliases receive constant coloring");
+    check(commentColor.isValid() && commentColor != aliasColor &&
+            colorAt(editor.document(), aliasSource.lastIndexOf("LEFT_MOTOR")) == commentColor,
           "aliases inside comments stay comment-colored");
     editor.setPortAliases({"RIGHT_MOTOR"});
     check(containsWord(completer, "RIGHT_MOTOR") && !containsWord(completer, "LEFT_MOTOR"),

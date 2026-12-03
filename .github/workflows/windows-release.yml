@@ -52,13 +52,17 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node --test tests/diagram_command_help.test.cjs tests/spike_blocks_generator.test.cjs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Compile RoboMost and the AVR helper
+      - name: Configure and test the command cards
         run: |
           cmake -S . -B build-windows -G Ninja "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR" -DROBOMOST_ALPHA=ON -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          cmake --build build-windows --target EV3Studio command_help_tests --parallel 3
+          cmake --build build-windows --target command_help_tests --parallel 3
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           ctest --test-dir build-windows --output-on-failure -R '^command_help_tests$'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Compile RoboMost and the AVR helper
+        run: |
+          cmake --build build-windows --target EV3Studio --parallel 3
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify that the application starts
         run: |
