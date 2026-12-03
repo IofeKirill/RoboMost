@@ -1,4 +1,5 @@
 #include "editor/CodeEditor.h"
+#include "app/ProgramDevices.h"
 #include <QAbstractItemView>
 #include <QApplication>
 #include <QCompleter>
@@ -14,6 +15,7 @@
 #include <QTextBlock>
 #include <QTextLayout>
 #include <QTimer>
+#include <algorithm>
 
 namespace {
 int checks = 0;
@@ -80,11 +82,71 @@ void liveDiagnosticChecks() {
         return words;
     };
     editor.setPythonDiagnostics(checkedRevision, errors);
-    check(underlines() == QStringList{"SetMotr"} && !editor.isModified(),
-          "Live diagnostics underline exactly the reported range without changing source");
+    for (const bool light : {false, true}) {
+        editor.setLightTheme(light);
+        const auto selections = editor.extraSelections();
+        const auto diagnostic = std::find_if(selections.cbegin(), selections.cend(), [](const auto &selection) {
+            return selection.format.underlineStyle() == QTextCharFormat::WaveUnderline;
+        });
+        check(underlines() == QStringList{"SetMotr"} && diagnostic != selections.cend() &&
+                  diagnostic->format.background().color() != editor.palette().color(QPalette::Base) &&
+                  !editor.isModified(),
+              "Diagnostics underline and shade exactly the error range in both themes without changing source");
+    }
     editor.setSource("import motor\nmotor.SetMotor(1, 50)");
     editor.setPythonDiagnostics(checkedRevision, errors);
     check(underlines().isEmpty(), "An asynchronous result for an older revision cannot restore a removed underline");
+}
+
+void deviceConfigurationChecks() {
+    studio::CodeEditor editor;
+    editor.setLanguage("python");
+    const auto legacy = QStringLiteral("def task1():\r\n"
+                                       "    print('hello')\r\n"
+                                       "# RoboMost devices: {\"controller\":\"E6\",\"leftPort\":\"A\"}\r\n"
+                                       "task1()\r\n");
+    editor.setSource(legacy);
+    check(editor.toPlainText() == QStringLiteral("def task1():\n    print('hello')\ntask1()\n") && !editor.isModified(),
+          "Older Python settings are hidden without changing the displayed program");
+    const auto saved = studio::ProgramDevices::readText(editor.source(), true);
+    check(saved.value("controller") == "E6" && saved.value("leftPort") == "A",
+          "Saving a Python buffer preserves the existing portable robot settings");
+    auto updated = saved;
+    updated["leftPort"] = "D";
+    editor.setDeviceConfiguration(updated);
+    check(editor.isModified() && !editor.toPlainText().contains("RoboMost devices:") &&
+          studio::ProgramDevices::readText(editor.source(), true).value("leftPort") == "D",
+          "Changing motors only marks the program dirty and does not add text to the editor");
+    editor.markSaved();
+    check(!editor.isModified(), "A saved settings change does not leave the editor dirty");
+
+    const auto example = QStringLiteral("example = '''\n"
+                                         "# RoboMost devices: {\"controller\":\"M6\"}\n"
+                                         "'''\nprint(example)\n");
+    studio::CodeEditor reopened;
+    reopened.setLanguage("python");
+    reopened.setSource(studio::ProgramDevices::writeText(example, "example.py", updated));
+    check(reopened.toPlainText() == example &&
+          studio::ProgramDevices::readText(reopened.source(), true).value("leftPort") == "D",
+          "Generated settings survive reopening without removing a look-alike line in a Python string");
+}
+
+void fontSizeChecks() {
+    const int original = studio::CodeEditor::preferredFontSize();
+    studio::CodeEditor editor, sibling;
+    editor.setSource("print('visible')");
+    const auto oldTabStop = editor.tabStopDistance();
+    studio::CodeEditor::setPreferredFontSize(18);
+    check(editor.font().pointSize() == 18 && sibling.font().pointSize() == 18 &&
+              editor.document()->defaultFont().pointSize() == 18 && editor.tabStopDistance() > oldTabStop,
+          "Changing the preferred size resizes open editors and their tab stops");
+    key(editor, Qt::Key_Equal, "=", Qt::ControlModifier);
+    studio::CodeEditor reopened;
+    reopened.setLightTheme(true);
+    check(reopened.font().pointSize() == 19 && sibling.font().pointSize() == 19 &&
+              QSettings().value("editor/fontSize").toInt() == 19 && !editor.isModified(),
+          "Editor zoom updates the preference for other and new tabs without modifying source");
+    studio::CodeEditor::setPreferredFontSize(original);
 }
 
 void commandColourChecks() {
@@ -321,6 +383,8 @@ int main(int argc, char **argv) {
     check(editor.language() == "cpp", "unknown language keeps supported C++ mode");
     commandColourChecks();
     liveDiagnosticChecks();
+    deviceConfigurationChecks();
+    fontSizeChecks();
     qInfo() << checks << "Python editor checks passed";
     return 0;
 }

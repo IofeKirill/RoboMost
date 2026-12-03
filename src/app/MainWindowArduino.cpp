@@ -284,7 +284,7 @@ void MainWindow::installArduinoUi() {
     layout->addWidget(m_arduinoCommands, 1); m_arduinoCommandsDock->setWidget(contents);
     addDockWidget(Qt::RightDockWidgetArea, m_arduinoCommandsDock);
     resizeDocks({m_arduinoCommandsDock}, {300}, Qt::Horizontal);
-    connect(m_arduinoCommands, &QTreeWidget::itemDoubleClicked, this, [this](QTreeWidgetItem *item, int column) {
+    connect(m_arduinoCommands, &QTreeWidget::itemClicked, this, [this](QTreeWidgetItem *item, int column) {
         if (column != 0 || !item) return;
         const auto command = item->data(0, ArduinoCommandRole).toJsonObject();
         if (!command.isEmpty()) m_arduino->insertCommand(commandInsertion(command));

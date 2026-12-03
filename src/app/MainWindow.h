@@ -229,7 +229,7 @@ class MainWindow : public QMainWindow {
     void refreshFieldCatalogue();
     void refreshVariants();
     void refreshPortAliases();
-    bool synchronizePortDeclarations(bool showErrors = true);
+    bool synchronizePortDeclarations(bool showErrors = true, const QString &onlyFile = {});
     void configureBuild(int robotId);
     QJsonObject robotConfigurationForBuild(int robotId) const;
     QStringList helperSources(int robotId = -1) const;
@@ -304,6 +304,7 @@ class MainWindow : public QMainWindow {
     QString adoptProgramFile(const QString &path);
     void transferCurrentProgram(bool threeDimensional);
     bool loadFolderProject(const QString &path, const QJsonObject &manifest);
+    bool restoreProjectProgramTabs(QStringList files, const QString &activePath);
     bool writeFolderProject(const QString &path);
     bool saveFolderProjectAs();
     void saveProject();
@@ -317,7 +318,8 @@ class MainWindow : public QMainWindow {
     void openVisualProgram(const QString &path, const QString &controller, bool scene3D);
     bool has3DPrograms() const;
     bool editing3DProgram() const;
-    bool save3DProgram(QWidget *tab, bool copy = false, bool onlyIfChanged = false);
+    bool save3DProgram(QWidget *tab, bool copy = false, bool onlyIfChanged = false, QString *savedPath = nullptr);
+    bool readPythonUploadSource(QString &path, QString &source);
     bool confirm3DProgram(QWidget *tab);
     QJsonObject editorRobotProfile(const CodeEditor *editor) const;
     CodeEditor *editor() const;

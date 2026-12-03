@@ -28,12 +28,14 @@ class ZMROBOConnection final : public QObject {
     QStringList mountCandidates() const;
     void selectMountpoint(const QString &path);
     void upload(const QString &filename, const QString &source);
-    bool uploadToUsb(const QString &filename, const QString &source, const QString &controller = {});
+    bool uploadToUsb(const QString &filename, const QString &source, const QString &controller = {},
+                     const QString &disk = {}, const QString &storageIdentity = {});
     void play(const QString &filename, const QString &source);
     void stopProgram();
     void checkFirmware();
     void installFirmware();
 #ifdef Q_OS_WIN
+    static QJsonObject usbStorageDevice(const QString &path);
     void checkDiskFirmware(const QJsonObject &disk);
     void installDiskFirmware();
 #endif

@@ -714,9 +714,6 @@ bool MainWindow::writeFolderProject(const QString &path) {
     manifest["version"] = 1;
     manifest["controller"] = m_defaultProgramController;
     manifest["field2D"] = field2DFile;
-    const auto selectedProgram = m_editors->currentWidget() ?
-        m_editors->currentWidget()->property("path").toString() : QString();
-    manifest["activeProgram"] = selectedProgram.isEmpty() ? QString() : source.relativeFilePath(selectedProgram);
     QJsonObject controllers;
     for (auto it = m_programControllers.cbegin(); it != m_programControllers.cend(); ++it) {
         const auto relative = source.relativeFilePath(it.key());
@@ -860,6 +857,37 @@ bool MainWindow::saveFolderProjectAs() {
     return loadFolderProject(path, manifest);
 }
 
+bool MainWindow::restoreProjectProgramTabs(QStringList files, const QString &activePath) {
+    QScopedValueRollback<bool> loading(m_loading, true);
+    files.append(activePath);
+    files.removeDuplicates();
+
+    static const QStringList sourceSuffixes{
+        "c", "cc", "cpp", "cxx", "h", "hh", "hpp", "hxx", "ino", "nxc", "nqh", "py"
+    };
+    QWidget *first = nullptr;
+    QWidget *selected = nullptr;
+    for (const auto &path : files) {
+        const QFileInfo file(path);
+        if (!file.isFile()) continue;
+        if (!VisualProgram::fileKind(path).isEmpty()) {
+            openBlockProgramFile(path, {});
+        } else if (sourceSuffixes.contains(file.suffix().toLower())) {
+            openSource(path);
+        } else {
+            continue;
+        }
+        auto *tab = m_editors->currentWidget();
+        if (!tab || QFileInfo(tab->property("path").toString()) != file) continue;
+        if (!first) first = tab;
+        if (!activePath.isEmpty() && file == QFileInfo(activePath)) selected = tab;
+    }
+    if (!first) return false;
+    m_editors->setCurrentWidget(selected ? selected : first);
+    refreshPortAliases();
+    return true;
+}
+
 bool MainWindow::loadFolderProject(const QString &path, const QJsonObject &manifest) {
     const QDir root(QFileInfo(path).absolutePath());
     const auto resolve = [&root](const QString &relative) {
@@ -952,14 +980,14 @@ bool MainWindow::loadFolderProject(const QString &path, const QJsonObject &manif
     }
 
     m_stack->setCurrentWidget(m_workspace);
-    auto program = resolve(manifest["activeProgram"].toString());
+    const auto program = resolve(manifest["activeProgram"].toString());
     const bool embeddedBlocks = !QFileInfo(program).isFile() && VisualProgram::isVisual(m_kind) &&
                                 m_blockProjects.contains(m_contextRobot) && !m_blockProgramFiles.contains(m_contextRobot);
-    if (!embeddedBlocks) {
-        if (!QFileInfo(program).isFile()) program = m_sourceFiles.value(0);
-        if (!VisualProgram::fileKind(program).isEmpty()) openBlockProgramFile(program, programController(program));
-        else if (QFileInfo(program).isFile() && !program.endsWith(".rmcircuit", Qt::CaseInsensitive)) openSource(program);
-    }
+    auto projectFiles = m_sourceFiles;
+    for (const auto &file : m_blockProgramFiles) projectFiles.append(file);
+    for (auto it = m_programs.cbegin(); it != m_programs.cend(); ++it)
+        if (!VisualProgram::isVisual(m_programKinds.value(it.key()))) projectFiles.append(it.value());
+    restoreProjectProgramTabs(projectFiles, program);
     showCodePage(embeddedBlocks);
     m_dirty = false;
     setWindowTitle(QFileInfo(path).completeBaseName() + " — RoboMost");

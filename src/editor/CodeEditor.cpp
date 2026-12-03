@@ -1,5 +1,6 @@
 #include "../app/ApplicationPaths.h"
 #include "CodeEditor.h"
+#include "../app/ProgramDevices.h"
 #include "CommandCatalog.h"
 
 #include <QAbstractItemView>
@@ -16,6 +17,7 @@
 #include <QHelpEvent>
 #include <QImage>
 #include <QKeyEvent>
+#include <QKeySequence>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QMenu>
@@ -33,6 +35,7 @@
 #include <QTextLayout>
 #include <QTimer>
 #include <QToolTip>
+#include <QWheelEvent>
 #include <algorithm>
 
 namespace studio {
@@ -786,18 +789,15 @@ CodeEditor::CodeEditor(QWidget *parent) : QPlainTextEdit(parent) {
     setLineWrapMode(QPlainTextEdit::NoWrap);
     static const QFont codeFont = [] {
         QFont font(QStringLiteral("Consolas"));
-        if (QFontInfo(font).family().compare(font.family(), Qt::CaseInsensitive) == 0) {
-            font.setPointSizeF(10.5);
-        } else {
+        if (QFontInfo(font).family().compare(font.family(), Qt::CaseInsensitive) != 0) {
             const int id = QFontDatabase::addApplicationFont(QStringLiteral(":/fonts/JetBrainsMonoNL-Regular.ttf"));
             const auto family = QFontDatabase::applicationFontFamilies(id).value(0);
             font = family.isEmpty() ? QFontDatabase::systemFont(QFontDatabase::FixedFont) : QFont(family);
-            font.setPointSize(11);
         }
         return font;
     }();
     setFont(codeFont);
-    setTabStopDistance(fontMetrics().horizontalAdvance(QLatin1Char(' ')) * 4);
+    applyPreferredFontSize();
     lightTheme_ = CommandCatalog::isLightTheme();
     colouredCommands_ = QSettings().value("commands/coloured", true).toBool();
     gutter_ = new Gutter(this);
@@ -841,6 +841,25 @@ CodeEditor::CodeEditor(QWidget *parent) : QPlainTextEdit(parent) {
     applyTheme();
     updateGutterWidth();
     highlightSelections();
+}
+
+int CodeEditor::preferredFontSize() {
+    return qBound(minimumFontSize, QSettings().value("editor/fontSize", 11).toInt(), maximumFontSize);
+}
+
+void CodeEditor::setPreferredFontSize(int points) {
+    const int size = qBound(minimumFontSize, points, maximumFontSize);
+    QSettings().setValue("editor/fontSize", size);
+    qApp->setProperty("studioCodeFontSize", size);
+}
+
+void CodeEditor::applyPreferredFontSize() {
+    auto scaled = font();
+    scaled.setPointSize(preferredFontSize());
+    setFont(scaled);
+    document()->setDefaultFont(scaled);
+    setTabStopDistance(fontMetrics().horizontalAdvance(QLatin1Char(' ')) * 4);
+    if (gutter_ && minimap_) updateGutterWidth();
 }
 
 void CodeEditor::setLightTheme(bool lightTheme) {
@@ -1054,20 +1073,31 @@ QStringList CodeEditor::portAliases() const {
 }
 
 QString CodeEditor::source() const {
-    return toPlainText();
+    const auto text = toPlainText();
+    return programDevices_.isEmpty() ? text : ProgramDevices::writeText(text, QStringLiteral(".py"), programDevices_);
 }
 
 void CodeEditor::setSource(const QString &text) {
-    setPlainText(text);
+    auto visibleSource = text;
+    programDevices_ = language_ == QLatin1String("python") ? ProgramDevices::takePythonRecord(visibleSource) : QJsonObject{};
+    setPlainText(visibleSource);
     markSaved();
     clearDiagnostics();
 }
 
+void CodeEditor::setDeviceConfiguration(const QJsonObject &configuration) {
+    const auto devices = ProgramDevices::extract(configuration);
+    if (programDevices_ == devices) return;
+    programDevices_ = devices;
+    emit deviceConfigurationChanged();
+}
+
 bool CodeEditor::isModified() const {
-    return document()->isModified();
+    return document()->isModified() || programDevices_ != savedProgramDevices_;
 }
 
 void CodeEditor::markSaved() {
+    savedProgramDevices_ = programDevices_;
     document()->setModified(false);
 }
 
@@ -1185,6 +1215,7 @@ void CodeEditor::paintGutter(QPaintEvent *event) {
     const QColor base = themePalette_.color(QPalette::Base);
     const QColor foreground = themePalette_.color(QPalette::Text);
     const QColor background = themePalette_.color(QPalette::AlternateBase);
+    painter.setRenderHint(QPainter::Antialiasing);
     painter.fillRect(event->rect(), background);
     QTextBlock block = firstVisibleBlock();
     int number = block.blockNumber();
@@ -1197,9 +1228,9 @@ void CodeEditor::paintGutter(QPaintEvent *event) {
             painter.drawText(0, top, gutter_->width() - 9, fontMetrics().height(), Qt::AlignRight,
                              QString::number(number + 1));
             if (diagnostics_.contains(number + 1) || pythonDiagnostics_.contains(number + 1)) {
-                painter.setBrush(syntaxColor("#ff6b76", "#bc2648", lightTheme_));
+                painter.setBrush(syntaxColor("#ff8a95", "#a41d3c", lightTheme_));
                 painter.setPen(Qt::NoPen);
-                painter.drawEllipse(QPointF(7, top + fontMetrics().height() / 2.0), 3.0, 3.0);
+                painter.drawEllipse(QPointF(8, top + fontMetrics().height() / 2.0), 4.0, 4.0);
             }
         }
         block = block.next();
@@ -1271,7 +1302,9 @@ void CodeEditor::highlightSelections() {
             diagnostic.cursor.select(QTextCursor::LineUnderCursor);
         }
         diagnostic.format.setUnderlineStyle(QTextCharFormat::WaveUnderline);
-        diagnostic.format.setUnderlineColor(syntaxColor("#ff6b76", "#bc2648", lightTheme_));
+        const auto color = syntaxColor("#ff8a95", "#a41d3c", lightTheme_);
+        diagnostic.format.setUnderlineColor(color);
+        diagnostic.format.setBackground(blended(themePalette_.color(QPalette::Base), color, 0.19));
         selections.append(diagnostic);
     };
     for (auto i = diagnostics_.cbegin(); i != diagnostics_.cend(); ++i)
@@ -1434,6 +1467,13 @@ void CodeEditor::toggleLineComments() {
 }
 
 void CodeEditor::keyPressEvent(QKeyEvent *event) {
+    const bool zoomIn = event->matches(QKeySequence::ZoomIn) ||
+        (event->key() == Qt::Key_Equal && event->modifiers() == Qt::ControlModifier);
+    if (zoomIn || event->matches(QKeySequence::ZoomOut)) {
+        setPreferredFontSize(preferredFontSize() + (zoomIn ? 1 : -1));
+        event->accept();
+        return;
+    }
     if (completer_->popup()->isVisible()) {
         if (event->key() == Qt::Key_Enter || event->key() == Qt::Key_Return ||
             event->key() == Qt::Key_Escape || event->key() == Qt::Key_Tab ||
@@ -1524,6 +1564,16 @@ void CodeEditor::keyPressEvent(QKeyEvent *event) {
         completer_->popup()->hide();
 }
 
+void CodeEditor::wheelEvent(QWheelEvent *event) {
+    const int delta = event->angleDelta().y();
+    if (delta && event->modifiers() == Qt::ControlModifier) {
+        setPreferredFontSize(preferredFontSize() + (delta > 0 ? 1 : -1));
+        event->accept();
+        return;
+    }
+    QPlainTextEdit::wheelEvent(event);
+}
+
 bool CodeEditor::event(QEvent *event) {
     if (event->type() == QEvent::ToolTip) {
         const auto *help = static_cast<QHelpEvent *>(event);
@@ -1544,6 +1594,8 @@ bool CodeEditor::eventFilter(QObject *watched, QEvent *event) {
         const auto *change = static_cast<QDynamicPropertyChangeEvent *>(event);
         if (change->propertyName() == "studioLightTheme")
             setLightTheme(CommandCatalog::isLightTheme());
+        else if (change->propertyName() == "studioCodeFontSize")
+            applyPreferredFontSize();
     }
     return QPlainTextEdit::eventFilter(watched, event);
 }

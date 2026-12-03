@@ -18,16 +18,16 @@ RequestExecutionLevel user
 !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\RoboMostAlpha"
 !define DEFAULT_INSTALL_DIR "$LOCALAPPDATA\Programs\RoboMost Alpha"
 !define INSTALL_MARKER "RoboMostAlpha.install.ini"
-!define APP_VERSION "0.4.3-alpha"
+!define APP_VERSION "0.4.4-alpha"
 Name "${APP}"
 OutFile "${INSTALLER_FILE}"
 InstallDir "${DEFAULT_INSTALL_DIR}"
 AllowRootDirInstall false
-VIProductVersion "0.4.3.0"
+VIProductVersion "0.4.4.0"
 VIAddVersionKey /LANG=1049 "ProductName" "${APP}"
 VIAddVersionKey /LANG=1049 "FileDescription" "Установщик RoboMost для альфа-теста"
 VIAddVersionKey /LANG=1049 "ProductVersion" "${APP_VERSION}"
-VIAddVersionKey /LANG=1049 "FileVersion" "0.4.3.0"
+VIAddVersionKey /LANG=1049 "FileVersion" "0.4.4.0"
 VIAddVersionKey /LANG=1049 "LegalCopyright" "© Иофе Кирилл Дмитриевич"
 
 Var PreviousUserInstall

@@ -58,6 +58,36 @@ bool hasOnlyBasic2DRobot(const studio::MainWindow &window, const QString &contro
     const auto robot = robots.first().toObject();
     return robot.value("controller") == controller && robot.value("sensors").toArray().isEmpty();
 }
+
+void checkProgramTabs(const QString &folder) {
+    check(QDir().mkpath(folder), "Project tabs fixture directory exists");
+    const QDir project(folder);
+    const auto manifestPath = project.filePath("Tabs.robomost");
+    const auto one = project.filePath("Record.py");
+    const auto two = project.filePath("Replay.py");
+    const auto diagram = project.filePath("Test.rmdiagram");
+    write(one, "import rcu\n");
+    write(two, "print('active tab')\n");
+    write(diagram, QJsonDocument(studio::BlocksEditor::emptyDiagram("E6")).toJson());
+    write(project.filePath("field-2d.ev3field"), QJsonDocument(studio::World::defaultScene("empty")).toJson());
+    write(manifestPath, QJsonDocument(QJsonObject{
+        {"format", "robomost-folder-project"}, {"version", 1}, {"controller", "E6"},
+        {"field2D", "field-2d.ev3field"}, {"files", QJsonArray{"Record.py", "Replay.py", "Test.rmdiagram"}},
+        {"activeProgram", "Replay.py"}
+    }).toJson());
+
+    studio::MainWindow window;
+    window.openProject(manifestPath);
+    check(window.m_editors->count() == 3 && window.activeProgramPath() == two &&
+              qobject_cast<studio::BlocksEditor *>(window.m_editors->widget(2)),
+          "Opening a folder project restores each text and block program and the saved active tab");
+    window.m_editors->setCurrentIndex(0);
+    check(window.activeProgramPath() == one && window.writeFolderProject(manifestPath),
+          "Saving records the newly selected source tab");
+    window.openProject(manifestPath);
+    check(window.m_editors->count() == 3 && window.activeProgramPath() == one,
+          "Reopening after saving restores the new active tab without duplicate editors");
+}
 }
 
 int main(int argc, char **argv) {
@@ -72,12 +102,14 @@ int main(int argc, char **argv) {
     QStandardPaths::setTestModeEnabled(true);
 
     try {
+        checkProgramTabs(files.filePath("TabRestore"));
         studio::MainWindow window;
         window.show();
         QString nextPath;
         QString programKind = "text";
         QString robotController, robotChassis;
         QString unexpectedDialog;
+        QString uploadRecoveryMessage;
         bool inspectProjectFamily = false;
         QStringList projectControllers, diagramControllers;
         int compatibleCount = -1;
@@ -93,6 +125,11 @@ int main(int argc, char **argv) {
                 file->selectFile(selected.fileName());
                 if (auto *name = file->findChild<QLineEdit *>("fileNameEdit")) name->setText(selected.fileName());
                 QMetaObject::invokeMethod(file, "accept", Qt::DirectConnection);
+            } else if (auto *message = qobject_cast<QMessageBox *>(dialog);
+                       message && message->objectName() == "pythonUploadRecovery" && !nextPath.isEmpty()) {
+                uploadRecoveryMessage = message->text();
+                if (auto *copy = message->findChild<QPushButton *>("savePythonUploadCopy")) copy->click();
+                else dialog->reject();
             } else if (dialog->objectName() == "projectLanguageDialog") {
                 auto *controller = dialog->findChild<QComboBox *>("projectController");
                 auto *kind = dialog->findChild<QComboBox *>("projectProgramKind");
@@ -159,6 +196,43 @@ int main(int argc, char **argv) {
               "Opening a standalone program reveals and selects Code alongside the two model tabs");
         check(window.m_world->scene()["robots"].toArray().isEmpty() && robots3D(window).isEmpty(),
               "Opening source code leaves both robot rosters empty");
+        {
+            studio::MainWindow uploadWindow;
+            const auto first = files.filePath("WriteValues.py");
+            const auto parent = files.filePath("Reader");
+            const auto second = QDir(parent).filePath("ReadValues.py");
+            check(QDir().mkpath(parent), "Create the source fixture directory");
+            write(first, "import rcu\n");
+            write(second, "import sensor\n");
+            check(uploadWindow.openStandaloneProgram(first), "Open the first upload tab");
+            uploadWindow.openSource(second);
+            auto *reader = uploadWindow.editor();
+            reader->appendPlainText("# pending edit in another tab");
+            const auto removedParent = files.filePath("Moved Reader");
+            check(QDir().rename(parent, removedParent), "Make the second program's source path unavailable");
+
+            uploadWindow.openSource(first);
+            uploadWindow.editor()->appendPlainText("# current upload");
+            QString uploadPath = uploadWindow.activeProgramPath(), uploadSource;
+            check(uploadWindow.m_uploadAction->text().contains("WriteValues.py") &&
+                  uploadWindow.readPythonUploadSource(uploadPath, uploadSource) && uploadPath == first &&
+                  uploadSource.contains("# current upload") && reader->isModified() && unexpectedDialog.isEmpty(),
+                  "Uploading the active tab saves its edits independently of the inaccessible background tab");
+
+            uploadWindow.m_editors->setCurrentWidget(reader);
+            const auto recovered = files.filePath("RecoveredReader.py");
+            nextPath = recovered;
+            uploadPath = uploadWindow.activeProgramPath();
+            const bool recoveredUpload = uploadWindow.readPythonUploadSource(uploadPath, uploadSource);
+            check(uploadRecoveryMessage.contains(QDir::toNativeSeparators(second)),
+                  "Recovery names the original missing source path: " + uploadRecoveryMessage + " / " + unexpectedDialog);
+            check(recoveredUpload && uploadPath == recovered && nextPath.isEmpty(),
+                  "Recovery uses the newly chosen upload path: " + uploadPath + " / " + unexpectedDialog);
+            check(contents(recovered).contains("# pending edit in another tab"),
+                  "The upload copy preserves the missing file's in-memory source");
+            check(uploadWindow.activeProgramPath() == second && reader->isModified(),
+                  "Saving an upload copy keeps the original tab and its unsaved edits");
+        }
         auto *code = window.editor();
         auto *toolbar = window.findChild<QWidget *>("codeToolbar");
         check(toolbar && toolbar->isVisible() && toolbar->mapTo(&window, toolbar->rect().bottomLeft()).y() <

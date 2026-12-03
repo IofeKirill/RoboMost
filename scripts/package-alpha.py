@@ -15,8 +15,8 @@ ROOT = Path(__file__).resolve().parent.parent
 QT_PLUGINS = {"platforms", "imageformats", "iconengines", "styles", "tls", "translations", "networkinformation"}
 WEBVIEW2_BOOTSTRAPPER_SHA256 = "fc2972da71d43e0c57b8d85a5cb9b200ed221f723cf43052d08ca722eb0bb22e"
 WEBVIEW2_STANDALONE_SHA256 = "47bc51387aff95c1275ce38cfbbb5fbab99b43b33214049877bbcdbcc7a970d5"
-VERSION = "0.4.3-alpha"
-INSTALLER_REVISION = 14
+VERSION = "0.4.4-alpha"
+INSTALLER_REVISION = 15
 SELECTION_SCHEMA = 2
 SELECTION_BITS = {
     "sim3d": 8, "ev3": 16, "nxt": 32, "spike": 64, "e6": 128, "m6": 256,
@@ -49,7 +49,7 @@ MODULES = {
 }
 MODEL_DIRECTORIES = {
     "uno": ("arduino-uno",),
-    "e6": ("car", "klann-e6", "maze-bumper", "maze-central", "maze-sonars", "mecanum", "mecanum-camera",
+    "e6": ("car", "e6-buttons", "klann-e6", "maze-bumper", "maze-central", "maze-sonars", "mecanum", "mecanum-camera",
            "relay-gripper", "robot-e6", "robot-e6-sonar", "robot1", "robot2", "slalom", "walker"),
     "e7": ("robot-e7",),
 }

@@ -209,6 +209,23 @@ QJsonArray ZMROBOConnection::storageDevices() {
     return result;
 }
 
+#ifdef Q_OS_WIN
+QJsonObject ZMROBOConnection::usbStorageDevice(const QString &path) {
+    if (path.isEmpty()) return {};
+    const QStorageInfo volume(path);
+    if (!volume.isValid() || !volume.isReady() || volume.isReadOnly() || volume.device().isEmpty() ||
+        QDir(path).absolutePath().compare(QDir(volume.rootPath()).absolutePath(), Qt::CaseInsensitive) != 0 ||
+        !isUsbVolume(volume.rootPath())) return {};
+    auto label = volume.name();
+    if (!isSupportedDevice({{"name", label}, {"address", volume.rootPath()}})) return {};
+    const auto model = controllerLabelModel(label);
+    if (label.isEmpty()) label = QStringLiteral("USB-диск");
+    return {{"address", volume.rootPath()}, {"mountpoint", volume.rootPath()},
+            {"name", QStringLiteral("%1 (%2)").arg(label, QDir::toNativeSeparators(volume.rootPath()))},
+            {"volumeId", QString::fromLatin1(volume.device())}, {"controller", model}};
+}
+#endif
+
 void ZMROBOConnection::setMount(const QString &path) {
     m_mount = path;
 #ifdef Q_OS_WIN
@@ -228,7 +245,7 @@ void ZMROBOConnection::setState(const QJsonObject &state) {
         if (candidates.size() == 1) setMount(candidates.first());
     }
 #ifdef Q_OS_WIN
-    if (m_transport != Bluetooth && m_mountVolume.isValid() && !m_mountVolume.device().isEmpty()) {
+    if (m_transport == USBStorage && m_mountVolume.isValid() && !m_mountVolume.device().isEmpty()) {
         const auto model = controllerModel();
         if (validControllerModel(model)) m_preferredUsbVolumes.insert(model, m_mountVolume.device());
     }
@@ -281,8 +298,8 @@ void ZMROBOConnection::sendRequest() {
 }
 
 void ZMROBOConnection::scan(Transport transport, bool refresh) {
-    if (busy()) { emit errorOccurred(QStringLiteral("Дождись завершения текущей команды ZMROBO.")); return; }
     if (transport == USBStorage) { emit devicesFound(storageDevices(), transport); return; }
+    if (busy()) { emit errorOccurred(QStringLiteral("Дождись завершения текущей команды ZMROBO.")); return; }
     if (transport != m_transport) { closeBridge(); m_transport = transport; }
     request("scan", transport == Bluetooth ? QJsonObject{{"refresh", refresh}} : QJsonObject{});
 }
@@ -410,27 +427,38 @@ bool ZMROBOConnection::writeFile(const QString &name, const QByteArray &data, QS
     return true;
 }
 
-bool ZMROBOConnection::uploadToUsb(const QString &filename, const QString &source, const QString &controller) {
+bool ZMROBOConnection::uploadToUsb(const QString &filename, const QString &source, const QString &controller,
+                                  const QString &disk, const QString &storageIdentity) {
 #ifdef Q_OS_WIN
     // The disk transport does not own the active COM or BLE session.
-    if (busy() || (isConnected() && m_transport == Bluetooth)) return false;
+    if (busy() || (disk.isEmpty() && isConnected() && m_transport == Bluetooth)) return false;
     const auto expectedModel = controller.trimmed().toUpper();
     if (!expectedModel.isEmpty() && !validControllerModel(expectedModel)) return false;
-    const auto mount = isConnected() ? m_mount : QString();
-    if (!mount.isEmpty() && (!m_mountVolume.isValid() || m_mountVolume.device().isEmpty())) return false;
     QStorageInfo target;
-    for (const auto &volume : QStorageInfo::mountedVolumes()) {
-        const auto model = usbVolumeModel(volume);
-        if (model.isEmpty() || (!expectedModel.isEmpty() && model != expectedModel)) continue;
-        if (!mount.isEmpty()) {
-            if (volume.device() != m_mountVolume.device()) continue;
+    if (!disk.isEmpty()) {
+        const auto chosen = usbStorageDevice(disk);
+        const auto model = chosen.value("controller").toString();
+        if (chosen.isEmpty() || storageIdentity.isEmpty() ||
+            chosen.value("volumeId").toString() != storageIdentity ||
+            (!model.isEmpty() && !expectedModel.isEmpty() && model != expectedModel)) return false;
+        target = QStorageInfo(chosen.value("address").toString());
+        if (QString::fromLatin1(target.device()) != storageIdentity) return false;
+    } else {
+        const auto boundVolume = isConnected() && m_transport == USBStorage ? m_mountVolume.device() : QByteArray();
+        if (isConnected() && m_transport == USBStorage && boundVolume.isEmpty()) return false;
+        for (const auto &volume : QStorageInfo::mountedVolumes()) {
+            const auto model = usbVolumeModel(volume);
+            if (model.isEmpty() || (!expectedModel.isEmpty() && model != expectedModel)) continue;
+            if (!boundVolume.isEmpty()) {
+                if (volume.device() != boundVolume) continue;
+                target = volume;
+                break;
+            }
+            const auto preferred = m_preferredUsbVolumes.value(model);
+            if (!preferred.isEmpty() && volume.device() != preferred) continue;
+            if (target.isValid()) return false;
             target = volume;
-            break;
         }
-        const auto preferred = m_preferredUsbVolumes.value(model);
-        if (!preferred.isEmpty() && volume.device() != preferred) continue;
-        if (target.isValid()) return false;
-        target = volume;
     }
     if (!target.isValid()) return false;
     const auto validation = validFileName(filename);
@@ -438,7 +466,8 @@ bool ZMROBOConnection::uploadToUsb(const QString &filename, const QString &sourc
         emit errorOccurred(validation);
         emit uploadFinished(false);
     } else {
-        m_preferredUsbVolumes.insert(controllerLabelModel(target.name()), target.device());
+        const auto model = controllerLabelModel(target.name());
+        if (!model.isEmpty()) m_preferredUsbVolumes.insert(model, target.device());
         if (!prepareProgram(filename, source, true, target)) transferProgram(filename, source, false, target);
     }
     return true;
@@ -446,6 +475,8 @@ bool ZMROBOConnection::uploadToUsb(const QString &filename, const QString &sourc
     Q_UNUSED(filename);
     Q_UNUSED(source);
     Q_UNUSED(controller);
+    Q_UNUSED(disk);
+    Q_UNUSED(storageIdentity);
     return false;
 #endif
 }

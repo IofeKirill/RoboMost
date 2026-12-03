@@ -207,17 +207,20 @@ QStringList ProgramPortNames::identifiers(const QJsonObject &names) {
 
 PortDeclarationUpdate ProgramPortNames::prepareDevices(const CodeEditor *code, const QJsonObject &robot,
                                                         const QJsonObject &names, bool namesChanged) {
-    const auto original = code->source();
+    const auto original = code->toPlainText();
     auto update = namesChanged ? prepare(code, robot, names) : PortDeclarationUpdate{original, {}, false};
     if (!update.error.isEmpty()) return update;
-    update.text = ProgramDevices::writeText(update.text, code->property("path").toString(), robot);
+    if (code->language() != "python")
+        update.text = ProgramDevices::writeText(update.text, code->property("path").toString(), robot);
     update.changed = update.text != original;
     return update;
 }
 
-void ProgramPortNames::apply(CodeEditor *code, const PortDeclarationUpdate &update, const QJsonObject &names) {
+void ProgramPortNames::apply(CodeEditor *code, const PortDeclarationUpdate &update, const QJsonObject &names,
+                            const QJsonObject &configuration) {
     if (!update.error.isEmpty()) return;
     if (update.changed) replaceManagedText(code, code->toPlainText(), update.text);
+    if (code->language() == "python" && !configuration.isEmpty()) code->setDeviceConfiguration(configuration);
     code->setPortAliases(identifiers(names));
 }
 

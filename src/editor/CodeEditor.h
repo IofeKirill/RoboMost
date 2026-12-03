@@ -14,6 +14,7 @@ class QContextMenuEvent;
 class QPaintEvent;
 class QResizeEvent;
 class QKeyEvent;
+class QWheelEvent;
 class QSyntaxHighlighter;
 class QAbstractItemModel;
 class QTimer;
@@ -26,8 +27,13 @@ class CodeEditor : public QPlainTextEdit {
     Q_OBJECT
   public:
     explicit CodeEditor(QWidget *parent = nullptr);
+    static int preferredFontSize();
+    static void setPreferredFontSize(int points);
+    static constexpr int minimumFontSize = 8;
+    static constexpr int maximumFontSize = 32;
     QString source() const;
     void setSource(const QString &text);
+    void setDeviceConfiguration(const QJsonObject &configuration);
     bool isModified() const;
     void markSaved();
     void goToLine(int line);
@@ -57,10 +63,12 @@ class CodeEditor : public QPlainTextEdit {
   signals:
     void commandHelpRequested(const QJsonObject &command);
     void pythonDiagnosticsRequested(quint64 revision, const QString &source, const QStringList &commands);
+    void deviceConfigurationChanged();
 
   protected:
     void resizeEvent(QResizeEvent *event) override;
     void keyPressEvent(QKeyEvent *event) override;
+    void wheelEvent(QWheelEvent *event) override;
     bool event(QEvent *event) override;
     bool viewportEvent(QEvent *event) override;
     bool eventFilter(QObject *watched, QEvent *event) override;
@@ -74,6 +82,7 @@ class CodeEditor : public QPlainTextEdit {
     QSyntaxHighlighter *highlighter_ = nullptr;
     QStringList portAliases_;
     QString language_ = QStringLiteral("cpp");
+    QJsonObject programDevices_, savedProgramDevices_;
     QJsonArray pythonCommands_, nxcCommands_, cppCommands_;
     QHash<QString,QJsonObject> cppLookup_;
     QSet<QString> cppOwners_;
@@ -104,6 +113,7 @@ class CodeEditor : public QPlainTextEdit {
     void updateGutter(const QRect &rect, int dy);
     void highlightSelections();
     void applyTheme();
+    void applyPreferredFontSize();
     void refreshLanguage();
     void insertCompletion(const QString &completion);
     void showCompletion(bool explicitRequest);

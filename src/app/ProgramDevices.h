@@ -66,19 +66,69 @@ inline const QRegularExpression &record() {
     return expression;
 }
 
-inline QJsonObject readText(const QString &source) {
-    const auto found = record().match(source);
+inline QRegularExpressionMatch pythonRecord(const QString &source) {
+    auto records = record().globalMatch(source);
+    int cursor = 0;
+    int quoteLength = 0;
+    QChar quote;
+    while (records.hasNext()) {
+        const auto candidate = records.next();
+        if (source.at(candidate.capturedStart()) != '#') continue;
+        // A look-alike line may be part of a Python multiline string.
+        while (cursor < candidate.capturedStart()) {
+            const auto character = source.at(cursor++);
+            const bool triple = cursor + 1 < source.size() && source.at(cursor) == character &&
+                                source.at(cursor + 1) == character;
+            if (quoteLength) {
+                if (character == '\\') ++cursor;
+                else if (character == quote && (quoteLength == 1 || triple)) {
+                    if (quoteLength == 3) cursor += 2;
+                    quoteLength = 0;
+                } else if (character == '\n' && quoteLength == 1) {
+                    quoteLength = 0;
+                }
+            } else if (character == '#') {
+                const auto newline = source.indexOf('\n', cursor);
+                cursor = newline < 0 ? source.size() : newline + 1;
+            } else if (character == '\'' || character == '"') {
+                quote = character;
+                quoteLength = triple ? 3 : 1;
+                if (triple) cursor += 2;
+            }
+        }
+        // A saved program can end inside an unfinished string; a final record
+        // still identifies the controller when that program is reopened.
+        if (!quoteLength || source.mid(candidate.capturedEnd()).trimmed().isEmpty())
+            return candidate;
+    }
+    return {};
+}
+
+inline QJsonObject readText(const QString &source, bool python = false) {
+    const auto found = python ? pythonRecord(source) : record().match(source);
     return found.hasMatch()
         ? extract(QJsonDocument::fromJson(found.captured(1).toUtf8()).object())
         : QJsonObject{};
 }
 
+inline QJsonObject takePythonRecord(QString &source) {
+    const auto found = pythonRecord(source);
+    if (!found.hasMatch()) return {};
+    const auto configuration = extract(QJsonDocument::fromJson(found.captured(1).toUtf8()).object());
+    if (configuration.value("controller").toString().isEmpty()) return {};
+    auto end = found.capturedEnd();
+    if (end < source.size() && source.at(end) == '\n') ++end;
+    source.remove(found.capturedStart(), end - found.capturedStart());
+    return configuration;
+}
+
 inline QString writeText(QString source, const QString &path, const QJsonObject &configuration) {
     const auto newline = source.contains(QStringLiteral("\r\n")) ? QStringLiteral("\r\n") : QStringLiteral("\n");
-    const auto marker = path.endsWith(QStringLiteral(".py"), Qt::CaseInsensitive) ? QStringLiteral("#") : QStringLiteral("//");
+    const bool python = path.endsWith(QStringLiteral(".py"), Qt::CaseInsensitive);
+    const auto marker = python ? QStringLiteral("#") : QStringLiteral("//");
     const auto line = marker + QStringLiteral(" RoboMost devices: ")
         + QString::fromUtf8(QJsonDocument(extract(configuration)).toJson(QJsonDocument::Compact));
-    const auto existing = record().match(source);
+    const auto existing = python ? pythonRecord(source) : record().match(source);
     if (existing.hasMatch()) {
         auto length = existing.capturedLength();
         if (source[existing.capturedStart() + length - 1] == '\r') --length;
@@ -97,6 +147,6 @@ inline QJsonObject readFile(const QString &path) {
     if (path.endsWith(QStringLiteral(".rmdiagram"), Qt::CaseInsensitive) ||
         path.endsWith(QStringLiteral(".zmblocks"), Qt::CaseInsensitive))
         return extract(QJsonDocument::fromJson(bytes).object().value("deviceConfiguration").toObject());
-    return readText(QString::fromUtf8(bytes));
+    return readText(QString::fromUtf8(bytes), path.endsWith(QStringLiteral(".py"), Qt::CaseInsensitive));
 }
 }

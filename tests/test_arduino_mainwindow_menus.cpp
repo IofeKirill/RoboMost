@@ -131,8 +131,8 @@ int main(int argc, char **argv) {
         auto *editor = qobject_cast<studio::CodeEditor *>(sources->currentWidget());
         require(editor, "Menu insertion targets the current Arduino editor");
         const auto beforeInsert = editor->source();
-        emit window.m_arduinoCommands->itemDoubleClicked(digitalWrite, 0); settle();
-        require(editor->source() != beforeInsert && editor->source().contains("digitalWrite"), "A command inserts into the active Arduino source");
+        emit window.m_arduinoCommands->itemClicked(digitalWrite, 0); settle();
+        require(editor->source() != beforeInsert && editor->source().contains("digitalWrite"), "One click inserts into the active Arduino source");
         int activeSaveBindings = 0;
         for (auto *candidate : window.findChildren<QAction *>())
             if (candidate->isEnabled() && candidate->shortcuts().contains(QKeySequence("Ctrl+S"))) ++activeSaveBindings;

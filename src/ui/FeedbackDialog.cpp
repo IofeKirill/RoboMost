@@ -54,7 +54,8 @@ QString tlsDetails() {
 FeedbackDialog::FeedbackDialog(const QUrl &endpoint, const QString &mode, const QString &controller, QWidget *parent)
     : QDialog(parent), m_endpoint(endpoint), m_mode(mode), m_controller(controller),
       m_network(new QNetworkAccessManager(this)), m_contents(new QWidget(this)) {
-    setWindowTitle(tr("Сообщить об ошибке"));
+    setWindowTitle(tr("Сообщить об ошибке или предложить улучшение"));
+    setWindowFlag(Qt::WindowMinimizeButtonHint);
     setObjectName("feedbackDialog");
     resize(620, 480);
     auto *layout = new QVBoxLayout(this);
@@ -65,7 +66,7 @@ FeedbackDialog::FeedbackDialog(const QUrl &endpoint, const QString &mode, const 
     m_description->setObjectName("feedbackDescription");
     m_description->setMinimumHeight(120);
     m_description->installEventFilter(this);
-    auto *descriptionLabel = new QLabel(tr("Опишите проблему"), m_contents);
+    auto *descriptionLabel = new QLabel(tr("Опишите ошибку или предложите улучшение"), m_contents);
     descriptionLabel->setBuddy(m_description);
     contents->addWidget(descriptionLabel);
     contents->addWidget(m_description, 1);
@@ -107,6 +108,10 @@ FeedbackDialog::FeedbackDialog(const QUrl &endpoint, const QString &mode, const 
     layout->addWidget(m_status);
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Cancel, this);
     buttons->button(QDialogButtonBox::Cancel)->setText(tr("Закрыть"));
+    auto *minimize = buttons->addButton(tr("Свернуть"), QDialogButtonBox::ActionRole);
+    minimize->setObjectName("minimizeFeedback");
+    minimize->setToolTip(tr("Вернуться к работе и сделать скриншоты. Черновик можно открыть через меню «Справка»."));
+    connect(minimize, &QPushButton::clicked, this, &QDialog::hide);
     m_send = buttons->addButton(tr("Отправить"), QDialogButtonBox::ActionRole);
     m_send->setObjectName("sendFeedback");
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
@@ -201,7 +206,7 @@ void FeedbackDialog::send() {
     if (!m_send->isEnabled()) return;
     const auto description = m_description->toPlainText().trimmed();
     if (description.isEmpty()) {
-        m_status->setText(tr("Опишите проблему перед отправкой."));
+        m_status->setText(tr("Добавьте описание перед отправкой."));
         return;
     }
     if (description.size() > maxDescriptionLength) {

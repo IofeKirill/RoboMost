@@ -110,6 +110,17 @@ static bool portableProject(const QString &path) {
     return path.endsWith(".robomost", Qt::CaseInsensitive) || path.endsWith(".iofe", Qt::CaseInsensitive);
 }
 
+static QString sourcePathIdentity(const QString &path) {
+    if (path.isEmpty()) return {};
+    const QFileInfo file(path);
+    auto key = file.canonicalFilePath();
+    if (key.isEmpty()) key = file.absoluteFilePath();
+#ifdef Q_OS_WIN
+    key = key.toCaseFolded();
+#endif
+    return key;
+}
+
 static QStringList recentProjectPaths() {
     QStringList projects;
     for (const auto &path : QSettings().value("projects/recent").toStringList()) {
@@ -1093,7 +1104,8 @@ void MainWindow::refreshHardwareControls() {
     const bool installed = InstalledComponents::available(component);
     const bool ev3 = profile == "EV3";
     const bool spike = profile == "SPIKE";
-    const bool hasProgram = !activeProgramPath().isEmpty();
+    const auto activeProgram = activeProgramPath();
+    const bool hasProgram = !activeProgram.isEmpty();
     const bool connected = zm ? m_zmDevice->isConnected() : spike ? m_spikeDevice->connected() : ev3 && m_device->isConnected();
     const bool ready = installed && !buildBusy() && (!zm || !m_zmDevice->busy()) && (!spike || !m_spikeDevice->busy());
     m_connectRobotButton->setVisible(hasProgram && activeLanguage() != "ino");
@@ -1124,7 +1136,10 @@ void MainWindow::refreshHardwareControls() {
     m_stopRobotButton->setEnabled(ready && connected &&
                                  (!zm || m_zmDevice->transport() != ZMROBOConnection::USBStorage));
     m_uploadRobotButton->setEnabled(hasProgram && ready && m_uploadAction && m_uploadAction->isEnabled());
-    m_uploadRobotButton->setToolTip(zm ? QStringLiteral("Загрузка программы · F6") : QStringLiteral("Загрузить на робота"));
+    const auto uploadLabel = hasProgram ? QStringLiteral("Загрузить «%1»").arg(QFileInfo(activeProgram).fileName())
+                                        : QStringLiteral("Загрузить на робота");
+    m_uploadRobotButton->setAccessibleName(uploadLabel);
+    m_uploadRobotButton->setToolTip(uploadLabel + QStringLiteral(" · F6"));
 }
 
 void MainWindow::refreshSimulationControls() {
@@ -1236,7 +1251,13 @@ void MainWindow::syncWorkspaceLanguage() {
     if (m_compileAction)
         m_compileAction->setEnabled(sceneDiagram ? activeDiagram->isReady() && !buildBusy() : executable);
     if (m_uploadAction) {
-        m_uploadAction->setText(zm ? QStringLiteral("Загрузка программы") : QStringLiteral("Загрузить на робота"));
+        const auto active = activeProgramPath();
+        const auto file = QFileInfo(active).fileName();
+        const auto label = file.isEmpty()
+            ? (zm ? QStringLiteral("Загрузка программы") : QStringLiteral("Загрузить на робота"))
+            : QStringLiteral("Загрузить «%1»").arg(file);
+        m_uploadAction->setToolTip(label);
+        m_uploadAction->setText(QString(label).replace('&', "&&"));
         m_uploadAction->setEnabled(executable && (zm || editingSpike() || QStringList{"EV3","NXT"}.contains(m_world->robotConfig(m_contextRobot)["controller"].toString("EV3"))));
     }
     refreshHardwareControls();
@@ -2262,7 +2283,7 @@ void MainWindow::refreshPortAliases() {
     }
 }
 
-bool MainWindow::synchronizePortDeclarations(bool showErrors) {
+bool MainWindow::synchronizePortDeclarations(bool showErrors, const QString &onlyFile) {
     struct Change { CodeEditor *editor; QString text; };
     QList<Change> changes;
     for (int i = 0; i < m_editors->count(); ++i) {
@@ -2270,6 +2291,7 @@ bool MainWindow::synchronizePortDeclarations(bool showErrors) {
         if (!ed)
             continue;
         const auto path = QFileInfo(ed->property("path").toString()).absoluteFilePath();
+        if (!onlyFile.isEmpty() && path != onlyFile) continue;
         int robotId = -1;
         for (auto it = m_programs.cbegin(); it != m_programs.cend(); ++it)
             if (QFileInfo(it.value()).absoluteFilePath() == path) {
@@ -2513,7 +2535,7 @@ void MainWindow::configurePorts() {
         robot["platform"] = ZMRobotData::supportedController(controller) ? "zmrobo" : "ev3";
         robot["sensors"] = QJsonArray{};
         const auto configuration = visual ? visual->project().value("deviceConfiguration").toObject()
-                                          : ProgramDevices::readText(code->source());
+                                          : ProgramDevices::readText(code->source(), code->language() == "python");
         editPortDevices(ProgramDevices::apply(robot, configuration), visual, code,
                        [](const QJsonObject &) { return true; });
     } else {
@@ -2549,7 +2571,7 @@ void MainWindow::editPortDevices(const QJsonObject &robot, BlocksEditor *visual,
     if (code) {
         const auto names = dlg.programPortNames();
         ProgramPortNames::apply(code,
-            ProgramPortNames::prepareDevices(code, configuration, names, dlg.programPortNamesChanged()), names);
+            ProgramPortNames::prepareDevices(code, configuration, names, dlg.programPortNamesChanged()), names, configuration);
     }
     if (m_kind == "cpp") synchronizePortDeclarations();
     refreshConfiguration();
@@ -2636,12 +2658,13 @@ void MainWindow::createDocks() {
     m_commands->setIconSize(QSize(18, 18));
     m_commands->collapseAll();
     m_favorites = new CommandFavorites(m_commands, this);
-    connect(m_commands, &QTreeWidget::itemDoubleClicked, this, [this](QTreeWidgetItem *i, int column) {
+    connect(m_commands, &QTreeWidget::itemClicked, this, [this](QTreeWidgetItem *i, int column) {
         if (column != 0)
             return;
         if (const auto id = i->data(0, Qt::UserRole).toString(); id.startsWith("zm:") || id.startsWith("ino:")) {
             if (editor()) {
                 auto snippet = i->data(0, Qt::UserRole + 2).toJsonObject()["snippet"].toString();
+                if (snippet.isEmpty()) return;
                 snippet.replace("\\n", "\n").replace("\\t", "\t");
                 snippet.replace(QRegularExpression("\\$\\{[0-9]+:([^}]+)\\}"), "\\1");
                 auto *code = editor();
@@ -2982,6 +3005,14 @@ void MainWindow::createMenus() {
         coloured->setChecked(CommandBrowser::coloured());
         coloured->setToolTip("Сними флажок, чтобы список и названия команд в коде были одноцветными.");
         layout->addWidget(coloured);
+        auto *editorOptions = new QFormLayout;
+        auto *editorFontSize = new QSpinBox(&dialog);
+        editorFontSize->setObjectName("editorFontSize");
+        editorFontSize->setRange(CodeEditor::minimumFontSize, CodeEditor::maximumFontSize);
+        editorFontSize->setValue(CodeEditor::preferredFontSize());
+        editorFontSize->setSuffix(" пт");
+        editorOptions->addRow("Размер шрифта в редакторе кода", editorFontSize);
+        layout->addLayout(editorOptions);
         auto *folderLabel = new QLabel("Папка для новых проектов и программ");
         layout->addWidget(folderLabel);
         auto *folder = new QLineEdit(UserPaths::programDirectory());
@@ -3011,6 +3042,7 @@ void MainWindow::createMenus() {
         if (dialog.exec() == QDialog::Accepted) {
             QSettings settings;
             settings.setValue("commands/coloured", coloured->isChecked());
+            CodeEditor::setPreferredFontSize(editorFontSize->value());
             UserPaths::setProgramDirectory(folder->text());
             if (auto *action = findChild<QAction *>("colouredCommandsAction")) {
                 QSignalBlocker guard(action);
@@ -3027,7 +3059,8 @@ void MainWindow::createMenus() {
     auto *help = menuBar()->addMenu("Справка");
     addDiagramAction(help, "Команды блок-схемы", "textHelp");
     help->addAction("Команды и первый запуск", this, &MainWindow::showHelp);
-    help->addAction("Сообщить об ошибке…", this, &MainWindow::reportFeedback)->setObjectName("reportFeedbackAction");
+    help->addAction(tr("Сообщить об ошибке или предложить улучшение…"), this, &MainWindow::reportFeedback)
+        ->setObjectName("reportFeedbackAction");
     help->addAction("О программе", this, [this] {
         QMessageBox::about(this, "RoboMost",
                            QStringLiteral("RoboMost %1\nСреда программирования и моделирования роботов.\nLEGO Mindstorms и ZMROBO.\nC++, Python и блоки.\nОбщий 2D-симулятор и 3D для LEGO и ZMROBO.\nСторонние компоненты: THIRD_PARTY_NOTICES.md.").arg(QCoreApplication::applicationVersion()));
@@ -3057,6 +3090,12 @@ void MainWindow::createMenus() {
 }
 
 void MainWindow::reportFeedback() {
+    if (auto *draft = findChild<QDialog *>("feedbackDialog", Qt::FindDirectChildrenOnly)) {
+        draft->showNormal();
+        draft->raise();
+        draft->activateWindow();
+        return;
+    }
     QString mode, controller;
     if (m_arduino && m_stack->currentWidget() == m_arduino) {
         mode = m_arduino->isCodePage() ? "Код Arduino" : "Схема Arduino";
@@ -3075,8 +3114,9 @@ void MainWindow::reportFeedback() {
         controller = m_world->robotConfig(m_contextRobot).value("controller").toString();
     }
     const QUrl endpoint(QStringLiteral("https://xn----9sbhi5bbbhefcna.xn--p1ai/api/robomost/feedback"));
-    FeedbackDialog dialog(endpoint, mode, controller, this);
-    dialog.exec();
+    auto *dialog = new FeedbackDialog(endpoint, mode, controller, this);
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    dialog->show();
 }
 
 QString MainWindow::dataDirectory(const QString &part) const {
@@ -3116,7 +3156,7 @@ bool MainWindow::editing3DProgram() const {
         && m_editors->currentWidget()->property("controller3D").isValid();
 }
 
-bool MainWindow::save3DProgram(QWidget *tab, bool copy, bool onlyIfChanged) {
+bool MainWindow::save3DProgram(QWidget *tab, bool copy, bool onlyIfChanged, QString *savedPath) {
     const auto source = tab->property("path").toString();
     QFileInfo file(source);
     QString path = source;
@@ -3130,6 +3170,14 @@ bool MainWindow::save3DProgram(QWidget *tab, bool copy, bool onlyIfChanged) {
                                           QString("Программа (*.%1)").arg(suffix));
         if (path.isEmpty()) return false;
         if (QFileInfo(path).suffix().isEmpty()) path += "." + suffix;
+        if (savedPath && QFileInfo(path).suffix().compare(suffix, Qt::CaseInsensitive) != 0) {
+            QMessageBox::warning(this, "Сохранение программы", "Выбери файл с расширением ." + suffix + ".");
+            return false;
+        }
+        if (savedPath && sourcePathIdentity(path) == sourcePathIdentity(source)) {
+            QMessageBox::warning(this, "Сохранение программы", "Выбери другое место для копии.");
+            return false;
+        }
     }
     QByteArray bytes;
     auto *code = qobject_cast<CodeEditor *>(tab);
@@ -3148,10 +3196,12 @@ bool MainWindow::save3DProgram(QWidget *tab, bool copy, bool onlyIfChanged) {
     } else return false;
     QSaveFile output(path);
     if (!output.open(QIODevice::WriteOnly) || output.write(bytes) != bytes.size() || !output.commit()) {
-        QMessageBox::warning(this, "Сохранение программы", output.errorString());
+        QMessageBox::warning(this, "Сохранение программы",
+            QStringLiteral("Не удалось сохранить файл:\n%1\n\n%2")
+                .arg(QDir::toNativeSeparators(path), output.errorString()));
         return false;
     }
-    if (!copy || QFileInfo(path) == file) {
+    if (!copy || sourcePathIdentity(path) == sourcePathIdentity(source)) {
         if (code) code->markSaved();
         else {
             tab->setProperty("savedBlockProject", blocks->project());
@@ -3160,6 +3210,7 @@ bool MainWindow::save3DProgram(QWidget *tab, bool copy, bool onlyIfChanged) {
         const int index = m_editors->indexOf(tab);
         if (index >= 0) m_editors->setTabText(index, file.fileName());
     }
+    if (savedPath) *savedPath = QFileInfo(path).absoluteFilePath();
     statusBar()->showMessage("Программа сохранена", 3500);
     return true;
 }
@@ -3364,14 +3415,16 @@ void MainWindow::openSource(const QString &path, const QString &controller3D) {
     e->setSource(QString::fromUtf8(f.readAll()));
     e->markSaved();
     m_editors->addTab(e, QFileInfo(full).fileName());
-    connect(e, &QPlainTextEdit::textChanged, this, [this, e] {
+    const auto updateModifiedState = [this, e] {
         if (!m_loading && m_standaloneProgram.isEmpty())
             m_dirty = true;
         int i = m_editors->indexOf(e);
         if (i >= 0)
             m_editors->setTabText(i, QFileInfo(e->property("path").toString()).fileName() +
                                          (e->isModified() ? " *" : ""));
-    });
+    };
+    connect(e, &QPlainTextEdit::textChanged, this, updateModifiedState);
+    connect(e, &CodeEditor::deviceConfigurationChanged, this, updateModifiedState);
     if (controller3D.isEmpty()) synchronizePortDeclarations(false);
     select(e);
 }
@@ -3611,14 +3664,29 @@ void MainWindow::openProject(const QString &path) {
     m_blocks->setRobotConfiguration(m_world->robotConfig(m_contextRobot));
     m_blocks->setProject(m_blockProjects.value(m_contextRobot, BlocksEditor::emptyProject(m_world->robotConfig(m_contextRobot)["controller"].toString("EV3"))));
     clearEditors();
-    if (!VisualProgram::isVisual(m_kind) && !m_entry.isEmpty() && !m_entry.endsWith(".rmcircuit", Qt::CaseInsensitive)) openSource(m_entry);
-    for (auto val : obj.value("files").toArray()) {
-        auto p = resolve(val.toString());
-        if (QFileInfo::exists(p)) {
-            if (!VisualProgram::isVisual(m_kind) && !p.endsWith(".rmcircuit", Qt::CaseInsensitive)) openSource(p);
-            else if (!m_sourceFiles.contains(p)) m_sourceFiles.append(p);
+    QStringList projectFiles;
+    for (const auto &file : obj.value("files").toArray()) {
+        const auto source = resolve(file.toString());
+        if (QFileInfo(source).isFile()) {
+            projectFiles.append(source);
+            if (!m_sourceFiles.contains(source)) m_sourceFiles.append(source);
         }
     }
+    for (const auto &value : obj.value("programs").toArray()) {
+        const auto program = value.toObject();
+        const auto block = program.value("blockFile").toString();
+        if (!block.isEmpty())
+            projectFiles.append(resolve(block));
+        else if (!VisualProgram::isVisual(program.value("kind").toString()))
+            projectFiles.append(resolve(program.value("file").toString()));
+    }
+    const auto savedTab = obj.value("activeProgram").toString();
+    const auto savedPath = !savedTab.isEmpty() && (!bundledSource || ProjectResources::safeRelativePath(savedTab))
+        ? resolve(savedTab) : QString();
+    const bool embeddedBlocks = !QFileInfo(savedPath).isFile() && VisualProgram::isVisual(m_kind) &&
+                                !m_blockProgramFiles.contains(m_contextRobot);
+    const auto activePath = QFileInfo(savedPath).isFile() ? savedPath : robotProgramFile(m_contextRobot);
+    const bool hasProgramTabs = restoreProjectProgramTabs(projectFiles, embeddedBlocks ? QString() : activePath);
     m_mode->setCurrentIndex(obj.value("mode").toInt());
 
     {
@@ -3634,7 +3702,6 @@ void MainWindow::openProject(const QString &path) {
         if (ix >= 0)
             m_preset->setCurrentIndex(ix);
     }
-    if (!VisualProgram::isVisual(m_kind) && !m_entry.isEmpty() && !m_entry.endsWith(".rmcircuit", Qt::CaseInsensitive)) openSource(m_entry);
     m_robotCombo->setCurrentIndex(m_robotCombo->findData(m_contextRobot));
     syncWorkspaceLanguage();
     m_loading = false;
@@ -3647,10 +3714,8 @@ void MainWindow::openProject(const QString &path) {
             m_dirty = m_dirty || edit->isModified();
     m_stack->setCurrentIndex(1);
     m_blocks->setActive(VisualProgram::isVisual(m_kind));
-    if (VisualProgram::isVisual(m_kind) && m_blockProgramFiles.contains(m_contextRobot))
-        openBlockProgramFile(m_blockProgramFiles.value(m_contextRobot), m_world->robotConfig(m_contextRobot)["controller"].toString("EV3"));
-    else if (VisualProgram::isVisual(m_kind)) showCodePage(true);
-    else if (!m_entry.isEmpty()) showCodePage();
+    if (embeddedBlocks) showCodePage(true);
+    else if (hasProgramTabs) showCodePage();
     else m_workspace->setCurrentIndex(1);
     refreshFiles();
     refreshRobots();
@@ -3691,25 +3756,16 @@ bool MainWindow::saveSources() {
     }
     if (!synchronizePortDeclarations())
         return false;
-    const auto identity = [](const QString &path) {
-        const QFileInfo file(path);
-        auto key = file.canonicalFilePath();
-        if (key.isEmpty()) key = file.absoluteFilePath();
-#ifdef Q_OS_WIN
-        key = key.toCaseFolded();
-#endif
-        return key;
-    };
     QSet<QString> sharedSources;
-    for (const auto &path : m_sourceFiles) sharedSources.insert(identity(path));
-    for (const auto &path : m_programs) sharedSources.insert(identity(path));
+    for (const auto &path : m_sourceFiles) sharedSources.insert(sourcePathIdentity(path));
+    for (const auto &path : m_programs) sharedSources.insert(sourcePathIdentity(path));
     QMap<QString, CodeEditor *> pending;
     const auto editors = findChildren<CodeEditor *>();
     for (auto *editor : editors) {
         const auto path = editor->property("path").toString();
-        if (path.isEmpty() || !editor->isModified() ||
-            (m_editors->indexOf(editor) < 0 && !sharedSources.contains(identity(path)))) continue;
-        const auto key = identity(path);
+        if (path.isEmpty() || !editor->isModified()) continue;
+        const auto key = sourcePathIdentity(path);
+        if (m_editors->indexOf(editor) < 0 && !sharedSources.contains(key)) continue;
         if (pending.contains(key) && pending.value(key)->source() != editor->source()) {
             QMessageBox::warning(this, "Сохранение", "В разных открытых проектах есть несовпадающие изменения одного файла: " + path);
             return false;
@@ -3719,11 +3775,16 @@ bool MainWindow::saveSources() {
     for (auto it = pending.cbegin(); it != pending.cend(); ++it) {
         auto *e = it.value();
         QSaveFile f(e->property("path").toString());
-        if (!f.open(QIODevice::WriteOnly) || f.write(e->source().toUtf8()) < 0 || !f.commit()) {
-            QMessageBox::warning(this, "Сохранение", f.errorString());
+        const auto bytes = e->source().toUtf8();
+        if (!f.open(QIODevice::WriteOnly) || f.write(bytes) != bytes.size() || !f.commit()) {
+            QMessageBox::warning(this, "Сохранение",
+                QStringLiteral("Не удалось сохранить файл:\n%1\n\n%2")
+                    .arg(QDir::toNativeSeparators(f.fileName()), f.errorString()));
             return false;
         }
-        for (auto *saved : editors) if (identity(saved->property("path").toString()) == it.key() && saved->source() == e->source()) saved->markSaved();
+        for (auto *saved : editors)
+            if (sourcePathIdentity(saved->property("path").toString()) == it.key() && saved->source() == e->source())
+                saved->markSaved();
         const int index = m_editors->indexOf(e);
         if (index >= 0) m_editors->setTabText(index, QFileInfo(f.fileName()).fileName());
     }
@@ -3733,6 +3794,8 @@ bool MainWindow::saveSources() {
 QJsonObject MainWindow::projectJson() const {
     QJsonArray files, programs, assets, scopes;
     QDir root(m_projectDir);
+    const auto *selectedTab = m_codeWorkspace->currentWidget() == m_textCodePage ? m_editors->currentWidget() : nullptr;
+    const auto selectedProgram = selectedTab ? selectedTab->property("path").toString() : QString();
     for (const auto &path : m_sourceFiles)
         files.append(root.relativeFilePath(path));
     for (const auto &scope : m_sourceScopes) {
@@ -3764,6 +3827,7 @@ QJsonObject MainWindow::projectJson() const {
             {"activeRobot", m_contextRobot},
             {"language", m_entry.isEmpty() && !VisualProgram::isVisual(m_kind) ? QString("field") : m_kind},
             {"entry", m_entry.isEmpty() ? QString() : root.relativeFilePath(m_entry)},
+            {"activeProgram", selectedProgram.isEmpty() ? QString() : root.relativeFilePath(selectedProgram)},
             {"files", files},
             {"assets", assets},
             {"sourceScopes", scopes},
@@ -3953,6 +4017,9 @@ bool MainWindow::writeBundle(const QString &path, QString *error) {
     }
     auto manifest = projectJson();
     manifest["entry"] = m_entry.isEmpty() ? QString() : mapping.value(clean(m_entry));
+    const auto activeProgram = manifest.value("activeProgram").toString();
+    if (!activeProgram.isEmpty())
+        manifest["activeProgram"] = mapping.value(clean(project.absoluteFilePath(activeProgram)));
     QJsonArray sources, programs, scopes;
     for (const auto &source : m_sourceFiles) sources.append(mapping.value(clean(source)));
     for (const auto &value : manifest["programs"].toArray()) {
@@ -4859,7 +4926,7 @@ bool MainWindow::setRobotProgram2D(int id, const QString &path) {
                 else if (input.size() <= 2 * 1024 * 1024 || language == "python")
                     contents = QString::fromUtf8(input.readAll());
             }
-            deviceConfiguration = ProgramDevices::readText(contents);
+            deviceConfiguration = ProgramDevices::readText(contents, language == "python");
             if (language == "python" && error.isEmpty() && !ControllerProfile::pythonCompatible(robot, contents))
                 error = "Выбери программу Python для контроллера " + controller + ".";
         } else if (language == "ino" && resolveArduinoSketch(path, &error).isEmpty() && error.isEmpty()) {
@@ -5482,6 +5549,61 @@ void MainWindow::compileProgram() {
     buildBrick(false);
 }
 
+bool MainWindow::readPythonUploadSource(QString &path, QString &source) {
+    auto *code = qobject_cast<CodeEditor *>(m_editors->currentWidget());
+    const QFileInfo original(path);
+    const auto originalPath = sourcePathIdentity(path);
+    const bool active = code && !originalPath.isEmpty() && sourcePathIdentity(code->property("path").toString()) == originalPath;
+    const auto recover = [&](const QString &error) {
+        QMessageBox message(QMessageBox::Warning, "Файл для загрузки",
+            QStringLiteral("Не удалось подготовить файл:\n%1\n\n%2")
+                .arg(QDir::toNativeSeparators(path), error), QMessageBox::Cancel, this);
+        message.setTextFormat(Qt::PlainText);
+        message.setObjectName("pythonUploadRecovery");
+        auto *copy = active ? message.addButton("Сохранить копию для загрузки…", QMessageBox::AcceptRole) : nullptr;
+        if (copy) copy->setObjectName("savePythonUploadCopy");
+        message.exec();
+        return copy && message.clickedButton() == copy && save3DProgram(code, true, false, &path);
+    };
+    if (active) {
+        if (!synchronizePortDeclarations(true, original.absoluteFilePath())) return false;
+        if (code->isModified() || !original.isFile()) {
+            for (auto *other : findChildren<CodeEditor *>()) {
+                if (other != code && other->isModified() && sourcePathIdentity(other->property("path").toString()) == originalPath &&
+                    other->source() != code->source()) {
+                    if (!recover("У этого файла есть разные несохранённые изменения в открытых вкладках.")) return false;
+                    break;
+                }
+            }
+            if (sourcePathIdentity(path) == originalPath) {
+                const auto bytes = code->source().toUtf8();
+                QSaveFile output(path);
+                if (output.open(QIODevice::WriteOnly) && output.write(bytes) == bytes.size() && output.commit()) {
+                    code->markSaved();
+                    m_editors->setTabText(m_editors->indexOf(code), original.fileName());
+                } else {
+                    const auto error = output.errorString();
+                    if (output.isOpen()) output.cancelWriting();
+                    if (!recover(error)) return false;
+                }
+            }
+        }
+    } else if (!saveSources()) return false;
+
+    QFile input(path);
+    if (!input.open(QIODevice::ReadOnly)) {
+        if (!recover(input.errorString())) return false;
+        input.setFileName(path);
+        if (!input.open(QIODevice::ReadOnly)) {
+            QMessageBox::warning(this, "Файл для загрузки",
+                QDir::toNativeSeparators(path) + '\n' + input.errorString());
+            return false;
+        }
+    }
+    source = QString::fromUtf8(input.readAll());
+    return true;
+}
+
 void MainWindow::buildBrick(bool uploadAfterBuild) {
     const auto controller = editorRobotProfile(editor()).value("controller").toString("EV3");
     const auto component = InstalledComponents::forController(controller);
@@ -5498,18 +5620,33 @@ void MainWindow::buildBrick(bool uploadAfterBuild) {
     }
     if (!programCompatible(m_contextRobot)) { log("Программа предназначена для другого контроллера. Назначь совместимую программу. Исходная программа сохранена."); return; }
     if (activeLanguage() == "python") {
-        if (!saveSources()) return;
-        const auto file = sourceFromEditor.isEmpty() ? m_programs.value(m_robotCombo->currentData().toInt(), m_entry) : sourceFromEditor;
-        QFile source(file); QString error;
-        if (!source.open(QIODevice::ReadOnly)) { QMessageBox::warning(this, "Python", source.errorString()); return; }
-        const auto snapshotSource = QString::fromUtf8(source.readAll());
-        if (!m_python->check(file, snapshotSource, &error)) {
-            QMessageBox::warning(this, "Python", error.isEmpty() ? source.errorString() : error); return;
+        if (uploadAfterBuild && !editingSpike() &&
+            (m_zmConnectionDialogOpen || m_zmDevice->busy() || !m_zmPendingProgram.path.isEmpty())) {
+            statusBar()->showMessage(QStringLiteral("Дождись завершения текущей команды ZMROBO."), 4000);
+            return;
         }
+        auto file = sourceFromEditor.isEmpty() ? m_programs.value(m_robotCombo->currentData().toInt(), m_entry) : sourceFromEditor;
+        QString snapshotSource;
+        if (uploadAfterBuild) {
+            if (!readPythonUploadSource(file, snapshotSource)) return;
+        } else {
+            if (!saveSources()) return;
+            QFile source(file);
+            if (!source.open(QIODevice::ReadOnly)) { QMessageBox::warning(this, "Python", source.errorString()); return; }
+            snapshotSource = QString::fromUtf8(source.readAll());
+        }
+        QString error;
+        if (!m_python->check(file, snapshotSource, &error)) {
+            QMessageBox::warning(this, "Python", error.isEmpty() ? tr("Не удалось проверить синтаксис Python.") : error);
+            return;
+        }
+        if (uploadAfterBuild)
+            statusBar()->showMessage(QStringLiteral("Загрузка «%1» на контроллер…").arg(QFileInfo(file).fileName()), 6000);
         if (uploadAfterBuild && editingSpike()) { sendSpikeProgram(file, snapshotSource, false); return; }
         if (uploadAfterBuild) {
-            if (m_zmConnectionDialogOpen || m_zmDevice->busy() || !m_zmPendingProgram.path.isEmpty()) {
-                statusBar()->showMessage(QStringLiteral("Дождись завершения текущей команды ZMROBO."), 4000);
+            const auto validation = ZMROBOConnection::validFileName(QFileInfo(file).fileName());
+            if (!validation.isEmpty()) {
+                QMessageBox::warning(this, "Файл для загрузки", validation);
                 return;
             }
             m_zmPendingProgram = {file, snapshotSource, controller, false};

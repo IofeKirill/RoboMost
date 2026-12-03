@@ -293,10 +293,10 @@ int main(int argc, char **argv) {
                 if ((*it)->data(0, Qt::UserRole).toString() == "zm:motor.SetMotor") { motor = *it; break; }
             check(motor, "The E6 catalog has a motor command");
             source->moveCursor(QTextCursor::End);
-            model.m_commands->itemDoubleClicked(motor, 0);
+            model.m_commands->itemClicked(motor, 0);
             check(source->source().contains("import motor\n") && source->source().contains("motor.SetMotor(") &&
                 !source->source().contains("SetMotorSpeed"),
-                "Inserting an E6 command writes Python and imports the required module");
+                "One click inserts the E6 command and imports the required module");
             source->undo();
             check(source->source() == "import rcu\n\n", "Undo removes the snippet and its automatically added import together");
             source->redo();
@@ -314,7 +314,7 @@ int main(int argc, char **argv) {
                 const auto insert = [&](const QString &initial, QTreeWidgetItem *item) {
                     source->setSource(initial);
                     source->moveCursor(QTextCursor::End);
-                    model.m_commands->itemDoubleClicked(item, 0);
+                    model.m_commands->itemClicked(item, 0);
                     return source->source();
                 };
                 check(insert("", loop) == "for count in range(10):\n    pass",

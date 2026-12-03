@@ -263,6 +263,9 @@ int main(int argc, char **argv) {
           uploadedFile.readAll() == QString("print('Привет')\n").toUtf8(),
           "USB upload writes captured UTF-8 source and does not execute it");
 #ifdef Q_OS_WIN
+    check(ZMROBOConnection::usbStorageDevice(directory.path()).isEmpty() &&
+          !device.uploadToUsb("wrong-disk.py", "pass\n", "E6", directory.path(), "invalid"),
+          "Manually selecting a normal directory never permits a USB upload");
     check(QFileInfo::exists(":/robomost/zmrobo/transliterate_program.py"),
           "Program preparation is available from the compiled resource");
     uploaded = false;

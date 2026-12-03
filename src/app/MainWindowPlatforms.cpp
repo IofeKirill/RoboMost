@@ -432,10 +432,11 @@ void MainWindow::connectZMROBO(bool usbOnly) {
     const bool bluetoothConnected = m_zmDevice->isConnected() && currentTransport == ZMROBOConnection::Bluetooth;
     const bool preferBluetooth = bluetoothConnected || preferredMethod == "bluetooth";
     const bool uploadOverUsb = uploadingProgram && !preferBluetooth;
-    const auto sendOnUsbDisk = [this] {
+    const auto sendOnUsbDisk = [this](const QString &address = {}, const QString &identity = {}) {
         const auto program = m_zmPendingProgram;
         if (program.path.isEmpty() || program.play ||
-            !m_zmDevice->uploadToUsb(QFileInfo(program.path).fileName(), program.source, program.controller)) return false;
+            !m_zmDevice->uploadToUsb(QFileInfo(program.path).fileName(), program.source, program.controller,
+                                    address, identity)) return false;
         m_zmPendingProgram = {};
         return true;
     };
@@ -501,6 +502,15 @@ void MainWindow::connectZMROBO(bool usbOnly) {
     dialog.setWindowTitle(uploadingProgram ? "Загрузка программы" : "Подключение к роботу");
     dialog.setMinimumWidth(460);
     auto *layout = new QVBoxLayout(&dialog);
+    if (uploadingProgram) {
+        const QFileInfo file(m_zmPendingProgram.path);
+        auto *source = new QLabel(QStringLiteral("Файл для загрузки: %1").arg(file.fileName()), &dialog);
+        source->setTextFormat(Qt::PlainText);
+        source->setWordWrap(true);
+        source->setToolTip(QDir::toNativeSeparators(file.absoluteFilePath()));
+        source->setObjectName("zmUploadSource");
+        layout->addWidget(source);
+    }
     auto *pages = new QStackedWidget(&dialog);
     auto *methods = new QWidget(pages);
     auto *choices = new QVBoxLayout(methods);
@@ -553,6 +563,11 @@ void MainWindow::connectZMROBO(bool usbOnly) {
     auto *connectButton = new QPushButton(results);
     connectButton->setObjectName("connectZmDevice");
     foundLayout->addWidget(connectButton);
+#ifdef Q_OS_WIN
+    auto *browseDisk = new QPushButton("Указать USB-диск вручную…", results);
+    browseDisk->setObjectName("zmBrowseUsbDisk");
+    foundLayout->addWidget(browseDisk);
+#endif
     foundLayout->addStretch();
     pages->addWidget(results);
     layout->addWidget(pages);
@@ -562,6 +577,7 @@ void MainWindow::connectZMROBO(bool usbOnly) {
     bool connecting = false;
 #ifdef Q_OS_WIN
     bool automaticDiskUpload = uploadOverUsb;
+    bool browsingDisk = false;
 #endif
     const auto updateControls = [&] {
         const bool ready = !searching && !connecting;
@@ -571,7 +587,11 @@ void MainWindow::connectZMROBO(bool usbOnly) {
         connectButton->setEnabled(ready && devices->currentIndex() >= 0);
         connectButton->setText(transport == ZMROBOConnection::USBSerial ? "Отладка по USB"
             : transport == ZMROBOConnection::Bluetooth ? "Подключить по Bluetooth"
-            : uploadingProgram ? "Загрузка программы" : "Выбрать диск");
+            : uploadingProgram ? "Загрузить на выбранный диск" : "Подключить выбранный диск");
+#ifdef Q_OS_WIN
+        browseDisk->setVisible(transport == ZMROBOConnection::USBStorage);
+        browseDisk->setEnabled(!connecting);
+#endif
     };
     const auto discover = [&](ZMROBOConnection::Transport method, bool refresh = false) {
         if (method != transport || pages->currentWidget() != results) devices->clear();
@@ -646,15 +666,16 @@ void MainWindow::connectZMROBO(bool usbOnly) {
         }
         devices->setCurrentIndex(selection);
         searching = false;
-        if (transport == ZMROBOConnection::USBStorage && uploadingProgram) {
+        if (transport == ZMROBOConnection::USBStorage) {
 #ifdef Q_OS_WIN
             if (devices->count() > 1) automaticDiskUpload = false;
 #endif
-            if (devices->count()) status->setText("Выбери USB-диск контроллера для загрузки программы.");
+            if (devices->count()) status->setText("Выбери USB-диск контроллера.");
 #ifdef Q_OS_WIN
-            else if (automaticDiskUpload) status->setText("Ждём USB-диск контроллера. Программа загрузится, когда появится подходящий диск.");
-#endif
+            else status->setText("USB-диск контроллера не найден автоматически. Если диск виден в Проводнике, укажи его вручную.");
+#else
             else status->setText("USB-диск контроллера не найден. Подключи его и повтори поиск.");
+#endif
         } else {
             status->setText(devices->count() ? "Выбери робота" : "Роботы не найдены. Проверь подключение и повтори поиск.");
         }
@@ -672,22 +693,49 @@ void MainWindow::connectZMROBO(bool usbOnly) {
         const auto expected = transport == ZMROBOConnection::USBStorage ? "connect_storage" : "connect";
         if (connecting && ok && action == expected && m_zmDevice->isConnected()) dialog.accept();
     });
-    connect(connectButton, &QPushButton::clicked, &dialog, [&] {
-        const auto address = devices->currentData().toString();
+    const auto connectTarget = [&](const QString &address, const QString &identity) {
         if (address.isEmpty()) return;
         connecting = true;
         status->setText(transport == ZMROBOConnection::USBStorage ? "Выбираем USB-диск…" : "Подключаем робота…");
         updateControls();
-        m_zmDevice->connectDevice(transport, address, {}, devices->currentData(Qt::UserRole + 1).toString());
+#ifdef Q_OS_WIN
+        if (uploadingProgram && transport == ZMROBOConnection::USBStorage) {
+            automaticDiskUpload = false;
+            if (sendOnUsbDisk(address, identity)) dialog.accept();
+            else {
+                connecting = false;
+                status->setText("Выбранный USB-диск изменился, недоступен для записи или принадлежит другому контроллеру. Повтори выбор.");
+                updateControls();
+            }
+            return;
+        }
+#endif
+        m_zmDevice->connectDevice(transport, address, {}, identity);
+    };
+    connect(connectButton, &QPushButton::clicked, &dialog, [&] {
+        connectTarget(devices->currentData().toString(), devices->currentData(Qt::UserRole + 1).toString());
     });
 #ifdef Q_OS_WIN
+    connect(browseDisk, &QPushButton::clicked, &dialog, [&] {
+        QScopedValueRollback<bool> selectingDisk(browsingDisk, true);
+        automaticDiskUpload = false;
+        const auto path = QFileDialog::getExistingDirectory(&dialog, "Выбрать корень USB-диска контроллера",
+            devices->currentData().toString(), QFileDialog::ShowDirsOnly);
+        if (path.isEmpty()) return;
+        const auto selected = ZMROBOConnection::usbStorageDevice(path);
+        if (selected.isEmpty()) {
+            status->setText("Укажи корень доступного для записи USB-диска контроллера, например «E:\\».");
+            return;
+        }
+        connectTarget(selected.value("address").toString(), selected.value("volumeId").toString());
+    });
     QTimer usbDiskWatch;
     if (uploadingProgram) {
         connect(&usbDiskWatch, &QTimer::timeout, &dialog, [&] {
             if (transport != ZMROBOConnection::USBStorage || pages->currentWidget() != results ||
-                searching || connecting || m_zmPendingProgram.path.isEmpty() || m_zmDevice->busy()) return;
+                searching || connecting || browsingDisk || m_zmPendingProgram.path.isEmpty() || m_zmDevice->busy()) return;
             if (automaticDiskUpload && sendOnUsbDisk()) dialog.accept();
-            else if (!devices->count()) discover(ZMROBOConnection::USBStorage);
+            else if (automaticDiskUpload && !devices->count()) discover(ZMROBOConnection::USBStorage);
         });
         usbDiskWatch.start(500);
     }
@@ -1349,7 +1397,7 @@ void MainWindow::configureZMPorts(const QJsonObject &robot, BlocksEditor *diagra
             if (diagram) diagram->setDeviceConfiguration(next);
             if (diagram) diagram->setRobotConfiguration(next);
             if (code) ProgramPortNames::apply(code,
-                ProgramPortNames::prepareDevices(code, next, programNames, programNames != initialNames), programNames);
+                ProgramPortNames::prepareDevices(code, next, programNames, programNames != initialNames), programNames, next);
             synchronizePortDeclarations();
             dialog.accept();
         }
