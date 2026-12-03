@@ -1,4 +1,5 @@
 #include "MainWindow.h"
+#include "ProgramDevices.h"
 #include "ControllerProfile.h"
 #include "InstalledComponents.h"
 #include "NXCCompiler.h"
@@ -80,6 +81,33 @@ bool readObject(const QString &path, QJsonObject *object, QString *error) {
     }
     *object = document.object();
     return true;
+}
+
+QJsonValue renameProgramReference(const QJsonValue &value, const QString &from, const QString &to) {
+    if (value.isArray()) {
+        QJsonArray rows;
+        for (const auto row : value.toArray()) rows.append(renameProgramReference(row, from, to));
+        return rows;
+    }
+    if (!value.isObject()) return value;
+    auto object = value.toObject();
+    bool renamed = false;
+    for (auto it = object.begin(); it != object.end(); ++it) {
+        if (it.key() == "robotAssets") continue;
+        if (it.key() == "reference" || it.key() == "programReference") {
+            auto reference = it.value().toObject();
+            if (reference.value("path").toString() == from) {
+                reference["path"] = to;
+                it.value() = reference;
+                renamed = true;
+            }
+        } else {
+            it.value() = renameProgramReference(it.value(), from, to);
+        }
+    }
+    if (renamed && object.value("name").toString() == QFileInfo(from).fileName())
+        object["name"] = QFileInfo(to).fileName();
+    return object;
 }
 
 QString selectNewProjectPath(QWidget *parent, const QString &suggested) {
@@ -619,6 +647,8 @@ bool MainWindow::openStandaloneProgram(const QString &path) {
         setWindowTitle(QFileInfo(program).fileName() + " — RoboMost");
     }
     const auto possible = controllersForFile(program);
+    const auto recorded = ProgramDevices::readFile(program).value("controller").toString();
+    if (possible.contains(recorded)) rememberProgramController(program, recorded);
     if (possible.size() > 1 && programController(program).isEmpty()) {
         QFile source(program);
         if (source.open(QIODevice::ReadOnly)) {
@@ -716,34 +746,103 @@ bool MainWindow::writeFolderProject(const QString &path) {
     manifest["scene3D"] = scene3D;
 
     QString error;
+    QStringList copied;
+    const auto failCopy = [&](const QString &message) {
+        for (const auto &file : copied) QFile::remove(file);
+        QMessageBox::warning(this, "Сохранение проекта", message);
+        return false;
+    };
     if (source.absolutePath() != destination.absolutePath()) {
-        QStringList copyList;
-        for (const auto &path : m_sourceFiles) copyList << source.relativeFilePath(path);
-        for (const auto &value : manifest["assets"].toArray()) copyList << value.toString();
+        QStringList programList;
+        for (const auto &path : m_sourceFiles) programList << source.relativeFilePath(path);
         for (const auto &value : manifest["programs"].toArray()) {
             const auto program = value.toObject();
             for (const auto &key : {"file", "blockFile"})
-                if (!program.value(key).toString().isEmpty()) copyList << program.value(key).toString();
+                if (!program.value(key).toString().isEmpty()) programList << program.value(key).toString();
         }
         for (const auto &bank : manifest["robotBanks"].toObject())
             for (const auto &row : bank.toObject()["programs"].toArray())
-                if (!row.toObject()["file"].toString().isEmpty()) copyList << row.toObject()["file"].toString();
+                if (!row.toObject()["file"].toString().isEmpty()) programList << row.toObject()["file"].toString();
+        QStringList copyList = programList;
+        for (const auto &value : manifest["assets"].toArray()) copyList << value.toString();
         copyList.removeDuplicates();
-        for (const auto &relative : copyList) {
-            const auto out = destination.filePath(relative);
-            if (!ProjectResources::safeRelativePath(relative) || QFileInfo::exists(out) ||
-                !QDir().mkpath(QFileInfo(out).absolutePath()) || !QFile::copy(source.filePath(relative), out)) {
-                QMessageBox::warning(this, "Сохранение проекта", "Не удалось перенести файл «" + relative + "».");
-                return false;
+        const auto originalName = QFileInfo(m_projectPath.isEmpty() ? m_standaloneProgram : m_projectPath).completeBaseName();
+        QString primary;
+        for (const auto &relative : programList) {
+            if (!ProjectResources::safeRelativePath(relative) || relative.startsWith(".build/") ||
+                controllersForFile(source.filePath(relative)).isEmpty()) continue;
+            if (primary.isEmpty()) primary = relative;
+            if (QFileInfo(relative).completeBaseName().compare(originalName, Qt::CaseInsensitive) == 0) {
+                primary = relative;
+                break;
             }
         }
+        auto renamed = primary;
+        if (!primary.isEmpty()) {
+            const QFileInfo program(primary);
+            renamed = QDir::cleanPath(QDir(program.path()).filePath(QFileInfo(path).completeBaseName() +
+                                                                   '.' + program.suffix()));
+        }
+        if (primary != renamed) {
+            const auto replace = [&](const QJsonValue &value) { return value.toString() == primary ? QJsonValue(renamed) : value; };
+            const auto replacePrograms = [&](const QJsonArray &rows) {
+                QJsonArray changed;
+                for (const auto row : rows) {
+                    auto program = row.toObject();
+                    for (const auto &key : {"file", "blockFile"})
+                        if (program.contains(key)) program[key] = replace(program.value(key));
+                    changed.append(program);
+                }
+                return changed;
+            };
+            for (const auto &key : {"entry", "activeProgram"}) manifest[key] = replace(manifest.value(key));
+            for (const auto &key : {"files", "assets"}) {
+                QJsonArray files;
+                for (const auto file : manifest.value(key).toArray()) files.append(replace(file));
+                manifest[key] = files;
+            }
+            manifest["programs"] = replacePrograms(manifest.value("programs").toArray());
+            auto banks = manifest.value("robotBanks").toObject();
+            for (auto it = banks.begin(); it != banks.end(); ++it) {
+                auto bank = it.value().toObject();
+                bank["programs"] = replacePrograms(bank.value("programs").toArray());
+                it.value() = bank;
+            }
+            manifest["robotBanks"] = banks;
+            for (const auto &key : {"programControllers", "programMemory"}) {
+                auto keyed = manifest.value(key).toObject();
+                if (!keyed.contains(primary)) continue;
+                keyed[renamed] = keyed.take(primary);
+                manifest[key] = keyed;
+            }
+            manifest["scene3D"] = renameProgramReference(manifest.value("scene3D"), primary, renamed);
+        }
+        QSet<QString> outputs;
+        for (const auto &relative : copyList + QStringList{field2DFile, field3DFile, QFileInfo(path).fileName()}) {
+            if (relative == field3DFile && !field3D.isObject() && !copyList.contains(relative)) continue;
+            const auto target = relative == primary ? renamed : relative;
+            const auto key = target.normalized(QString::NormalizationForm_C).toCaseFolded();
+            if (!ProjectResources::safeRelativePath(relative) || !ProjectResources::safeRelativePath(target) ||
+                outputs.contains(key) || QFileInfo::exists(destination.filePath(target)))
+                return failCopy("В папке нового проекта нельзя создать файл «" + target + "».");
+            outputs.insert(key);
+        }
+        for (const auto &relative : copyList) {
+            const auto out = destination.filePath(relative == primary ? renamed : relative);
+            if (!QDir().mkpath(QFileInfo(out).absolutePath()) || !QFile::copy(source.filePath(relative), out))
+                return failCopy("Не удалось перенести файл «" + relative + "».");
+            copied.append(out);
+        }
     }
-    if (!writeFile(destination.filePath(field2DFile), QJsonDocument(field).toJson(), &error) ||
-        (field3D.isObject() && !writeFile(destination.filePath(field3DFile), QJsonDocument(field3D.toObject()).toJson(), &error)) ||
-        !writeFile(path, QJsonDocument(manifest).toJson(), &error)) {
-        QMessageBox::warning(this, "Сохранение проекта", error);
-        return false;
-    }
+    const auto writeProjectPart = [&](const QString &file, const QJsonObject &object) {
+        if (!writeFile(file, QJsonDocument(object).toJson(), &error)) return false;
+        if (source.absolutePath() != destination.absolutePath()) copied.append(file);
+        return true;
+    };
+    if (!writeProjectPart(destination.filePath(field2DFile), field) ||
+        (field3D.isObject() && !writeProjectPart(destination.filePath(field3DFile), field3D.toObject())) ||
+        !writeProjectPart(path, manifest))
+        return failCopy(error);
     return true;
 }
 

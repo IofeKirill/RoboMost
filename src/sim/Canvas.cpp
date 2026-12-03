@@ -1332,9 +1332,9 @@ void Canvas::remember(const QJsonObject &before) {
     emit sceneEdited();
 }
 
-void Canvas::applyEdit(const QJsonObject &scene) {
+void Canvas::applyEdit(const QJsonObject &scene, int movedRobot) {
     QString error;
-    if (!m_world->loadScene(scene, &error))
+    if (!m_world->editScene(scene, &error, movedRobot))
         emit statusMessage(error);
     update();
 }
@@ -1410,12 +1410,15 @@ bool Canvas::applyRobotConfiguration(int robotId, const QJsonObject &configurati
             continue;
         auto replacement = configuration;
         replacement["id"] = robotId;
-        if (robots[i].toObject() == replacement)
+        const auto existing = robots[i].toObject();
+        for (const auto key : {"x", "y", "angle", "startPose"})
+            replacement[key] = existing.value(key);
+        if (existing == replacement)
             return true;
         robots[i] = replacement;
         scene["robots"] = robots;
         QString error;
-        if (!m_world->loadScene(scene, &error)) {
+        if (!m_world->editScene(scene, &error)) {
             emit statusMessage(error);
             return false;
         }
@@ -1733,10 +1736,38 @@ static QJsonObject startPoseOf(const QJsonObject &robot) {
     return {{"x", robot.value("x")}, {"y", robot.value("y")}, {"angle", robot.value("angle")}};
 }
 
-static double startArrowLength(const QJsonObject &robot, double scale) {
-    return std::max(robot.value("bodyLength").toDouble(124) * .65,
-                    robot.value("bodyWidth").toDouble(164) * .5) * scale + 50;
+static QJsonObject sceneWithRobotPose(QJsonObject scene, int id, const QPointF &position, double heading) {
+    auto robots = scene.value("robots").toArray();
+    for (int i = 0; i < robots.size(); ++i) {
+        auto robot = robots[i].toObject();
+        if (robot.value("id").toInt() != id) continue;
+        robot["startPose"] = startPoseOf(robot);
+        robot["x"] = position.x();
+        robot["y"] = position.y();
+        robot["angle"] = heading;
+        robots[i] = robot;
+        scene["robots"] = robots;
+        break;
+    }
+    return scene;
 }
+
+static double startArrowLength(const QJsonObject &robot, double scale) {
+    const double bodyLength = robot.value("bodyLength").toDouble(124);
+    const double nose = robot.value("bodyOffsetX").toDouble() + bodyLength / 2;
+    double front = nose;
+    for (const auto &value : robot.value("sensors").toArray()) {
+        const auto sensor = value.toObject();
+        const auto center = point(sensor);
+        const auto bounds = QTransform().translate(center.x(), center.y()).rotate(SensorGeometry::mountAngle(sensor))
+                                .map(SensorGeometry::bodyPath(sensor)).boundingRect();
+        if (bounds.top() <= 0 && bounds.bottom() >= 0 && bounds.right() <= nose + bodyLength)
+            front = std::max(front, bounds.right());
+    }
+    return std::max(18., front * scale + (front > nose ? 18 : 10));
+}
+
+static constexpr double startCrossRadius = 9;
 
 void Canvas::drawStarts(QPainter &painter, const QJsonObject &scene) const {
     painter.save();
@@ -1752,30 +1783,32 @@ void Canvas::drawStarts(QPainter &painter, const QJsonObject &scene) const {
         painter.save();
         painter.translate(center);
         painter.rotate(direction);
-        painter.setPen(QPen(Qt::white, 4, Qt::SolidLine, Qt::RoundCap));
-        painter.drawLine(QPointF(-15, 0), QPointF(tip, 0));
-        painter.drawLine(QPointF(0, -15), QPointF(0, 15));
-        painter.setPen(QPen(color, 2, Qt::SolidLine, Qt::RoundCap));
-        painter.drawLine(QPointF(-15, 0), QPointF(tip, 0));
-        painter.drawLine(QPointF(0, -15), QPointF(0, 15));
+        const QLineF arms[]{QLineF(-startCrossRadius, 0, tip, 0),
+                            QLineF(0, -startCrossRadius, 0, startCrossRadius)};
+        painter.setPen(QPen(Qt::white, 3.5, Qt::SolidLine, Qt::RoundCap));
+        painter.drawLines(arms, 2);
+        painter.setPen(QPen(color, 1.7, Qt::SolidLine, Qt::RoundCap));
+        painter.drawLines(arms, 2);
         painter.setBrush(color);
-        painter.drawPolygon(QPolygonF{QPointF(tip, 0), QPointF(tip - 10, -5), QPointF(tip - 10, 5)});
+        painter.drawPolygon(QPolygonF{QPointF(tip, 0), QPointF(tip - 7, -4), QPointF(tip - 7, 4)});
         painter.restore();
     }
     painter.restore();
 }
 
-bool Canvas::pickStart(const QPointF &screen, bool arrowOnly) {
+bool Canvas::pickStart(const QPointF &screen) {
     const auto robots = m_before.value("robots").toArray();
     for (int i = robots.size() - 1; i >= 0; --i) {
         const auto robot = robots[i].toObject();
         const auto pose = startPoseOf(robot);
         const QPointF relative = rotated(screen - toScreen(point(pose)), -pose.value("angle").toDouble());
-        const bool arrow = length(relative - QPointF(startArrowLength(robot, m_scale) - 3, 0)) <= 10;
+        const double tip = startArrowLength(robot, m_scale);
+        const bool arrow = length(relative - QPointF(tip - 3, 0)) <= 10;
         const double x = std::abs(relative.x()), y = std::abs(relative.y());
-        const bool cross = (x <= 19 && y <= 6) || (y <= 19 && x <= 6) ||
-                           (relative.x() >= 0 && relative.x() < startArrowLength(robot, m_scale) - 10 && y <= 6);
-        if (!arrow && (arrowOnly || !cross)) continue;
+        const bool cross = (x <= startCrossRadius + 4 && y <= 6) ||
+                           (y <= startCrossRadius + 4 && x <= 6) ||
+                           (relative.x() >= 0 && relative.x() < tip - 10 && y <= 6);
+        if (!arrow && !cross) continue;
         const int id = robot.value("id").toInt();
         setSelectedRobot(id);
         m_sensor = -1;
@@ -1788,7 +1821,7 @@ bool Canvas::pickStart(const QPointF &screen, bool arrowOnly) {
     return false;
 }
 
-void Canvas::setSelectionAngle(QJsonObject &scene, double angle) const {
+void Canvas::setSelectionAngle(QJsonObject &scene, double angle, const QPointF &center) const {
     auto robots = scene.value("robots").toArray();
     for (int i = 0; i < robots.size(); ++i) {
         auto robot = robots[i].toObject();
@@ -1811,6 +1844,8 @@ void Canvas::setSelectionAngle(QJsonObject &scene, double angle) const {
             robot["mechanism"] = mechanism;
         } else {
             robot["startPose"] = startPoseOf(robot);
+            robot["x"] = center.x();
+            robot["y"] = center.y();
             robot["angle"] = angle;
         }
         robots[i] = robot;
@@ -2060,6 +2095,10 @@ void Canvas::paintEvent(QPaintEvent *) {
     }
     const auto robots =
         state.value("robots").isArray() ? state.value("robots").toArray() : scene.value("robots").toArray();
+    painter.save();
+    painter.resetTransform();
+    drawStarts(painter, scene);
+    painter.restore();
     for (const auto &robot : robots)
         drawRobot(painter, robot.toObject(), m_scale,
                   robot.toObject().value("id").toInt() == m_robot && m_item < 0,
@@ -2069,7 +2108,6 @@ void Canvas::paintEvent(QPaintEvent *) {
     painter.setBrush(Qt::NoBrush);
     painter.drawRect(field);
     painter.restore();
-    drawStarts(painter, scene);
     if (m_tool == "select" && !m_running && m_item < 0) {
         QPointF center;
         double angle = 0, radius = 0;
@@ -2255,16 +2293,16 @@ void Canvas::mousePressEvent(QMouseEvent *event) {
             event->accept();
             return;
         }
-        if (pickStart(m_pressScreen, true)) {
-            event->accept();
-            return;
-        }
         pick(toWorld(mousePosition(event)));
-        if (!m_robotHit && pickStart(m_pressScreen, false)) {
+        if (!m_robotHit && pickStart(m_pressScreen)) {
             event->accept();
             return;
         }
-        if (m_robotHit && m_sensor == -1) m_robotDragOrigin = point(m_world->snapshot(m_robot));
+        if (m_robotHit) {
+            const auto pose = m_world->snapshot(m_robot);
+            m_robotDragOrigin = point(pose);
+            m_robotDragHeading = pose.value("angle").toDouble();
+        }
         const auto items = m_before.value("items").toArray();
         if (m_item >= 0 && m_item < items.size())
             m_drag = movableItem(items[m_item].toObject());
@@ -2331,8 +2369,8 @@ void Canvas::mouseMoveEvent(QMouseEvent *event) {
         if (step > 0)
             angle = std::round(angle / step) * step;
         auto scene = m_before;
-        setSelectionAngle(scene, angle);
-        applyEdit(scene);
+        setSelectionAngle(scene, angle, m_rotationCenter);
+        applyEdit(scene, m_sensor == -1 ? m_robot : -1);
         return;
     }
     if (m_draw) {
@@ -2393,7 +2431,7 @@ void Canvas::mouseMoveEvent(QMouseEvent *event) {
                 continue;
             if (m_sensor == -2) {
                 auto mechanism = robot.value("mechanism").toObject();
-                const QPointF localDelta = rotated(delta, -robot.value("angle").toDouble());
+                const QPointF localDelta = rotated(delta, -m_robotDragHeading);
                 mechanism["x"] = mechanism.value("x").toDouble(robot.value("bodyOffsetX").toDouble() +
                                                 robot.value("bodyLength").toDouble(124) / 2) +
                                  localDelta.x();
@@ -2401,7 +2439,7 @@ void Canvas::mouseMoveEvent(QMouseEvent *event) {
                 robot["mechanism"] = mechanism;
             } else if (m_sensor >= 0) {
                 auto sensors = robot.value("sensors").toArray();
-                const QPointF localDelta = rotated(delta, -robot.value("angle").toDouble());
+                const QPointF localDelta = rotated(delta, -m_robotDragHeading);
                 for (int j = 0; j < sensors.size(); ++j) {
                     auto sensor = sensors[j].toObject();
                     if (sensor.value("port").toInt() == m_sensor) {
@@ -2419,13 +2457,14 @@ void Canvas::mouseMoveEvent(QMouseEvent *event) {
                                         left + scene.value("width").toDouble(2400));
                 robot["y"] = std::clamp(m_robotDragOrigin.y() + delta.y(), top,
                                         top + scene.value("height").toDouble(1600));
+                robot["angle"] = m_robotDragHeading;
             }
             robots[i] = robot;
             break;
         }
         scene["robots"] = robots;
     }
-    applyEdit(scene);
+    applyEdit(scene, m_item < 0 && m_sensor == -1 ? m_robot : -1);
 }
 
 void Canvas::mouseReleaseEvent(QMouseEvent *event) {
@@ -2448,12 +2487,17 @@ void Canvas::mouseReleaseEvent(QMouseEvent *event) {
     }
     if (m_rotating && event->button() == Qt::LeftButton) {
         m_rotating = false;
-        remember(m_before);
+        if (m_before != m_world->scene())
+            remember(m_sensor == -1 ? sceneWithRobotPose(m_before, m_robot, m_rotationCenter, m_rotationStartAngle)
+                                    : m_before);
         emit selectionChanged();
     }
     if (m_drag) {
         m_drag = false;
-        remember(m_before);
+        if (m_before != m_world->scene())
+            remember(m_item < 0 && m_sensor == -1 ? sceneWithRobotPose(m_before, m_robot, m_robotDragOrigin,
+                                                                      m_robotDragHeading)
+                                                   : m_before);
         emit selectionChanged();
     }
     if (m_draw && event->button() == Qt::LeftButton) {
@@ -2579,9 +2623,10 @@ void Canvas::rotateSelection(double degrees) {
         if (selectionPose(&center, &angle, &radius)) {
             const auto before = m_world->scene();
             auto scene = before;
-            setSelectionAngle(scene, angle + degrees);
-            applyEdit(scene);
-            remember(before);
+            setSelectionAngle(scene, angle + degrees, center);
+            applyEdit(scene, m_sensor == -1 ? m_robot : -1);
+            if (before != m_world->scene())
+                remember(m_sensor == -1 ? sceneWithRobotPose(before, m_robot, center, angle) : before);
             emit selectionChanged();
             return;
         }

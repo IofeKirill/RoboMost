@@ -11,6 +11,7 @@
 #include <QSettings>
 #include <QStandardPaths>
 #include <QTimer>
+#include <algorithm>
 #include <cmath>
 
 namespace studio {
@@ -18,6 +19,7 @@ struct PythonRunner::Session {
     QPointer<QProcess> process;
     QByteArray buffer;
     double resumeAt = 0;
+    bool shortWait = false;
     bool waiting = false, failed = false, spike = false, exited = false, normalExit = false;
 };
 
@@ -171,7 +173,23 @@ bool PythonRunner::running(int robotId) const {
     return robotId < 0 ? !m_sessions.isEmpty() : m_sessions.contains(robotId);
 }
 
-bool PythonRunner::start(int id, const QString &filename, const QString &source, QString *error) {
+bool PythonRunner::runningOnlyZmrobo() const {
+    for (const auto *session : m_sessions)
+        if (session->spike)
+            return false;
+    return !m_sessions.isEmpty();
+}
+
+double PythonRunner::stepBeforeShortWait(double budget) const {
+    const double now = time();
+    for (const auto *session : m_sessions)
+        if (session->waiting && session->shortWait && session->resumeAt > now + 1e-9)
+            budget = std::min(budget, session->resumeAt - now);
+    return budget;
+}
+
+bool PythonRunner::start(int id, const QString &filename, const QString &source, QString *error,
+                         const QString &workingDirectory) {
     const auto robot = m_world->robotConfig(id);
     const bool spike = robot["controller"].toString() == "SPIKE";
     if (!spike && robot["platform"].toString() != "zmrobo") {
@@ -197,7 +215,7 @@ bool PythonRunner::start(int id, const QString &filename, const QString &source,
     session->process = process;
     m_sessions.insert(id, session);
     process->setProcessEnvironment(environment());
-    const auto directory = QFileInfo(filename).absolutePath();
+    const auto directory = workingDirectory.isEmpty() ? QFileInfo(filename).absolutePath() : workingDirectory;
     if (QDir(directory).exists()) process->setWorkingDirectory(directory);
     connect(process, &QProcess::readyReadStandardOutput, this, [this, id] { receive(id); });
     connect(process, &QProcess::readyReadStandardError, this, [this, id, process] {
@@ -275,6 +293,7 @@ void PythonRunner::receive(int id) {
                     reply(id, QJsonObject{{"error", QStringLiteral("Некорректная длительность ожидания.")}});
                 } else {
                     session->waiting = true;
+                    session->shortWait = duration > 0 && duration <= .004;
                     session->resumeAt = time() + duration;
                     if (duration == 0) QTimer::singleShot(0, this, &PythonRunner::wake);
                 }

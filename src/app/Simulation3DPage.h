@@ -33,6 +33,10 @@ public:
     QString activeController() const;
     void setProjectState(const QJsonObject &state, const QString &projectDirectory = {});
     QString boundRobotName(const QString &path) const;
+    QString boundRobotId(const QString &path, const QString &preferred = {}) const;
+    QJsonObject portsRobotConfiguration(const QString &robotId) const;
+    bool applyRobotDevices(const QString &robotId, const QString &path,
+                           const QJsonObject &configuration, QWidget *owner);
     QMap<QString, QJsonObject> linkedProgramCells() const;
     void setProgramCells(const QString &path, const QJsonObject &cells);
     void assignProgramFromEditor(const QString &path, const QString &controller);
@@ -53,6 +57,8 @@ signals:
     void programCellsEdited(const QString &path, const QJsonObject &cells);
     void programAssigned(const QString &path, const QString &robotName);
     void adoptProgramFileRequested(const QString &path, QString *projectPath);
+    void robotDevicesRequested(const QString &robotId);
+    void robotDevicesApplied(int requestId, const QString &error);
 
 protected:
     void showEvent(QShowEvent *event) override;

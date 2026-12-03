@@ -3,6 +3,7 @@
 #include "NXCCompiler.h"
 #include "PortDeclarations.h"
 #include "ProgramPortNames.h"
+#include "ProgramDevices.h"
 #include "PythonPortDeclarations.h"
 #include "../arduino/CircuitWorkspace.h"
 #include "../blocks/BlocksEditor.h"
@@ -204,6 +205,16 @@ QStringList ProgramPortNames::identifiers(const QJsonObject &names) {
     return aliases;
 }
 
+PortDeclarationUpdate ProgramPortNames::prepareDevices(const CodeEditor *code, const QJsonObject &robot,
+                                                        const QJsonObject &names, bool namesChanged) {
+    const auto original = code->source();
+    auto update = namesChanged ? prepare(code, robot, names) : PortDeclarationUpdate{original, {}, false};
+    if (!update.error.isEmpty()) return update;
+    update.text = ProgramDevices::writeText(update.text, code->property("path").toString(), robot);
+    update.changed = update.text != original;
+    return update;
+}
+
 void ProgramPortNames::apply(CodeEditor *code, const PortDeclarationUpdate &update, const QJsonObject &names) {
     if (!update.error.isEmpty()) return;
     if (update.changed) replaceManagedText(code, code->toPlainText(), update.text);
@@ -215,9 +226,10 @@ void MainWindow::configureProgramPorts(bool namesOnly) {
         auto *native = m_workspace->currentWidget() == m_codeWorkspace &&
                        m_codeWorkspace->currentWidget() == m_textCodePage ? editor() : nullptr;
         const auto path = native ? native->property("path").toString() : QString();
-        const bool boundText = native && ControllerProfile::sourceKind(path) != "ino" &&
-                               (editing3DProgram() || robotBoundToProgram2D(path) >= 0);
-        if (boundText || activeDiagramEditor()) {
+        const bool text = native && ControllerProfile::sourceKind(path) != "ino";
+        const bool visual = activeDiagramEditor() || (m_workspace->currentWidget() == m_codeWorkspace &&
+            (robotBlocksPageActive() || qobject_cast<BlocksEditor *>(m_editors->currentWidget())));
+        if (text || visual) {
             configurePorts();
             return;
         }

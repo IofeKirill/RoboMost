@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const {spawn} = require('node:child_process');
-const {mkdtemp, readFile, rm, writeFile} = require('node:fs/promises');
+const {mkdir, mkdtemp, readFile, rm, writeFile} = require('node:fs/promises');
 const {tmpdir} = require('node:os');
 const path = require('node:path');
 const {createInterface} = require('node:readline');
@@ -31,6 +31,7 @@ async function createHost(t, {autoReply = true, sceneCall = () => null} = {}) {
             if (action === 'openEditor') { entries.opened.push(data); result = true; }
             if (action === 'editArduinoSketch') { entries.sketches.push(data); result = true; }
             if (action === 'editorBuffer') result = buffers.get(data.path) ?? null;
+            if (action === 'projectWorkingDirectory') result = entries.projectWorkingDirectory ?? null;
             if (action === 'blocksBuffer') result = {project: projects.get(data.path) ?? null};
             if (action === 'compileBlocks') {
                 entries.compiled.push(data.project);
@@ -314,6 +315,67 @@ test('3D runs the adopted project path with fresh editor and disk contents', {ti
     h.buffers.delete(file);
     await writeFile(file, 'print("saved version")\n');
     assert.equal(await outputOfRun(), 'saved version');
+});
+
+test('3D Python shares relative files at project root between separate runs', {timeout: 15000}, async t => {
+    const h = await createHost(t);
+    h.entries.projectWorkingDirectory = h.storage;
+    const programs = path.join(h.storage, 'Программы');
+    await mkdir(programs);
+    const writer = path.join(programs, 'Write.py');
+    const reader = path.join(programs, 'Read.py');
+    await writeFile(writer, 'with open("measurements.txt", "w", encoding="utf-8", newline="") as file:\n    file.write("10\\n")\n');
+    await writeFile(reader, 'with open("measurements.txt", "a", encoding="utf-8", newline="") as file:\n    file.write("20\\n")\nwith open("measurements.txt", encoding="utf-8") as file:\n    print(file.read(), end="")\n');
+
+    h.scene({kind: 'syncPrograms', robotId: 'robot-1', programs: {
+        'robot-1': {reference: {path: writer}, assigned: true},
+        'robot-2': {reference: {path: reader}, assigned: true}
+    }});
+    const options = {controller: 'E6', ports: [1, 3], sensorPorts: [1, 2]};
+    let start = h.scene({kind: 'run', options, cells: {}});
+    await h.waitFor(message => message.message?.kind === 'finished', start);
+    assert.equal(await readFile(path.join(h.storage, 'measurements.txt'), 'utf8'), '10\n');
+
+    start = h.scene({kind: 'run', robots: [{id: 'robot-2', options, cells: {}}]});
+    await h.waitFor(message => message.message?.kind === 'finished', start);
+    assert.equal(sceneResults(h, start, 'log').map(message => message.text).join(''), '10\n20\n');
+    assert.equal(await readFile(path.join(h.storage, 'measurements.txt'), 'utf8'), '10\n20\n');
+    await assert.rejects(readFile(path.join(programs, 'measurements.txt')), {code: 'ENOENT'});
+});
+
+test('3D scene clocks keep short waits in simulated time and recover browser timer delays', async () => {
+    const source = await readFile(path.join(media, 'app.js'), 'utf8');
+    const clockModule = source.slice(source.indexOf('  // src/scene-clock.js'), source.indexOf('  // src/rock-geometry.js'));
+    const clockFactory = runInNewContext(clockModule + '\nsceneClock');
+    let wall = 0, physicsTime = 0;
+    const clock = clockFactory({ids: ['robot-1'], now: () => wall,
+        step: seconds => { physicsTime += seconds; wall += 0.4; },
+        delay: async ms => { wall += Math.max(4, ms); }});
+    async function wait(ms) {
+        await clock.advance('robot-1', ms / 1000);
+        wall += 0.55;
+    }
+    for (let iteration = 1; iteration <= 1000; ++iteration) {
+        await wait(3);
+        await wait(3);
+        await wait(1);
+        if (iteration % 50 === 0) {
+            await wait(3);
+            await wait(3);
+        }
+    }
+    assert(Math.abs(clock.time - 7.12) < 1e-8);
+    assert(Math.abs(physicsTime - 7.12) < 1e-8);
+    assert(Math.abs(wall - 7120) < 8, `Wall time ${wall} ms`);
+
+    const shared = clockFactory({ids: ['left', 'right'], now: () => 0,
+        step() {}, delay: async () => {}});
+    const left = shared.advance('left', 0.007);
+    assert.equal(shared.time, 0);
+    await shared.advance('right', 0.003);
+    assert.equal(shared.time, 0.003);
+    await Promise.all([left, shared.advance('right', 0.004)]);
+    assert.equal(shared.time, 0.007);
 });
 
 test('3D runs a single Klann walker and relays motor commands to its joints', {timeout: 15000}, async t => {

@@ -306,8 +306,7 @@ void MainWindow::finishSharedProgramChange() {
     m_blocks->setProject(m_blockProjects.value(selected, BlocksEditor::emptyProject(m_world->robotConfig(selected)["controller"].toString("EV3"))));
     {
         QScopedValueRollback<bool> loading(m_loading, true);
-        refreshRobots(); QSignalBlocker blocked(m_robotCombo);
-        m_robotCombo->setCurrentIndex(m_robotCombo->findData(selected));
+        refreshRobots(selected);
         m_canvas->setSelectedRobot(selected);
     }
     // A freshly created project is finalized before the welcome stack changes.

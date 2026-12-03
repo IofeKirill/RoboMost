@@ -1,5 +1,6 @@
 #include "app/PythonRunner.h"
 #include "device/ZMROBOConnection.h"
+#include "sim/PlanarSimulationTiming.h"
 #include "sim/World.h"
 #include "sim/ZMRobotData.h"
 #include <QGuiApplication>
@@ -34,6 +35,7 @@ int main(int argc, char **argv) {
     auto scene = World::defaultScene("empty");
     auto robot = ZMRobotData::defaults("E6", "e6-standard", 0);
     robot["x"] = 400.; robot["y"] = 600.;
+    robot["sensors"] = QJsonArray{QJsonObject{{"port", 1}, {"type", "light"}, {"x", 80}, {"y", -30}}};
     auto second = ZMRobotData::defaults("E6", "e6-sport", 1);
     second["x"] = 1000.; second["y"] = 600.;
     auto third = ZMRobotData::defaults("E7", "e6-standard", 2);
@@ -91,6 +93,36 @@ int main(int argc, char **argv) {
                          api, receiveLive);
     check(until([&] { return liveReplies == 3; }) && liveErrors.isEmpty(),
           "An argument shadowing a known module does not trigger an incorrect diagnostic");
+
+    const QString undefinedLine = "    подпись = '🌿'; motor.SetMotor(port, speed)";
+    runner.checkInEditor(&editor, filename,
+                         "import motor\nspeed = 40\ndef drive():\n" + undefinedLine + '\n',
+                         api, receiveLive);
+    check(until([&] { return liveReplies == 4; }), "Undefined-name checking replies asynchronously");
+    const auto undefined = liveErrors.isEmpty() ? QJsonObject() : liveErrors.first().toObject();
+    check(liveErrors.size() == 1 && undefined["line"].toInt() == 4 &&
+          undefined["start"].toInt() == undefinedLine.indexOf("port") &&
+          undefined["end"].toInt() == undefinedLine.indexOf("port") + 4 &&
+          undefined["message"].toString().contains("Имя «port» не определено"),
+          "Undefined motor port is underlined with the correct UTF-16 range");
+
+    runner.checkInEditor(&editor, filename,
+                         "from hub import port\nimport motor as drive\nclass Defaults:\n"
+                         "    wheel: int = port.A\n    other = wheel\n"
+                         "def move_many(speed):\n    def move():\n"
+                         "        for p in (Defaults.wheel, Defaults.other):\n"
+                         "            drive.run(p, speed)\n    return move\n"
+                         "values = [move_many(n) for n in range(3)]\n",
+                         {}, receiveLive);
+    check(until([&] { return liveReplies == 5; }) && liveErrors.isEmpty(),
+          "Valid imports, class names, closures and comprehension variables stay unmarked");
+
+    runner.checkInEditor(&editor, filename,
+                         "def drive():\n    port = 1\nprint(port)\n",
+                         {}, receiveLive);
+    check(until([&] { return liveReplies == 6; }) && liveErrors.size() == 1 &&
+          liveErrors.first().toObject()["line"].toInt() == 3,
+          "A local binding does not conceal an undefined global name, even without a command catalog");
     int completed = 0, errors = 0;
     bool success = false;
     QString logs, errorLog;
@@ -100,8 +132,23 @@ int main(int argc, char **argv) {
     QObject::connect(&runner, &PythonRunner::output, &app, [&](int, const QString &text) { logs += text; });
     QObject::connect(&runner, &PythonRunner::variablesChanged, &app, [&](int, const QJsonObject &values) { variables = values; });
     QTimer tick;
+    tick.setTimerType(Qt::PreciseTimer);
+    double simulationStep = .01;
+    double shortWaitCarry = 0;
+    int shortWaitSplits = 0;
+    bool alignShortWaits = false;
     tick.setInterval(1);
-    QObject::connect(&tick, &QTimer::timeout, &world, [&] { world.step(.01); });
+    QObject::connect(&tick, &QTimer::timeout, &world, [&] {
+        double step = simulationStep;
+        if (alignShortWaits) {
+            const double budget = step + shortWaitCarry;
+            step = runner.stepBeforeShortWait(budget);
+            if (step < budget - 1e-9)
+                ++shortWaitSplits;
+            shortWaitCarry = std::min(budget - step, PlanarSimulationTiming::maximumShortWaitCarrySeconds);
+        }
+        world.step(step);
+    });
     tick.start();
     const QString program = "import rcu\nimport motor\nprint('Привет, робот')\nrcu.SetData(1, 125)\nmotor.SetMotor(1,50)\nmotor.SetMotor(3,50)\nrcu.SetWaitForTime(.3)\nprint(motor.GetMotorCode(1))\nanswer = rcu.GetData(1)\nrcu.SetRcuStop()\n";
     const auto before = world.snapshot(0);
@@ -114,6 +161,35 @@ int main(int argc, char **argv) {
     const auto after = world.snapshot(0);
     check(std::hypot(after["x"].toDouble() - before["x"].toDouble(), after["y"].toDouble() - before["y"].toDouble()) > 10., "Native robot moved while Python waited");
     check(!runner.running(), "Completed interpreter is released");
+    const auto nestedDirectory = directory.filePath("programs");
+    check(QDir().mkpath(nestedDirectory), "Project can store scripts in a subdirectory");
+    QStringList displayed;
+    QObject::connect(&runner, &PythonRunner::displayChanged, &app,
+                     [&](int, const QString &, const QString &text) { displayed << text; });
+    completed = 0;
+    const auto writeReadings = QStringLiteral(
+        "import rcu\nimport sensor\n"
+        "with open('data.txt', 'w') as dataFile:\n"
+        "    dataFile.write('first\\n')\n"
+        "with open('data.txt', 'a') as dataFile:\n"
+        "    for _ in range(10):\n"
+        "        rcu.SetWaitForTime(.1)\n"
+        "        reading = sensor.GetLightSensor(1)\n"
+        "        dataFile.write(str(reading) + '\\n')\n");
+    check(runner.start(0, nestedDirectory + "/record.py", writeReadings, &reason, directory.path()) &&
+          until([&] { return completed == 1; }) && success, "The virtual controller writes and appends project data");
+    check(QFileInfo::exists(directory.filePath("data.txt")) &&
+          !QFileInfo::exists(nestedDirectory + "/data.txt"), "Relative data files live beside the project");
+    completed = 0;
+    const auto displayReadings = QStringLiteral(
+        "import rcu\n"
+        "with open('data.txt', 'r') as dataFile:\n"
+        "    for row, line in enumerate(dataFile, 1):\n"
+        "        rcu.SetDisplayString(row, line.rstrip('\\r\\n'), 0xffe0, 0)\n");
+    check(runner.start(0, directory.filePath("display.py"), displayReadings, &reason, directory.path()) &&
+          until([&] { return completed == 1; }) && success, "A separate interpreter reads the shared file");
+    check(displayed.size() == 11 && displayed.first() == "first" && displayed.last().toDouble() > 0,
+          "All ten sensor readings appear on the virtual controller screen");
     completed = 0;
     check(runner.start(0, filename, "import motor\nmotor.SetMotorCode(1)\nmotor.SetMotorAngleDelay(1,30,40)\nprint('ANGLE', motor.GetMotorCode(1))\n", &reason), "Blocking encoder target starts");
     check(until([&] { return completed == 1; }) && success && errors == 0, "Blocking angle completes through shared model clock and target registers");
@@ -133,6 +209,25 @@ int main(int argc, char **argv) {
     check(runner.start(0, filename, "import rcu\nimport motor\nfor name in ('GetMotorV', 'GetMotorAngle', 'SetMotorByPercent', 'SetRcuTimeTo0', 'GetRcuTime', 'SetMotorsByTime', 'SetRcuBluetoothData'):\n    assert not hasattr(rcu, name), name\nassert callable(rcu.SetSysTime) and callable(rcu.GetSysTime)\nassert callable(motor.SetMotor)\n", &reason), "remaining controller API excludes H-only convenience aliases");
     check(until([&] { return completed == 1; }) && success && errors == 0,
           "common E6 APIs remain available without H-only commands");
+    completed = 0;
+    const QString shortWaits = "import rcu\nimport sensor\n"
+                               "start = rcu.GetSysTime()\n"
+                               "for i in range(20):\n"
+                               "    sensor.GetLightSensor(1)\n"
+                               "    rcu.SetWaitForTime(0.001)\n"
+                               "rcu.SetData(1, round(rcu.GetSysTime() - start))\n";
+    check(runner.start(0, filename, shortWaits, &reason) && runner.runningOnlyZmrobo(),
+          "ZMROBO-only Python selects the fast planar clock");
+    simulationStep = .0013; // Exercise deadlines that fall between timer ticks.
+    alignShortWaits = true;
+    check(until([&] { return completed == 1; }) && success && errors == 0,
+          "A native E6 program completes a sequence of short sensor reads and waits");
+    check(shortWaitSplits >= 20, "Native world steps can end at short Python deadlines between clock ticks");
+    const double measuredMs = world.zmCommand(0, "get", {"cells", 1}).toDouble();
+    check(measuredMs >= 83 - 1e-6 && measuredMs < 350 && !runner.runningOnlyZmrobo(),
+          qPrintable(QString("Twenty E6 light reads plus waits took %1 simulated ms").arg(measuredMs)));
+    simulationStep = .01;
+    alignShortWaits = false;
     completed = 0; errors = 0;
     check(runner.start(0, filename, "import servo\n", &reason), "Hardware-only API reports its simulation capability");
     check(until([&] { return completed == 1; }) && errors == 1 && !success && errorLog.contains("пока не моделируется в 2D"), "Unsupported physical module gives an actionable 2D explanation");

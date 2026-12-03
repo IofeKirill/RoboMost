@@ -29,6 +29,7 @@ public:
     bool isActive() const;
     void setRobotConfiguration(const QJsonObject &robot);
     void setProgramPortNames(const QJsonObject &names);
+    void setDeviceConfiguration(const QJsonObject &configuration);
     void setInitialSensorModes(const QJsonObject &modes);
     void setDarkTheme(bool dark, bool blue = false);
     void setDeviceConnected(bool connected, const QString &name = {});

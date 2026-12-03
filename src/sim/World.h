@@ -26,6 +26,7 @@ class World final : public QObject {
     explicit World(QObject *parent = nullptr);
     QJsonObject scene() const;
     bool loadScene(const QJsonObject &, QString *error = nullptr);
+    bool editScene(const QJsonObject &, QString *error = nullptr, int movedRobot = -1);
     QJsonObject snapshot(int robotId = 0) const;
     QJsonObject state() const;
 
@@ -177,7 +178,8 @@ class World final : public QObject {
 
     Robot *findRobot(int);
     const Robot *findRobot(int) const;
-    void rebuild(bool atStart = false);
+    bool loadScene(const QJsonObject &, QString *error, bool editing, int movedRobot);
+    void rebuild(bool atStart = false, const QMap<int, QJsonObject> &livePoses = {});
     void paintFloor();
     void integrate(double dt);
     QJsonObject robotState(const Robot &) const;

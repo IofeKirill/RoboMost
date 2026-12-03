@@ -151,6 +151,7 @@ class MainWindow : public QMainWindow {
     int m_fieldVariant = 1, m_fieldVariantCount = 0;
     QTableWidget *m_readings = nullptr;
     QLabel *m_stateLabel = nullptr, *m_timeLabel = nullptr, *m_taskLabel = nullptr;
+    QLabel *m_simulationTimeLabel = nullptr, *m_simulationErrorLabel = nullptr;
     QCheckBox *m_realism = nullptr, *m_fieldLock = nullptr, *m_training = nullptr, *m_regions = nullptr;
     QSlider *m_wear = nullptr;
     QTextBrowser *m_taskInfo = nullptr;
@@ -167,6 +168,7 @@ class MainWindow : public QMainWindow {
     GraphWidget *m_graph = nullptr;
     QTimer m_timer, m_monitorTimer;
     QElapsedTimer m_clock;
+    double m_shortWaitCarry = 0;
     QStringList m_sourceFiles, m_sourceScopes, m_assetFiles;
     QString m_projectPath, m_projectDir, m_entry, m_kind = "cpp", m_pendingBrick, m_fieldPath;
     QString m_defaultProgramController, m_standaloneProgram;
@@ -268,13 +270,19 @@ class MainWindow : public QMainWindow {
     void stopOnZMROBO();
     void refreshHardwareControls();
     void refreshSimulationControls();
+    void showSimulationError(const QString &details);
+    void updateSimulationTimeLabel();
     void showUploadToast();
     void configureProgramMemory();
     QJsonObject programCells(const QString &path, const QJsonObject &fallback = {}) const;
     void setProgramCells(const QString &path, const QJsonObject &cells, bool store = true);
     void reconcileProgramCells();
     void refreshRobotMemory();
-    void configureZMPorts(int id, BlocksEditor *diagram = nullptr, CodeEditor *code = nullptr);
+    using ApplyPortDevices = std::function<bool(const QJsonObject &)>;
+    void editPortDevices(const QJsonObject &robot, BlocksEditor *visual, CodeEditor *code,
+                         const ApplyPortDevices &applyRobot);
+    void configureZMPorts(const QJsonObject &robot, BlocksEditor *visual, CodeEditor *code,
+                          const ApplyPortDevices &applyRobot);
     void addRobot(const QString &controllerFilter = {});
     int addBareRobot2D(const QString &controller, const QString &chassis = {},
                        const QString &spikeProfile = {});
@@ -361,7 +369,7 @@ class MainWindow : public QMainWindow {
     void showInstallationError(const QString &reason);
     void showHelp();
     void showGraphs();
-    void refreshRobots();
+    void refreshRobots(int preferredRobot = -1);
     void refreshConfiguration();
     void applyConfiguration();
     enum class RobotProgramAction { Open, Create, Blocks, Diagram };

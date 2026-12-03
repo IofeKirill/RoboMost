@@ -50,13 +50,25 @@ function sceneRobot(controller, devices, water) {
         const spec = ev3Sensors.get(device.kind);
         if (!spec) return [];
         const [type, modes] = spec;
-        const mode = water && type === 'color' ? 'color' :
-            !water && modes.includes(device.mode) ? device.mode : modes[0];
+        const mode = modes.includes(device.mode) ? device.mode :
+            water && type === 'color' ? 'color' : modes[0];
         const channel = Number(device.settings?.channel ?? device.channel);
         const settings = type === 'ir' && Number.isInteger(channel) && channel >= 1 && channel <= 4 ? {channel} : undefined;
         return [{port,type,mode,...(settings ? {settings} : {})}];
     });
     return {controller, platform:ev3 ? 'ev3' : 'zmrobo', sensors};
+}
+
+async function programDevices(file) {
+    try {
+        if ((await fs.promises.stat(file)).size > 2 * 1024 * 1024) return undefined;
+        const source = await fs.promises.readFile(file, 'utf8');
+        if (/\.(?:rmdiagram|zmblocks)$/i.test(file)) return JSON.parse(source).deviceConfiguration;
+        const record = source.match(/^(?:#|\/\/) RoboMost devices: (\{[^\r\n]*\})[ \t]*\r?$/m);
+        return record ? JSON.parse(record[1]) : undefined;
+    } catch {
+        return undefined;
+    }
 }
 
 async function diagramBuffer(file, controller, signal) {
@@ -257,6 +269,8 @@ async function dispatch(message) {
 
 fs.mkdirSync(storage, {recursive: true});
 require('./simulator3d/extension.js').activate(context, vscode, {fullscreen, python: pythonCommand,
+    pythonWorkingDirectory: () => request('projectWorkingDirectory'),
+    programDevices,
     openProgram:(file,controller,robotId,water,devices)=>request('openEditor',{path:file,controller,robotId,water,
         ...(path.extname(file).toLowerCase()==='.rmdiagram'?{robot:sceneRobot(controller,devices,water)}:{})}),
     adoptProgram:(file)=>request('adoptProgramFile',{path:file}),

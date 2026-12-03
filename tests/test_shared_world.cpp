@@ -7,6 +7,7 @@
 #include "app/ProjectBundle.h"
 #include "app/PythonRunner.h"
 #include "app/ControllerProfile.h"
+#include "app/Simulation3DPage.h"
 #include "blocks/BlocksEditor.h"
 #include "editor/CodeEditor.h"
 #include "sim/World.h"
@@ -98,7 +99,14 @@ int main(int argc, char **argv) {
         check(studio::ControllerProfile::pythonCompatible(spikeController, "# import rcu\ntext='import rcu'\nvalue=1\n"), "Comments, strings and plain Python do not cause a foreign-controller warning");
         studio::MainWindow window; window.show(); QApplication::processEvents();
         check(window.m_world->scene()["robots"].toArray().isEmpty(), "Welcome has no phantom EV3 participant");
+        auto *memory = window.findChild<QWidget *>("robotMemoryGrid");
+        check(memory && window.m_robotPanel->indexOf(memory) >= 0, "The 2D inspector contains the memory page");
+        const auto cellsVisible = [&] {
+            return window.m_robotPanel->isTabVisible(window.m_robotPanel->indexOf(memory));
+        };
+        check(!cellsVisible(), "Memory is hidden when no robot is selected");
         check(window.setWorkspaceFolder(root) && window.switchWorkspaceProject(ev3), "First editor project opens");
+        check(!cellsVisible(), "The EV3 inspector omits the cells tab");
         const auto seed = window.m_world->scene(); const int ev3Id = actor(window, "EV3");
         check(ev3Id >= 0 && seed["robots"].toArray().size() == 1, "First project seeds one shared robot");
         QPointer<studio::CodeEditor> editorA = window.editor();
@@ -110,9 +118,12 @@ int main(int argc, char **argv) {
         check(window.switchWorkspaceProject(zm), "Different controller editor opens");
         const int zmId = actor(window, "E6");
         check(zmId >= 0 && zmId != ev3Id && window.m_contextRobot == zmId, "Incoming actor receives its own global identity");
+        check(cellsVisible() && window.m_robotPanel->tabText(window.m_robotPanel->indexOf(memory)) == "Ячейки",
+              "The imported ZMROBO selection shows the cells tab");
         check(window.m_world->scene().value("items").toArray() == items && window.m_world->scene()["description"] == seed["description"], "Opening another project retains current field geometry");
         QPointer<studio::CodeEditor> editorB = window.editor(); editorB->appendPlainText("print('ZM-unsaved-shared')");
         check(window.switchWorkspaceProject(ev3) && window.editor() == editorA, "Returning restores the exact editor widget");
+        check(!cellsVisible(), "Returning to the EV3 hides the cells tab");
         check(editorA->source().contains("unsaved EV3 shared edit") && editorA->textCursor().position() == 5, "Unsaved buffer and cursor survive shared switching");
         check(window.m_world->scene()["robots"].toArray().size() == 2 && window.m_programs.size() == 2, "Switching back does not remove or duplicate participants");
         check(window.switchWorkspaceProject(zm) && window.editor() == editorB, "Python buffer also survives switching");
@@ -151,12 +162,16 @@ int main(int argc, char **argv) {
         {
             QSignalBlocker blocked(window.m_robotCombo); const int previous = window.m_robotCombo->currentIndex();
             window.m_robotCombo->setCurrentIndex(window.m_robotCombo->findData(zmId));
+            window.updateMonitor();
+            check(cellsVisible(), "The 2D monitor shows cells for a selection changed without a widget signal");
             choose.start(); window.addAssets(); choose.stop();
             const auto scopedResource = QDir(window.m_programScopes.value(zmId)).filePath("assets/extra-shared.txt");
             check(selectedResource && read(scopedResource) == "actor-specific-resource", "Resource button writes to the selected actor scope despite another active project directory");
             window.configureBuild(zmId);
             check(window.m_builder->m_assets.contains("assets/extra-shared.txt"), "Selected actor receives its scoped resource under the original relative filename");
             window.m_robotCombo->setCurrentIndex(previous);
+            window.updateMonitor();
+            check(!cellsVisible(), "The 2D monitor hides cells again after leaving ZMROBO");
         }
         check(window.saveSources(), "Shared save flushes assigned live editor buffers");
         check(read(window.m_programs[zmId]).contains("ZM-unsaved-shared"), "Shared save includes inactive Python editor edits");
@@ -219,6 +234,68 @@ int main(int argc, char **argv) {
                   jsonWindow.helperSources(ev3Id).size() == 2,
                   "Legacy JSON reopens external actor roots and helper boundaries without changing portable archive rules");
             jsonWindow.m_dirty = false;
+        }
+        {
+            studio::MainWindow project;
+            const auto directory = temporary.filePath("LinePD2");
+            const auto originalManifest = QDir(directory).filePath("LinePD2.robomost");
+            const auto original = QDir(directory).filePath("LineRele1.py");
+            const auto helper = QDir(directory).filePath("helper.py");
+            write(original, "import rcu\nrcu.SetWaitForTime(.03)\nraise ValueError('test runtime failure')\n");
+            write(helper, "VALUE = 1\n");
+            project.resetFileWorkspace(directory, originalManifest);
+            const int robot = project.addBareRobot2D("E6", {});
+            project.openSource(original);
+            project.openSource(helper);
+            check(project.setRobotProgram2D(robot, original), "Folder project has a bound Python program");
+            project.setProgramCells(original, QJsonObject{{"3", 40}});
+            const QJsonObject program3D{{"reference", QJsonObject{{"path", original}}}, {"assigned", true}, {"name", "LineRele1.py"}};
+            const QJsonArray participants{QJsonObject{{"id", "r1"}, {"name", "E6"}, {"program", program3D}}};
+            project.m_simulation3D->setProjectState(QJsonObject{{"options", QJsonObject{{"participants", participants}}}});
+            const auto copy = temporary.filePath("Recorded/Recorded.robomost");
+            check(project.writeFolderProject(copy), "Save As writes a new folder project");
+            const QDir output(QFileInfo(copy).absolutePath());
+            const auto saved = QJsonDocument::fromJson(read(copy)).object();
+            check(read(output.filePath("Recorded.py")) == read(original) &&
+                  !QFileInfo::exists(output.filePath("LineRele1.py")) &&
+                  read(output.filePath("helper.py")) == read(helper),
+                  "Save As renames the main source and preserves auxiliary sources");
+            check(saved["programs"].toArray().first().toObject()["file"] == "Recorded.py" &&
+                  saved["programMemory"].toObject()["Recorded.py"].toObject()["3"] == 40,
+                  "The 2D binding and program cells follow the new filename");
+            const auto saved3D = saved["scene3D"].toObject()["options"].toObject()["participants"].toArray().first().toObject()["program"].toObject();
+            check(saved3D["reference"].toObject()["path"] == "Recorded.py" && saved3D["name"] == "Recorded.py",
+                  "The 3D binding follows the new filename");
+            check(project.loadFolderProject(copy, saved), "The renamed project opens");
+            project.open2D();
+            project.runSimulation();
+            check(until([&] { return project.m_simulationErrorLabel->text().contains("test runtime failure") &&
+                                     !project.m_python->running(); }) &&
+                  project.m_stateLabel->text() == "Ошибка выполнения",
+                  "A Python runtime failure remains visible in 2D without opening Output");
+            const auto stoppedAt = project.m_simulationTimeLabel->text();
+            check(stoppedAt.startsWith("Время модели") && !stoppedAt.contains("0,00") &&
+                  project.m_output->toPlainText().contains("Traceback"),
+                  "2D keeps elapsed model time and full runtime diagnostics after a failure");
+            project.m_dirty = false;
+        }
+        {
+            studio::MainWindow project;
+            const auto directory = temporary.filePath("Diagram");
+            const auto manifest = QDir(directory).filePath("Diagram.robomost");
+            const auto original = QDir(directory).filePath("Diagram.rmdiagram");
+            const auto diagram = QJsonDocument(studio::BlocksEditor::emptyDiagram("E6")).toJson();
+            write(original, diagram);
+            project.resetFileWorkspace(directory, manifest);
+            const int robot = project.addBareRobot2D("E6", {});
+            check(project.setRobotProgram2D(robot, original), "Folder project has a bound block diagram");
+            const auto copy = temporary.filePath("CopiedDiagram/CopiedDiagram.robomost");
+            check(project.writeFolderProject(copy), "Save As supports a block diagram as the main program");
+            const auto saved = QJsonDocument::fromJson(read(copy)).object();
+            check(saved["programs"].toArray().first().toObject()["blockFile"] == "CopiedDiagram.rmdiagram" &&
+                  read(QFileInfo(copy).absoluteDir().filePath("CopiedDiagram.rmdiagram")) == diagram,
+                  "Save As renames the block diagram and updates its robot binding");
+            project.m_dirty = false;
         }
         check(dialogs == 0, "Valid shared field workflows show no warnings or unwanted save prompts");
         window.m_dirty = false; reopened.m_dirty = false;

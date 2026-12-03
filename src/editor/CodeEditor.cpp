@@ -303,10 +303,12 @@ class CppHighlighter final : public QSyntaxHighlighter {
         QStringList escaped;
         for (const auto &alias : aliases)
             escaped.append(QRegularExpression::escape(alias));
+        const auto pattern = python_ ? QStringLiteral("(?<![\\p{L}\\p{N}\\p{M}_])(?:%1)(?![\\p{L}\\p{N}\\p{M}_])")
+                                     : QStringLiteral("\\b(?:%1)\\b");
         aliases_ =
             escaped.isEmpty()
                 ? QRegularExpression()
-                : QRegularExpression(QStringLiteral("\\b(?:%1)\\b").arg(escaped.join(QLatin1Char('|'))));
+                : QRegularExpression(pattern.arg(escaped.join(QLatin1Char('|'))));
         rehighlight();
     }
 
@@ -1034,7 +1036,9 @@ void CodeEditor::applyTheme() {
 
 void CodeEditor::setPortAliases(const QStringList &aliases) {
     QStringList clean;
-    static const QRegularExpression identifier(QStringLiteral("^[A-Za-z_][A-Za-z_0-9]*$"));
+    static const QRegularExpression asciiIdentifier(QStringLiteral("^[A-Za-z_][A-Za-z_0-9]*$"));
+    static const QRegularExpression pythonIdentifier(QStringLiteral("^[\\p{L}_][\\p{L}\\p{N}\\p{M}_]*$"));
+    const auto &identifier = language_ == QLatin1String("python") ? pythonIdentifier : asciiIdentifier;
     for (const auto &alias : aliases)
         if (identifier.match(alias).hasMatch() && !clean.contains(alias))
             clean.append(alias);
@@ -1304,7 +1308,7 @@ QString CodeEditor::completionPrefix() const {
         QStringLiteral("(?:[A-Za-z_][A-Za-z_0-9]*::)*(?:[A-Za-z_][A-Za-z_0-9]*)?$"));
     if (language_ == QLatin1String("python") || (language_ == QLatin1String("cpp") && cppCatalogLoaded_)) {
         static const QRegularExpression pythonName(
-            QStringLiteral("[\\p{L}_][\\p{L}\\p{N}_]*(?:\\.[\\p{L}_][\\p{L}\\p{N}_]*)*\\.?$"));
+            QStringLiteral("[\\p{L}_][\\p{L}\\p{N}\\p{M}_]*(?:\\.[\\p{L}_][\\p{L}\\p{N}\\p{M}_]*)*\\.?$"));
         return pythonName.match(before).captured();
     }
     return name.match(before).captured();

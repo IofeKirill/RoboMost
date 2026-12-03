@@ -116,7 +116,7 @@ class Canvas final : public QWidget {
     QPointF toScreen(const QPointF &point) const;
     QPointF snapped(const QPointF &point) const;
     QJsonObject makeItem(const QPointF &from, const QPointF &to) const;
-    void applyEdit(const QJsonObject &scene);
+    void applyEdit(const QJsonObject &scene, int movedRobot = -1);
     void remember(const QJsonObject &before);
     void pick(const QPointF &point);
     void zoomAt(const QPointF &screenPoint, double factor);
@@ -128,9 +128,9 @@ class Canvas final : public QWidget {
     void showProperties(bool toolDefaults, const QPoint &position);
     void hideProperties();
     bool selectionPose(QPointF *center, double *angle, double *radius) const;
-    void setSelectionAngle(QJsonObject &scene, double angle) const;
+    void setSelectionAngle(QJsonObject &scene, double angle, const QPointF &center) const;
     bool movableItem(const QJsonObject &item) const;
-    bool pickStart(const QPointF &screen, bool arrowOnly);
+    bool pickStart(const QPointF &screen);
     void drawStarts(QPainter &painter, const QJsonObject &scene) const;
 
     World *m_world;
@@ -149,6 +149,7 @@ class Canvas final : public QWidget {
     bool m_startDragRotate = false;
     QJsonObject m_startDragPose, m_startDragPreview;
     QPointF m_rotationCenter, m_robotDragOrigin;
+    double m_robotDragHeading = 0;
     double m_rotationStartPointer = 0, m_rotationStartAngle = 0;
     QPointF m_pressScreen, m_lastScreen, m_pressWorld, m_currentWorld;
     QJsonObject m_before;

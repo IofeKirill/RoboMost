@@ -2,7 +2,7 @@ RoboMost Alpha для Linux x86-64
 
 В папке, куда скачан установщик, открой терминал и выполни
 
-    sh RoboMost_0.3.3-alpha_Linux_x86_64.run
+    sh RoboMost_0.4.3-alpha_Linux_x86_64.run
 
 Открой RoboMost Alpha в меню приложений. По умолчанию программа
 устанавливается в ~/.local/opt/robomost-alpha от имени текущего пользователя.
@@ -11,11 +11,11 @@ RoboMost Alpha для Linux x86-64
 
 Чтобы удалить программу, закрой RoboMost и выполни
 
-    sh RoboMost_0.3.3-alpha_Linux_x86_64.run --uninstall
+    sh RoboMost_0.4.3-alpha_Linux_x86_64.run --uninstall
 
 Если при установке указывал другую папку, передай тот же --prefix
 
-    sh RoboMost_0.3.3-alpha_Linux_x86_64.run --uninstall --prefix "/путь/к/папке"
+    sh RoboMost_0.4.3-alpha_Linux_x86_64.run --uninstall --prefix "/путь/к/папке"
 
 Удаление сохраняет проекты и настройки. Добавленные и изменённые файлы
 в папке программы останутся там, установщик покажет её путь. Для новой
@@ -24,7 +24,7 @@ RoboMost Alpha для Linux x86-64
 Параметр --components принимает список компонентов через запятую.
 Чтобы установить EV3, E7 и наземную 3D-модель, выполни
 
-    sh RoboMost_0.3.3-alpha_Linux_x86_64.run --components ev3,e7,3d
+    sh RoboMost_0.4.3-alpha_Linux_x86_64.run --components ev3,e7,3d
 
 Контроллеры LEGO выбираются параметрами ev3, nxt и spike, ZMROBO — e6, m6
 и e7, Arduino — uno, nano и mega. Имена lego, zmrobo и arduino добавляют

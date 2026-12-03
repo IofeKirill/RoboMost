@@ -194,6 +194,11 @@ PortsDialog::PortsDialog(const QJsonObject &robot, QWidget *parent, Scope scope,
         auto *type = m_sensorTypes[i] = new QComboBox;
         type->setObjectName("sensorType" + port);
         for (const auto &entry : SensorCatalog::forRobot(m_robot)) {
+            if (m_robot.value("aqua3D").toBool() &&
+                !QStringList{"none", "color", "gyro", "ultrasonic"}.contains(entry.id)) continue;
+            if (m_robot.value("simulation3D").toBool() &&
+                !QStringList{"none", "color", "gyro", "ultrasonic", "touch", "ir", "compass", "irseeker",
+                             "nxt_light", "nxt_color", "nxt_touch", "nxt_ultrasonic"}.contains(entry.id)) continue;
             type->addItem(entry.title, entry.id);
             if (!m_availableSensorTypes.contains(entry.id)) m_availableSensorTypes.append(entry.id);
         }

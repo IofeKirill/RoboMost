@@ -90,7 +90,9 @@ function activate(context,vscode=require('vscode'),desktop={}){
   if(isDiagram(uri.fsPath))requireDiagramController(await readJson(uri,2000000),controller);
   else program=await freshProgram(controller,false,current,reference);
   if(!live(current))return;
-  programRef=reference;lastProgram=program;post({kind:'program',...binding()},current);
+  const deviceConfiguration=await desktop.programDevices?.(uri.fsPath);
+  if(!live(current))return;
+  programRef=reference;lastProgram=program;post({kind:'program',...binding(),deviceConfiguration},current);
  }
  const unoReference=file=>validRef({path:file})&&['.ino','.rmcircuit'].includes(path.extname(file).toLowerCase());
  async function readUnoSource(file){
@@ -171,8 +173,10 @@ function activate(context,vscode=require('vscode'),desktop={}){
    if(!live(current))return;
    idle();
    if(msg.robotId!==activeRobotId)selectProgram(msg.robotId);
+   const deviceConfiguration=await desktop.programDevices?.(uri.fsPath);
+   if(!live(current))return;
    programRef={path:uri.fsPath};lastProgram=undefined;
-   await post({kind:'program',...binding()},current);
+   await post({kind:'program',...binding(),deviceConfiguration},current);
   }else{
    if(msg.robotId!==activeRobotId)selectProgram(msg.robotId);
    await assignFile(uri,controller,current);
@@ -250,9 +254,10 @@ function activate(context,vscode=require('vscode'),desktop={}){
   try{for(const participant of msg.robots){const id=slotId(participant.id),o=participant.options||{};validateCells(participant.cells||{});for(const key of ['ports','sensorPorts'])if(!Array.isArray(o[key])||o[key].length!==(key==='ports'?driveMotorCount(o):2)||new Set(o[key]).size!==o[key].length||o[key].some(p=>!Number.isInteger(p)||p<1||p>(key==='sensorPorts'?(o.controller==='M6'?5:8):o.controller==='E7'?8:4)))throw Error('Проверь порты робота '+id+'.');
     const program=await freshFor(id,o.controller||'E6',false,current,o);if(generation!==launchId||!live(current))return;specs.push({id,program:{filename:program.filename||path.join(folder(),executableName(program.name)),source:program.source},robot:{model:o.controller||'E6',drive:o.drive,wheel_ports:o.ports,count:o.controller==='E7'?8:4,sensors:Object.fromEntries(Object.entries(o.devices||{}).map(([p,d])=>[p,[d.kind,0,0,0]])),left:o.ports[0],right:o.ports[1],left_mount_sign:1,reversed:o.reversed||[false,false],cells:{},encoders:{},targets:{}}});
    }
+   const workingDirectory=await desktop.pythonWorkingDirectory?.();
    if(generation!==launchId||panel!==current)return;if(!vscode.workspace.isTrusted)throw Error('Открой доверенную папку.');
    for(const [id,b]of Object.entries(bindings()))post({kind:'program',robotId:id,...b},current);
-   const {workerPool}=require('./workers.js');multiPool=workerPool({specs,python,nextCallId:()=>++seq,emit:m=>{if(generation===launchId)post(m,current);}});
+   const {workerPool}=require('./workers.js');multiPool=workerPool({specs,python,workingDirectory,nextCallId:()=>++seq,emit:m=>{if(generation===launchId)post(m,current);}});
   }finally{if(generation===launchId)starting=false;}
  }
  async function run(msg,current){
@@ -266,10 +271,16 @@ function activate(context,vscode=require('vscode'),desktop={}){
     throw Error('Проверь порты моторов и датчиков.');
   }
   validateCells(msg.cells);
-  const generation=++launchId;starting=true;let p;try{p=await freshProgram(o.controller,false,current,programRef,o);}catch(e){if(generation===launchId)starting=false;throw e;}if(generation!==launchId||panel!==current)return;if(!vscode.workspace.isTrusted){starting=false;throw Error('Открой доверенную папку.');}
+  const generation=++launchId;starting=true;
+  let p,workingDirectory;
+  try{
+   p=await freshProgram(o.controller,false,current,programRef,o);
+   workingDirectory=await desktop.pythonWorkingDirectory?.();
+  }catch(e){if(generation===launchId)starting=false;throw e;}
+  if(generation!==launchId||panel!==current)return;if(!vscode.workspace.isTrusted){starting=false;throw Error('Открой доверенную папку.');}
   const filename=p.filename||path.join(folder(),executableName(p.name));
   const robot={model:o.controller||'E6',drive:o.drive,wheel_ports:o.ports,count:o.controller==='E7'?8:4,sensors:Object.fromEntries(Object.entries(o.devices||{}).map(([p,d])=>[p,[d.kind,0,0,0]])),left:o.ports[0],right:o.ports[1],left_mount_sign:1,reversed:o.reversed||[false,false],cells:{},encoders:{},targets:{}};
-  const [exe,args]=python();const proc=spawn(exe,args,{cwd:path.dirname(filename),windowsHide:true,shell:false,stdio:'pipe'});child=proc;starting=false;pending=null;let stderr='',timer;
+  const [exe,args]=python();const proc=spawn(exe,args,{cwd:workingDirectory||path.dirname(filename),windowsHide:true,shell:false,stdio:'pipe'});child=proc;starting=false;pending=null;let stderr='',timer;
   const output=m=>{if(child===proc)post(m,current);};
   output({kind:'program',...binding()});output({kind:'started'});
   const lines=createInterface({input:proc.stdout});lines.on('line',line=>{if(child!==proc||line.length>500000)return;let m;try{m=JSON.parse(line);}catch{return;}if(m.kind==='call'){if(pending){output({kind:'error',text:'Ошибка обмена с Python.'});stop();return;}pending={id:++seq,proc};output({...m,id:seq});clearTimeout(timer);timer=setTimeout(()=>{if(child===proc){output({kind:'error',text:'3D-сцена (beta) не отвечает. Повтори запуск.'});stop();}},30000+(m.op==='advance'?Math.max(0,Math.min(3600,Number(m.args?.[0])||0))*1000:0));timer.unref?.();pending.timer=timer;}else if(['log','error','variables','display','buttonWait'].includes(m.kind))output(m);});

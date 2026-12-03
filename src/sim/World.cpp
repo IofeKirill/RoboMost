@@ -319,6 +319,14 @@ QJsonObject World::scene() const {
 }
 
 bool World::loadScene(const QJsonObject &input, QString *error) {
+    return loadScene(input, error, false, -1);
+}
+
+bool World::editScene(const QJsonObject &input, QString *error, int movedRobot) {
+    return loadScene(input, error, true, movedRobot);
+}
+
+bool World::loadScene(const QJsonObject &input, QString *error, bool editing, int movedRobot) {
     if (error)
         error->clear();
     QJsonObject data = input;
@@ -339,6 +347,7 @@ bool World::loadScene(const QJsonObject &input, QString *error) {
         return fail(error, "На поле допускается до восьми роботов.");
     QSet<int> ids;
     QJsonArray robots;
+    QMap<int, QJsonObject> livePoses;
     for (const auto &value : data["robots"].toArray()) {
         if (!value.isObject())
             return fail(error, "Некорректная конструкция робота.");
@@ -632,6 +641,14 @@ bool World::loadScene(const QJsonObject &input, QString *error) {
                 if (!finite(pose.value(key)) || std::abs(pose.value(key).toDouble()) > 1000000)
                     return fail(error, "Некорректная точка старта робота.");
         }
+        if (editing && id != movedRobot) {
+            const auto *current = findRobot(id);
+            if (current && cfg.value("x") == current->config.value("x") &&
+                cfg.value("y") == current->config.value("y") &&
+                cfg.value("angle") == current->config.value("angle"))
+                livePoses.insert(id, {{"x", current->position.x()}, {"y", current->position.y()},
+                                      {"angle", current->heading}});
+        }
         robots.append(cfg);
     }
     const QSet<QString> kinds{"line", "wall", "rect", "rectangle", "circle",  "ellipse",
@@ -669,7 +686,7 @@ bool World::loadScene(const QJsonObject &input, QString *error) {
     data["format"] = "ev3-studio-field";
     data["version"] = 1;
     m_scene = data;
-    rebuild();
+    rebuild(false, livePoses);
     emit sceneChanged();
     emit advanced();
     return true;
@@ -781,7 +798,7 @@ void World::paintFloor() {
     }
 }
 
-void World::rebuild(bool atStart) {
+void World::rebuild(bool atStart, const QMap<int, QJsonObject> &livePoses) {
     m_time = 0;
     m_relayElapsedOffset = 0;
     m_finishedAt = -1;
@@ -807,7 +824,8 @@ void World::rebuild(bool atStart) {
         Robot r;
         r.config = v.toObject();
         const auto start = r.config.value("startPose").toObject();
-        const auto &pose = atStart && !start.isEmpty() ? start : r.config;
+        const auto pose = atStart && !start.isEmpty() ? start
+                          : livePoses.value(r.config.value("id").toInt(), r.config);
         r.position = {pose.value("x").toDouble(), pose.value("y").toDouble()};
         r.heading = pose.value("angle").toDouble();
         const auto reverse = r.config["motorReverse"].toObject();
@@ -1511,7 +1529,7 @@ int World::addRobot(const QJsonObject &configuration) {
     auto a = s["robots"].toArray();
     a.append(robot);
     s["robots"] = a;
-    return loadScene(s) ? id : -1;
+    return editScene(s) ? id : -1;
 }
 
 bool World::removeRobot(int id) {
@@ -1521,7 +1539,7 @@ bool World::removeRobot(int id) {
         if (a[i].toObject()["id"].toInt() == id) {
             a.removeAt(i);
             s["robots"] = a;
-            return loadScene(s);
+            return editScene(s);
         }
     return false;
 }
@@ -1537,7 +1555,7 @@ bool World::replaceRobot(int id, const QJsonObject &update, QString *error) {
             cfg["id"] = id;
             a[i] = cfg;
             s["robots"] = a;
-            return loadScene(s, error);
+            return editScene(s, error);
         }
     return fail(error, "Робот не найден.");
 }
@@ -4003,11 +4021,12 @@ QJsonValue World::zmRead(const Robot &r, int port, const QString &kind, const QJ
             blue = hasTarget ? target.blue() : 0;
             count = 1;
         } else if (kind == "light") {
-            const int n = height * 2;
-            for (int i = 1 - n; i < n; ++i)
-                for (int j = 1 - n; j < n; ++j)
-                    if (i * i + j * j < n * n) {
-                        const auto rgb = zmOpticalSample(origin + QPointF(i * 5., j * 5.), fullyReflective);
+            // Same sampling disk as the 3D light sensor, in millimetres.
+            const double radius = 2.5 + .12 * SensorGeometry::heightMm(s);
+            for (int i = -2; i <= 2; ++i)
+                for (int j = -2; j <= 2; ++j)
+                    if (i * i + j * j <= 4) {
+                        const auto rgb = zmOpticalSample(origin + QPointF(i, j) * (radius / 2), fullyReflective);
                         red += rgb.red();
                         green += rgb.green();
                         blue += rgb.blue();
@@ -4459,7 +4478,11 @@ void World::integrate(double dt) {
         const double wear = robotWearLevel(r.config, m_scene);
         sampleInputs(r);
         const bool zm = ZMRobotData::isZM(r.config);
+        const bool car = RobotGeometry::isCar(r.config);
         const double encoderRatio = zm ? ZMRobotData::encoderRatio(r.config) : 1;
+        const int zmLeft = zm ? ZMRobotData::motorIndex(r.config["leftPort"]) : -1;
+        const int zmRight = zm ? ZMRobotData::motorIndex(r.config["rightPort"]) : -1;
+        const bool e6Differential = zm && !car && r.config["controller"] == "E6";
         if (zm && r.zmDevices.contains("lineFollow")) {
             const auto follow = r.zmDevices["lineFollow"].toObject();
             QString error;
@@ -4476,13 +4499,11 @@ void World::integrate(double dt) {
                 const double speed = follow["speed"].toDouble();
                 const double turn = clamp((total > 1e-6 ? weighted / total : 0) * std::abs(speed) * .35,
                                           -std::abs(speed), std::abs(speed));
-                const int left = ZMRobotData::motorIndex(r.config["leftPort"]),
-                          right = ZMRobotData::motorIndex(r.config["rightPort"]);
-                r.motors[left].power =
+                r.motors[zmLeft].power =
                     clamp(speed + turn, -100, 100) *
                     (ZMRobotData::sport(r.config) && r.config["chassis"] != "m6" ? -1 : 1) *
                     (r.config["reverseLeft"].toBool() ? -1 : 1);
-                r.motors[right].power =
+                r.motors[zmRight].power =
                     clamp(speed - turn, -100, 100) * (r.config["reverseRight"].toBool() ? -1 : 1);
             }
         }
@@ -4574,8 +4595,12 @@ void World::integrate(double dt) {
             double effective = m.actual;
             if (zm && realistic) {
                 const double phase = (id + 1) * 1.731 + (p + 1) * 2.391;
-                const double gain = 1 + std::sin(phase * 4.327) * (.01 + .11 * wear);
-                effective *= gain + (.003 + .037 * wear) * std::sin(m_time * 11 + phase);
+                // A matched drive pair has less speed variation than two unrelated motors.
+                const bool driveWheel = e6Differential && (p == zmLeft || p == zmRight);
+                const double spread = driveWheel ? .002 + .012 * wear : .01 + .11 * wear;
+                const double ripple = driveWheel ? .001 + .006 * wear : .003 + .037 * wear;
+                const double gain = 1 + std::sin(phase * 4.327) * spread;
+                effective *= gain + ripple * std::sin(m_time * 11 + phase);
             }
             delta[p] = customRamp ? (previousActual + m.actual) / 2 * motorDt : effective * motorDt;
             if (m.hasTarget && ((m.target - m.encoder) * delta[p] >= 0) &&
@@ -4614,7 +4639,6 @@ void World::integrate(double dt) {
             }
         }
         const auto beforeMotionProps = m_props;
-        const bool car = RobotGeometry::isCar(r.config);
         double tractionVelocity = 0;
         if (car) {
             const auto d = RobotGeometry::drive(r.config);
@@ -4655,13 +4679,11 @@ void World::integrate(double dt) {
             if (r.blocked)
                 r.carSpeed = r.carYaw = 0;
         } else if (zm) {
-            const int left = ZMRobotData::motorIndex(r.config["leftPort"]),
-                      right = ZMRobotData::motorIndex(r.config["rightPort"]);
             const double mmPerDeg = r.config["wheelDiameter"].toDouble(56) * pi / 360;
             const double mount = ZMRobotData::sport(r.config) && r.config["chassis"] != "m6" ? -1 : 1;
-            const double dl = delta[left] / encoderRatio * mmPerDeg * mount *
+            const double dl = delta[zmLeft] / encoderRatio * mmPerDeg * mount *
                               (r.config["reverseLeft"].toBool() ? -1 : 1),
-                         dr = delta[right] / encoderRatio * mmPerDeg *
+                         dr = delta[zmRight] / encoderRatio * mmPerDeg *
                               (r.config["reverseRight"].toBool() ? -1 : 1);
             const double turn = degrees((dl - dr) / r.config["track"].toDouble(2 * 28. * 220. / 90));
             moveZmDifferential(r, (dl + dr) / 2, turn);

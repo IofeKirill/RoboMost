@@ -133,6 +133,17 @@ int main(int argc, char **argv) {
           "A program-owned names block survives synchronization with an unconfigured robot");
     check(studio::PythonPortDeclarations::readNames(owned.text, renamed).value("motorNames").toObject() == renamed.value("motorNames").toObject(),
           "Reopening the port dialog can recover the program names from the saved block");
+    const QString unannotated = "import sensor\r\n# ---------- Настройки моторов и датчиков ----------\r\n"
+                                "# RoboMost: program ports\r\n"
+                                "LEFT_MOTOR = 1\r\nLEFT_LIGHT = 1\r\nДАТЧИК_СПРАВА = 2\r\n"
+                                "CALIBRATION = 42\r\n"
+                                "# --------------------------------------------------\r\n"
+                                "def read_light(port):\r\n    return sensor.GetLightSensor(port)\r\n"
+                                "deviation = read_light(LEFT_LIGHT)\r\n";
+    const auto names = studio::PythonPortDeclarations::readNames(unannotated, noNames);
+    check(names.value("motorNames").toObject() == QJsonObject{{"A", "LEFT_MOTOR"}} &&
+          names.value("sensorNames").toObject() == QJsonObject{{"1", "LEFT_LIGHT"}, {"2", "ДАТЧИК_СПРАВА"}},
+          "Managed block identifies unannotated aliases used through helpers or still unused, including CRLF and Unicode");
     std::cout << checks << " Python port checks, " << failures << " failures\n";
     return failures ? 1 : 0;
 }

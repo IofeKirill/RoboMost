@@ -1662,6 +1662,7 @@
       "nxt-servo": { title: "\u0421\u0435\u0440\u0432\u043E\u043C\u043E\u0442\u043E\u0440 NXT", drive: true, rpm: 160, workingTorqueNm: 0.17, stallTorqueNm: 0.4, encoderPresent: true, encoderCpr: 360 },
       "spike-medium": { title: "\u0421\u0440\u0435\u0434\u043D\u0438\u0439 \u0443\u0433\u043B\u043E\u0432\u043E\u0439 \u043C\u043E\u0442\u043E\u0440 SPIKE", drive: true, rpm: 185, workingTorqueNm: 0.035, stallTorqueNm: 0.18, encoderPresent: true, encoderCpr: 360 },
       "ev3-large": { title: "\u0411\u043E\u043B\u044C\u0448\u043E\u0439 \u043C\u043E\u0442\u043E\u0440 EV3", drive: true, rpm: 165, workingTorqueNm: 0.2, stallTorqueNm: 0.4, encoderPresent: true, encoderCpr: 360 },
+      "ev3-medium": { title: "Средний мотор EV3", drive: true, rpm: 250, workingTorqueNm: 0.08, stallTorqueNm: 0.12, encoderPresent: true, encoderCpr: 360 },
       "jga25-371": { title: "JGA25-371", rpm: 150, workingTorqueNm: 0.12, drive: true, encoderPresent: false },
       "be-3570": {
         title: "\u0411\u043E\u043B\u044C\u0448\u043E\u0439 BE-3570A",
@@ -3041,6 +3042,64 @@
     if (robotId) return matches.find((index) => slots2[index].id === robotId) ?? -1;
     return matches.length === 1 ? matches[0] : -1;
   }
+  function nativeScenePortOptions(options2, configuration, water) {
+    if (!configuration?.controller) return options2;
+    const { controller } = options2;
+    if (configuration.controller !== controller || controller === UNO)
+      throw Error("Настройки портов предназначены для другого контроллера.");
+    const limits = hardware_default.controllers[controller];
+    const drivePorts = configuration.driveMotorPorts;
+    const driveReversals = configuration.driveMotorReverse;
+    const port = (letter) => typeof letter === "string" && /^[A-H]$/.test(letter) ? letter.charCodeAt(0) - 64 : 0;
+    const oldPorts = options2.ports || [];
+    const ports = oldPorts.map((previous, i) => i < 2
+      ? port(configuration[i === 0 ? "leftPort" : "rightPort"]) || previous
+      : drivePorts?.[i] ?? previous);
+    if (new Set(ports).size !== ports.length || ports.some((p) => !Number.isInteger(p) || p < 1 || p > limits.motorPorts))
+      throw Error("Выбери разные доступные порты для моторов.");
+    const reversed = ports.map((_, i) => i < 2 ? configuration[i === 0 ? "reverseLeft" : "reverseRight"] ?? !!options2.reversed?.[i]
+      : driveReversals?.[i] ?? !!options2.reversed?.[i]);
+    const motorModels = ports.map((p, index) => {
+      const type = configuration.motorTypes?.[String.fromCharCode(64 + p)];
+      if (type === "none") throw Error("Мотор привода должен быть подключён.");
+      if (controller === "EV3" && type) return type === "medium" ? "ev3-medium" : "ev3-large";
+      return options2.motorModels?.[index];
+    });
+    const current = options2.devices ?? defaultRobotDevices(options2);
+    const devices = {};
+    const kinds = { ultrasonic: "sonar", nxt_ultrasonic: "sonar", nxt_light: "light",
+      nxt_touch: "touch", nxt_color: "color", irseeker: "irSeeker", ai_camera: "camera" };
+    for (const sensor of configuration.sensors ?? []) {
+      const { port: p, type } = sensor;
+      const kind = kinds[type] ?? type;
+      if (!Number.isInteger(p) || p < 1 || p > limits.sensorPorts || devices[p] || !Object.hasOwn(DEVICE_NAMES, kind))
+        throw Error("Этот датчик или порт недоступен в 3D-модели: " + type + ".");
+      if (water && !["sonar", "gyro", "color"].includes(kind))
+        throw Error("Датчик " + DEVICE_NAMES[kind] + " недоступен в водной модели.");
+      const existing = current[p]?.kind === kind ? current[p] : undefined;
+      const height = Number.isFinite(sensor.height) ? sensor.height / 1000 : existing?.height ?? (options2.sensorHeight || 10) / 1000;
+      const direction = sensor.direction ?? existing?.direction ?? (["light", "color", "line"].includes(kind) ? "down" : "forward");
+      const degree = (angle) => Number.isFinite(angle) ? Math.min(360, Math.max(-360, angle)) : 0;
+      const meters = (value, fallback) => Number.isFinite(value) ? Math.min(0.5, Math.max(-0.5, value / 1000)) : fallback;
+      const device = { ...existing, kind, x: meters(sensor.x, existing?.x ?? 0.1),
+        z: meters(sensor.y, existing?.z ?? (p - 2.5) * 0.025), height: Math.min(0.5, Math.max(0.001, height)),
+        angle: degree(sensor.angle ?? existing?.angle), direction,
+        mode: sensor.mode ?? existing?.mode, settings: sensor.settings ?? existing?.settings };
+      if (!existing) device.nativeMounted = true;
+      if (existing?.axis && existing.direction === "model" && direction === "forward") device.direction = "model";
+      if (kind === "camera") {
+        device.cameraModel = sensor.cameraModel ?? existing?.cameraModel ?? "be-1743";
+        if (!roboMostVision.cameraPorts(controller, device.cameraModel).includes(p))
+          throw Error("Камера не поддерживает порт P" + p + ".");
+        device.axis ??= direction === "down" ? [0, -1, 0] : [1, 0, 0];
+        device.up ??= direction === "down" ? [1, 0, 0] : [0, 1, 0];
+      }
+      devices[p] = device;
+    }
+    return { ...options2, ports, reversed, motorModels, devices, nativePortSetup: true,
+      sonarPort: Number(Object.keys(devices).find((p) => devices[p].kind === "sonar")) || null,
+      nativeMotorTypes: configuration.motorTypes || {}, nativeMotorReverse: configuration.motorReverse || {} };
+  }
   function scenePortRows(options2, devices, water) {
     const { controller } = options2;
     if (controller === UNO) {
@@ -3059,7 +3118,8 @@
     }));
     const limits = hardware_default.controllers[controller] || {};
     const motorChoices = choices(limits.motorPorts || 4, motorName);
-    const sensorChoices = choices(limits.sensorPorts || 4, (value) => "S" + value);
+    const sensorPrefix = robotFamily(controller) === "ZMROBO" ? "P" : "S";
+    const sensorChoices = choices(limits.sensorPorts || 4, (value) => sensorPrefix + value);
     const rows = [];
     const descriptor = options2.geometry || options2.studio?.descriptor || options2;
     const driveNames = water ? ["\u041B\u0435\u0432\u043E\u0435 \u0433\u0440\u0435\u0431\u043D\u043E\u0435 \u043A\u043E\u043B\u0435\u0441\u043E", "\u041F\u0440\u0430\u0432\u043E\u0435 \u0433\u0440\u0435\u0431\u043D\u043E\u0435 \u043A\u043E\u043B\u0435\u0441\u043E"] : options2.drive === "mecanum" ? ["\u041F\u0435\u0440\u0435\u0434\u043D\u0438\u0439 \u043B\u0435\u0432\u044B\u0439 \u043C\u043E\u0442\u043E\u0440", "\u041F\u0435\u0440\u0435\u0434\u043D\u0438\u0439 \u043F\u0440\u0430\u0432\u044B\u0439 \u043C\u043E\u0442\u043E\u0440", "\u0417\u0430\u0434\u043D\u0438\u0439 \u043B\u0435\u0432\u044B\u0439 \u043C\u043E\u0442\u043E\u0440", "\u0417\u0430\u0434\u043D\u0438\u0439 \u043F\u0440\u0430\u0432\u044B\u0439 \u043C\u043E\u0442\u043E\u0440"] : descriptor.kind === "car" ? ["\u0420\u0443\u043B\u0435\u0432\u043E\u0439 \u043C\u043E\u0442\u043E\u0440", "\u0422\u044F\u0433\u043E\u0432\u044B\u0439 \u043C\u043E\u0442\u043E\u0440"] : ["\u041B\u0435\u0432\u044B\u0439 \u043C\u043E\u0442\u043E\u0440", "\u041F\u0440\u0430\u0432\u044B\u0439 \u043C\u043E\u0442\u043E\u0440"];
@@ -3088,7 +3148,7 @@
     }
     for (const [port, device] of Object.entries(devices || {})) {
       const camera = device.kind === "camera";
-      const portLabel = (value) => (camera ? "P" : "S") + value;
+      const portLabel = (value) => (camera ? "P" : sensorPrefix) + value;
       const validPorts = camera
         ? roboMostVision.cameraPorts(controller, device.cameraModel).map((value) => ({ id: String(value), label: portLabel(value) }))
         : sensorChoices;
@@ -72795,7 +72855,7 @@ void main() {
       used.add(slot.startColor);
     }
   }
-  var KEYS2 = ["arduinoPins", "profile", "studio", "geometry", "drive", "wheelDirt", "ports", "sensorPorts", "reversed", "motorModels", "devices", "jointPorts", "totalMass", "mass", "rpm", "torque", "friction", "modelScale", "realistic", "realism", "mecanum", "robotLibraryId"];
+  var KEYS2 = ["arduinoPins", "profile", "controller", "studio", "geometry", "drive", "wheelDirt", "ports", "sensorPorts", "sonarPort", "reversed", "motorModels", "devices", "jointPorts", "totalMass", "mass", "rpm", "torque", "friction", "modelScale", "realistic", "realism", "mecanum", "robotLibraryId", "nativePortSetup", "nativeMotorTypes", "nativeMotorReverse", "pendingPortDevices"];
   function revisedKlannOptions(o) {
     if (o?.profile !== "klann-e6" || o.mass !== 0.92) return o;
     const result = { ...o, mass: PROFILES["klann-e6"].mass };
@@ -73462,9 +73522,19 @@ void main() {
   }
 
   // src/scene-clock.js
-  function sceneClock({ ids, step, rate = () => 1, onStep = () => {
-  }, delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms)) }) {
+  function simulationPacer(now = () => performance.now(), delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms))) {
+    let deadline;
+    return (duration, startedAt) => {
+      // Reuse time spent on physics, dispatch and timer rounding across short waits.
+      // Bound the lag carried after a stall to one display frame's worth of work.
+      deadline = Math.max(deadline ?? startedAt, startedAt - 20) + duration * 1e3;
+      const remaining = deadline - now();
+      return remaining > 0 ? delay(remaining) : null;
+    };
+  }
+  function sceneClock({ ids, step, rate = () => 1, now = () => performance.now(), delay }) {
     const live = new Set(ids), clocks = new Map(ids.map((id) => [id, 0])), waiting = /* @__PURE__ */ new Map();
+    const pace = simulationPacer(now, delay);
     let time = 0, pumping = false, stopped = false;
     async function pump() {
       if (pumping || stopped) return;
@@ -73473,11 +73543,11 @@ void main() {
         while (!stopped && live.size && [...live].every((id) => waiting.has(id))) {
           const end = Math.min(...[...live].map((id) => waiting.get(id).end));
           while (!stopped && time < end - 1e-10) {
-            const dt = Math.min(0.02, end - time), begin = performance.now();
+            const dt = Math.min(0.02, end - time), begin = now();
             step(dt);
             time += dt;
-            onStep();
-            await delay(Math.max(0, dt * 1e3 / Math.max(0.1, rate()) - (performance.now() - begin)));
+            const wait = pace(dt / Math.max(0.1, rate()), begin);
+            if (wait) await wait;
           }
           if (stopped) break;
           for (const [id, item] of [...waiting]) if (item.end <= time + 1e-9) {
@@ -77187,6 +77257,7 @@ void main() {
   };
   function workbench({ $: $2, vscode: vscode2, getWorld, busy, apply, profileChange, persist: persist2, getOptions, onMemoryEdit, onWheelDirtChange, onCleanWheels, onDeviceSelect, onOpenCamera, onArduinoPinsChange, onArduinoAction, studioMount, onImportRequest, onInsertStudio, onImportClose }) {
     let configs = {}, memoryMode = "initial", profile = "robot1", controller = "E6", studio = null, mechanismGeometry = null, libraryId = null, modelScale2 = 1, loading2 = false, jointPorts = {}, selectedDevice = null, arduinoPinEditor, arduinoPins;
+    let portSetup = {};
     let library = [];
     const modelKeys = ["profile", "studio", "geometry", "ports", "reversed", "motorModels", "devices", "jointPorts", "totalMass", "mass", "rpm", "torque", "friction", "modelScale", "realistic", "realism", "mecanum", "wheelDirt"];
     const modelOptions = (o) => Object.fromEntries(modelKeys.filter((k) => o[k] !== void 0).map((k) => [k, structuredClone(o[k])]));
@@ -77636,7 +77707,7 @@ void main() {
       }
       if (def.water) {
         for (const [key, device] of Object.entries(def.devices || {})) {
-          const { row, form } = card(key, "S" + key + " \xB7 " + device.title);
+          const { row, form } = card(key, (robotFamily(controller) === "ZMROBO" ? "P" : "S") + key + " \xB7 " + device.title);
           row.open = true;
           el3("p", device.kind === "gyro" ? "\u0423\u0433\u043E\u043B \u0438 \u0443\u0433\u043B\u043E\u0432\u0430\u044F \u0441\u043A\u043E\u0440\u043E\u0441\u0442\u044C" : "\u041F\u043E\u043B\u043E\u0436\u0435\u043D\u0438\u0435 \u0438 \u043D\u0430\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u0438\u0435 \u0437\u0430\u0434\u0430\u043D\u044B \u0441\u0431\u043E\u0440\u043A\u043E\u0439", form).className = "muted";
         }
@@ -77701,7 +77772,8 @@ void main() {
         };
       }
       for (const [p, d] of Object.entries(configs)) {
-        const title = d.title || inventory.find((x) => x.id === d.id)?.title || names[d.kind], key = "sensor:" + p, { form } = card(key, (d.kind === "camera" ? "P" : "S") + p + " \xB7 " + title, d.id), label = el3("label", "\u041F\u043E\u0440\u0442 \u0434\u0430\u0442\u0447\u0438\u043A\u0430", form), select = el3("select", null, label);
+        const prefix = robotFamily(controller) === "ZMROBO" ? "P" : "S";
+        const title = d.title || inventory.find((x) => x.id === d.id)?.title || names[d.kind], key = "sensor:" + p, { form } = card(key, prefix + p + " \xB7 " + title, d.id), label = el3("label", "\u041F\u043E\u0440\u0442 \u0434\u0430\u0442\u0447\u0438\u043A\u0430", form), select = el3("select", null, label);
         select.setAttribute("aria-label", title + " · порт");
         const camera = d.kind === "camera";
         if (camera) label.firstChild.textContent = "Последовательный порт";
@@ -77711,7 +77783,7 @@ void main() {
         for (const q of portChoices) {
           const other = configs[q];
           if (q !== +p && other?.kind === "camera" && !roboMostVision.cameraPorts(controller, other.cameraModel).includes(+p)) continue;
-          el3("option", (camera ? "P" : "S") + q, select).value = q;
+          el3("option", prefix + q, select).value = q;
         }
         if (camera) {
           const open = el3("button", "Экран камеры", form);
@@ -77837,6 +77909,10 @@ void main() {
       if (descriptor.articulation) validateMechanics(descriptor, { wheelPorts: ports });
       const lights = Object.entries(configs).filter(([, d]) => d.kind === "light").sort((a2, b2) => a2[1].z - b2[1].z), mec = mecanum();
       const value = { ...base, ...geometry, ...lights.length >= 2 ? { sensorPorts: [+lights[0][0], +lights.at(-1)[0]] } : {}, profile, controller, modelScale: modelScale2, totalMass: +$2("mass").value, mass: def.mass ?? 1, rpm: +$2("rpm").value, torque: +$2("torque").value, jointPorts: structuredClone(jointPorts), ...libraryId ? { robotLibraryId: libraryId } : {}, ports, reversed: REVERSE_IDS.slice(0, driveCount()).map((id) => $2(id).checked), motorModels: def.motorModels || driveModelIds().map((id) => $2(id).value), ...mec ? { drive: "mecanum", track: +$2("mecanumTrack").value * 10, mecanum: { wheelbase: +$2("mecanumWheelbase").value, track: +$2("mecanumTrack").value, rollerAngles: ROLLER_IDS.map((id) => +$2(id).value) } } : {}, sonarPort: Number(Object.keys(configs).find((p) => configs[p].kind === "sonar")) || null, devices: structuredClone(configs), realistic: $2("realistic").checked, realism: +$2("realism").value, wheelDirt: dirtSettings() };
+      if (portSetup.nativePortSetup) {
+        Object.assign(value, portSetup);
+        value.motorModels = driveModelIds().map((id) => $2(id).value);
+      }
       if (descriptor.articulation && profile === "studio") value.studio = { ...studio, descriptor: { ...descriptor, ports: ports.slice() } };
       else if (descriptor.articulation && profile === "mechanism") value.geometry = { ...descriptor, ports: ports.slice() };
       return value;
@@ -77856,7 +77932,9 @@ void main() {
         } else libraryId = null;
         controller = definition().controller || "E6";
         modelScale2 = Number.isFinite(o.modelScale) && o.modelScale >= 0.2 && o.modelScale <= 5 ? o.modelScale : 1;
-        const models = definition().motorModels || o.motorModels || ["be-3570", "be-3570"];
+        portSetup = o.nativePortSetup ? { nativePortSetup: true, nativeMotorTypes: o.nativeMotorTypes,
+          nativeMotorReverse: o.nativeMotorReverse } : {};
+        const models = (o.nativePortSetup ? o.motorModels : definition().motorModels || o.motorModels) || ["be-3570", "be-3570"];
         MODEL_IDS.forEach((id, i) => $2(id).value = hardware_default.motors[models[i]]?.drive ? models[i] : hardware_default.motors[models[0]]?.drive ? models[0] : "be-3570");
         const specs = driveModelIds().map((id) => hardware_default.motors[$2(id).value]);
         $2("rpm").value = definition().rpm ?? (specs.length ? specs.reduce((n, m) => n + m.rpm, 0) / specs.length : definition().rpm ?? 150);
@@ -77875,7 +77953,8 @@ void main() {
         $2("realism").value = o.realism ?? 75;
         $2("realismValue").textContent = $2("realism").value + "%";
         loadDirt(o.wheelDirt);
-        configs = assemblyDevices({ ...definition(), devices: defaults(definition()) }, controller === "UNO" ? void 0 : o.devices);
+        configs = o.nativePortSetup && controller !== UNO ? structuredClone(o.devices ?? {})
+          : assemblyDevices({ ...definition(), devices: defaults(definition()) }, controller === "UNO" ? void 0 : o.devices);
         configs = Object.fromEntries(Object.entries(configs).filter(([p]) => +p <= sensorPortLimit()));
         const mechanism = definition().articulation, ports = [...new Set((mechanism?.joints || []).map((j) => j.motor?.port).filter(Number.isInteger))];
         $2("mechanismSummary").textContent = mechanism ? "\u0424\u0438\u0437\u0438\u0447\u0435\u0441\u043A\u0438\u0435 \u043C\u0435\u0445\u0430\u043D\u0438\u0437\u043C\u044B: " + mechanism.bodies.length + " \u0442\u0435\u043B \xB7 " + mechanism.joints.length + " \u0441\u043E\u0435\u0434\u0438\u043D\u0435\u043D\u0438\u0439" + (ports.length && controller !== UNO ? " \xB7 " + ports.map((p) => "M" + p).join(", ") : "") : "";
@@ -86042,6 +86121,9 @@ var CameraFeatures = (() => {
   var activeIndex = 0;
   var multiWorld;
   var runClock;
+  var paceSingleProgram;
+  var runElapsed = 0;
+  var runTimeLabel = $("runElapsed");
   var followView;
   var loadingSlot = false;
   var robotScreens = /* @__PURE__ */ new Map();
@@ -86150,7 +86232,7 @@ var CameraFeatures = (() => {
     if (profile !== "studio" && profile !== "mechanism" && !PROFILES[profile]) throw Error("\u041D\u0435\u0438\u0437\u0432\u0435\u0441\u0442\u043D\u0430\u044F \u043A\u043E\u043D\u0441\u0442\u0440\u0443\u043A\u0446\u0438\u044F.");
     const def = profile === "mechanism" ? { ...validateMechanics(o.geometry, { wheelPorts: o.ports }), geometry: o.geometry } : profile === "studio" ? studioProfile(o.studio, { wheelPorts: o.ports }) : PROFILES[profile];
     const result = { ...baseOptions, ...def, ...o, profile };
-    if (profile === "klann-e6" || Object.values(def.devices || {}).some((d) => d.kind === "camera")) {
+    if (!o.nativePortSetup && (profile === "klann-e6" || Object.values(def.devices || {}).some((d) => d.kind === "camera"))) {
       result.devices = assemblyDevices(def, o.devices);
     }
     if (result.controller === UNO) {
@@ -86161,11 +86243,11 @@ var CameraFeatures = (() => {
     }
     if (PROFILES[profile]?.geometry) {
       result.geometry = boundMechanics(def.geometry, o);
-      result.motorModels = def.motorModels;
+      if (!o.nativePortSetup) result.motorModels = def.motorModels;
       result.rpm = def.rpm;
       result.torque = def.torque;
     }
-    return result;
+    return o.pendingPortDevices ? nativeScenePortOptions(result, o.pendingPortDevices, false) : result;
   }
   function options() {
     const o = slots.length ? collectOptions() : { ...baseOptions, profile: "robot1", controller: "E6", fieldData };
@@ -86222,6 +86304,7 @@ var CameraFeatures = (() => {
     loadingSlot = true;
     try {
       $("cells").value = JSON.stringify(slots[index].cells || {});
+      materializePendingPortDevices(slots[index]);
       bench.load(slots[index].options);
       showSlotBinding(slots[index].program);
       world = robots[index];
@@ -86273,6 +86356,8 @@ var CameraFeatures = (() => {
   }
   function ui() {
     const busy = running || starting || fieldUpdating || manual || !!aquaSession?.active, hasRobot = slots.length > 0, lego = LEGO_CONTROLLERS.includes(world?.options.controller), uno2 = world?.options.controller === UNO;
+    $("nativePortDevices").hidden = !desktopProject || !hasRobot || uno2;
+    $("nativePortDevices").disabled = busy || !ready;
     document.body.classList.toggle("busy", busy);
     $("robotEmpty").hidden = hasRobot;
     $("robotTabs").hidden = !hasRobot;
@@ -86337,6 +86422,9 @@ var CameraFeatures = (() => {
   function updateProgram(m) {
     const index = m.robotId ? slots.findIndex((p) => p.id === m.robotId) : activeIndex;
     if (!slots[index]) return;
+    if (m.assigned && m.deviceConfiguration?.controller) {
+      applyScenePortConfiguration(index, m.deviceConfiguration);
+    }
     const before = slots[index].program;
     if (index >= 0 && before && (before.source !== (m.source || "") || before.reference?.path !== m.reference?.path || before.assigned !== (m.assigned === true))) variableReadouts.reset(slots[index].id);
     if (index >= 0) slots[index].program = { reference: m.reference || null, assigned: m.assigned === true, name: m.name || "\u041D\u0435 \u0432\u044B\u0431\u0440\u0430\u043D\u0430", source: m.source || "", embedded: !!m.embedded, ...m.snapshot ? { snapshot: m.snapshot } : {} };
@@ -86350,16 +86438,17 @@ var CameraFeatures = (() => {
   function aquaOptions(value) {
     const def = WATER_ROBOT_PROFILES[value.profile];
     if (!def) throw Error("\u042D\u0442\u0430 \u0441\u0431\u043E\u0440\u043A\u0430 \u043D\u0435 \u043F\u0440\u0435\u0434\u043D\u0430\u0437\u043D\u0430\u0447\u0435\u043D\u0430 \u0434\u043B\u044F \u0431\u0430\u0441\u0441\u0435\u0439\u043D\u0430.");
-    return {
+    const options2 = {
       ...def,
       ...value,
       water: true,
-      ports: def.ports,
-      devices: def.devices,
+      ports: value.nativePortSetup ? value.ports : def.ports,
+      devices: value.nativePortSetup ? value.devices : def.devices,
       sensorPorts: [1, 2],
-      reversed: [false, false],
+      reversed: value.nativePortSetup ? value.reversed : [false, false],
       ...def.controller === UNO ? { arduinoPins: unoPins(value.arduinoPins || def.arduinoPins) } : {}
     };
+    return value.pendingPortDevices ? nativeScenePortOptions(options2, value.pendingPortDevices, true) : options2;
   }
   function readAquaSlots(value) {
     if (!Array.isArray(value) || !WATER_ROBOT_PROFILES[value[0]?.options?.profile]) return [];
@@ -86576,7 +86665,7 @@ var CameraFeatures = (() => {
       $("startOffset").value = 0;
       $("startAngle").value = 0;
       if (oldBank !== newBank) await loadVisual();
-      rebuild();
+      rebuild({ resetPose: oldBank !== newBank || courseId(previousField) !== courseId(data) });
       slotMenu();
       author?.sync();
       syncPrograms();
@@ -86620,7 +86709,14 @@ var CameraFeatures = (() => {
       return { pose, robotId: slots[index].id, color: slots[index].startColor, arrowLength: Math.max(0.18, Math.min(0.45, radius + 0.08)) };
     });
   }
-  function rebuild({ preserveView = false } = {}) {
+  function currentRobotPoses() {
+    return new Map(robots.filter((robot) => robot.chassis).map((robot) => {
+      const { position, quaternion } = robot.chassis;
+      const forward = new Vector3(1, 0, 0).applyQuaternion(quaternion);
+      return [robot.robotId, [position.x, position.z, Math.atan2(forward.z, forward.x)]];
+    }));
+  }
+  function rebuild({ preserveView = false, resetPose = false, poses = null } = {}) {
     if (running || starting || manual || !fieldData || !fieldSurface) return;
     saveActive();
     if (aquaMode) {
@@ -86630,10 +86726,11 @@ var CameraFeatures = (() => {
     const specs = slots.map((p) => fullOptions(p.options));
     validateParticipants(fieldData, specs);
     startMarkers = computeStartMarkers(fieldData, specs);
+    const retainedPoses = resetPose ? null : poses ?? currentRobotPoses();
     robots = specs.map((o, i) => {
       const r = new Physics(o);
       r.surface = fieldSurface;
-      r.setStart(...startMarkers[i].pose);
+      r.setStart(...(retainedPoses?.get(slots[i].id) ?? startMarkers[i].pose));
       r.cells = structuredClone(slots[i].cells || {});
       r.robotId = slots[i].id;
       return r;
@@ -87113,7 +87210,7 @@ var CameraFeatures = (() => {
     };
     $("applyField").onclick = () => {
       try {
-        rebuild();
+        rebuild({ resetPose: true });
       } catch (e) {
         fail2(e);
       }
@@ -87177,7 +87274,10 @@ var CameraFeatures = (() => {
     const elapsed = Math.min(0.05, Math.max(0, (t - frameTime) / 1e3));
     frameTime = t;
     if (aquaMode && aquaSession) {
-      if (!starting && (!running || aquaEv3) && (!aquaSession.craft || aquaSession.started)) aquaSession.step(elapsed);
+      if (!starting && (!running || aquaEv3) && (!aquaSession.craft || aquaSession.started)) {
+        if (running) stepProgram(elapsed);
+        else aquaSession.step(elapsed);
+      }
       if (aquaProgramEndedAt !== null && aquaSession.active && aquaSession.result().status === "armed" && t - aquaProgramEndedAt > 1e4) {
         aquaSession.finish("operator");
         recordAqua(aquaSession.result());
@@ -87185,7 +87285,7 @@ var CameraFeatures = (() => {
       }
       aquaSession.draw(elapsed, camera);
     } else if (running && landEv3RobotId && multiWorld) {
-      multiWorld.step(elapsed * Number($("rate").value));
+      stepProgram(elapsed * Number($("rate").value));
     } else if (!running && !starting && multiWorld) {
       const before = world?.time;
       manualDriver?.update();
@@ -87195,6 +87295,7 @@ var CameraFeatures = (() => {
     followView?.update();
     controls.update();
     update();
+    displayRunElapsed();
     if (needsRender && t - lastDraw >= 1e3 / graphicsValue().fps - 0.1) {
       cameraRange();
       if (world && graphicsValue().shadows !== "off") shadowTracker.update(world.chassis.position, robotVisuals.flatMap((v) => robotVisualRoots(v)), obstacleVisuals);
@@ -87204,6 +87305,15 @@ var CameraFeatures = (() => {
     }
     cameraScreen?.render(t);
     requestAnimationFrame(animate);
+  }
+  function stepProgram(duration) {
+    multiWorld.step(duration);
+    runElapsed += duration;
+  }
+  function displayRunElapsed() {
+    if (!runTimeLabel) return;
+    const time = runElapsed.toFixed(2).replace(".", ",") + " с";
+    if (runTimeLabel.textContent !== time) runTimeLabel.textContent = time;
   }
   function fail2(e) {
     status("\u041E\u0448\u0438\u0431\u043A\u0430");
@@ -87328,7 +87438,8 @@ var CameraFeatures = (() => {
         return false;
       }
     }
-    const next = structuredClone(slots), data = structuredClone(fieldData);
+    const next = structuredClone(slots), data = structuredClone(fieldData), previousPoses = currentRobotPoses();
+    let poses = previousPoses;
     data.starts = next.map((_, i) => {
       if (fieldData.starts?.[i] || i === 0) return (fieldData.starts?.[i] || fieldData.start).slice();
       return startMarkers[i].pose.slice();
@@ -87347,6 +87458,7 @@ var CameraFeatures = (() => {
       } else {
         if (!next.length) return false;
         next.splice(activeIndex, 1);
+        poses = new Map(next.map((slot, i) => ["robot-" + (i + 1), previousPoses.get(slot.id)]));
         data.starts.splice(activeIndex, 1);
         data.manualStarts.splice(activeIndex, 1);
         activeIndex = Math.max(0, Math.min(activeIndex, next.length - 1));
@@ -87363,7 +87475,7 @@ var CameraFeatures = (() => {
       ui();
       loadActiveSlot();
       await loadVisual();
-      rebuild({ preserveView: true });
+      rebuild({ preserveView: true, poses });
       ready = true;
       slotMenu();
       syncPrograms();
@@ -87384,7 +87496,7 @@ var CameraFeatures = (() => {
       fieldData = previousField;
       loadActiveSlot();
       await loadVisual();
-      rebuild({ preserveView: true });
+      rebuild({ preserveView: true, poses: previousPoses });
       ready = true;
       slotMenu();
       syncPrograms();
@@ -87399,7 +87511,10 @@ var CameraFeatures = (() => {
     try {
       const slot = slots[activeIndex];
       $("cells").value = JSON.stringify(slot?.cells || {});
-      if (slot) bench.load(aquaMode ? aquaOptions(slot.options) : slot.options);
+      if (slot) {
+        materializePendingPortDevices(slot);
+        bench.load(aquaMode ? aquaOptions(slot.options) : slot.options);
+      }
       showSlotBinding(slot?.program || {});
     } finally {
       loadingSlot = false;
@@ -87544,6 +87659,12 @@ var CameraFeatures = (() => {
   $("choose").onclick = () => programAction("chooseProgram");
   $("createProgram").onclick = () => programAction("createProgram");
   $("openBound").onclick = () => programAction("openProgram");
+  $("nativePortDevices").onclick = () => {
+    if (!sceneBusy() && slots[activeIndex]) {
+      persist();
+      vscode.postMessage({ kind: "desktopRobotDevices", robotId: slots[activeIndex].id });
+    }
+  };
   $("clearProgram").onclick = () => vscode.postMessage({ kind: "clearProgram" });
   $("extractProgram").onclick = () => programAction("extractProgram");
   $("run").onclick = () => {
@@ -87562,9 +87683,11 @@ var CameraFeatures = (() => {
       screenReplicas.clear();
       if (!aquaMode && $("realistic").checked) attemptSeed = (Date.now() ^ Math.floor(Math.random() * 4294967295)) >>> 0;
       const landEv3 = !aquaMode && robots[slots.indexOf(candidates[0])]?.options.controller === "EV3";
-      rebuild({ preserveView: aquaMode || landEv3 });
+      rebuild({ preserveView: aquaMode || landEv3, resetPose: true });
       persist();
       aquaProgramEndedAt = null;
+      runElapsed = 0;
+      displayRunElapsed();
       starting = true;
       ui();
       status("\u0427\u0438\u0442\u0430\u0435\u043C \u043D\u0430\u0437\u043D\u0430\u0447\u0435\u043D\u043D\u044B\u0435 \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u044B\u2026");
@@ -87607,13 +87730,16 @@ var CameraFeatures = (() => {
     status("\u041E\u0441\u0442\u0430\u043D\u0430\u0432\u043B\u0438\u0432\u0430\u0435\u043C\u2026");
     generation++;
     runClock?.stop();
+    arduinoRun = false;
+    aquaEv3 = false;
     landEv3RobotId = null;
+    displayRunElapsed();
     multiWorld?.stop();
     vscode.postMessage({ kind: "stop" });
   };
   $("reset").onclick = () => {
     try {
-      rebuild();
+      rebuild({ resetPose: true });
     } catch (e) {
       fail2(e);
     }
@@ -87726,7 +87852,7 @@ var CameraFeatures = (() => {
       ready = false;
       ui();
       await loadVisual();
-      rebuild();
+      rebuild({ resetPose: !m.keepField });
       ready = true;
       slotMenu();
       activateTab("program");
@@ -87813,7 +87939,13 @@ var CameraFeatures = (() => {
       fail2(Error("Модель изменилась. Выбери робота ещё раз."));
       return;
     }
-    updateProgram({ robotId: slot.id, assigned: true, reference: { path: message.path }, name: message.name });
+    try {
+      updateProgram({ robotId: slot.id, assigned: true, reference: { path: message.path }, name: message.name,
+        deviceConfiguration: message.deviceConfiguration });
+    } catch (error) {
+      fail2(error);
+      return;
+    }
     syncPrograms();
     status("Программа назначена: " + slot.name);
     return slot.name;
@@ -87910,6 +88042,29 @@ var CameraFeatures = (() => {
     }
     vscode.postMessage(reply);
   }
+  function materializePendingPortDevices(slot) {
+    if (!slot.options.pendingPortDevices) return;
+    const next = aquaMode ? aquaOptions(slot.options) : fullOptions(slot.options);
+    delete next.pendingPortDevices;
+    slot.options = robotOptions(next);
+  }
+  function applyScenePortConfiguration(index, configuration) {
+    if (sceneBusy()) throw Error("Останови программу перед изменением подключений.");
+    saveActive();
+    const slot = slots[index], previous = slot.options;
+    const options2 = aquaMode ? aquaOptions(previous) : fullOptions(previous);
+    const next = nativeScenePortOptions(options2, configuration, aquaMode);
+    delete next.pendingPortDevices;
+    try {
+      slot.options = robotOptions(next);
+      if (index === activeIndex) loadActiveSlot();
+      rebuild({ preserveView: true });
+    } catch (error) {
+      slot.options = previous;
+      if (index === activeIndex) loadActiveSlot();
+      throw error;
+    }
+  }
   window.addEventListener("message", (event) => {
     const raw = event.data;
     if (!raw || typeof raw !== "object") return;
@@ -87928,6 +88083,19 @@ var CameraFeatures = (() => {
       applyProgramCells(m);
       return;
     }
+    if (desktopProject && m.kind === "desktopApplyRobotDevices") {
+      const reply = { kind: "desktopRobotDevicesApplied", requestId: m.requestId };
+      try {
+        const index = m.path ? boundPortSlot(slots, robots, { ...m, controller: m.configuration?.controller }, aquaMode)
+          : m.water === aquaMode ? slots.findIndex((slot) => slot.id === m.robotId) : -1;
+        if (index < 0) throw Error("Привязка робота изменилась. Открой настройки ещё раз.");
+        applyScenePortConfiguration(index, m.configuration);
+      } catch (error) {
+        reply.error = error.message || String(error);
+      }
+      vscode.postMessage(reply);
+      return;
+    }
     if (desktopProject && ["desktopCompatibleRobots", "desktopOfferMatchingRobot", "desktopCancelProgramOffer", "desktopAssignProgram", "desktopFocusProgram"].includes(m.kind)) {
       desktopProgramAction(m);
       return;
@@ -87942,7 +88110,7 @@ var CameraFeatures = (() => {
       const dt = Math.min(0.016, m.cycles / 16e6);
       for (const [i, power] of m.motors.entries()) robot.motor(robot.options.ports[i], power);
       if (!aquaMode) for (const [i, value] of m.servos.entries()) setArduinoServo(robot, i, value);
-      multiWorld.step(dt);
+      stepProgram(dt);
       update();
       vscode.postMessage({ kind: "arduinoFrameReply", robotId: m.robotId, id: m.id, ...robot.arduinoSensors() });
       return;
@@ -87969,7 +88137,6 @@ var CameraFeatures = (() => {
         try {
           if (m.op === "advance") runClock.advance(m.robotId, m.args?.[0]).then((result) => respond(result), (error) => respond(null, error));
           else respond(robot.call(m.op, m.args));
-          update();
         } catch (error) {
           respond(null, error);
         }
@@ -87985,16 +88152,13 @@ var CameraFeatures = (() => {
             if (typeof remaining !== "number" || !Number.isFinite(remaining) || remaining < 0 || remaining > 3600) throw Error("\u041E\u0436\u0438\u0434\u0430\u043D\u0438\u0435: \u043E\u0442 0 \u0434\u043E 3600 \u0441\u0435\u043A\u0443\u043D\u0434.");
             while (remaining > 1e-9 && running && gen === generation) {
               const dt = Math.min(0.02, remaining), before = performance.now();
-              if (aquaMode) multiWorld.step(dt);
-              else world.step(dt);
+              stepProgram(dt);
               remaining -= dt;
-              update();
-              const delay = dt * 1e3 / (aquaMode ? 1 : +$("rate").value) - (performance.now() - before);
-              await new Promise((r) => setTimeout(r, Math.max(0, delay)));
+              const wait = paceSingleProgram(dt / (aquaMode ? 1 : +$("rate").value), before);
+              if (wait) await wait;
             }
           } else {
             result = world.call(m.op, m.args);
-            update();
           }
           if (running && gen === generation) vscode.postMessage({ kind: "reply", id: m.id, result });
         } catch (e) {
@@ -88010,6 +88174,7 @@ var CameraFeatures = (() => {
       starting = false;
       running = true;
       generation++;
+      paceSingleProgram = simulationPacer();
       if (aquaMode) try {
         aquaSession.start();
       } catch (e) {
@@ -88017,7 +88182,7 @@ var CameraFeatures = (() => {
         fail2(e);
         return;
       }
-      if (Array.isArray(m.robotIds) && m.robotIds.length) runClock = sceneClock({ ids: m.robotIds, step: (dt) => multiWorld.step(dt), rate: () => aquaMode ? 1 : +$("rate").value, onStep: update });
+      if (Array.isArray(m.robotIds) && m.robotIds.length) runClock = sceneClock({ ids: m.robotIds, step: stepProgram, rate: () => aquaMode ? 1 : +$("rate").value });
       ui();
       status("\u041F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u0430 \u0432\u044B\u043F\u043E\u043B\u043D\u044F\u0435\u0442\u0441\u044F");
     } else if (m.kind === "robotFinished") {
@@ -88035,6 +88200,7 @@ var CameraFeatures = (() => {
       landEv3RobotId = null;
       running = false;
       starting = false;
+      displayRunElapsed();
       multiWorld?.stop();
       for (const r of robots) r.device("controller_input", "release");
       bench.releaseScreen();
@@ -88066,7 +88232,13 @@ var CameraFeatures = (() => {
       void attachArduinoSketch(m.reference, m.pins).catch(fail2);
     } else if (m.kind === "program") {
       if (!running) {
-        updateProgram(m);
+        try {
+          updateProgram(m);
+        } catch (error) {
+          fail2(error);
+          syncPrograms();
+          return;
+        }
         if (!starting && !manual) status(programAssigned ? "\u041F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u0430 \u043D\u0430\u0437\u043D\u0430\u0447\u0435\u043D\u0430 \u0444\u0430\u0439\u043B\u043E\u043C" : "\u0414\u043E\u0431\u0430\u0432\u044C \u0444\u0430\u0439\u043B \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u044B");
       }
     } else if (m.kind === "studioLoading") {

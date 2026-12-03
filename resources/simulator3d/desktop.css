@@ -59,6 +59,13 @@
 [data-theme="light"] button:hover { background-color: #e0eaf0; }
 [data-theme="light"] .camera-tools button,
 [data-theme="light"] .run-tools button:not(.primary) { color: #172b37; background: #fffffff0; }
+.run-tools { align-items: center; flex-wrap: wrap; max-width: calc(100% - 40px); }
+.simulation-timer {
+    display: inline-flex; align-items: center; gap: .45em; min-height: 42px; padding: 0 10px;
+    border: 1px solid var(--line); border-radius: 6px; white-space: nowrap;
+    background: var(--panel); color: var(--text);
+}
+.simulation-timer span { min-width: 5.5ch; text-align: right; font-variant-numeric: tabular-nums; }
 .mark, button.primary, .run-tools button.primary { background: var(--accent); color: var(--accent-text); }
 button.primary, .run-tools button.primary {
     background: var(--primary-bg, var(--accent));

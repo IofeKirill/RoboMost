@@ -236,10 +236,21 @@ int main(int argc, char **argv) {
     }
     check(completion(editor, "def") && completion(editor, "True") && completion(editor, "range"), "Python keywords and builtins complete");
     check(!completion(editor, "SetMotorSpeed") && !completion(editor, "MotorPort") && !completion(editor, "false"), "EV3/C++ completions are absent");
-    editor.setPortAliases({"DrivePort"});
-    check(completion(editor, "DrivePort") && !completion(editor, "SetMotorSpeed"), "alias refresh preserves platform isolation");
+    editor.setPortAliases({"DrivePort", "LEFT_LIGHT", "ДАТЧИК_СПРАВА"});
+    check(completion(editor, "DrivePort") && completion(editor, "ДАТЧИК_СПРАВА") &&
+          !completion(editor, "SetMotorSpeed"), "alias refresh preserves platform isolation and supports Unicode");
     for (bool light : {false, true}) {
         editor.setLightTheme(light);
+        const QString portLine = "DrivePort, LEFT_LIGHT, ДАТЧИК_СПРАВА, LEFT_LIGHT_RAW # LEFT_LIGHT";
+        end(editor, portLine);
+        const auto portBlock = editor.document()->begin();
+        const auto aliasColour = format(portBlock, 0).foreground();
+        check(aliasColour.color() == QColor(light ? "#875e0e" : "#f0ce80") &&
+              format(portBlock, portLine.indexOf("LEFT_LIGHT")).foreground() == aliasColour &&
+              format(portBlock, portLine.indexOf("ДАТЧИК_СПРАВА")).foreground() == aliasColour &&
+              format(portBlock, portLine.indexOf("LEFT_LIGHT_RAW")).foreground() != aliasColour &&
+              format(portBlock, portLine.lastIndexOf("LEFT_LIGHT")).foreground() != aliasColour,
+              "Motor and sensor aliases use the same ink without colouring comments or longer names");
         end(editor, "import motor, sensor\nfrom pathlib import Path\nimport math as m\n"
                     "motor.SetPower(1, 25)\nsensor.GetData(1)\nm.sin(1)\n");
         const auto moduleColour = QColor(light ? "#4a5f7a" : "#9cafc9");

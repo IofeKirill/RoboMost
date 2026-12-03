@@ -23,11 +23,14 @@ class PythonRunner final : public QObject {
     static QString runtimeDirectory();
     static QString spikeRuntimeDirectory();
     static QProcessEnvironment environment();
-    bool start(int robotId, const QString &filename, const QString &source, QString *error = nullptr);
+    bool start(int robotId, const QString &filename, const QString &source, QString *error = nullptr,
+               const QString &workingDirectory = {});
     bool check(const QString &filename, const QString &source, QString *error = nullptr);
     void checkInEditor(QObject *editor, const QString &filename, const QString &source,
                        const QStringList &commands, std::function<void(const QJsonArray &)> ready);
     bool running(int robotId = -1) const;
+    bool runningOnlyZmrobo() const;
+    double stepBeforeShortWait(double budget) const;
     void stop(int robotId);
     void stopAll();
   signals:

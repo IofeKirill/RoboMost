@@ -137,8 +137,8 @@ int main(int argc, char **argv) {
         pose = world.robotConfig(0).value("startPose").toObject();
         check(near(pose.value("x"), 420) && near(world.snapshot(0).value("x"), 850),
               "Dragging the cross moves only the associated robot's start");
-        const double tip = std::max(first.value("bodyLength").toDouble(124) * .65,
-                                    first.value("bodyWidth").toDouble(164) * .5) * canvas.zoom() + 50;
+        const double tip = std::max(18., (first.value("bodyOffsetX").toDouble() +
+                                        first.value("bodyLength").toDouble(124) / 2) * canvas.zoom() + 10);
         const auto arrow = movedStart + QPointF(tip, 0), turned = movedStart + QPointF(0, tip);
         mouse(canvas, QEvent::MouseButtonPress, arrow, Qt::LeftButton, Qt::LeftButton, Qt::ShiftModifier);
         mouse(canvas, QEvent::MouseMove, turned, Qt::NoButton, Qt::LeftButton, Qt::ShiftModifier);
@@ -151,6 +151,39 @@ int main(int argc, char **argv) {
               "One undo restores an entire start rotation");
         canvas.redo();
         check(world.loadScene(world.scene()), "Separate starts survive a scenario reload");
+        world.command(0, "motor_speed_percent", {"B", "70"});
+        world.command(0, "motor_speed_percent", {"C", "40"});
+        for (int i = 0; i < 50; ++i) world.step(.01);
+        world.stopAll();
+        const auto driven = world.snapshot(0);
+        check(!near(driven.value("x"), 850) && !near(driven.value("angle"), 0),
+              "The robot has driven and turned away from its saved parking pose");
+        const auto stayedInPlace = [&] {
+            const auto now = world.snapshot(0);
+            return now.value("x") == driven.value("x") && now.value("y") == driven.value("y") &&
+                   now.value("angle") == driven.value("angle");
+        };
+        auto configured = world.robotConfig(0);
+        configured["sensors"] = QJsonArray{QJsonObject{{"port", 1}, {"type", "ultrasonic"},
+                                                       {"x", 75}, {"y", 20}, {"angle", 0}}};
+        check(canvas.applyRobotConfiguration(0, configured) && stayedInPlace(),
+              "Installing a sensor preserves the live pose");
+        canvas.undo();
+        check(stayedInPlace(), "Undoing a sensor change preserves the live pose");
+        canvas.redo();
+        check(stayedInPlace(), "Redoing a sensor change preserves the live pose");
+        auto edited = world.scene();
+        edited["backgroundColor"] = "#eef0f4";
+        check(world.editScene(edited) && stayedInPlace(), "A field edit preserves the live pose");
+        canvas.setSelectedRobot(0);
+        QKeyEvent turn(QEvent::KeyPress, Qt::Key_R, Qt::NoModifier);
+        QApplication::sendEvent(&canvas, &turn);
+        const auto turnedRobot = world.snapshot(0);
+        check(turnedRobot.value("x") == driven.value("x") && turnedRobot.value("y") == driven.value("y") &&
+                  near(turnedRobot.value("angle"), driven.value("angle").toDouble() + 1),
+              "Intentionally rotating the robot turns it around its live center");
+        canvas.undo();
+        check(stayedInPlace(), "Undoing robot rotation restores its pre-edit live pose");
         world.reset();
         const auto ready = world.snapshot(0);
         check(near(ready.value("x"), 420) && near(ready.value("y"), 660) &&

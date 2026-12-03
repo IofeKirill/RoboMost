@@ -47,8 +47,121 @@ static void advance(World &w, double duration) {
     }
 }
 
+static void e6DriveChecks() {
+    World world;
+    auto realisticScene = scene(ZMRobotData::defaults());
+    realisticScene["realistic"] = true;
+    auto robot = realisticScene["robots"].toArray().at(0).toObject();
+    robot["wear"] = 25;
+    realisticScene["robots"] = QJsonArray{robot};
+    QJsonObject forward;
+    for (const int power : {75, -75}) {
+        QString error;
+        if (!world.loadScene(realisticScene, &error)) {
+            check(false, qPrintable(error));
+            return;
+        }
+        call(world, "motor", {1, power});
+        call(world, "motor", {3, power});
+        advance(world, 2.);
+        const auto state = world.snapshot();
+        const double heading = state["angle"].toDouble();
+        const auto message = QString("Equal power %1: E6 heading drift %2 degrees over %3 mm at 25% wear")
+                                 .arg(power).arg(heading).arg(state["x"].toDouble() - 2000);
+        check((state["x"].toDouble() - 2000) * (power / 75) > 700 && std::abs(heading) < 3,
+              qPrintable(message));
+        if (power > 0) {
+            forward = state;
+        } else {
+            check(near(heading, -forward["angle"].toDouble()),
+                  "Start from rest: reverse is the signed counterpart of the forward yaw");
+        }
+    }
+}
+
+static void e6OpticalChecks() {
+    World world;
+    auto opticalScene = scene(ZMRobotData::defaults());
+    opticalScene["width"] = 2500;
+    opticalScene["height"] = 2200;
+    opticalScene["items"] = QJsonArray{QJsonObject{{"type", "line"}, {"x", 1600}, {"y", 1988},
+                                                 {"x2", 2400}, {"y2", 1988}, {"strokeWidth", 24},
+                                                 {"color", "#000000"}}};
+    auto robot = opticalScene["robots"].toArray().at(0).toObject();
+    robot["sensors"] = QJsonArray{
+        QJsonObject{{"port", 1}, {"type", "light"}, {"x", 80}, {"y", -4.5}, {"heightModules", 1}},
+        QJsonObject{{"port", 2}, {"type", "light"}, {"x", 80}, {"y", 0}, {"heightModules", 1}},
+        QJsonObject{{"port", 3}, {"type", "light"}, {"x", 80}, {"y", 4.5}, {"heightModules", 1}},
+        QJsonObject{{"port", 4}, {"type", "light"}, {"x", 80}, {"y", 4.5}, {"heightModules", 3}}};
+    opticalScene["robots"] = QJsonArray{robot};
+    QString error;
+    if (!world.loadScene(opticalScene, &error)) {
+        check(false, qPrintable(error));
+        return;
+    }
+    const int black = call(world, "read", {1, "light"}).toInt();
+    const int edge = call(world, "read", {2, "light"}).toInt();
+    const int white = call(world, "read", {3, "light"}).toInt();
+    check(black == 0 && std::abs(edge - 2000) < 10 && white == 4000,
+          qPrintable(QString("At 1 cm the light spot reads black %1, edge %2, white %3")
+                         .arg(black).arg(edge).arg(white)));
+    const int higher = call(world, "read", {4, "light"}).toInt();
+    check(higher > 2000 && higher < 2390,
+          "Lifting the ZMROBO sensor to 3 cm expands the light spot and lowers its maximum");
+}
+
+static void e6LineFollowingChecks() {
+    World world;
+    auto track = scene(ZMRobotData::defaults());
+    track["width"] = 2500;
+    track["height"] = 2000;
+    track["realistic"] = true;
+    track["items"] = QJsonArray{QJsonObject{
+        {"type", "curve"}, {"strokeWidth", 25}, {"color", "#000000"},
+        {"points", QJsonArray{QJsonArray{100, 1000}, QJsonArray{800, 1000},
+                             QJsonArray{1500, 1300}, QJsonArray{2200, 1300}}}}};
+    auto robot = track["robots"].toArray().at(0).toObject();
+    robot["x"] = 300;
+    robot["y"] = 1028;
+    robot["angle"] = 6;
+    robot["wear"] = 25;
+    robot["sensors"] = QJsonArray{QJsonObject{{"port", 1}, {"type", "light"}, {"x", 80}, {"y", -30}}};
+    track["robots"] = QJsonArray{robot};
+    for (const auto &controller : {QStringLiteral("Relay"), QStringLiteral("P"), QStringLiteral("PD")}) {
+        QString error;
+        if (!world.loadScene(track, &error)) {
+            check(false, qPrintable(error));
+            return;
+        }
+        double previousDeviation = 0, sumSquared = 0;
+        constexpr int steps = 1150, warmup = 175;
+        for (int step = 0; step < steps; ++step) {
+            world.step(.003); // GetLightSensor
+            const double deviation = world.zmCommand(0, "read", {1, "light"}).toInt() / 40. - 50;
+            double correction = controller == "Relay" ? 55 * ((deviation > 0) - (deviation < 0))
+                                                       : deviation * .85;
+            if (controller == "PD" && step > 0)
+                correction += (deviation - previousDeviation) * .5;
+            previousDeviation = deviation;
+            world.zmCommand(0, "motor", {1, 55 + correction});
+            world.zmCommand(0, "motor", {3, 55 - correction});
+            world.step(.001); // SetWaitForTime
+            if (step >= warmup)
+                sumSquared += deviation * deviation;
+        }
+        const double distance = world.snapshot()["x"].toDouble() - 300;
+        const double rmsDeviation = std::sqrt(sumSquared / (steps - warmup));
+        const auto message = QString("E6 %1 follows a bend for %2 mm, RMS deviation %3")
+                                 .arg(controller).arg(distance).arg(rmsDeviation);
+        check(distance > 850 && rmsDeviation < (controller == "Relay" ? 43 : 20), qPrintable(message));
+    }
+}
+
 int main(int argc, char **argv) {
     QGuiApplication app(argc, argv);
+    e6DriveChecks();
+    e6OpticalChecks();
+    e6LineFollowingChecks();
     World world;
     QString error;
     const bool defaultLoaded = world.loadScene(World::defaultScene(), &error);

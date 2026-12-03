@@ -69,6 +69,8 @@ void lineFollowingChecks() {
     using namespace studio::PlanarSimulationTiming;
     check(wallIntervalMs(1) == 10 && wallIntervalMs(2) == 5 && wallIntervalMs(4) == 2 &&
               wallIntervalMs(8) == 1, "Faster planar simulation reserves more controller event turns");
+    check(wallIntervalMs(1, true) == 1 && wallIntervalMs(2, true) == 1 &&
+              wallIntervalMs(8, true) == 1, "ZMROBO-only Python reserves a turn for one-millisecond waits");
     check(advanceSeconds(10000000, 1) == .01 && advanceSeconds(1000000, 8) == .008,
           "Normal planar simulation advances by the selected multiple of elapsed time");
     check(advanceSeconds(0, 1) == 0 && advanceSeconds(100000000, 1) == .020 &&

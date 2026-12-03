@@ -1,5 +1,6 @@
 #include "../app/ApplicationPaths.h"
 #include "BlocksEditor.h"
+#include "../app/ProgramDevices.h"
 #include "BlocksWebView.h"
 #include "app/OwnershipNotice.h"
 #include <QCoreApplication>
@@ -265,6 +266,14 @@ void BlocksEditor::setProgramPortNames(const QJsonObject &names) {
     emit workspaceChanged();
 }
 
+void BlocksEditor::setDeviceConfiguration(const QJsonObject &configuration) {
+    const auto devices = ProgramDevices::extract(configuration);
+    if (m_project.value("deviceConfiguration") == devices) return;
+    m_project["deviceConfiguration"] = devices;
+    if (m_active && m_transportReady) m_view->send({{"type", "ports"}, {"robot", robotForGenerator()}});
+    emit workspaceChanged();
+}
+
 void BlocksEditor::setInitialSensorModes(const QJsonObject &modes) {
     if (VisualProgram::kind(m_project) != "diagram" || m_project.value("controller") != "EV3" ||
         m_project.value("initialSensorModes").toObject() == modes) return;
@@ -275,6 +284,11 @@ void BlocksEditor::setInitialSensorModes(const QJsonObject &modes) {
 
 QJsonObject BlocksEditor::robotForGenerator() const {
     auto robot = m_robot;
+    if (robot.isEmpty() && m_project.value("deviceConfiguration").isObject()) {
+        const auto devices = m_project.value("deviceConfiguration").toObject();
+        robot = {{"controller", m_project.value("controller")}, {"platform", m_project.value("platform")}};
+        robot = ProgramDevices::apply(robot, devices);
+    }
     if (m_project.contains("initialSensorModes")) robot["programInitialSensorModes"] = m_project.value("initialSensorModes");
     if (!m_project.contains("portNames")) return robot;
     const auto names = m_project.value("portNames").toObject();
@@ -544,6 +558,7 @@ void BlocksEditor::receive(const QJsonObject &message) {
     if (!controller.isEmpty() && controller != next.value("controller").toString()) return;
     QString error;
     if (m_project.contains("portNames")) next["portNames"] = m_project.value("portNames");
+    if (m_project.contains("deviceConfiguration")) next["deviceConfiguration"] = m_project.value("deviceConfiguration");
     if (m_project.contains("initialSensorModes")) next["initialSensorModes"] = m_project.value("initialSensorModes");
     if (!validateProject(next, &error)) { emit errorOccurred(error); return; }
     const auto code = message.value("code").toString();

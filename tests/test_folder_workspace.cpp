@@ -188,6 +188,44 @@ int main(int argc, char **argv) {
                   QDir(files.path()).entryList({"*.robomost", "*.ev3field"}, QDir::Files).isEmpty(),
               "Ctrl+S on standalone source updates only that program");
 
+        auto *devices = window.findChild<QAction *>("devicesPortsAction");
+        check(devices && devices->isEnabled(), "A program has device settings before any robot is bound");
+        bool configured = false;
+        QTimer::singleShot(0, &window, [&] {
+            auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+            if (!dialog || dialog->objectName() != "zmPortsDialog") {
+                if (dialog) dialog->reject();
+                return;
+            }
+            QComboBox *sensor = nullptr;
+            QSpinBox *height = nullptr;
+            for (auto *combo : dialog->findChildren<QComboBox *>())
+                if (combo->accessibleName() == "P1 · устройство") sensor = combo;
+            for (auto *spin : dialog->findChildren<QSpinBox *>())
+                if (spin->accessibleName() == "P1 · высота") height = spin;
+            auto *buttons = dialog->findChild<QDialogButtonBox *>();
+            if (!sensor || sensor->findData("light") < 0 || !height || !buttons) {
+                dialog->reject();
+                return;
+            }
+            sensor->setCurrentIndex(sensor->findData("light"));
+            height->setValue(3);
+            configured = true;
+            buttons->button(QDialogButtonBox::Ok)->click();
+        });
+        devices->trigger();
+        check(configured && window.editor()->source().contains("RoboMost devices:") &&
+                  window.m_world->scene().value("robots").toArray().isEmpty(),
+              "Changing standalone ports persists hardware in the program without creating a robot");
+        save(window);
+        const int bindingRobot = window.addBareRobot2D("E6", {});
+        check(bindingRobot >= 0 && window.setRobotProgram2D(bindingRobot, external),
+              "A configured standalone program can be attached to a new 2D robot");
+        const auto attachedSensors = window.m_world->robotConfig(bindingRobot).value("sensors").toArray();
+        check(attachedSensors.size() == 1 && attachedSensors.first().toObject().value("type") == "light" &&
+                  attachedSensors.first().toObject().value("heightModules").toInt() == 3,
+              "Binding the program installs the configured light sensor and height on the new robot");
+
         nextPath = files.filePath("Practice.robomost");
         click(window, "workspaceNewProject");
         const auto manifest = window.m_projectPath;

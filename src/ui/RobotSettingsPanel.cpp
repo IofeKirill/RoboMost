@@ -361,7 +361,7 @@ void RobotSettingsPanel::refresh() {
     QList<QPair<QString, int>> sensorChoices;
     for (const auto &value : robot.value("sensors").toArray()) {
         const auto sensor = value.toObject();
-        sensorChoices.append(qMakePair(QString("S%1 · %2").arg(sensor.value("port").toInt()).arg(SensorCatalog::find(sensor.value("type").toString(), zm ? "zmrobo" : "ev3").title), sensor.value("port").toInt()));
+        sensorChoices.append(qMakePair(QString(zm ? "P%1 · %2" : "S%1 · %2").arg(sensor.value("port").toInt()).arg(SensorCatalog::find(sensor.value("type").toString(), zm ? "zmrobo" : "ev3").title), sensor.value("port").toInt()));
     }
     bool sameSensors = sensorChoices.size() == m_sensorPicker->count();
     for (int i = 0; sameSensors && i < sensorChoices.size(); ++i)
