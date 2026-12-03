@@ -304,7 +304,7 @@ QString helpHtml(const QJsonObject &command) {
         html += "</ul>";
     }
     auto returns = command.value("returns").toString();
-    if (returns.isEmpty() && command.value("output").toBool()) {
+    if (returns.isEmpty()) {
         const auto type = command.value("returnType").toString();
         if (type == "Number") returns = QStringLiteral("Число.");
         if (type == "Boolean") returns = QStringLiteral("Логическое значение.");

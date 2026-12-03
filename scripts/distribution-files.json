@@ -255,7 +255,6 @@
     "resources/spike/examples/01_Drive.py",
     "resources/spike/examples/02_Line.py",
     "resources/studio.qrc",
-    "resources/zmrobo/commands-info.html",
     "resources/zmrobo/examples.json",
     "resources/zmrobo/examples/10_ReadDataFromFile.py",
     "resources/zmrobo/examples/1_PIDRegLine.py",

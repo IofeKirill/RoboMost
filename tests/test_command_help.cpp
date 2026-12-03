@@ -1,5 +1,6 @@
 #include "editor/CodeEditor.h"
 #include "editor/CommandCatalog.h"
+#include "ui/CommandBrowser.h"
 
 #include <QAbstractItemView>
 #include <QApplication>
@@ -21,6 +22,7 @@
 #include <QTextLayout>
 #include <QTimer>
 #include <QTemporaryDir>
+#include <QTemporaryFile>
 #include <cmath>
 #include <iostream>
 
@@ -73,6 +75,30 @@ int main(int argc, char **argv) {
     QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, settingsRoot.path());
     app.setProperty("studioLightTheme", false);
     using studio::CommandCatalog;
+    {
+        QTemporaryFile reference;
+        const auto opened = reference.open();
+        check(opened, "a reference fixture can be opened");
+        if (opened) {
+            reference.write("<div id=\"motor.SetMotor\" style=\"display: none;\"><h1>Set speed</h1>"
+                            "<table><tr><td>Speed, percent</td></tr></table>"
+                            "<pre><code>motor.SetMotor(2, 50)\nrcu.SetWaitForTime(5)</code></pre></div>"
+                            "<div id=\"other\"><p>A different command</p></div>");
+            reference.flush();
+            const QJsonObject motor{{"id", "motor.SetMotor"}, {"signature", "motor.SetMotor(port, speed)"}};
+            const auto imported = studio::CommandBrowser::withReference(QJsonArray{motor}, reference.fileName());
+            const auto rendered = studio::CommandBrowser::helpHtml(imported.at(0).toObject());
+            check(rendered.contains("Speed, percent") && rendered.contains("<table>") &&
+                  !rendered.contains("A different command") && !rendered.contains("display: none"),
+                "ZMROBO help renders the original command section and its table");
+        }
+        const QJsonObject sensor{{"id", "SensorValue"}, {"signature", "SensorValue(port)"},
+            {"args", QJsonArray{QJsonObject{{"name", "port"}, {"label", "Sensor port"}}}},
+            {"returnType", "Number"}, {"example", "value = SensorValue(IN_1);"}};
+        const auto help = studio::CommandBrowser::helpHtml(sensor);
+        check(help.contains("Sensor port") && help.contains(QStringLiteral("Число.")),
+            "NXT help shows the documented inputs and return type");
+    }
     QSet<QString> ids, sensorSubtypes, sensorGroups;
     QJsonArray exported;
     const QRegularExpression consoleCall(QStringLiteral("\\bPrint\\s*\\("));
