@@ -1,0 +1,117 @@
+name: RoboMost 0.4.3 macOS
+
+on:
+  push:
+    branches: [build/0.4.3-macos]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: macOS ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            runner: macos-15
+          - arch: x86_64
+            runner: macos-15-intel
+    env:
+      QT_VERSION: '6.8.3'
+      TARGET_ARCH: ${{ matrix.arch }}
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: eb9220f085724ae35d4331f7d7ceb9728240bcb7
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Restore and verify RoboMost 0.4.3 source
+        shell: bash
+        run: |
+          set -euo pipefail
+          git switch --detach ebf1d127efa43815d9f7ea727c5e1ca1ac0f17db
+          git show eb9220f085724ae35d4331f7d7ceb9728240bcb7:recovery/RoboMost_0.4.3-alpha_source.patch.gz \
+            | gzip -dc | git apply --index
+          test "$(git write-tree)" = e54ef4be785928d0d92c06503cd45f90c8797d66
+          printf '%s' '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' | base64 -D | gzip -dc | git apply --index
+          test "$(git write-tree)" = d04c811b0aedc0cc93b2084c7124fcfcaafa9d07
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: mac
+          target: desktop
+          arch: clang_64
+          modules: qtwebengine qtwebchannel qtpositioning
+          setup-python: false
+          cache: true
+          cache-key-prefix: qt-macos-${{ matrix.arch }}
+
+      - name: Test ZMROBO transport
+        run: python3 -B tests/test_zmrobo_transport.py
+
+      - name: Install ccache
+        run: command -v ccache || brew install ccache
+
+      - name: Restore C++ compilation cache
+        id: compile-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .ccache
+          key: macos-ccache-${{ matrix.arch }}-${{ github.sha }}
+          restore-keys: macos-ccache-${{ matrix.arch }}-
+
+      - name: Build RoboMost
+        run: |
+          test "$(uname -m)" = "$TARGET_ARCH"
+          cmake -S . -B build-macos -G Ninja \
+            -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR" \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -DROBOMOST_ALPHA=ON -DBUILD_TESTING=OFF \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_ARCHITECTURES="$TARGET_ARCH" \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0
+          cmake --build build-macos --parallel 2 --target EV3Studio
+
+      - name: Save C++ compilation cache
+        if: steps.compile-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .ccache
+          key: ${{ steps.compile-cache.outputs.cache-primary-key }}
+
+      - name: Enable the Arduino AVR and EV3 toolchains on Apple Silicon
+        if: matrix.arch == 'arm64'
+        run: |
+          if ! /usr/bin/arch -x86_64 /usr/bin/true; then
+            sudo /usr/sbin/softwareupdate --install-rosetta --agree-to-license
+          fi
+
+      - name: Create and verify the DMG
+        run: bash scripts/ci/package-macos-ci.sh
+
+      - name: Upload DMG
+        uses: actions/upload-artifact@v4
+        with:
+          name: RoboMost-0.4.3-alpha-macOS-${{ matrix.arch }}
+          path: dist/*.dmg
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 0
