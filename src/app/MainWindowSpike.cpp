@@ -34,15 +34,22 @@ void MainWindow::initializeSpikeConnection() {
     m_spikeDevice = new SpikeConnection(this);
     connect(m_spikeDevice, &SpikeConnection::output, this, &MainWindow::log);
     connect(m_spikeDevice, &SpikeConnection::changed, this, &MainWindow::refreshHardwareControls);
-    connect(m_spikeDevice, &SpikeConnection::finished, this, [this](const QString &action, const QString &error) {
+    connect(m_spikeDevice, &SpikeConnection::finished, this,
+            [this](const QString &action, const QString &error, const QJsonObject &result) {
         if (!error.isEmpty()) {
             if (action != "scan" && action != "connect") {
                 log(error);
                 statusBar()->showMessage(error, 8500);
             }
         } else if (action == "upload" || action == "play") {
-            showUploadToast();
-            m_stateLabel->setText(action == "play" ? "Программа запущена на SPIKE" : "Программа загружена на SPIKE");
+            if (action == "upload") showUploadToast();
+            const auto destination = result["slot"].isDouble()
+                ? tr("ячейка %1").arg(result["slot"].toInt()) : tr("память хаба");
+            const auto status = (action == "play" ? tr("SPIKE принял команду запуска «%1» (%2)")
+                                                   : tr("SPIKE подтвердил передачу «%1» (%2)"))
+                .arg(result["name"].toString(), destination);
+            m_stateLabel->setText(status);
+            statusBar()->showMessage(status, 8500);
         } else if (action == "stop") {
             m_stateLabel->setText("SPIKE остановлен");
         }

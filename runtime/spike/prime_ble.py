@@ -157,12 +157,8 @@ class Prime:
         if self.running:
             raise ValueError('Останови программу на SPIKE Prime перед загрузкой.')
         program = source.encode('utf-8')
-        # The file name is limited to 31 UTF-8 bytes plus the terminating zero.
-        room = min(31, self.message_size - 7)
-        if room < 5:
-            raise ValueError('Хаб не принимает имена Python-файлов.')
-        stem = path.stem.encode('utf-8')[:room - 3].decode('utf-8', 'ignore') or 'R'
-        name = (stem + '.py').encode('utf-8')
+        # SPIKE App 3 loads this entry point from the selected slot.
+        name = b'program.py'
         await self.acknowledged(pack('<BB', 0x46, slot), 0x47, 'очистка ячейки', allow_empty=True)
         await self.acknowledged(b'\x0c' + name + b'\0' + pack('<BI', slot, checksum(program)),
                                 0x0D, 'начало загрузки')

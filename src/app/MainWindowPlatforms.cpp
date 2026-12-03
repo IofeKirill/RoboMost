@@ -81,7 +81,20 @@ QJsonObject MainWindow::editorRobotProfile(const CodeEditor *code) const {
         if (controller.isEmpty() && ControllerProfile::sourceKind(path) == "python") controller = "E6";
         if (!controller.isEmpty()) {
             const bool zm = ZMRobotData::supportedController(controller);
-            return {{"platform", zm ? "zmrobo" : controller == "UNO" ? "arduino" : "ev3"}, {"controller", controller}};
+            QJsonObject profile{{"platform", zm ? "zmrobo" : controller == "UNO" ? "arduino" : "ev3"}, {"controller", controller}};
+            if (controller == "SPIKE") {
+                const auto configured = m_world->robotConfig(m_contextRobot);
+                if (configured.value("controller") == "SPIKE") {
+                    ControllerProfile::setSpikeProfile(profile, ControllerProfile::spikeProfile(configured));
+                } else {
+                    static const QRegularExpression pybricksImport(
+                        R"((?:^|\n)[ \t]*(?:from[ \t]+pybricks\.|import[ \t]+pybricks(?:\b|\.)))");
+                    if (pybricksImport.match(code->source()).hasMatch())
+                        ControllerProfile::setSpikeProfile(profile, code->source().contains("EssentialHub")
+                            ? QStringLiteral("pybricks-essential") : QStringLiteral("pybricks-prime"));
+                }
+            }
+            return profile;
         }
     }
     const auto robot = m_world->robotConfig(m_contextRobot);
@@ -1489,13 +1502,38 @@ void MainWindow::configureZMPorts(const QJsonObject &robot, BlocksEditor *diagra
     dialog.exec();
 }
 
+QJsonArray MainWindow::textCommandCatalog(const QJsonObject &robot, bool includeReference) const {
+    const auto controller = robot.value("controller").toString();
+    if (controller == "NXT") return NXCCompiler::catalog();
+    const auto group = ControllerProfile::resourceGroup(robot);
+    if (group.isEmpty()) return {};
+
+    const QDir directory(dataDirectory(group));
+    const auto filename = ControllerProfile::pybricks(robot) ? "commands-pybricks.json" : "commands.json";
+    QFile file(directory.filePath(filename));
+    if (!file.open(QIODevice::ReadOnly)) return {};
+
+    QJsonArray commands;
+    for (const auto &item : QJsonDocument::fromJson(file.readAll()).array()) {
+        const auto command = item.toObject();
+        if (group == "zmrobo" && !command.value("controllers").toArray().contains(controller)) continue;
+        const auto models = command.value("models").toArray();
+        if (!models.isEmpty() && !models.contains(robot.value("spikeModel").toString("Prime"))) continue;
+        commands.append(command);
+    }
+    if (includeReference && group == "zmrobo")
+        return CommandBrowser::withReference(commands, directory.filePath("commands-info.html"));
+    return commands;
+}
+
 void MainWindow::refreshPlatformCommands() {
     if (!m_commands) return;
     const auto robot = editorRobotProfile(m_workspace->currentIndex() == 0 ? editor() : nullptr);
     const bool zm = ZMRobotData::isZM(robot);
     const auto controller = robot["controller"].toString("EV3");
     const bool uno = ControllerProfile::arduino(robot);
-    const auto context = (uno ? "arduino/" : zm ? "zmrobo/" : "lego/") + controller;
+    const auto context = (uno ? "arduino/" : zm ? "zmrobo/" : "lego/") + controller +
+        (controller == "SPIKE" ? "/" + ControllerProfile::spikeProfile(robot) : QString());
     const auto previousHelpContext = m_commands->property("commandControllerContext").toString();
     if (!previousHelpContext.isEmpty() && previousHelpContext != context)
         CommandBrowser::clearHelp(this);
@@ -1533,7 +1571,10 @@ void MainWindow::refreshPlatformCommands() {
     m_commands->setProperty("commandControllerContext", context);
     m_commands->setProperty("platformContext", key); m_commands->clear();
     m_commandsDock->setWindowTitle(uno ? QStringLiteral("Команды Arduino Uno")
-        : zm ? QStringLiteral("Команды ZMROBO · ") + controller : QStringLiteral("Команды LEGO · ") + controller);
+        : zm ? QStringLiteral("Команды ZMROBO · ") + controller
+        : controller == "SPIKE" ? tr("Команды SPIKE · %1").arg(
+              ControllerProfile::pybricks(robot) ? QStringLiteral("Pybricks") : QStringLiteral("LEGO SPIKE App 3"))
+        : QStringLiteral("Команды LEGO · ") + controller);
     if (uno) {
         QHash<QString, QJsonObject> byName;
         for (const auto &entry : arduino::ArduinoReference::commands()) {
@@ -1553,15 +1594,7 @@ void MainWindow::refreshPlatformCommands() {
             item->setToolTip(0, row.value("description").toString());
         }
     } else if (zm || controller == "SPIKE" || controller == "NXT") {
-        QJsonArray catalog;
-        if (controller == "NXT") catalog = NXCCompiler::catalog();
-        else {
-            const auto group = ControllerProfile::resourceGroup(robot);
-            if (!group.isEmpty()) {
-                QFile file(dataDirectory(group) + "/commands.json");
-                if (file.open(QIODevice::ReadOnly)) catalog = QJsonDocument::fromJson(file.readAll()).array();
-            }
-        }
+        const auto catalog = textCommandCatalog(robot, true);
         const auto addCommand = [this, zm](const QJsonObject &cmd, const QString &path) {
             auto *group = CommandBrowser::category(m_commands, path, zm);
             auto *item = new QTreeWidgetItem(group, {CommandBrowser::title(cmd)});
@@ -1635,7 +1668,10 @@ void MainWindow::refreshPlatformCommands() {
             item->setToolTip(0, cmd.signature + "\n" + cmd.description);
         }
     }
-    if (m_favorites) { m_favorites->setContext(controller); m_favorites->refresh(); }
+    if (m_favorites) {
+        m_favorites->setContext(ControllerProfile::pybricks(robot) ? QStringLiteral("SPIKE-Pybricks") : controller);
+        m_favorites->refresh();
+    }
     for (QTreeWidgetItemIterator it(m_commands); *it; ++it) {
         auto *item = *it;
         item->setExpanded(preserve && expanded.contains(itemPath(item)));
@@ -1650,7 +1686,7 @@ void MainWindow::filterPlatformCommands() {
     const auto context = m_commands->property("commandControllerContext").toString();
     const auto platform = context.startsWith("arduino/") ? QStringLiteral("Arduino") :
         context.startsWith("zmrobo/") ? QStringLiteral("ZMROBO") :
-        context.isEmpty() ? QStringLiteral("EV3") : context.section('/', 1);
+        context.isEmpty() ? QStringLiteral("EV3") : context.section('/', 1, 1);
     const bool showAll = m_commandScope->isChecked();
     const auto filter = [&](const auto &visit, QTreeWidgetItem *item) -> bool {
         if (item->data(0, CommandFavorites::FolderRole).toBool()) return true;
@@ -1659,12 +1695,13 @@ void MainWindow::filterPlatformCommands() {
             for (int i = 0; i < item->childCount(); ++i)
                 matches = visit(visit, item->child(i)) || matches;
         } else if (!showAll) {
+            const auto command = item->data(0, Qt::UserRole + 2).toJsonObject();
             auto id = item->data(0, Qt::UserRole).toString();
             if (id.startsWith("ino:"))
                 id = item->data(0, Qt::UserRole + 2).toJsonObject().value("name").toString();
             else if (id.startsWith("zm:"))
                 id.remove(0, 3);
-            matches = CommandBrowser::isBasicTextCommand(platform, id);
+            matches = command.value("basic").toBool(CommandBrowser::isBasicTextCommand(platform, id));
         }
         item->setHidden(!matches);
         return matches;

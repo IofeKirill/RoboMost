@@ -260,6 +260,7 @@ class MainWindow : public QMainWindow {
     bool buildBusy() const;
     void compileNXCBrick(bool uploadAfterBuild = false);
     void refreshPlatformCommands();
+    QJsonArray textCommandCatalog(const QJsonObject &robot, bool includeReference = false) const;
     void filterPlatformCommands();
     void connectZMROBO(bool usbOnly = false);
     void sendPendingZMROBOProgram();

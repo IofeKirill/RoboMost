@@ -55,14 +55,14 @@ void SpikeConnection::cancelConnectionAttempt() {
     complete();
 }
 
-void SpikeConnection::complete(const QString &error, bool logged) {
+void SpikeConnection::complete(const QString &error, bool logged, const QJsonObject &result) {
     m_timer.stop();
     const auto action = m_action;
     m_action.clear();
     m_pending = {};
     emit changed();
     if (!logged && !error.isEmpty() && (action == "scan" || action == "connect")) emit output(error);
-    if (!action.isEmpty()) emit finished(action, error);
+    if (!action.isEmpty()) emit finished(action, error, result);
 }
 
 void SpikeConnection::request(const QString &action, QJsonObject data) {
@@ -114,7 +114,7 @@ void SpikeConnection::receive() {
             const auto error = message["ok"].toBool() ? QString() :
                 message["error"].toString("Ошибка команды SPIKE.");
             if (error.isEmpty() && m_action == "scan") emit devicesFound(message["result"].toArray());
-            complete(error, message["logged"].toBool());
+            complete(error, message["logged"].toBool(), message["result"].toObject());
         }
     }
 }

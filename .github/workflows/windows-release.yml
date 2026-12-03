@@ -1,0 +1,81 @@
+name: RoboMost Windows x64 release build
+
+on:
+  push:
+    branches: [release/0.4.5-windows]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: robomost-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 90
+    env:
+      QT_VERSION: '6.8.2'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Qt for MinGW
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: windows
+          target: desktop
+          arch: win64_mingw
+          tools: tools_mingw1310,qt.tools.win64_mingw1310
+          setup-python: false
+          cache: true
+      - name: Select Qt's compiler
+        run: |
+          $qt = Split-Path (Split-Path $env:QT_ROOT_DIR -Parent) -Parent
+          $compiler = "$qt/Tools/mingw1310_64/bin"
+          if (-not (Test-Path "$compiler/g++.exe")) { throw 'Qt MinGW 13.1 installation is missing' }
+          Add-Content $env:GITHUB_PATH $compiler
+          Add-Content $env:GITHUB_ENV "CC=$compiler/gcc.exe"
+          Add-Content $env:GITHUB_ENV "CXX=$compiler/g++.exe"
+      - name: Test SPIKE transport and command help
+        run: |
+          python -B tests/test_spike_transport.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node --test tests/diagram_command_help.test.cjs tests/spike_blocks_generator.test.cjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Compile RoboMost and the AVR helper
+        run: |
+          cmake -S . -B build-windows -G Ninja "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR" -DROBOMOST_ALPHA=ON -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build build-windows --target EV3Studio command_help_tests --parallel 3
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ctest --test-dir build-windows --output-on-failure -R '^command_help_tests$'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify that the application starts
+        run: |
+          $stage = (New-Item -ItemType Directory -Path windows-build).FullName
+          Copy-Item build-windows/RoboMost.exe, build-windows/robomost-avr-helper.exe -Destination $stage
+          & "$env:QT_ROOT_DIR/bin/windeployqt.exe" --release --no-translations --compiler-runtime "$stage/RoboMost.exe"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item "$env:QT_ROOT_DIR/plugins/platforms/qoffscreen.dll" -Destination "$stage/platforms"
+          $screen = Join-Path $env:RUNNER_TEMP 'robomost-startup.png'
+          $app = Start-Process -FilePath "$stage/RoboMost.exe" -ArgumentList '-platform', 'offscreen', '--screenshot', "`"$screen`"" -PassThru
+          if (-not $app.WaitForExit(30000)) { $app.Kill(); throw 'RoboMost startup timed out' }
+          if ($app.ExitCode -ne 0 -or -not (Test-Path $screen)) { throw 'RoboMost startup failed' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RoboMost-0.4.5-alpha-Windows-x64-build
+          path: |
+            windows-build/RoboMost.exe
+            windows-build/robomost-avr-helper.exe
+          if-no-files-found: error
+          retention-days: 30

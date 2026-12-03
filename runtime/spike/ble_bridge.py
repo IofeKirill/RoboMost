@@ -157,10 +157,15 @@ class Bridge:
             slot = request['slot']
             if type(slot) is not int or not 0 <= slot < max(1, hub.slots):
                 raise ValueError('Недопустимая ячейка программы на SPIKE.')
+            destination = f'ячейка {slot}' if hub.slots else 'память хаба'
+            emit('log', text=f'SPIKE: передача «{path.name}» ({destination}).\n')
             await hub.upload(path, source, slot)
+            emit('log', text=f'SPIKE: передача подтверждена ({destination}).\n')
             if action == 'play':
+                emit('log', text=f'SPIKE: запрос запуска ({destination}).\n')
                 await hub.start(slot)
-            return None
+                emit('log', text=f'SPIKE: команда запуска принята ({destination}).\n')
+            return {'slot': slot if hub.slots else None, 'name': path.name}
         raise ValueError('Неизвестная команда подключения SPIKE.')
 
 

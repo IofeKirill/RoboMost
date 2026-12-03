@@ -5,6 +5,7 @@
 #include <QAction>
 #include <QDockWidget>
 #include <QCloseEvent>
+#include <QFile>
 #include <QHash>
 #include <QImage>
 #include <QMainWindow>
@@ -20,6 +21,7 @@
 #include <QTextBlock>
 #include <QTextBlockFormat>
 #include <QTextCursor>
+#include <QTextDocumentFragment>
 #include <QTextOption>
 #include <QTreeWidget>
 #include <utility>
@@ -241,10 +243,84 @@ QString example(const QJsonObject &command) {
     return result;
 }
 
+QJsonArray withReference(const QJsonArray &commands, const QString &path) {
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) return commands;
+    // The extension's reference stores each command in its own hidden div.
+    static const QRegularExpression section(
+        R"re(<div\s+id="([^"]+)"[^>]*>(.*?)</div>)re", QRegularExpression::DotMatchesEverythingOption);
+    QHash<QString, QString> sections;
+    auto matches = section.globalMatch(QString::fromUtf8(file.readAll()));
+    while (matches.hasNext()) {
+        const auto match = matches.next();
+        sections.insert(match.captured(1), match.captured(2).trimmed());
+    }
+
+    QJsonArray result;
+    for (const auto &item : commands) {
+        auto command = item.toObject();
+        const auto reference = sections.value(command.value("id").toString());
+        if (!reference.isEmpty()) command.insert("referenceHtml", reference);
+        result.append(command);
+    }
+    return result;
+}
+
 QString helpHtml(const QJsonObject &command) {
-    return QStringLiteral("<h2>") + title(command).toHtmlEscaped() + QStringLiteral("</h2><p>") +
-        command["description"].toString().toHtmlEscaped().replace('\n', "<br>") + QStringLiteral("</p><h3>Пример</h3><pre>") +
-        CommandCatalog::highlightedCode(example(command)) + QStringLiteral("</pre>");
+    const auto signature = title(command).toHtmlEscaped();
+    const auto original = command.value("referenceHtml").toString();
+    if (!original.isEmpty()) {
+        static const QRegularExpression code(R"(<pre\b[^>]*>(.*?)</pre>)", QRegularExpression::DotMatchesEverythingOption);
+        QString rich;
+        qsizetype start = 0;
+        auto blocks = code.globalMatch(original);
+        while (blocks.hasNext()) {
+            const auto match = blocks.next();
+            rich += original.mid(start, match.capturedStart() - start);
+            const auto plain = QTextDocumentFragment::fromHtml(match.captured()).toPlainText();
+            rich += "<pre>" + CommandCatalog::highlightedCode(plain.trimmed()) + "</pre>";
+            start = match.capturedEnd();
+        }
+        return "<p><code>" + signature + "</code></p>" + rich + original.mid(start);
+    }
+
+    const auto prose = [](const QString &value) { return value.toHtmlEscaped().replace('\n', "<br>"); };
+    auto html = "<h2>" + command.value("title").toString(title(command)).toHtmlEscaped() +
+        "</h2><p>" + prose(command.value("description").toString()) +
+        "</p><h3>Синтаксис</h3><pre>" + signature + "</pre>";
+    auto parameters = command.value("parameters").toArray();
+    if (parameters.isEmpty()) parameters = command.value("args").toArray();
+    if (!parameters.isEmpty()) {
+        html += "<h3>Параметры</h3><ul>";
+        for (const auto &entry : parameters) {
+            const auto param = entry.toObject();
+            html += "<li><code>" + param.value("name").toString().toHtmlEscaped() + "</code> — " +
+                prose(param.value("description").toString(param.value("label").toString()));
+            if (param.contains("default"))
+                html += " (значение в шаблоне <code>" +
+                    param.value("default").toVariant().toString().toHtmlEscaped() + "</code>)";
+            html += "</li>";
+        }
+        html += "</ul>";
+    }
+    auto returns = command.value("returns").toString();
+    if (returns.isEmpty() && command.value("output").toBool()) {
+        const auto type = command.value("returnType").toString();
+        if (type == "Number") returns = QStringLiteral("Число.");
+        if (type == "Boolean") returns = QStringLiteral("Логическое значение.");
+        if (type == "String") returns = QStringLiteral("Строка.");
+    }
+    if (!returns.isEmpty()) html += "<h3>Результат</h3><p>" + prose(returns) + "</p>";
+    const auto sample = example(command);
+    if (!sample.isEmpty()) html += "<h3>Пример</h3><pre>" + CommandCatalog::highlightedCode(sample) + "</pre>";
+    QStringList notes;
+    if (command.value("notes").isString()) notes << command.value("notes").toString();
+    for (const auto &note : command.value("notes").toArray()) notes << note.toString();
+    if (command.value("sim").isBool() && !command.value("sim").toBool())
+        notes << QStringLiteral("Для этого действия нужен физический робот.");
+    notes.removeAll(QString());
+    if (!notes.isEmpty()) html += "<h3>Особенности</h3><p>" + prose(notes.join('\n')) + "</p>";
+    return html;
 }
 
 void showHelp(QMainWindow *window, const QString &title, const QString &html) {

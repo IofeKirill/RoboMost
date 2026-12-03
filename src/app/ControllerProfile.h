@@ -38,6 +38,9 @@ inline void setSpikeProfile(QJsonObject &robot, const QString &profile) {
     robot["spikeModel"] = profile == "pybricks-essential" ? "Essential" : "Prime";
     robot["spikeFirmware"] = profile.startsWith("pybricks-") ? "pybricks" : "lego";
 }
+inline bool pybricks(const QJsonObject &robot) {
+    return robot.value("controller") == "SPIKE" && spikeProfile(robot) != "lego-prime";
+}
 inline bool python(const QJsonObject &robot) { return language(robot) == "python"; }
 inline bool pythonCompatible(const QJsonObject &robot, QString source) {
     // Only explicit controller API imports establish a family. Plain Python

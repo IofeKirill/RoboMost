@@ -2282,17 +2282,7 @@ void MainWindow::refreshPortAliases() {
         ed->setLanguage(path.endsWith(".py", Qt::CaseInsensitive) ? "python" : path.endsWith(".nxc", Qt::CaseInsensitive) ? "nxc" : "cpp");
         if (ed->language() == "nxc") ed->setNXCCommands(NXCCompiler::catalog());
         if (ed->language() == "python") {
-            QJsonArray filtered;
-            const auto group = ControllerProfile::resourceGroup(robot);
-            if (ControllerProfile::python(robot) && !group.isEmpty()) {
-                QFile catalog(dataDirectory(group) + "/commands.json");
-                if (catalog.open(QIODevice::ReadOnly)) {
-                    const auto controller = robot["controller"].toString("E6");
-                    for (const auto &value : QJsonDocument::fromJson(catalog.readAll()).array())
-                        if (controller == "SPIKE" || value.toObject()["controllers"].toArray().contains(controller)) filtered.append(value);
-                }
-            }
-            ed->setPythonCommands(filtered);
+            ed->setPythonCommands(ControllerProfile::python(robot) ? textCommandCatalog(robot) : QJsonArray{});
         }
         ed->setPortAliases(ProgramPortNames::identifiers(ProgramPortNames::read(ed, robot)));
     }
@@ -2678,7 +2668,8 @@ void MainWindow::createDocks() {
             return;
         if (const auto id = i->data(0, Qt::UserRole).toString(); id.startsWith("zm:") || id.startsWith("ino:")) {
             if (editor()) {
-                auto snippet = i->data(0, Qt::UserRole + 2).toJsonObject()["snippet"].toString();
+                const auto command = i->data(0, Qt::UserRole + 2).toJsonObject();
+                auto snippet = command.value("snippet").toString();
                 if (snippet.isEmpty()) return;
                 snippet.replace("\\n", "\n").replace("\\t", "\t");
                 snippet.replace(QRegularExpression("\\$\\{[0-9]+:([^}]+)\\}"), "\\1");
@@ -2687,7 +2678,10 @@ void MainWindow::createDocks() {
                 cursor.beginEditBlock();
                 if (code->language() == "python") {
                     cursor.removeSelectedText();
-                    const auto plan = PythonPortDeclarations::commandInsertion(code->source(), editorRobotProfile(code), snippet);
+                    QStringList requiredImports;
+                    for (const auto &statement : command.value("imports").toArray()) requiredImports << statement.toString();
+                    const auto plan = PythonPortDeclarations::commandInsertion(
+                        code->source(), editorRobotProfile(code), snippet, requiredImports);
                     snippet = plan.snippet;
                     if (!plan.imports.isEmpty()) {
                         QTextCursor import(code->document());
@@ -6250,7 +6244,7 @@ void MainWindow::showHelp() {
     const auto renderHtml = [this] {
     QTextDocument document;
     auto *text = &document;
-    const auto robot = m_world->robotConfig(m_contextRobot);
+    const auto robot = editorRobotProfile(m_workspace->currentIndex() == 0 ? editor() : nullptr);
     const auto controller = robot["controller"].toString("EV3");
     if (controller != "EV3") {
         const bool zm = ZMRobotData::isZM(robot);
@@ -6259,6 +6253,10 @@ void MainWindow::showHelp() {
             introduction = "<p>Программа NXT использует NXC: точка входа <code>task main()</code>, моторы OUT_A–OUT_C, датчики IN_1–IN_4. "
                 "Кнопка проверки собирает файл .rxe встроенным NBC; запуск в 2D использует поддерживаемую часть NXC. "
                 "Подключение NXT открывает поиск USB-блоков, установку драйвера и Enhanced NXC 1.32, резервную копию и восстановление. «Проверить и загрузить» собирает RXE и открывает загрузку. После проверки прошивки 1.32 профиль компилятора переключается автоматически.</p>";
+        else if (ControllerProfile::pybricks(robot))
+            introduction = "<p>Программа использует Pybricks. Устройства создаются по портам, "
+                "движение двух моторов задаёт DriveBase, а экран и гироскоп доступны через объект хаба. "
+                "Справа в редакторе показаны команды для выбранной модели SPIKE.</p>";
         else if (controller == "SPIKE")
             introduction = "<p>Программа SPIKE использует Python и отдельные библиотеки LEGO API 3: <code>hub</code>, <code>motor</code>, <code>motor_pair</code>, "
                 "<code>color_sensor</code>, <code>distance_sensor</code>, <code>force_sensor</code>, <code>runloop</code>. "
@@ -6272,15 +6270,7 @@ void MainWindow::showHelp() {
                 "Список команд и доступные порты зависят от выбранного контроллера. Проверка выполняет синтаксический разбор; "
                 "2D воспроизводит возможности исходной модели ZMROBO. Команды, которым требуется физическое оборудование, остаются доступны для загрузки. "
                 "USB и Bluetooth настраиваются через меню программы. F6 загружает файл, запуск на устройстве выполняется отдельной командой.</p>";
-        QJsonArray catalog;
-        if (controller == "NXT") catalog = NXCCompiler::catalog();
-        else {
-            const auto group = ControllerProfile::resourceGroup(robot);
-            if (!group.isEmpty()) {
-                QFile commands(dataDirectory(group) + "/commands.json");
-                if (commands.open(QIODevice::ReadOnly)) catalog = QJsonDocument::fromJson(commands.readAll()).array();
-            }
-        }
+        const auto catalog = textCommandCatalog(robot, true);
         QString html = "<h1>" + ControllerProfile::title(robot).toHtmlEscaped() + "</h1>" + introduction +
             "<p>F5 открывает поле, Ctrl+F5 запускает программы роботов, Shift+F5 останавливает запуск. "
             "Описание, параметры и подсказки доступны у каждой команды.</p><h2>Команды контроллера</h2>";

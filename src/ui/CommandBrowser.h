@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QColor>
+#include <QJsonArray>
 #include <QJsonObject>
 #include <QString>
 #include <functional>
@@ -23,6 +24,7 @@ bool isBasicTextCommand(const QString &platform, const QString &id);
 QString categoryPath(const QJsonObject &command, const QString &controller);
 QString title(const QJsonObject &command);
 QString example(const QJsonObject &command);
+QJsonArray withReference(const QJsonArray &commands, const QString &path);
 QTreeWidgetItem *category(QTreeWidget *tree, const QString &path, bool inheritSectionColour = false);
 void applyAppearance(QTreeWidgetItem *item, const QString &path, const QColor &color = {});
 QString helpHtml(const QJsonObject &command);

@@ -4,8 +4,9 @@ from pathlib import Path
 from struct import pack
 import sys
 import tempfile
+from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'runtime' / 'spike'))
 from ble_bridge import Bridge, reply_error
@@ -37,10 +38,32 @@ class TransportTests(unittest.IsolatedAsyncioTestCase):
         await hub.start(5)
         await hub.stop()
         self.assertEqual(payloads[0], b'\x46\x05')
-        self.assertEqual(payloads[1][0], 12)
+        self.assertEqual(payloads[1][:-5], b'\x0cprogram.py\0')
         self.assertEqual(payloads[1][-5], 5)
         self.assertEqual(payloads[2][7:].decode(), source)
         self.assertEqual(payloads[3:], [b'\x1e\x00\x05', b'\x1e\x01\x05'])
+
+    async def test_reports_upload_and_start_separately(self):
+        bridge = Bridge()
+        bridge.state = lambda: {'version': '1.8.149'}
+        bridge.hub = SimpleNamespace(firmware='lego', model='Prime', slots=20,
+                                     upload=AsyncMock(), start=AsyncMock())
+        request = {'file': 'Lesson.py', 'source': 'print("ok")', 'slot': 4}
+        with patch('ble_bridge.emit') as emit:
+            result = await bridge.dispatch(dict(request, action='upload'))
+            self.assertEqual(result, {'slot': 4, 'name': 'Lesson.py'})
+            bridge.hub.start.assert_not_awaited()
+            emit.assert_any_call('log', text='SPIKE: передача подтверждена (ячейка 4).\n')
+            self.assertFalse(any('команда запуска принята' in call.kwargs.get('text', '')
+                                 for call in emit.call_args_list))
+            bridge.hub.start.side_effect = ValueError('Хаб отклонил запуск')
+            emit.reset_mock()
+            with self.assertRaisesRegex(ValueError, 'отклонил запуск'):
+                await bridge.dispatch(dict(request, action='play'))
+            bridge.hub.start.assert_awaited_once_with(4)
+            emit.assert_any_call('log', text='SPIKE: запрос запуска (ячейка 4).\n')
+            self.assertFalse(any('команда запуска принята' in call.kwargs.get('text', '')
+                                 for call in emit.call_args_list))
 
     async def test_pybricks_identifies_hubs(self):
         class Client:

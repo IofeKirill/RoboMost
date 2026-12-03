@@ -22,7 +22,7 @@ class SpikeConnection final : public QObject {
     void changed();
     void devicesFound(const QJsonArray &devices);
     void output(const QString &text);
-    void finished(const QString &action, const QString &error);
+    void finished(const QString &action, const QString &error, const QJsonObject &result);
 
   private:
     QProcess m_process;
@@ -35,7 +35,7 @@ class SpikeConnection final : public QObject {
 
     void receive();
     void send();
-    void complete(const QString &error = {}, bool logged = false);
+    void complete(const QString &error = {}, bool logged = false, const QJsonObject &result = {});
     void closeBridge();
 };
 }
