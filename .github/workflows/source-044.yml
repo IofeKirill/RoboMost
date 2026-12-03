@@ -1,0 +1,74 @@
+name: Preserve RoboMost 0.4.4 Windows source
+
+on:
+  push:
+    branches: [build/0.4.4-source]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: robomost-0.4.4-windows-source
+  cancel-in-progress: false
+
+jobs:
+  archive:
+    name: Verify and archive 0.4.4-alpha Windows sources
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: true
+      - name: Restore and publish the verified tree
+        shell: bash
+        env:
+          BASE_COMMIT: bf289bb3b0af9b41241d8eb0318839057990171d
+          BASE_TREE: d04c811b0aedc0cc93b2084c7124fcfcaafa9d07
+          RELEASE_TREE: ccb0708ca054b8c9740b1199b18766163e427e3e
+          RELEASE_REF: refs/heads/release/0.4.4-windows
+          PATCH_SHA256: f3170e3c4b917d7d254356f4498e9fdf85fca6953a57c9ec9339619a77eb4200
+          ROBOT_GZIP_SHA256: 91668c07a608031458df3b23fdbefab6df435a3c101da6e175bd159db25212a7
+          ROBOT_SHA256: 1c8aa50fd459d9c9d87c28d0b154567612190247d573383cabd8c938318e7035
+          ROBOT_PATH: resources/simulator3d/e6-buttons/robot.glb
+        run: |
+          set -euo pipefail
+          export LC_ALL=C
+          inputs=recovery/0.4.4-source
+          temporary_dir="$(mktemp -d "$RUNNER_TEMP/robomost-source.XXXXXXXX")"
+          trap 'rm -fr -- "$temporary_dir"' EXIT
+
+          test "$(git rev-parse "$BASE_COMMIT^{tree}")" = "$BASE_TREE"
+          cat "$inputs"/patch.part* > "$temporary_dir/change.patch.gz"
+          cat "$inputs"/robot.part* > "$temporary_dir/robot.glb.gz"
+          printf '%s  %s\n' "$PATCH_SHA256" "$temporary_dir/change.patch.gz" \
+                            "$ROBOT_GZIP_SHA256" "$temporary_dir/robot.glb.gz" | sha256sum --strict --check
+          gzip -dc "$temporary_dir/robot.glb.gz" > "$temporary_dir/robot.glb"
+          printf '%s  %s\n' "$ROBOT_SHA256" "$temporary_dir/robot.glb" | sha256sum --strict --check
+
+          export GIT_INDEX_FILE="$temporary_dir/index"
+          git read-tree "$BASE_COMMIT"
+          gzip -dc "$temporary_dir/change.patch.gz" | git apply --cached
+          robot_blob="$(git hash-object -w --no-filters "$temporary_dir/robot.glb")"
+          git update-index --add --cacheinfo "100644,$robot_blob,$ROBOT_PATH"
+          tree="$(git write-tree)"
+          test "$tree" = "$RELEASE_TREE"
+
+          if git ls-remote --exit-code --refs origin "$RELEASE_REF" >/dev/null; then
+            git fetch --no-tags --depth=1 origin "$RELEASE_REF"
+            test "$(git rev-parse 'FETCH_HEAD^{tree}')" = "$tree"
+            printf 'Release source already available at %s with tree %s\n' "$(git rev-parse FETCH_HEAD)" "$tree"
+            exit 0
+          else
+            test "$?" -eq 2
+          fi
+
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          commit="$(git commit-tree "$tree" -p "$BASE_COMMIT" -m 'RoboMost 0.4.4-alpha Windows source')"
+          git push origin "$commit:$RELEASE_REF"
+          test "$(git ls-remote --exit-code --refs origin "$RELEASE_REF" | cut -f1)" = "$commit"
+          printf 'Archived release source at %s with tree %s\n' "$commit" "$tree"
