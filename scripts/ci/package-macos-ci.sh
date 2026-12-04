@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+channel="${ROBOMOST_RELEASE_CHANNEL:-alpha}"
+case "$channel" in
+    alpha|beta) ;;
+    *) echo "Unsupported release channel: $channel" >&2; exit 1 ;;
+esac
+
 node_version=24.11.1
 case "$TARGET_ARCH" in
     arm64)
@@ -16,6 +22,10 @@ case "$TARGET_ARCH" in
         exit 1
         ;;
 esac
+
+version="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' \
+    build-macos/RoboMost.app/Contents/Info.plist)"
+test -n "$version"
 
 dependencies="$(mktemp -d "${RUNNER_TEMP:-/tmp}/robomost-macos.XXXXXX")"
 trap 'rm -rf "$dependencies"' EXIT
@@ -58,15 +68,14 @@ bash scripts/ci/build-macos-nxt.sh "$dependencies/toolchains"
 bash scripts/ci/build-macos-desktop.sh "$dependencies/toolchains"
 bash scripts/ci/stage-macos-ev3.sh "$dependencies/toolchains"
 
-version="$(sed -nE 's/^project\(EV3Studio VERSION ([0-9.]+).*/\1/p' CMakeLists.txt)"
-test -n "$version"
 mkdir -p dist
 python3 scripts/package-macos.py \
     --build build-macos \
+    --channel "$channel" \
     --qt "$QT_ROOT_DIR" --qt-licenses "$qt_licenses" \
     --node "$dependencies/$node" --python "$python_root" \
     --python-packages "$dependencies/python-packages" \
     --spike-compilers "$dependencies/spike-compilers" \
     --arduino-sdk "$dependencies/arduino-sdk" \
     --toolchains "$dependencies/toolchains" \
-    --output "dist/RoboMost-$version-alpha-macOS-$TARGET_ARCH.dmg"
+    --output "dist/RoboMost-$version-$channel-macOS-$TARGET_ARCH.dmg"

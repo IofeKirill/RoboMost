@@ -207,8 +207,10 @@ def sign_and_verify(args, application, binaries, manifest, work):
     result = command(main, "--version", env=env)
     with (application / "Contents/Info.plist").open("rb") as stream:
         version = plistlib.load(stream)["CFBundleShortVersionString"]
-    if f"RoboMostAlpha {version}-alpha" != result:
-        raise ValueError("The macOS app must use the same alpha build as the published installer")
+    release_version = f"{version} Beta" if args.channel == "beta" else f"{version}-alpha"
+    expected = f"RoboMostAlpha {release_version}"
+    if result != expected:
+        raise ValueError(f"Expected app version {expected!r}, got {result!r}")
     command(node, "--version")
     packages = resources / "runtime/zmrobo/python/site-packages"
     command(python, "-I", "-B", "-c",
@@ -221,6 +223,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("build", "qt", "qt-licenses", "node", "python", "python-packages", "spike-compilers", "output"):
         parser.add_argument(f"--{name}", required=True, type=lambda path: Path(path).resolve())
+    parser.add_argument("--channel", choices=("alpha", "beta"), default="alpha",
+                        help="Release channel used when building the application")
     arduino = parser.add_mutually_exclusive_group(required=True)
     arduino.add_argument("--arduino-sdk", type=lambda path: Path(path).resolve())
     arduino.add_argument("--preview-without-arduino-sdk", action="store_true")

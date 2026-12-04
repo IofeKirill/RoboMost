@@ -4,6 +4,16 @@ on:
   push:
     branches: [main, macos-full]
   workflow_dispatch:
+    inputs:
+      architecture:
+        description: macOS architecture to build
+        type: choice
+        options: [arm64, x86_64, both]
+        default: arm64
+      timeout_minutes:
+        description: Maximum minutes per runner
+        type: number
+        default: 90
 
 permissions:
   contents: read
@@ -15,19 +25,16 @@ concurrency:
 jobs:
   build:
     name: macOS ${{ matrix.arch }}
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 90
+    runs-on: ${{ matrix.arch == 'arm64' && 'macos-15' || 'macos-15-intel' }}
+    timeout-minutes: ${{ inputs.timeout_minutes || 90 }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - arch: arm64
-            runner: macos-15
-          - arch: x86_64
-            runner: macos-15-intel
+        arch: ${{ fromJSON(inputs.architecture == 'arm64' && '["arm64"]' || inputs.architecture == 'x86_64' && '["x86_64"]' || '["arm64","x86_64"]') }}
     env:
       QT_VERSION: '6.8.3'
       TARGET_ARCH: ${{ matrix.arch }}
+      ROBOMOST_RELEASE_CHANNEL: beta
       CCACHE_DIR: ${{ github.workspace }}/.ccache
 
     steps:
@@ -71,7 +78,7 @@ jobs:
           cmake -S . -B build-macos -G Ninja \
             -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR" \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
-            -DROBOMOST_ALPHA=ON -DBUILD_TESTING=OFF \
+            -DROBOMOST_BETA=ON -DBUILD_TESTING=OFF \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_OSX_ARCHITECTURES="$TARGET_ARCH" \
             -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0
@@ -97,7 +104,7 @@ jobs:
       - name: Upload DMG
         uses: actions/upload-artifact@v4
         with:
-          name: RoboMost-macOS-${{ matrix.arch }}
+          name: RoboMost-Beta-macOS-${{ matrix.arch }}
           path: dist/*.dmg
           if-no-files-found: error
           retention-days: 1
