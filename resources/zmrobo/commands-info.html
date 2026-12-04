@@ -2479,6 +2479,23 @@ distance_mm = sensor.GetLaserDist(1, 1)
 if distance_mm != 8888:
     print(distance_mm)</code></pre><p><a href="https://www.yuque.com/zmrobo-en/robocode/hg40u6gfgm1degz3">Справка E7-RCU производителя</a></p>
 </div>
+<div id="trace.SetTraceV2Threshold" style="display: none;">
+<h1>Задать порог одного канала линейки</h1><p>Вручную устанавливает порог срабатывания отдельного канала модуля линии.</p><h2>Синтаксис</h2><pre><code>trace.SetTraceV2Threshold(port, channel, threshold)</code></pre><h2>Параметры</h2><table><tr><th>Параметр</th><th>Описание</th></tr><tr><td><code>port</code></td><td>Порт модуля слежения за линией, от P1 до P8.</td></tr><tr><td><code>channel</code></td><td>Номер датчика на семиканальной линейке от 1 до 7.</td></tr><tr><td><code>threshold</code></td><td>Новое пороговое значение для выбранного канала. Подбери его по измерениям над линией и фоном.</td></tr></table><p>Сними два показания через trace.GetTraceV2I2C(port, channel), на линии и на фоне, и выбери порог между ними.</p><h2>Пример</h2><pre><code>import trace
+
+trace.SetTraceV2Threshold(1, 3, 100)</code></pre><p><a href="https://www.yuque.com/zmrobo-en/robocode/vzrdzmtrq7fpa7kf">Справка E7-RCU производителя</a></p>
+</div>
+<div id="sensor.GetComStrCompare" style="display: none;">
+<h1>QR-код совпадает с текстом?</h1><p>Проверяет, совпадает ли текст QR-кода, прочитанного сканером BE-1747, с ожидаемой строкой.</p><h2>Синтаксис</h2><pre><code>sensor.GetComStrCompare(text)</code></pre><h2>Параметры</h2><table><tr><th>Параметр</th><th>Описание</th></tr><tr><td><code>text</code></td><td>Текст, с которым нужно сравнить содержимое QR-кода.</td></tr></table><h2>Результат</h2><p>Истина при совпадении текста.</p><p>Подключи BE-1747 к P8 и выбери на сканере кодировку GBK. Для первого опыта используй латиницу и цифры.</p><h2>Пример</h2><pre><code>import sensor
+
+if sensor.GetComStrCompare(&quot;start&quot;):
+    print(&quot;Code matched&quot;)</code></pre><p><a href="https://www.yuque.com/zmrobo-en/python/ga2dfezury64n9d9">Справка E7-RCU производителя</a></p>
+</div>
+<div id="sensor.GetScanCamera" style="display: none;">
+<h1>Прочитать текст QR-кода</h1><p>Считывает текст QR-кода со сканера BE-1747, подключённого к P8.</p><h2>Синтаксис</h2><pre><code>sensor.GetScanCamera()</code></pre><h2>Результат</h2><p>Возвращает текст, который передал сканер.</p><p>Для сравнения с известной строкой используй sensor.GetComStrCompare(text).</p><h2>Пример</h2><pre><code>import sensor
+
+text = sensor.GetScanCamera()
+print(text)</code></pre><p><a href="https://www.yuque.com/zmrobo-en/python/ga2dfezury64n9d9">Справка E7-RCU производителя</a></p>
+</div>
 </body>
 
 </html>

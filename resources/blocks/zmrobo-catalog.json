@@ -3538,15 +3538,16 @@
   {
     "id": "sensor.GetScanCamera",
     "name": "sensor.GetScanCamera",
-    "label": "Результат сканирования камеры",
-    "description": "Результат сканирования камеры. Вызов API: sensor.GetScanCamera. Аргументов нет.",
+    "label": "Прочитать текст QR-кода",
+    "description": "Считывает текст QR-кода со сканера BE-1747, подключённого к P8.",
     "args": [],
     "sets": {
       "E6": "Дополнительные датчики",
-      "E7": "Дополнительные датчики",
-      "M6": "Дополнительные датчики"
+      "M6": "Дополнительные датчики",
+      "E7": "Дополнительные датчики"
     },
-    "sim": false
+    "sim": false,
+    "output": true
   },
   {
     "id": "sensor.WriteRFID522",
@@ -3900,5 +3901,47 @@
       "E7": "Датчики"
     },
     "sim": true
+  },
+  {
+    "id": "trace.SetTraceV2Threshold",
+    "name": "trace.SetTraceV2Threshold",
+    "label": "Задать порог одного канала линейки",
+    "description": "Вручную устанавливает порог срабатывания отдельного канала модуля линии.",
+    "args": [
+      {
+        "label": "порт",
+        "value": 1
+      },
+      {
+        "label": "канал",
+        "value": 1
+      },
+      {
+        "label": "порог",
+        "value": 100
+      }
+    ],
+    "output": false,
+    "sets": {
+      "E7": "Датчики"
+    },
+    "sim": false
+  },
+  {
+    "id": "sensor.GetComStrCompare",
+    "name": "sensor.GetComStrCompare",
+    "label": "QR-код совпадает с текстом?",
+    "description": "Проверяет, совпадает ли текст QR-кода, прочитанного сканером BE-1747, с ожидаемой строкой.",
+    "args": [
+      {
+        "label": "ожидаемый текст",
+        "value": "start"
+      }
+    ],
+    "output": true,
+    "sets": {
+      "E7": "Дополнительные датчики"
+    },
+    "sim": false
   }
 ]

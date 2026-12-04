@@ -4789,7 +4789,7 @@
       ],
       "call": "sensor.GetScanCamera",
       "order": [],
-      "output": "number"
+      "output": "string"
     },
     {
       "separator": true,
@@ -10341,6 +10341,122 @@
         "MODE"
       ],
       "output": "number",
+      "controllers": [
+        "E7"
+      ]
+    },
+    {
+      "id": "rc_line_set_threshold_e7",
+      "group": "line",
+      "text": "Установить порог {T} канала {C} на модуле линии {P}",
+      "args": [
+        {
+          "name": "P",
+          "kind": "dropdown",
+          "value": 1,
+          "options": [
+            [
+              "P1",
+              1
+            ],
+            [
+              "P2",
+              2
+            ],
+            [
+              "P3",
+              3
+            ],
+            [
+              "P4",
+              4
+            ],
+            [
+              "P5",
+              5
+            ],
+            [
+              "P6",
+              6
+            ],
+            [
+              "P7",
+              7
+            ],
+            [
+              "P8",
+              8
+            ]
+          ]
+        },
+        {
+          "name": "C",
+          "kind": "dropdown",
+          "value": 1,
+          "options": [
+            [
+              "Канал 1",
+              1
+            ],
+            [
+              "Канал 2",
+              2
+            ],
+            [
+              "Канал 3",
+              3
+            ],
+            [
+              "Канал 4",
+              4
+            ],
+            [
+              "Канал 5",
+              5
+            ],
+            [
+              "Канал 6",
+              6
+            ],
+            [
+              "Канал 7",
+              7
+            ]
+          ]
+        },
+        {
+          "name": "T",
+          "kind": "number",
+          "value": 100
+        }
+      ],
+      "call": "trace.SetTraceV2Threshold",
+      "order": [
+        "P",
+        "C",
+        "T"
+      ],
+      "output": null,
+      "controllers": [
+        "E7"
+      ]
+    },
+    {
+      "id": "rc_scan_compare_e7",
+      "group": "extra",
+      "text": "QR-код сканера совпадает с {V}?",
+      "args": [
+        {
+          "name": "V",
+          "kind": "text",
+          "value": "start"
+        }
+      ],
+      "call": "sensor.GetComStrCompare",
+      "order": [
+        "V"
+      ],
+      "output": "boolean",
       "controllers": [
         "E7"
       ]

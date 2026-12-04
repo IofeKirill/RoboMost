@@ -228,7 +228,8 @@ test('E7 command cards and blocks expose the verified controller signatures', ()
         assert.ok(generated.includes(`${name}(${block.args.map(arg => JSON.stringify(arg.value)).join(', ')})`), id);
         assert.throws(() => generate({ ...p([{ ...call, id: name }]), controller: 'E7' }, catalog), /недоступна/);
     }
-    for (const id of ['sensor.SetLightSensorThreshold', 'sensor.GetLightSensorThreshold', 'motor.SetMotorConstSpeedValue']) {
+    for (const id of ['sensor.SetLightSensorThreshold', 'sensor.GetLightSensorThreshold', 'motor.SetMotorConstSpeedValue',
+        'trace.SetTraceV2Threshold', 'sensor.GetComStrCompare', 'sensor.GetScanCamera']) {
         assert.deepEqual(zmSource.find(card => card.id === id)?.controllers, ['E7']);
         assert.ok(catalog.some(card => card.id === id && card.sets.E7));
         assert.ok(zmHelp.includes(`id="${id}"`));

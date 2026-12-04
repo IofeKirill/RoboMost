@@ -3904,5 +3904,50 @@
     "categories": {
       "E7": "Датчики / Датчики расстояния"
     }
+  },
+  {
+    "id": "trace.SetTraceV2Threshold",
+    "title": "Задать порог одного канала линейки",
+    "signature": "trace.SetTraceV2Threshold(port, channel, threshold)",
+    "description": "Вручную устанавливает порог срабатывания отдельного канала модуля линии.",
+    "snippet": "trace.SetTraceV2Threshold(${1:1}, ${2:1}, ${3:100})",
+    "example": "import trace\n\ntrace.SetTraceV2Threshold(1, 3, 100)",
+    "category": "Датчики / Модуль линии",
+    "controllers": [
+      "E7"
+    ],
+    "categories": {
+      "E7": "Датчики / Модуль линии"
+    }
+  },
+  {
+    "id": "sensor.GetComStrCompare",
+    "title": "QR-код совпадает с текстом?",
+    "signature": "sensor.GetComStrCompare(text)",
+    "description": "Проверяет, совпадает ли текст QR-кода, прочитанного сканером BE-1747, с ожидаемой строкой.",
+    "snippet": "sensor.GetComStrCompare(${1:\"start\"})",
+    "example": "import sensor\n\nif sensor.GetComStrCompare(\"start\"):\n    print(\"Code matched\")",
+    "category": "Датчики / Сканер QR-кодов",
+    "controllers": [
+      "E7"
+    ],
+    "categories": {
+      "E7": "Датчики / Сканер QR-кодов"
+    }
+  },
+  {
+    "id": "sensor.GetScanCamera",
+    "title": "Прочитать текст QR-кода",
+    "signature": "sensor.GetScanCamera()",
+    "description": "Считывает текст QR-кода со сканера BE-1747, подключённого к P8.",
+    "snippet": "sensor.GetScanCamera()",
+    "example": "import sensor\n\ntext = sensor.GetScanCamera()\nprint(text)",
+    "category": "Датчики / Сканер QR-кодов",
+    "controllers": [
+      "E7"
+    ],
+    "categories": {
+      "E7": "Датчики / Сканер QR-кодов"
+    }
   }
 ]
