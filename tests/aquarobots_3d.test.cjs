@@ -10,10 +10,14 @@ const bundle = readFileSync(join(__dirname, '../resources/simulator3d/app.js'), 
 const browserStart = bundle.indexOf('  var $ = (id) => document.getElementById(id);');
 assert.ok(browserStart > 0);
 const load = new Function('document', `return ${bundle.slice(0, browserStart)}
-  return { Scene, Vec3, Quaternion2, WATER_ROBOT_PROFILES, createAquaSession, aquaSettings, aquaSeries };
+  return { Scene, Vec3, Quaternion2, World, SAPBroadphase, WATER_ROBOT_PROFILES, WaterEnvironment, WatercraftPhysics,
+    createAquaArena, createAquaColliders, createAquaObjects, createAquaCargo, createAquaSession, aquaSettings, aquaSeries };
 })();`);
 const canvasWithoutRenderer = { createElement: () => ({ getContext: () => null }) };
-const { Scene, Vec3, Quaternion2, WATER_ROBOT_PROFILES, createAquaSession, aquaSettings, aquaSeries } = load(canvasWithoutRenderer);
+const {
+    Scene, Vec3, Quaternion2, World, SAPBroadphase, WATER_ROBOT_PROFILES, WaterEnvironment, WatercraftPhysics,
+    createAquaArena, createAquaColliders, createAquaObjects, createAquaCargo, createAquaSession, aquaSettings, aquaSeries,
+} = load(canvasWithoutRenderer);
 
 function advance(session, seconds) {
     for (let frame = 0; frame < Math.round(60 * seconds); ++frame) session.step(1 / 60);
@@ -126,3 +130,49 @@ test('the training session detects cargo supported by the red platform and loses
         session.dispose();
     }
 });
+
+const approaches = {
+    'aqua-ev3': { offset: 0.006, heading: 0, right: 1 },
+    'aqua-zmrobo': { offset: 0.006, heading: 0.21, right: 0.94 },
+    'aqua-uno': { offset: 0.070, heading: 0, right: 1 },
+};
+
+for (const [id, approach] of Object.entries(approaches)) {
+    test(`${id} can topple a tower without moving the cup with cargo on its deck`, () => {
+        const world = new World({ gravity: new Vec3(0, -9.81, 0) });
+        world.broadphase = new SAPBroadphase(world);
+        world.solver.iterations = 12;
+        world.defaultContactMaterial.friction = 0.24;
+        world.defaultContactMaterial.restitution = 0.08;
+        const arena = createAquaArena(17);
+        const environment = new WaterEnvironment();
+        createAquaColliders(world, arena);
+        const objects = createAquaObjects(arena, { world });
+        const [port] = objects.ports;
+        const craft = new WatercraftPhysics({
+            world, environment, profile: WATER_ROBOT_PROFILES[id],
+            position: [port.x - port.side * 0.85, null, port.z + approach.offset],
+            heading: (port.side > 0 ? 0 : Math.PI) + approach.heading,
+        });
+        const cargo = createAquaCargo({ world, craft, environment });
+        craft.setDrive(1, approach.right);
+        const dt = 1 / 240;
+        let front = false;
+        const sides = new Set();
+        for (let frame = 0; frame < 5.5 * 240; ++frame) {
+            const time = frame * dt;
+            cargo.prepareStep(dt, time, { extension: 0, grip: 0 });
+            craft.prepareStep(dt, time);
+            objects.prepareStep(dt, time);
+            world.step(dt);
+            cargo.afterStep(dt, time + dt);
+            const [impact] = objects.update(dt, null, time + dt).contacts;
+            front ||= impact.front;
+            for (const side of impact.sides) sides.add(side);
+        }
+        assert.ok(front && port.towerDown, JSON.stringify(port.status));
+        assert.equal(sides.size, 0);
+        assert.ok(!port.cupMoved && !port.fallen && !port.spilled, JSON.stringify(port.status));
+        cargo.dispose();
+    });
+}
