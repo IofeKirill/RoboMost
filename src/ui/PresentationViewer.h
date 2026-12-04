@@ -6,6 +6,7 @@
 #include <QDir>
 #include <QHBoxLayout>
 #include <QImage>
+#include <QKeyEvent>
 #include <QLabel>
 #include <QPainter>
 #include <QPushButton>
@@ -53,7 +54,8 @@ class PresentationViewer final : public QDialog {
                           Qt::WindowCloseButtonHint),
           m_directory(directory), m_slides(slides), m_slide(new PresentationSlide(this)),
           m_previous(new QPushButton(Localization::text("Предыдущий слайд"), this)),
-          m_next(new QPushButton(Localization::text("Следующий слайд"), this)), m_pageNumber(new QLabel(this)) {
+          m_next(new QPushButton(Localization::text("Следующий слайд"), this)), m_pageNumber(new QLabel(this)),
+          m_fullscreen(new QPushButton(Localization::text("Во весь экран"), this)) {
         setObjectName(QStringLiteral("presentationViewer"));
         setAttribute(Qt::WA_DeleteOnClose);
         setWindowTitle(title);
@@ -63,19 +65,23 @@ class PresentationViewer final : public QDialog {
         auto *controls = new QHBoxLayout;
         m_previous->setObjectName(QStringLiteral("presentationPrevious"));
         m_next->setObjectName(QStringLiteral("presentationNext"));
+        m_fullscreen->setObjectName(QStringLiteral("presentationFullscreen"));
+        m_fullscreen->setToolTip(QStringLiteral("F11"));
         m_pageNumber->setObjectName(QStringLiteral("presentationPageNumber"));
         m_pageNumber->setAlignment(Qt::AlignCenter);
         auto *close = new QPushButton(Localization::text("Закрыть"), this);
         close->setObjectName(QStringLiteral("presentationClose"));
-        for (auto *button : {m_previous, m_next, close}) button->setAutoDefault(false);
+        for (auto *button : {m_previous, m_next, m_fullscreen, close}) button->setAutoDefault(false);
         controls->addWidget(m_previous);
         controls->addWidget(m_next);
         controls->addWidget(m_pageNumber, 1);
+        controls->addWidget(m_fullscreen);
         controls->addWidget(close);
         layout->addLayout(controls);
 
         connect(m_previous, &QPushButton::clicked, this, [this] { showPage(m_page - 1); });
         connect(m_next, &QPushButton::clicked, this, [this] { showPage(m_page + 1); });
+        connect(m_fullscreen, &QPushButton::clicked, this, &PresentationViewer::toggleFullscreen);
         connect(close, &QPushButton::clicked, this, &QDialog::close);
         const auto shortcut = [this](const QKeySequence &keys, auto action) {
             auto *key = new QShortcut(keys, this);
@@ -88,13 +94,40 @@ class PresentationViewer final : public QDialog {
         shortcut(QKeySequence(Qt::Key_PageDown), [this] { showPage(m_page + 1); });
         shortcut(QKeySequence(Qt::Key_Home), [this] { showPage(0); });
         shortcut(QKeySequence(Qt::Key_End), [this] { showPage(m_slides.size() - 1); });
+        shortcut(QKeySequence(Qt::Key_F11), [this] { toggleFullscreen(); });
 
         const auto area = parent->screen()->availableGeometry().size();
         resize(qMin(1160, area.width() * 9 / 10), qMin(740, area.height() * 9 / 10));
         showPage(0);
     }
 
+  protected:
+    void keyPressEvent(QKeyEvent *event) override {
+        if (event->key() == Qt::Key_Escape && isFullScreen()) {
+            toggleFullscreen();
+            event->accept();
+            return;
+        }
+        QDialog::keyPressEvent(event);
+    }
+
+    void changeEvent(QEvent *event) override {
+        QDialog::changeEvent(event);
+        if (event->type() == QEvent::WindowStateChange)
+            m_fullscreen->setText(Localization::text(isFullScreen() ? "Выйти из полноэкранного режима" : "Во весь экран"));
+    }
+
   private:
+    void toggleFullscreen() {
+        if (isFullScreen()) {
+            if (m_wasMaximized) showMaximized();
+            else showNormal();
+        } else {
+            m_wasMaximized = isMaximized();
+            showFullScreen();
+        }
+    }
+
     void showPage(int page) {
         if (page < 0 || page >= m_slides.size() || page == m_page) return;
         m_page = page;
@@ -110,6 +143,8 @@ class PresentationViewer final : public QDialog {
     QPushButton *m_previous;
     QPushButton *m_next;
     QLabel *m_pageNumber;
+    QPushButton *m_fullscreen;
+    bool m_wasMaximized = false;
     int m_page = -1;
 };
 

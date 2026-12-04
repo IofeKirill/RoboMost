@@ -22,6 +22,7 @@ class QTimer;
 namespace studio {
 
 class CodeMinimap;
+class CodeSearchPanel;
 
 class CodeEditor : public QPlainTextEdit {
     Q_OBJECT
@@ -52,6 +53,7 @@ class CodeEditor : public QPlainTextEdit {
     QString language() const;
     void setMinimapVisible(bool visible);
     bool minimapVisible() const;
+    void openSearch(bool replace = false);
     // Pass a controller-filtered catalog when the selected robot changes.
     void setPythonCommands(const QJsonArray &commands);
     void setNXCCommands(const QJsonArray &commands);
@@ -76,8 +78,12 @@ class CodeEditor : public QPlainTextEdit {
 
   private:
     friend class CodeMinimap;
+    friend class CodeSearchPanel;
     QWidget *gutter_ = nullptr;
     CodeMinimap *minimap_ = nullptr;
+    CodeSearchPanel *searchPanel_ = nullptr;
+    QList<QPair<int, int>> highlightedOccurrences_;
+    QTimer *occurrenceRefresh_ = nullptr;
     QCompleter *completer_ = nullptr;
     QSyntaxHighlighter *highlighter_ = nullptr;
     QStringList portAliases_;
@@ -112,6 +118,7 @@ class CodeEditor : public QPlainTextEdit {
     void updateGutterWidth();
     void updateGutter(const QRect &rect, int dy);
     void highlightSelections();
+    void refreshOccurrences();
     void applyTheme();
     void applyPreferredFontSize();
     void refreshLanguage();

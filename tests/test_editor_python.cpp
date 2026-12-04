@@ -334,12 +334,12 @@ int main(int argc, char **argv) {
         const auto stringColor = format(block, 14).foreground();
         check(stringColor == format(block, 19).foreground(), "hash inside a string remains string-colored");
         block = block.next();
-        check(block.userState() == 3, "triple double quote opens persistent state");
+        check(format(block, 17).foreground() == stringColor, "triple double quote starts a string");
         block = block.next();
         check(format(block, 0).foreground() == stringColor && format(block, 22).foreground() == stringColor, "multiline string overrides keywords, commands and hash");
-        check(block.userState() == 3, "triple quote state crosses lines");
         block = block.next();
-        check(block.userState() == 0 && format(block, 0).foreground() == stringColor, "closing triple quote exits string state");
+        check(format(block, 0).foreground() == stringColor && format(block.next(), 0).foreground() != stringColor,
+              "closing triple quote exits string state");
         block = block.next().next();
         check(format(block, 0).foreground().style() == Qt::NoBrush && format(block, 6).foreground().style() == Qt::NoBrush, "C++-only words have no Python keyword/API highlighting");
         check(!editor.isModified(), "highlight/theme changes preserve saved state");

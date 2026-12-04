@@ -7,6 +7,7 @@
 #include <QAbstractItemView>
 #include <QAction>
 #include <QApplication>
+#include <QCheckBox>
 #include <QContextMenuEvent>
 #include <QDynamicPropertyChangeEvent>
 #include <QCompleter>
@@ -16,9 +17,12 @@
 #include <QFontDatabase>
 #include <QFontInfo>
 #include <QHelpEvent>
+#include <QHBoxLayout>
 #include <QImage>
 #include <QKeyEvent>
 #include <QKeySequence>
+#include <QLabel>
+#include <QLineEdit>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QMenu>
@@ -26,16 +30,20 @@
 #include <QPainter>
 #include <QPixmap>
 #include <QPixmapCache>
+#include <QPushButton>
 #include <QRegularExpression>
 #include <QSettings>
 #include <QSet>
 #include <QScrollBar>
+#include <QShortcut>
 #include <QStandardItemModel>
 #include <QSyntaxHighlighter>
 #include <QTextBlock>
 #include <QTextLayout>
 #include <QTimer>
 #include <QToolTip>
+#include <QToolButton>
+#include <QVBoxLayout>
 #include <QWheelEvent>
 #include <algorithm>
 
@@ -56,6 +64,105 @@ QColor indentationColor(int level, bool lightTheme) {
     static const char *dark[] = {"#3b2d42", "#423923", "#234236", "#243a50", "#37304d", "#463228"};
     static const char *light[] = {"#f6dfe9", "#f3e9c9", "#ddefdf", "#dcecf9", "#eae1f8", "#f3e3d6"};
     return QColor(QLatin1String(lightTheme ? light[level % 6] : dark[level % 6]));
+}
+
+using TextRange = QPair<int, int>;
+
+QList<TextRange> matchingText(const QTextDocument *document, const QString &query,
+                              bool caseSensitive, bool wholeWords = false) {
+    if (query.isEmpty()) return {};
+    QString pattern = QRegularExpression::escape(query);
+    if (wholeWords)
+        pattern = QStringLiteral("(?<![\\p{L}\\p{N}\\p{M}_])%1(?![\\p{L}\\p{N}\\p{M}_])").arg(pattern);
+    const QRegularExpression expression(pattern, caseSensitive ? QRegularExpression::NoPatternOption
+                                                               : QRegularExpression::CaseInsensitiveOption);
+    QList<TextRange> ranges;
+    auto matches = expression.globalMatch(document->toPlainText());
+    while (matches.hasNext()) {
+        const auto match = matches.next();
+        ranges.append({static_cast<int>(match.capturedStart()), static_cast<int>(match.capturedEnd())});
+    }
+    return ranges;
+}
+
+QTextCursor cursorForRange(QTextDocument *document, const TextRange &range) {
+    QTextCursor cursor(document);
+    cursor.setPosition(range.first);
+    cursor.setPosition(range.second, QTextCursor::KeepAnchor);
+    return cursor;
+}
+
+QColor bracketColor(int level, bool lightTheme) {
+    static const char *dark[] = {"#f4cf77", "#f0a8e7", "#81dfc4", "#9dcbff", "#c5b5ff", "#f8b49b"};
+    static const char *light[] = {"#795400", "#962371", "#006b56", "#1d5e9e", "#62499b", "#9a4324"};
+    return syntaxColor(dark[level % 6], light[level % 6], lightTheme);
+}
+
+const QString openingBrackets = QStringLiteral("([{");
+const QString closingBrackets = QStringLiteral(")]}");
+
+enum BlockLexicalState {
+    Code,
+    CppBlockComment,
+    PythonTripleSingle,
+    PythonTripleDouble,
+    CppRawString,
+    ContinuedSingleQuote,
+    ContinuedDoubleQuote,
+    CppLineComment
+};
+
+int lexicalState(int state) {
+    return state < 0 ? Code : state & 7;
+}
+
+struct CodeBracket {
+    int offset;
+    QChar character;
+    bool unmatchedClosing;
+};
+
+struct BracketBlockData : QTextBlockUserData {
+    QVector<CodeBracket> brackets;
+    QString openBrackets;
+    QString rawStringEnd;
+};
+
+const BracketBlockData *bracketData(const QTextBlock &block) {
+    return block.isValid() ? static_cast<const BracketBlockData *>(block.userData()) : nullptr;
+}
+
+const CodeBracket *codeBracketAt(const QTextDocument *document, int position) {
+    if (position < 0 || position >= document->characterCount() - 1) return nullptr;
+    const auto block = document->findBlock(position);
+    const auto *data = bracketData(block);
+    if (!data) return nullptr;
+    const int offset = position - block.position();
+    const auto found = std::lower_bound(data->brackets.cbegin(), data->brackets.cend(), offset,
+                                        [](const CodeBracket &bracket, int at) { return bracket.offset < at; });
+    return found != data->brackets.cend() && found->offset == offset ? &*found : nullptr;
+}
+
+int continuedQuote(QChar quote) {
+    return quote == QLatin1Char('\'') ? ContinuedSingleQuote : ContinuedDoubleQuote;
+}
+
+QChar quoteInState(int state) {
+    if (state == ContinuedSingleQuote) return QLatin1Char('\'');
+    if (state == ContinuedDoubleQuote) return QLatin1Char('"');
+    return {};
+}
+
+bool scanQuotedText(const QString &text, int &position, QChar quote) {
+    while (position < text.size()) {
+        const auto character = text[position++];
+        if (character == quote) return false;
+        if (character == QLatin1Char('\\')) {
+            if (position == text.size()) return true;
+            ++position;
+        }
+    }
+    return false;
 }
 
 QString pythonCommandName(const QJsonObject &command) {
@@ -91,9 +198,10 @@ struct PythonLine {
 
 PythonLine pythonLine(const QString &text, int previousBlockState) {
     PythonLine result;
-    QString triple = previousBlockState == 2 ? QStringLiteral("'''")
-                     : previousBlockState == 3 ? QStringLiteral("\"\"\"") : QString();
-    QChar quote;
+    const int state = lexicalState(previousBlockState);
+    QString triple = state == PythonTripleSingle ? QStringLiteral("'''")
+                     : state == PythonTripleDouble ? QStringLiteral("\"\"\"") : QString();
+    QChar quote = quoteInState(state);
     int i = 0;
     while (i < text.size()) {
         if (!triple.isEmpty()) {
@@ -347,19 +455,65 @@ class CppHighlighter final : public QSyntaxHighlighter {
         // Lex strings and comments after keywords so their contents stay one color.
         const QColor stringColor = syntaxColor("#c3e88d", "#456b1f", lightTheme_);
         const QColor commentColor = syntaxColor("#85c990", "#336e43", lightTheme_);
+        auto *data = new BracketBlockData;
+        if (const auto *previous = bracketData(currentBlock().previous())) {
+            data->openBrackets = previous->openBrackets;
+            data->rawStringEnd = previous->rawStringEnd;
+        }
+        int state = Code;
         if (python_) {
             highlightLibraries(text);
-            highlightPython(text, stringColor, commentColor);
-            highlightIndentation(text);
+            state = highlightPython(text, stringColor, commentColor, *data);
+        } else {
+            state = highlightCpp(text, stringColor, commentColor, *data);
+        }
+        const auto *old = bracketData(currentBlock());
+        int changeBit = qMax(0, currentBlockState()) & 8;
+        // Qt rehighlights the following block when the state changes. Toggle
+        // the extra bit whenever its incoming bracket or raw string context changes.
+        if (!old || old->openBrackets != data->openBrackets || old->rawStringEnd != data->rawStringEnd)
+            changeBit ^= 8;
+        setCurrentBlockState(state | changeBit);
+        setCurrentBlockUserData(data);
+        highlightIndentation(text);
+    }
+
+  private:
+    void highlightBracket(QChar character, int offset, BracketBlockData &data) {
+        const auto opening = openingBrackets.indexOf(character);
+        if (opening >= 0) {
+            setFormat(offset, 1, bracketColor(int(data.openBrackets.size()), lightTheme_));
+            data.openBrackets.append(character);
+            data.brackets.append({offset, character, false});
             return;
         }
-        bool inComment = previousBlockState() == 1;
+        const auto closing = closingBrackets.indexOf(character);
+        if (closing < 0) return;
+        const bool unmatched = data.openBrackets.isEmpty() || data.openBrackets.back() != openingBrackets[closing];
+        if (unmatched) {
+            setFormat(offset, 1, syntaxColor("#ff8a95", "#a41d3c", lightTheme_));
+        } else {
+            data.openBrackets.chop(1);
+            setFormat(offset, 1, bracketColor(int(data.openBrackets.size()), lightTheme_));
+        }
+        data.brackets.append({offset, character, unmatched});
+    }
+
+    int highlightCpp(const QString &text, const QColor &stringColor, const QColor &commentColor,
+                     BracketBlockData &data) {
+        int state = lexicalState(previousBlockState());
+        if (state == CppLineComment) {
+            setFormat(0, int(text.size()), commentColor);
+            return text.endsWith(QLatin1Char('\\')) ? CppLineComment : Code;
+        }
         static const QRegularExpression includeHeader(
             QStringLiteral("^\\s*#\\s*include\\s*(<[^>]+>)"));
+        static const QRegularExpression rawOpening(QStringLiteral(R"raw(R"([^ ()\\\t\r\n]{0,16})\()raw"));
+        static const QRegularExpression number(QStringLiteral(R"(\G[0-9](?:[eEpP][+-]|[A-Za-z_0-9.]|'[A-Za-z_0-9])*)"));
         const auto header = customCpp_ ? includeHeader.match(text) : QRegularExpressionMatch();
         int i = 0;
         while (i < text.size()) {
-            if (inComment) {
+            if (state == CppBlockComment) {
                 const int start = i;
                 const int end = static_cast<int>(text.indexOf(QStringLiteral("*/"), i));
                 if (end < 0) {
@@ -368,43 +522,64 @@ class CppHighlighter final : public QSyntaxHighlighter {
                 }
                 i = end + 2;
                 setFormat(start, i - start, commentColor);
-                inComment = false;
+                state = Code;
+            } else if (state == CppRawString) {
+                const int start = i;
+                const int end = int(text.indexOf(data.rawStringEnd, i));
+                if (end < 0) {
+                    setFormat(start, int(text.size()) - start, stringColor);
+                    break;
+                }
+                i = end + int(data.rawStringEnd.size());
+                setFormat(start, i - start, stringColor);
+                data.rawStringEnd.clear();
+                state = Code;
+            } else if (const auto quote = quoteInState(state); !quote.isNull()) {
+                const int start = i;
+                state = scanQuotedText(text, i, quote) ? continuedQuote(quote) : Code;
+                setFormat(start, i - start, stringColor);
             } else if (header.hasMatch() && i == header.capturedStart(1)) {
                 setFormat(i, static_cast<int>(header.capturedLength(1)), stringColor);
                 i = static_cast<int>(header.capturedEnd(1));
             } else if (text.mid(i, 2) == QStringLiteral("//")) {
                 setFormat(i, static_cast<int>(text.size()) - i, commentColor);
-                break;
+                return text.endsWith(QLatin1Char('\\')) ? CppLineComment : Code;
             } else if (text.mid(i, 2) == QStringLiteral("/*")) {
                 const int start = i;
                 const int end = static_cast<int>(text.indexOf(QStringLiteral("*/"), i + 2));
                 if (end < 0) {
                     setFormat(start, static_cast<int>(text.size()) - start, commentColor);
-                    inComment = true;
-                    break;
+                    return CppBlockComment;
                 }
                 i = end + 2;
                 setFormat(start, i - start, commentColor);
+            } else if (text.mid(i, 2) == QStringLiteral("R\"")) {
+                const auto raw = rawOpening.match(text, i);
+                if (raw.capturedStart() == i) {
+                    data.rawStringEnd = QLatin1Char(')') + raw.captured(1) + QLatin1Char('"');
+                    setFormat(i, int(raw.capturedLength()), stringColor);
+                    i = int(raw.capturedEnd());
+                    state = CppRawString;
+                } else {
+                    ++i;
+                }
+            } else if (text[i] >= QLatin1Char('0') && text[i] <= QLatin1Char('9') &&
+                       (i == 0 || (!text[i - 1].isLetterOrNumber() && text[i - 1] != QLatin1Char('_')))) {
+                // A digit separator in a numeric literal is not a character literal.
+                i = qMax(i + 1, int(number.match(text, i).capturedEnd()));
             } else if (text[i] == QLatin1Char('"') || text[i] == QLatin1Char('\'')) {
                 const int start = i;
                 const QChar quote = text[i++];
-                while (i < text.size()) {
-                    if (text[i] == QLatin1Char('\\')) {
-                        i += 2;
-                        continue;
-                    }
-                    if (text[i++] == quote)
-                        break;
-                }
-                setFormat(start, qMin(i, static_cast<int>(text.size())) - start, stringColor);
-            } else
+                state = scanQuotedText(text, i, quote) ? continuedQuote(quote) : Code;
+                setFormat(start, i - start, stringColor);
+            } else {
+                highlightBracket(text[i], i, data);
                 ++i;
+            }
         }
-        setCurrentBlockState(inComment ? 1 : 0);
-        highlightIndentation(text);
+        return text.isEmpty() && !quoteInState(state).isNull() ? Code : state;
     }
 
-  private:
     struct Rule {
         QRegularExpression expression;
         QTextCharFormat format;
@@ -491,21 +666,27 @@ class CppHighlighter final : public QSyntaxHighlighter {
         }
     }
 
-    void highlightPython(const QString &text, const QColor &stringColor, const QColor &commentColor) {
-        int triple = previousBlockState() == 2 || previousBlockState() == 3 ? previousBlockState() : 0;
+    int highlightPython(const QString &text, const QColor &stringColor, const QColor &commentColor,
+                        BracketBlockData &data) {
+        int state = lexicalState(previousBlockState());
         int i = 0;
         while (i < text.size()) {
             const int start = i;
-            if (triple) {
-                const QString delimiter(triple == 2 ? "'''" : "\"\"\"");
-                bool closed = false;
+            if (state == PythonTripleSingle || state == PythonTripleDouble) {
+                const QString delimiter(state == PythonTripleSingle ? "'''" : "\"\"\"");
                 while (i < text.size()) {
                     if (text[i] == QLatin1Char('\\')) { i += 2; continue; }
-                    if (text.mid(i, 3) == delimiter) { i += 3; closed = true; break; }
+                    if (text.mid(i, 3) == delimiter) {
+                        i += 3;
+                        state = Code;
+                        break;
+                    }
                     ++i;
                 }
                 setFormat(start, qMin(i, int(text.size())) - start, stringColor);
-                if (closed) triple = 0;
+            } else if (const auto quote = quoteInState(state); !quote.isNull()) {
+                state = scanQuotedText(text, i, quote) ? continuedQuote(quote) : Code;
+                setFormat(start, i - start, stringColor);
             } else if (text[i] == QLatin1Char('#')) {
                 setFormat(i, int(text.size()) - i, commentColor);
                 break;
@@ -513,21 +694,21 @@ class CppHighlighter final : public QSyntaxHighlighter {
                 const QChar quote = text[i];
                 const QString delimiter(3, quote);
                 if (text.mid(i, 3) == delimiter) {
-                    triple = quote == QLatin1Char('\'') ? 2 : 3;
+                    state = quote == QLatin1Char('\'') ? PythonTripleSingle : PythonTripleDouble;
                     i += 3;
                     setFormat(start, 3, stringColor);
                     // The next iteration consumes the rest of this triple string.
                 } else {
                     ++i;
-                    while (i < text.size()) {
-                        if (text[i] == QLatin1Char('\\')) { i += 2; continue; }
-                        if (text[i++] == quote) break;
-                    }
-                    setFormat(start, qMin(i, int(text.size())) - start, stringColor);
+                    state = scanQuotedText(text, i, quote) ? continuedQuote(quote) : Code;
+                    setFormat(start, i - start, stringColor);
                 }
-            } else ++i;
+            } else {
+                highlightBracket(text[i], i, data);
+                ++i;
+            }
         }
-        setCurrentBlockState(triple);
+        return text.isEmpty() && !quoteInState(state).isNull() ? Code : state;
     }
 
     void highlightIndentation(const QString &text) {
@@ -785,6 +966,250 @@ class CodeMinimap final : public QWidget {
     }
 };
 
+class CodeSearchPanel final : public QWidget {
+  public:
+    explicit CodeSearchPanel(CodeEditor *editor) : QWidget(editor), editor_(editor) {
+        setObjectName(QStringLiteral("codeSearchPanel"));
+        setFont(QApplication::font());
+        setAutoFillBackground(true);
+        auto *layout = new QVBoxLayout(this);
+        layout->setContentsMargins(6, 4, 6, 4);
+        layout->setSpacing(4);
+        auto *findRow = new QHBoxLayout;
+        layout->addLayout(findRow);
+        query_ = makeField("codeSearchQuery", Localization::text("Поиск по коду"), this);
+        findRow->addWidget(query_, 1);
+        count_ = new QLabel(this);
+        count_->setObjectName(QStringLiteral("codeSearchCount"));
+        findRow->addWidget(count_);
+        previous_ = makeToolButton(findRow, QStringLiteral("↑"), Localization::text("Предыдущее совпадение (Shift+F3)"));
+        next_ = makeToolButton(findRow, QStringLiteral("↓"), Localization::text("Следующее совпадение (F3)"));
+        caseSensitive_ = new QCheckBox(Localization::text("С учётом регистра"), this);
+        wholeWords_ = new QCheckBox(Localization::text("Слово целиком"), this);
+        caseSensitive_->setObjectName(QStringLiteral("codeSearchCaseSensitive"));
+        wholeWords_->setObjectName(QStringLiteral("codeSearchWholeWords"));
+        findRow->addWidget(caseSensitive_);
+        findRow->addWidget(wholeWords_);
+        replaceToggle_ = makeToolButton(findRow, QStringLiteral("±"), Localization::text("Режим замены (Ctrl+H)"));
+        replaceToggle_->setCheckable(true);
+        auto *close = makeToolButton(findRow, QStringLiteral("×"), Localization::text("Закрыть поиск (Esc)"));
+
+        replaceRow_ = new QWidget(this);
+        layout->addWidget(replaceRow_);
+        auto *replaceLayout = new QHBoxLayout(replaceRow_);
+        replaceLayout->setContentsMargins(0, 0, 0, 0);
+        replacement_ = makeField("codeSearchReplacement", Localization::text("Заменить на"), replaceRow_);
+        replaceLayout->addWidget(replacement_, 1);
+        replace_ = new QPushButton(Localization::text("Заменить"), replaceRow_);
+        replace_->setObjectName(QStringLiteral("codeSearchReplace"));
+        replace_->setAutoDefault(false);
+        replaceLayout->addWidget(replace_);
+        replaceAll_ = new QPushButton(Localization::text("Заменить всё"), replaceRow_);
+        replaceAll_->setObjectName(QStringLiteral("codeSearchReplaceAll"));
+        replaceAll_->setAutoDefault(false);
+        replaceLayout->addWidget(replaceAll_);
+        replaceRow_->hide();
+        hide();
+
+        const auto refreshQuery = [this] {
+            refreshMatches();
+            selectMatchFrom(editor_->textCursor().selectionStart());
+            editor_->highlightSelections();
+        };
+        connect(query_, &QLineEdit::textChanged, this, refreshQuery);
+        connect(caseSensitive_, &QCheckBox::toggled, this, refreshQuery);
+        connect(wholeWords_, &QCheckBox::toggled, this, refreshQuery);
+        connect(previous_, &QToolButton::clicked, this, [this] { navigate(true); });
+        connect(next_, &QToolButton::clicked, this, [this] { navigate(false); });
+        connect(replace_, &QPushButton::clicked, this, &CodeSearchPanel::replaceCurrent);
+        connect(replaceAll_, &QPushButton::clicked, this, &CodeSearchPanel::replaceEveryMatch);
+        connect(close, &QToolButton::clicked, this, &CodeSearchPanel::dismiss);
+        connect(replaceToggle_, &QToolButton::toggled, this, [this](bool visible) {
+            replaceRow_->setVisible(visible);
+            editor_->updateGutterWidth();
+        });
+        auto *escape = new QShortcut(QKeySequence(Qt::Key_Escape), this);
+        escape->setContext(Qt::WidgetWithChildrenShortcut);
+        connect(escape, &QShortcut::activated, this, &CodeSearchPanel::dismiss);
+        query_->installEventFilter(this);
+        replacement_->installEventFilter(this);
+    }
+
+    void open(bool replace) {
+        const auto selected = editor_->textCursor().selectedText();
+        const bool seedQuery = (isHidden() || activeIndex() < 0) && !selected.trimmed().isEmpty()
+            && !selected.contains(QChar::ParagraphSeparator) && !selected.contains(QChar::LineSeparator);
+        show();
+        const bool editable = !editor_->isReadOnly();
+        replaceToggle_->setVisible(editable);
+        replaceToggle_->setChecked(editable && replace);
+        editor_->updateGutterWidth();
+        if (seedQuery) query_->setText(selected);
+        refreshMatches();
+        if (activeIndex() < 0) selectMatchFrom(editor_->textCursor().selectionStart());
+        auto *field = editable && replace && !query_->text().isEmpty() ? replacement_ : query_;
+        field->setFocus(Qt::ShortcutFocusReason);
+        field->selectAll();
+        editor_->highlightSelections();
+    }
+
+    void dismiss() {
+        hide();
+        editor_->updateGutterWidth();
+        editor_->setFocus(Qt::ShortcutFocusReason);
+        editor_->refreshOccurrences();
+    }
+
+    void navigate(bool backward) {
+        if (matchesDirty_) refreshMatches();
+        if (matches_.isEmpty()) return;
+        const auto cursor = editor_->textCursor();
+        const auto active = activeIndex();
+        if (active >= 0) {
+            const auto step = backward ? matches_.size() - 1 : 1;
+            selectMatch((active + step) % matches_.size());
+        } else if (backward) {
+            const auto index = firstMatchAtOrAfter(cursor.selectionStart());
+            selectMatch(index > 0 ? index - 1 : matches_.size() - 1);
+        } else {
+            selectMatchFrom(cursor.selectionEnd());
+        }
+    }
+
+    void refreshMatches() {
+        matches_ = matchingText(editor_->document(), query_->text(), caseSensitive_->isChecked(), wholeWords_->isChecked());
+        matchesDirty_ = false;
+        updateCount();
+    }
+
+    void invalidateMatches() {
+        matches_.clear();
+        matchesDirty_ = true;
+    }
+
+    void updateResults() {
+        if (matchesDirty_) refreshMatches();
+        else updateCount();
+    }
+
+    void updateCount() {
+        const auto active = activeIndex();
+        count_->setText(query_->text().isEmpty() ? QString()
+                        : matches_.isEmpty() ? Localization::text("Совпадений нет")
+                        : active < 0 ? Localization::text("Найдено %1").arg(matches_.size())
+                        : Localization::text("%1 из %2").arg(active + 1).arg(matches_.size()));
+        previous_->setEnabled(!matches_.isEmpty());
+        next_->setEnabled(!matches_.isEmpty());
+        replace_->setEnabled(!matches_.isEmpty() && !editor_->isReadOnly());
+        replaceAll_->setEnabled(replace_->isEnabled());
+    }
+
+    const QList<TextRange> &matches() const { return matches_; }
+
+  protected:
+    bool eventFilter(QObject *watched, QEvent *event) override {
+        if (event->type() == QEvent::KeyPress) {
+            auto *key = static_cast<QKeyEvent *>(event);
+            if (key->key() == Qt::Key_Return || key->key() == Qt::Key_Enter) {
+                if (watched == query_) navigate(key->modifiers().testFlag(Qt::ShiftModifier));
+                else replaceCurrent();
+                return true;
+            }
+        }
+        return QWidget::eventFilter(watched, event);
+    }
+
+  private:
+    CodeEditor *editor_;
+    QLineEdit *query_, *replacement_;
+    QLabel *count_;
+    QCheckBox *caseSensitive_, *wholeWords_;
+    QToolButton *previous_, *next_, *replaceToggle_;
+    QWidget *replaceRow_;
+    QPushButton *replace_, *replaceAll_;
+    QList<TextRange> matches_;
+    bool matchesDirty_ = true;
+
+    static QLineEdit *makeField(const char *name, const QString &label, QWidget *parent) {
+        auto *field = new QLineEdit(parent);
+        field->setObjectName(QLatin1String(name));
+        field->setPlaceholderText(label);
+        field->setAccessibleName(label);
+        field->setMinimumWidth(80);
+        return field;
+    }
+
+    QToolButton *makeToolButton(QHBoxLayout *layout, const QString &text, const QString &label) {
+        auto *button = new QToolButton(this);
+        button->setText(text);
+        button->setToolTip(label);
+        button->setAccessibleName(label);
+        layout->addWidget(button);
+        return button;
+    }
+
+    qsizetype firstMatchAtOrAfter(int position) const {
+        const auto first = std::lower_bound(matches_.cbegin(), matches_.cend(), position,
+            [](const TextRange &match, int at) { return match.first < at; });
+        return first - matches_.cbegin();
+    }
+
+    qsizetype activeIndex() const {
+        const auto cursor = editor_->textCursor();
+        if (!cursor.hasSelection()) return -1;
+        const auto index = firstMatchAtOrAfter(cursor.selectionStart());
+        if (index >= matches_.size()) return -1;
+        const auto &match = matches_[index];
+        return match.first == cursor.selectionStart() && match.second == cursor.selectionEnd()
+            ? index : -1;
+    }
+
+    void selectMatch(qsizetype index) {
+        editor_->setTextCursor(cursorForRange(editor_->document(), matches_[index]));
+        editor_->ensureCursorVisible();
+        updateCount();
+    }
+
+    void selectMatchFrom(int position) {
+        if (matches_.isEmpty()) return;
+        const auto index = firstMatchAtOrAfter(position);
+        selectMatch(index < matches_.size() ? index : 0);
+    }
+
+    void replaceCurrent() {
+        if (editor_->isReadOnly()) return;
+        if (matchesDirty_) refreshMatches();
+        const auto index = activeIndex();
+        if (index < 0) {
+            navigate(false);
+            return;
+        }
+        auto cursor = cursorForRange(editor_->document(), matches_[index]);
+        cursor.insertText(replacement_->text());
+        editor_->setTextCursor(cursor);
+        refreshMatches();
+        selectMatchFrom(cursor.position());
+        editor_->highlightSelections();
+    }
+
+    void replaceEveryMatch() {
+        if (editor_->isReadOnly()) return;
+        if (matchesDirty_) refreshMatches();
+        if (matches_.isEmpty()) return;
+        const auto originalMatches = matches_;
+        const auto replacement = replacement_->text();
+        auto edit = editor_->textCursor();
+        edit.beginEditBlock();
+        for (auto match = originalMatches.crbegin(); match != originalMatches.crend(); ++match) {
+            auto cursor = cursorForRange(editor_->document(), *match);
+            cursor.insertText(replacement);
+        }
+        edit.endEditBlock();
+        refreshMatches();
+        editor_->highlightSelections();
+    }
+};
+
 CodeEditor::CodeEditor(QWidget *parent) : QPlainTextEdit(parent) {
     setObjectName(QStringLiteral("cppEditor"));
     setLineWrapMode(QPlainTextEdit::NoWrap);
@@ -816,6 +1241,36 @@ CodeEditor::CodeEditor(QWidget *parent) : QPlainTextEdit(parent) {
     connect(this, &QPlainTextEdit::blockCountChanged, this, &CodeEditor::updateGutterWidth);
     connect(this, &QPlainTextEdit::updateRequest, this, &CodeEditor::updateGutter);
     connect(this, &QPlainTextEdit::cursorPositionChanged, this, &CodeEditor::highlightSelections);
+    occurrenceRefresh_ = new QTimer(this);
+    occurrenceRefresh_->setSingleShot(true);
+    // Refresh overlays after Qt finishes editing and syntax highlighting the document.
+    connect(occurrenceRefresh_, &QTimer::timeout, this, &CodeEditor::refreshOccurrences);
+    connect(this, &QPlainTextEdit::selectionChanged, this, [this] {
+        highlightedOccurrences_.clear();
+        occurrenceRefresh_->start();
+    });
+    connect(document(), &QTextDocument::contentsChange, this, [this](int, int removed, int added) {
+        if (!removed && !added) return;
+        highlightedOccurrences_.clear();
+        if (searchPanel_) searchPanel_->invalidateMatches();
+        if ((searchPanel_ && !searchPanel_->isHidden()) || textCursor().hasSelection())
+            occurrenceRefresh_->start();
+    });
+    const auto editorShortcut = [this](const QKeySequence &key) {
+        auto *shortcut = new QShortcut(key, this);
+        shortcut->setContext(Qt::WidgetWithChildrenShortcut);
+        return shortcut;
+    };
+    connect(editorShortcut(QKeySequence(Qt::CTRL | Qt::Key_H)), &QShortcut::activated,
+            this, [this] { openSearch(true); });
+    const auto navigateSearch = [this](bool backward) {
+        if (!searchPanel_ || searchPanel_->isHidden()) openSearch();
+        searchPanel_->navigate(backward);
+    };
+    connect(editorShortcut(QKeySequence(Qt::Key_F3)), &QShortcut::activated,
+            this, [navigateSearch] { navigateSearch(false); });
+    connect(editorShortcut(QKeySequence(Qt::SHIFT | Qt::Key_F3)), &QShortcut::activated,
+            this, [navigateSearch] { navigateSearch(true); });
     pythonDiagnosticsTimer_ = new QTimer(this);
     pythonDiagnosticsTimer_->setSingleShot(true);
     pythonDiagnosticsTimer_->setInterval(350);
@@ -1169,7 +1624,12 @@ int CodeEditor::gutterWidth() const {
 }
 
 void CodeEditor::updateGutterWidth() {
-    setViewportMargins(gutterWidth(), 0, 0, 0);
+    const int searchHeight = searchPanel_ && !searchPanel_->isHidden() ? searchPanel_->sizeHint().height() : 0;
+    setViewportMargins(gutterWidth(), searchHeight, 0, 0);
+    if (searchHeight > 0) {
+        const auto area = contentsRect();
+        searchPanel_->setGeometry(area.left(), area.top(), area.width(), searchHeight);
+    }
     const auto area = viewport()->geometry();
     gutter_->setGeometry(area.left() - gutterWidth(), area.top(), gutterWidth(), area.height());
     constexpr int inset = 6;
@@ -1193,6 +1653,12 @@ void CodeEditor::setMinimapVisible(bool visible) {
 
 bool CodeEditor::minimapVisible() const {
     return showMinimap_;
+}
+
+void CodeEditor::openSearch(bool replace) {
+    if (!searchPanel_) searchPanel_ = new CodeSearchPanel(this);
+    completer_->popup()->hide();
+    searchPanel_->open(replace);
 }
 
 void CodeEditor::updateGutter(const QRect &rect, int dy) {
@@ -1241,27 +1707,40 @@ void CodeEditor::paintGutter(QPaintEvent *event) {
 }
 
 int CodeEditor::matchingBracket(int position) const {
-    const QString text = toPlainText();
-    if (position < 0 || position >= text.size())
-        return -1;
-    const QString opens = QStringLiteral("({["), closes = QStringLiteral(")}]");
-    const QChar current = text[position];
-    int index = static_cast<int>(opens.indexOf(current));
-    const bool forward = index >= 0;
-    if (!forward)
-        index = static_cast<int>(closes.indexOf(current));
-    if (index < 0)
-        return -1;
-    const QChar other = forward ? closes[index] : opens[index];
+    const auto *current = codeBracketAt(document(), position);
+    if (!current || current->unmatchedClosing) return -1;
+    const bool forward = openingBrackets.contains(current->character);
     const int direction = forward ? 1 : -1;
     int level = 1;
-    for (int at = position + direction; at >= 0 && at < text.size(); at += direction) {
-        if (text[at] == current)
-            ++level;
-        else if (text[at] == other && --level == 0)
-            return at;
+    for (auto block = document()->findBlock(position); block.isValid();
+         block = forward ? block.next() : block.previous()) {
+        const auto *data = bracketData(block);
+        if (!data) continue;
+        const int count = int(data->brackets.size());
+        for (int i = forward ? 0 : count - 1; i >= 0 && i < count; i += direction) {
+            const auto &bracket = data->brackets[i];
+            const int at = block.position() + bracket.offset;
+            if ((forward ? at <= position : at >= position) || bracket.unmatchedClosing) continue;
+            if (openingBrackets.contains(bracket.character) == forward)
+                ++level;
+            else if (--level == 0)
+                return at;
+        }
     }
     return -1;
+}
+
+void CodeEditor::refreshOccurrences() {
+    if (searchPanel_ && !searchPanel_->isHidden()) {
+        searchPanel_->updateResults();
+    } else {
+        auto selected = textCursor().selectedText();
+        if (selected.trimmed().isEmpty() || selected.contains(QChar::ParagraphSeparator) ||
+            selected.contains(QChar::LineSeparator))
+            selected.clear();
+        highlightedOccurrences_ = matchingText(document(), selected, true);
+    }
+    highlightSelections();
 }
 
 void CodeEditor::highlightSelections() {
@@ -1290,6 +1769,21 @@ void CodeEditor::highlightSelections() {
             selections.append(indentation);
         }
     }
+    const auto appendOccurrences = [&](const QList<TextRange> &matches, const QColor &color) {
+        const auto cursor = textCursor();
+        for (const auto &range : matches) {
+            if (range.first == cursor.selectionStart() && range.second == cursor.selectionEnd()) continue;
+            QTextEdit::ExtraSelection occurrence;
+            occurrence.cursor = cursorForRange(document(), range);
+            occurrence.format.setBackground(color);
+            selections.append(occurrence);
+        }
+    };
+    if (searchPanel_ && !searchPanel_->isHidden()) {
+        appendOccurrences(searchPanel_->matches(), syntaxColor("#594729", "#ffe39c", lightTheme_));
+    } else {
+        appendOccurrences(highlightedOccurrences_, syntaxColor("#344a66", "#c7e0fa", lightTheme_));
+    }
     const auto appendDiagnostic = [&](int line, int start, int end) {
         const auto block = document()->findBlockByNumber(line - 1);
         if (!block.isValid())
@@ -1312,11 +1806,10 @@ void CodeEditor::highlightSelections() {
         appendDiagnostic(i.key(), 0, 0);
     for (auto i = pythonDiagnostics_.cbegin(); i != pythonDiagnostics_.cend(); ++i)
         appendDiagnostic(i.key(), i.value().start, i.value().end);
-    const QString text = toPlainText();
     int position = textCursor().position();
-    if (position > 0 && QStringLiteral("(){}[]").contains(text[position - 1]))
+    if (codeBracketAt(document(), position - 1))
         --position;
-    if (position < text.size() && QStringLiteral("(){}[]").contains(text[position])) {
+    if (codeBracketAt(document(), position)) {
         const int match = matchingBracket(position);
         for (const int at : {position, match}) {
             if (at < 0)
@@ -1327,7 +1820,6 @@ void CodeEditor::highlightSelections() {
             bracket.cursor.movePosition(QTextCursor::NextCharacter, QTextCursor::KeepAnchor);
             bracket.format.setBackground(match >= 0 ? syntaxColor("#2c615c", "#bce6dc", lightTheme_)
                                                     : syntaxColor("#793d4d", "#f8d5dd", lightTheme_));
-            bracket.format.setForeground(syntaxColor("#ffffff", "#202936", lightTheme_));
             selections.append(bracket);
         }
     }
@@ -1468,6 +1960,11 @@ void CodeEditor::toggleLineComments() {
 }
 
 void CodeEditor::keyPressEvent(QKeyEvent *event) {
+    if (event->matches(QKeySequence::Find)) {
+        openSearch();
+        event->accept();
+        return;
+    }
     const bool zoomIn = event->matches(QKeySequence::ZoomIn) ||
         (event->key() == Qt::Key_Equal && event->modifiers() == Qt::ControlModifier);
     if (zoomIn || event->matches(QKeySequence::ZoomOut)) {
@@ -1482,6 +1979,11 @@ void CodeEditor::keyPressEvent(QKeyEvent *event) {
             event->ignore();
             return;
         }
+    }
+    if (event->key() == Qt::Key_Escape && searchPanel_ && !searchPanel_->isHidden()) {
+        searchPanel_->dismiss();
+        event->accept();
+        return;
     }
     if (event->key() == Qt::Key_Space && event->modifiers().testFlag(Qt::ControlModifier)) {
         showCompletion(true);
@@ -1603,6 +2105,10 @@ bool CodeEditor::eventFilter(QObject *watched, QEvent *event) {
 
 void CodeEditor::contextMenuEvent(QContextMenuEvent *event) {
     auto *menu = createStandardContextMenu();
+    menu->addSeparator();
+    menu->addAction(Localization::text("Найти…"), this, [this] { openSearch(); });
+    if (!isReadOnly())
+        menu->addAction(Localization::text("Заменить…"), this, [this] { openSearch(true); });
     const auto colors = themePalette_;
     menu->setPalette(colors);
     menu->setStyleSheet(

@@ -2997,18 +2997,12 @@ void MainWindow::createMenus() {
     edit->addAction(
         studio::Localization::text("Найти…"), this,
         [this] {
-            if (!editor())
-                return;
-            bool ok;
-            auto text = QInputDialog::getText(this, studio::Localization::text("Поиск"), studio::Localization::text("Текст"), QLineEdit::Normal, {}, &ok);
-            if (ok && !text.isEmpty() && !editor()->find(text)) {
-                auto c = editor()->textCursor();
-                c.movePosition(QTextCursor::Start);
-                editor()->setTextCursor(c);
-                editor()->find(text);
-            }
+            if (auto *code = editor()) code->openSearch();
         },
         QKeySequence::Find);
+    edit->addAction(studio::Localization::text("Заменить…"), this, [this] {
+        if (auto *code = editor()) code->openSearch(true);
+    });
     for (auto *action : edit->actions()) action->setProperty("editorOnly", true);
     addActions(edit->actions());
     menuBar()->removeAction(edit->menuAction());

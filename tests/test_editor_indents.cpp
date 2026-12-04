@@ -2,13 +2,17 @@
 
 #include <QAbstractItemView>
 #include <QApplication>
+#include <QCheckBox>
 #include <QCompleter>
 #include <QDebug>
 #include <QDir>
 #include <QFontDatabase>
 #include <QImage>
 #include <QKeyEvent>
+#include <QLabel>
+#include <QLineEdit>
 #include <QMouseEvent>
+#include <QPushButton>
 #include <QScrollBar>
 #include <QSet>
 #include <QSyntaxHighlighter>
@@ -68,6 +72,21 @@ bool completionContains(const QCompleter &completer, const QString &word) {
         if (completer.model()->index(row, 0).data(Qt::UserRole).toString() == word)
             return true;
     return false;
+}
+
+QColor foregroundAt(const studio::CodeEditor &editor, int position) {
+    const auto block = editor.document()->findBlock(position);
+    return formatAt(block, position - block.position()).foreground().color();
+}
+
+QSet<int> activeBrackets(const studio::CodeEditor &editor) {
+    QSet<int> positions;
+    for (const auto &selection : editor.extraSelections()) {
+        const auto start = selection.cursor.selectionStart();
+        if (selection.cursor.selectionEnd() == start + 1)
+            positions.insert(start);
+    }
+    return positions;
 }
 } // namespace
 
@@ -214,6 +233,70 @@ int main(int argc, char **argv) {
               completionContains(*completer, "driveLeft"),
           "command and configured alias completion remain available");
 
+    const QString cppBrackets = QString::fromUtf8(R"CPP({
+auto x = a([
+    1'000, /* } ]
+    ), ( */ "}", R"tag(
+    )]"})tag",
+    b(2)
+]);
+}
+)CPP");
+    editor.setSource(cppBrackets);
+    highlight(editor);
+    const int outerOpening = 0;
+    const int outerClosing = int(cppBrackets.lastIndexOf('}'));
+    const int arrayOpening = int(cppBrackets.indexOf('['));
+    const int arrayClosing = int(cppBrackets.lastIndexOf(']'));
+    const int stringBrace = int(cppBrackets.indexOf("\"}\"")) + 1;
+    const int rawBracket = int(cppBrackets.indexOf(")]\"}")) + 1;
+    for (bool light : {false, true}) {
+        editor.setLightTheme(light);
+        highlight(editor);
+        check(foregroundAt(editor, outerOpening) == foregroundAt(editor, outerClosing) &&
+                  foregroundAt(editor, arrayOpening) == foregroundAt(editor, arrayClosing) &&
+                  foregroundAt(editor, outerOpening) != foregroundAt(editor, arrayOpening),
+              "multiline bracket pairs share a color and nested levels differ in both themes");
+        check(foregroundAt(editor, stringBrace) == foregroundAt(editor, stringBrace - 1) &&
+                  foregroundAt(editor, rawBracket) == foregroundAt(editor, rawBracket + 1),
+              "regular and raw C++ strings keep their syntax color at brackets");
+    }
+    auto placeCaret = [&](int position) {
+        auto cursor = editor.textCursor();
+        cursor.setPosition(position);
+        editor.setTextCursor(cursor);
+    };
+    placeCaret(outerClosing + 1);
+    check(activeBrackets(editor) == QSet<int>{outerOpening, outerClosing},
+          "the active pair skips brackets inside strings and multiline comments");
+    placeCaret(rawBracket);
+    check(activeBrackets(editor).isEmpty(), "a bracket inside a raw string does not highlight a pair");
+    const auto beforeEdit = foregroundAt(editor, arrayOpening);
+    placeCaret(0);
+    editor.insertPlainText("[");
+    QApplication::processEvents();
+    check(foregroundAt(editor, arrayOpening + 1) != beforeEdit,
+          "an edit on an earlier line refreshes nesting colors without a full rehighlight");
+    editor.undo();
+    QApplication::processEvents();
+    check(foregroundAt(editor, arrayOpening) == beforeEdit && editor.source() == cppBrackets,
+          "undo restores text and bracket nesting colors");
+
+    editor.setLanguage("python");
+    const QString pythonBrackets = QString::fromUtf8(
+        "values = [\n ('''(\n ]\n )''', # ]\n  3)\n]\n");
+    editor.setSource(pythonBrackets);
+    highlight(editor);
+    const int pythonOpening = int(pythonBrackets.indexOf('['));
+    const int pythonClosing = int(pythonBrackets.lastIndexOf(']'));
+    const int tripleBracket = int(pythonBrackets.indexOf(']', pythonOpening + 1));
+    check(foregroundAt(editor, pythonOpening) == foregroundAt(editor, pythonClosing) &&
+              foregroundAt(editor, pythonOpening) != foregroundAt(editor, tripleBracket),
+          "Python triple-quoted strings and comments do not change bracket nesting");
+    placeCaret(pythonClosing);
+    check(activeBrackets(editor) == QSet<int>{pythonOpening, pythonClosing},
+          "matching Python brackets are highlighted across lines");
+
     auto *minimap = editor.findChild<QWidget *>("codeMinimap");
     const auto codeArea = editor.viewport()->geometry();
     check(minimap && minimap->isHidden(), "the full-width editor starts with its minimap closed");
@@ -247,5 +330,80 @@ int main(int argc, char **argv) {
     }
     editor.setMinimapVisible(false);
     check(minimap->isHidden(), "closing the minimap leaves the code visible");
+
+    editor.setLanguage("cpp");
+    const QString searchSource = QStringLiteral("lap LAP lapCount\nlap _lap lap3\n++ ++\n");
+    editor.setSource(searchSource);
+    auto selection = editor.textCursor();
+    selection.setPosition(0);
+    selection.setPosition(1, QTextCursor::KeepAnchor);
+    editor.setTextCursor(selection);
+    QApplication::processEvents();
+    check(activeBrackets(editor) == QSet<int>{8, 17, 22, 26},
+          "selecting one letter highlights its other exact occurrences throughout the document");
+    selection.setPosition(3, QTextCursor::KeepAnchor);
+    editor.setTextCursor(selection);
+    QApplication::processEvents();
+    const auto matchesOfLength = [&editor](int length) {
+        QSet<int> starts;
+        for (const auto &item : editor.extraSelections())
+            if (item.cursor.selectionEnd() - item.cursor.selectionStart() == length)
+                starts.insert(item.cursor.selectionStart());
+        return starts;
+    };
+    check(matchesOfLength(3) == QSet<int>{8, 17, 22, 26}, "selected words also highlight exact repetitions");
+    const auto codeViewport = editor.viewport()->geometry();
+    QKeyEvent find(QEvent::KeyPress, Qt::Key_F, Qt::ControlModifier);
+    QApplication::sendEvent(&editor, &find);
+    auto *panel = editor.findChild<QWidget *>("codeSearchPanel");
+    auto *query = editor.findChild<QLineEdit *>("codeSearchQuery");
+    auto *count = editor.findChild<QLabel *>("codeSearchCount");
+    auto *caseSensitive = editor.findChild<QCheckBox *>("codeSearchCaseSensitive");
+    auto *wholeWords = editor.findChild<QCheckBox *>("codeSearchWholeWords");
+    check(panel && panel->isVisible() && editor.viewport()->geometry().top() > codeViewport.top() &&
+              query && query->text() == "lap" && count && count->text().endsWith('6'),
+          "opening find uses the selected word and shows the total matches above the code");
+    check(matchesOfLength(3) == QSet<int>{4, 8, 17, 22, 26}, "find highlights all matches including other lines");
+    wholeWords->setChecked(true);
+    check(count->text().endsWith('3') && matchesOfLength(3) == QSet<int>{4, 17},
+          "whole-word find excludes adjacent letters, digits and underscores");
+    caseSensitive->setChecked(true);
+    check(count->text().endsWith('2') && matchesOfLength(3) == QSet<int>{17},
+          "case-sensitive find excludes capitalization variants");
+    const auto searchKey = [](QWidget *widget, int key, Qt::KeyboardModifiers modifiers = Qt::NoModifier) {
+        QKeyEvent press(QEvent::KeyPress, key, modifiers);
+        QApplication::sendEvent(widget, &press);
+    };
+    searchKey(query, Qt::Key_Return);
+    check(editor.textCursor().selectionStart() == 17 && editor.source() == searchSource,
+          "Enter moves to the next match without editing the document");
+    searchKey(query, Qt::Key_F3);
+    check(editor.textCursor().selectionStart() == 0, "F3 wraps to the first match");
+    searchKey(query, Qt::Key_F3, Qt::ShiftModifier);
+    check(editor.textCursor().selectionStart() == 17, "Shift+F3 wraps backwards");
+    searchKey(query, Qt::Key_H, Qt::ControlModifier);
+    auto *replacement = editor.findChild<QLineEdit *>("codeSearchReplacement");
+    auto *replace = editor.findChild<QPushButton *>("codeSearchReplace");
+    auto *replaceAll = editor.findChild<QPushButton *>("codeSearchReplaceAll");
+    check(replacement && replacement->isVisible() && replace && replaceAll, "Ctrl+H opens replacement controls");
+    replacement->setText("step");
+    replace->click();
+    check(editor.source().contains("\nstep _lap") && editor.textCursor().selectionStart() == 0,
+          "replacing one match leaves other matches intact and advances the search");
+    replaceAll->click();
+    check(editor.source().startsWith("step LAP lapCount") && !replaceAll->isEnabled(),
+          "replace all updates every filtered match and refreshes the total");
+    editor.undo();
+    editor.undo();
+    check(editor.source() == searchSource, "each replacement can be undone");
+    wholeWords->setChecked(false);
+    query->setText("+");
+    replacement->setText("++");
+    replaceAll->click();
+    check(editor.source().endsWith("++++ ++++\n"), "replace all handles adjacent literal matches in one pass");
+    editor.undo();
+    check(editor.source() == searchSource, "one undo restores the entire replace-all operation");
+    searchKey(query, Qt::Key_Escape);
+    check(panel->isHidden() && editor.viewport()->geometry() == codeViewport, "Esc closes the find bar");
     qInfo() << checks << "editor indentation checks passed";
 }

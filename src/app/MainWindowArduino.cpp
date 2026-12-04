@@ -6,6 +6,7 @@
 #include "arduino/SchematicWorkspace.h"
 #include "arduino/ArduinoReference.h"
 #include "arduino/ComponentReference.h"
+#include "editor/CodeEditor.h"
 #include "ui/Theme.h"
 #include "ui/CommandBrowser.h"
 #include <QFileDialog>
@@ -18,11 +19,9 @@
 #include <QClipboard>
 #include <QDockWidget>
 #include <QHeaderView>
-#include <QInputDialog>
 #include <QLineEdit>
 #include <QMenu>
 #include <QMenuBar>
-#include <QPlainTextEdit>
 #include <QRegularExpression>
 #include <QScrollBar>
 #include <QSignalBlocker>
@@ -123,9 +122,9 @@ bool filterArduinoBranch(QTreeWidgetItem *item, const QString &needle, bool basi
     if (!needle.isEmpty()) item->setExpanded(visible);
     return visible;
 }
-QPlainTextEdit *arduinoEditor(arduino::CircuitWorkspace *workspace) {
+CodeEditor *arduinoEditor(arduino::CircuitWorkspace *workspace) {
     auto *sources = workspace ? workspace->findChild<QTabWidget *>(QStringLiteral("arduinoSources")) : nullptr;
-    return sources ? qobject_cast<QPlainTextEdit *>(sources->currentWidget()) : nullptr;
+    return sources ? qobject_cast<CodeEditor *>(sources->currentWidget()) : nullptr;
 }
 bool belongsTo(QObject *object, QObject *ancestor) {
     for (auto *at = object; at; at = at->parent()) if (at == ancestor) return true;
@@ -205,12 +204,13 @@ void MainWindow::installArduinoUi() {
     auto *paste = plain(edit, QStringLiteral("Вставить"), QStringLiteral("arduinoPasteMenu"), [this] { if (auto *e = arduinoEditor(m_arduino)) e->paste(); }, QKeySequence::Paste);
     paste->setProperty("arduinoCodeOnly", true);
     auto *find = plain(edit, QStringLiteral("Найти…"), QStringLiteral("arduinoFindMenu"), [this] {
-        auto *e = arduinoEditor(m_arduino); if (!e) return;
-        bool ok = false; const auto text = QInputDialog::getText(this, studio::Localization::text("Поиск в программе"), studio::Localization::text("Текст"), QLineEdit::Normal, {}, &ok);
-        if (!ok || text.isEmpty() || e->find(text)) return;
-        auto cursor = e->textCursor(); cursor.movePosition(QTextCursor::Start); e->setTextCursor(cursor); e->find(text);
+        if (auto *e = arduinoEditor(m_arduino)) e->openSearch();
     }, QKeySequence::Find);
     find->setProperty("arduinoCodeOnly", true);
+    auto *replace = plain(edit, QStringLiteral("Заменить…"), QStringLiteral("arduinoReplaceMenu"), [this] {
+        if (auto *e = arduinoEditor(m_arduino)) e->openSearch(true);
+    });
+    replace->setProperty("arduinoCodeOnly", true);
     edit->addSeparator();
     proxy(edit, QStringLiteral("Повернуть компонент"), QStringLiteral("circuitRotate"), {}, true);
     proxy(edit, QStringLiteral("Создать копию выделенного"), QStringLiteral("circuitCopy"), QKeySequence(QStringLiteral("Ctrl+D")), true);
