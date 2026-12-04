@@ -350,7 +350,7 @@ def main():
     browser.add_argument("--web-standalone", type=lambda path: Path(path).resolve())
     cli.add_argument("--qt-tls-backend", type=lambda path: Path(path).resolve())
     cli.add_argument("--component-base-url", help="Build a smaller setup that downloads selected ZIPs from this HTTPS directory")
-    cli.add_argument("--private-beta", action="store_true", help="Build the isolated RoboMost 0.5.0 beta setup")
+    cli.add_argument("--private-beta", action="store_true", help="Build the RoboMost 0.5.0 beta setup")
     cli.add_argument("--makensis", default="makensis")
     args = cli.parse_args()
     if args.payload:

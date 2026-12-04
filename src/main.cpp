@@ -21,12 +21,14 @@ int main(int argc, char **argv) {
     studio::SettingsWheelFilter settingsWheel;
     app.installEventFilter(&settingsWheel);
     QCoreApplication::setOrganizationName("RoboStudio");
+#if ROBOMOST_BETA || ROBOMOST_ALPHA
+    // Settings, recent projects and workspace paths belong to the same application.
+    QCoreApplication::setApplicationName("RoboMostAlpha");
+#endif
 #if ROBOMOST_BETA
-    QCoreApplication::setApplicationName("RoboMostBeta");
     QApplication::setApplicationDisplayName("RoboMost Beta");
     QCoreApplication::setApplicationVersion(QString::fromLatin1(DesktopBetaVersion));
 #elif ROBOMOST_ALPHA
-    QCoreApplication::setApplicationName("RoboMostAlpha");
     QApplication::setApplicationDisplayName("RoboMost Alpha");
     QCoreApplication::setApplicationVersion(QString::fromLatin1(DesktopAlphaVersion));
 #else

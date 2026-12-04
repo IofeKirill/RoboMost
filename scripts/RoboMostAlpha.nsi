@@ -14,21 +14,26 @@ RequestExecutionLevel user
     !endif
 !endif
 
+; Keep the existing installation identity when the release channel changes.
+!define APP_PROFILE "RoboMostAlpha"
+!define INSTALL_FAMILY "RoboMost Alpha"
 !ifdef PRIVATE_BETA
+    !define LEGACY_BETA_MARKER "RoboMostBeta.install.ini"
+    !define LEGACY_BETA_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\RoboMostBeta"
     !define APP "RoboMost Beta"
-    !define APP_PROFILE "RoboMostBeta"
+    !define APP_SHORTCUT "RoboMost"
     !define APP_VERSION "0.5.0 Beta"
     !define APP_FILE_VERSION "0.5.0.0"
     !define APP_DESCRIPTION "Установщик RoboMost для бета-теста"
 !else
     !define APP "RoboMost Alpha"
-    !define APP_PROFILE "RoboMostAlpha"
+    !define APP_SHORTCUT "${INSTALL_FAMILY}"
     !define APP_VERSION "0.4.5-alpha"
     !define APP_FILE_VERSION "0.4.5.0"
     !define APP_DESCRIPTION "Установщик RoboMost для альфа-теста"
 !endif
 !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP_PROFILE}"
-!define DEFAULT_INSTALL_DIR "$LOCALAPPDATA\Programs\${APP}"
+!define DEFAULT_INSTALL_DIR "$LOCALAPPDATA\Programs\${INSTALL_FAMILY}"
 !define INSTALL_MARKER "${APP_PROFILE}.install.ini"
 Name "${APP}"
 OutFile "${INSTALLER_FILE}"
@@ -40,6 +45,15 @@ VIAddVersionKey /LANG=1049 "FileDescription" "${APP_DESCRIPTION}"
 VIAddVersionKey /LANG=1049 "ProductVersion" "${APP_VERSION}"
 VIAddVersionKey /LANG=1049 "FileVersion" "${APP_FILE_VERSION}"
 VIAddVersionKey /LANG=1049 "LegalCopyright" "© Иофе Кирилл Дмитриевич"
+
+!macro ReadFamilyMarker variable directory key
+    ReadINIStr ${variable} "${directory}\${INSTALL_MARKER}" "${INSTALL_FAMILY}" "${key}"
+    !ifdef PRIVATE_BETA
+        ${If} ${variable} == ""
+            ReadINIStr ${variable} "${directory}\${LEGACY_BETA_MARKER}" "RoboMost Beta" "${key}"
+        ${EndIf}
+    !endif
+!macroend
 
 Var PreviousUserInstall
 Var PreviousMachineInstall
@@ -226,6 +240,20 @@ Function .onInit
     ${IfNot} ${FileExists} "$PreviousMachineInstall\RoboMost.exe"
         StrCpy $PreviousMachineInstall ""
     ${EndIf}
+    !ifdef PRIVATE_BETA
+        ; Test8 used a separate installation identity. Prefer Alpha when both copies exist.
+        ${If} $PreviousUserInstall == ""
+        ${AndIf} $PreviousMachineInstall == ""
+            ReadRegStr $PreviousUserInstall HKCU "${LEGACY_BETA_KEY}" "InstallLocation"
+            ${IfNot} ${FileExists} "$PreviousUserInstall\RoboMost.exe"
+                StrCpy $PreviousUserInstall ""
+            ${EndIf}
+            ReadRegStr $PreviousMachineInstall HKLM "${LEGACY_BETA_KEY}" "InstallLocation"
+            ${IfNot} ${FileExists} "$PreviousMachineInstall\RoboMost.exe"
+                StrCpy $PreviousMachineInstall ""
+            ${EndIf}
+        ${EndIf}
+    !endif
     ${If} $SetupAttempt == ""
     ${AndIf} $INSTDIR == "${DEFAULT_INSTALL_DIR}"
         ${If} $PreviousUserInstall != ""
@@ -244,6 +272,12 @@ Function .onInit
         ${If} ${Errors}
             ReadINIStr $1 "$INSTDIR\${INSTALL_MARKER}" "Components" "Selected"
             ReadINIStr $3 "$INSTDIR\${INSTALL_MARKER}" "Components" "Schema"
+            !ifdef PRIVATE_BETA
+                ${If} $1 == ""
+                    ReadINIStr $1 "$INSTDIR\${LEGACY_BETA_MARKER}" "Components" "Selected"
+                    ReadINIStr $3 "$INSTDIR\${LEGACY_BETA_MARKER}" "Components" "Schema"
+                ${EndIf}
+            !endif
         ${Else}
             StrCpy $3 1
         ${EndIf}
@@ -407,7 +441,7 @@ FunctionEnd
 
 Function CheckExistingDestination
     ${If} $INSTDIR != $PreviousInstall
-        ReadINIStr $0 "$INSTDIR\${INSTALL_MARKER}" "${APP}" "InstallLocation"
+        !insertmacro ReadFamilyMarker $0 "$INSTDIR" "InstallLocation"
         ${If} $0 != $INSTDIR
             FindFirst $0 $1 "$INSTDIR\*"
             ${While} $1 != ""
@@ -435,7 +469,7 @@ Function ConfirmRelocation
         MessageBox MB_OK|MB_ICONEXCLAMATION "$(RML_f505186ac66d6f)" /SD IDOK
         Abort
     ${EndIf}
-    ReadINIStr $0 "$PreviousInstall\${INSTALL_MARKER}" "${APP}" "InstallLocation"
+    !insertmacro ReadFamilyMarker $0 "$PreviousInstall" "InstallLocation"
     ${If} $PreviousInstall != "${DEFAULT_INSTALL_DIR}"
     ${AndIf} $0 != $PreviousInstall
         MessageBox MB_OK|MB_ICONEXCLAMATION "$(RML_f1a3058fcdd3ee)" /SD IDOK
@@ -475,7 +509,7 @@ Function ConfirmInPlaceUpgrade
     ${IfNot} ${FileExists} "$INSTDIR\RoboMost.exe"
         Return
     ${EndIf}
-    ReadINIStr $0 "$INSTDIR\${INSTALL_MARKER}" "${APP}" "InstallLocation"
+    !insertmacro ReadFamilyMarker $0 "$INSTDIR" "InstallLocation"
     ${If} $0 != $INSTDIR
     ${OrIf} $PreviousInstall != $INSTDIR
     ${OrIfNot} ${FileExists} "$INSTDIR\Uninstall.exe"
@@ -574,8 +608,8 @@ Function ElevateForProgramFiles
         Abort
     ${EndIf}
     ${If} $PreviousUserInstall == $INSTDIR
-        Delete "$SMPROGRAMS\${APP}.lnk"
-        Delete "$DESKTOP\${APP}.lnk"
+        Delete "$SMPROGRAMS\${APP_SHORTCUT}.lnk"
+        Delete "$DESKTOP\${APP_SHORTCUT}.lnk"
         DeleteRegKey HKCU "${UNINSTALL_KEY}"
     ${Else}
         Call RemovePreviousInstall
@@ -745,8 +779,8 @@ Section "-Finish"
     !endif
     ClearErrors
     SetOutPath "$INSTDIR"
-    WriteINIStr "$INSTDIR\${INSTALL_MARKER}" "${APP}" "InstallLocation" "$INSTDIR"
-    WriteINIStr "$INSTDIR\${INSTALL_MARKER}" "${APP}" "MachineInstall" "$MachineInstall"
+    WriteINIStr "$INSTDIR\${INSTALL_MARKER}" "${INSTALL_FAMILY}" "InstallLocation" "$INSTDIR"
+    WriteINIStr "$INSTDIR\${INSTALL_MARKER}" "${INSTALL_FAMILY}" "MachineInstall" "$MachineInstall"
     WriteINIStr "$INSTDIR\${INSTALL_MARKER}" "Components" "Schema" "${SELECTION_SCHEMA}"
     WriteINIStr "$INSTDIR\${INSTALL_MARKER}" "Components" "Selected" "$SelectedComponents"
     ${If} ${Errors}
@@ -776,8 +810,8 @@ Section "-Finish"
     WriteRegDWORD SHCTX "${UNINSTALL_KEY}" "NoModify" 1
     WriteRegDWORD SHCTX "${UNINSTALL_KEY}" "NoRepair" 1
     CreateDirectory "$SMPROGRAMS"
-    CreateShortcut "$SMPROGRAMS\${APP}.lnk" "$INSTDIR\RoboMost.exe" "" "$INSTDIR\RoboMost.exe" 0 SW_SHOWNORMAL "" "${APP}"
-    CreateShortcut "$DESKTOP\${APP}.lnk" "$INSTDIR\RoboMost.exe" "" "$INSTDIR\RoboMost.exe" 0 SW_SHOWNORMAL "" "${APP}"
+    CreateShortcut "$SMPROGRAMS\${APP_SHORTCUT}.lnk" "$INSTDIR\RoboMost.exe" "" "$INSTDIR\RoboMost.exe" 0 SW_SHOWNORMAL "" "${APP}"
+    CreateShortcut "$DESKTOP\${APP_SHORTCUT}.lnk" "$INSTDIR\RoboMost.exe" "" "$INSTDIR\RoboMost.exe" 0 SW_SHOWNORMAL "" "${APP}"
     ${If} ${Errors}
         SetErrorLevel 6
         MessageBox MB_OK|MB_ICONSTOP "$(RML_38b8bad363ffde)" /SD IDOK
@@ -786,8 +820,8 @@ Section "-Finish"
     ${If} $MachineInstall == 1
         WriteRegStr HKLM "${UNINSTALL_KEY}" "CompletedSetupAttempt" "$SetupAttempt"
     ${EndIf}
-    System::Call 'shell32::SHChangeNotify(i 0x00000002, i 0x0005, w "$SMPROGRAMS\${APP}.lnk", p 0)'
-    System::Call 'shell32::SHChangeNotify(i 0x00000002, i 0x0005, w "$DESKTOP\${APP}.lnk", p 0)'
+    System::Call 'shell32::SHChangeNotify(i 0x00000002, i 0x0005, w "$SMPROGRAMS\${APP_SHORTCUT}.lnk", p 0)'
+    System::Call 'shell32::SHChangeNotify(i 0x00000002, i 0x0005, w "$DESKTOP\${APP_SHORTCUT}.lnk", p 0)'
     SetErrorLevel 0
 SectionEnd
 
@@ -875,12 +909,12 @@ Function un.onInit
     SetShellVarContext current
     SetRegView 64
     GetFullPathName $INSTDIR "$INSTDIR"
-    ReadINIStr $0 "$INSTDIR\${INSTALL_MARKER}" "${APP}" "InstallLocation"
+    ReadINIStr $0 "$INSTDIR\${INSTALL_MARKER}" "${INSTALL_FAMILY}" "InstallLocation"
     ${If} $0 != $INSTDIR
         MessageBox MB_OK|MB_ICONSTOP "$(RML_415cc694fdfdb9)" /SD IDOK
         Abort
     ${EndIf}
-    ReadINIStr $MachineInstall "$INSTDIR\${INSTALL_MARKER}" "${APP}" "MachineInstall"
+    ReadINIStr $MachineInstall "$INSTDIR\${INSTALL_MARKER}" "${INSTALL_FAMILY}" "MachineInstall"
     ${If} $MachineInstall == 1
         ReadRegStr $0 HKLM "${UNINSTALL_KEY}" "InstallLocation"
         ${If} $0 != $INSTDIR
@@ -915,8 +949,8 @@ Section "Uninstall"
     RMDir "$INSTDIR\runtime"
     ReadRegStr $0 SHCTX "${UNINSTALL_KEY}" "InstallLocation"
     ${If} $0 == $INSTDIR
-        Delete "$SMPROGRAMS\${APP}.lnk"
-        Delete "$DESKTOP\${APP}.lnk"
+        Delete "$SMPROGRAMS\${APP_SHORTCUT}.lnk"
+        Delete "$DESKTOP\${APP_SHORTCUT}.lnk"
         DeleteRegKey SHCTX "${UNINSTALL_KEY}"
     ${EndIf}
     Delete "$INSTDIR\${INSTALL_MARKER}"

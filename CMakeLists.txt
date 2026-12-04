@@ -14,7 +14,7 @@ endif()
 find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Core Gui Widgets Network)
 find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Core Gui Widgets Network)
 option(ROBOMOST_ALPHA "Use the isolated RoboMost alpha profile" OFF)
-option(ROBOMOST_BETA "Use the isolated RoboMost 0.5.0 beta profile" OFF)
+option(ROBOMOST_BETA "Use the RoboMost 0.5.0 beta version and display name" OFF)
 set(ROBOMOST_WINDOWS_VERSION "0.4.5")
 set(ROBOMOST_DESKTOP_VERSION "${PROJECT_VERSION}")
 if(WIN32)
@@ -141,7 +141,7 @@ if(APPLE)
   MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}")
  if(ROBOMOST_BETA)
   set_target_properties(EV3Studio PROPERTIES
-   MACOSX_BUNDLE_GUI_IDENTIFIER "org.robostudio.robomost.beta"
+   MACOSX_BUNDLE_GUI_IDENTIFIER "org.robostudio.robomost.alpha"
    MACOSX_BUNDLE_BUNDLE_VERSION "0.5.0"
    MACOSX_BUNDLE_SHORT_VERSION_STRING "0.5.0")
  elseif(ROBOMOST_ALPHA)

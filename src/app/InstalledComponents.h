@@ -72,9 +72,7 @@ inline const char *requiredFile(Component component) {
 }
 
 inline bool available(Component component, const QDir &root = QDir(ApplicationPaths::dataDirectory())) {
-    const auto marker = QCoreApplication::applicationName() == "RoboMostBeta"
-        ? QStringLiteral("RoboMostBeta.install.ini") : QStringLiteral("RoboMostAlpha.install.ini");
-    const QSettings install(root.filePath(marker), QSettings::IniFormat);
+    const QSettings install(root.filePath(QStringLiteral("RoboMostAlpha.install.ini")), QSettings::IniFormat);
     const bool granular = install.value("Components/Schema").toInt() == 2;
     bool valid = false;
     const auto selection = install.value("Components/Selected").toUInt(&valid);

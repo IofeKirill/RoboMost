@@ -12,7 +12,6 @@ QString rootDirectory() {
     auto documents = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
     if (documents.isEmpty()) documents = QDir::homePath() + "/Documents";
     const auto profile = QCoreApplication::applicationName();
-    if (profile == "RoboMostBeta") return QDir(documents).filePath("RoboMost Beta");
     return QDir(documents).filePath(profile == "RoboMostAlpha" ? "RoboMost Alpha" : "RoboMost");
 }
 QString programDirectory() {
