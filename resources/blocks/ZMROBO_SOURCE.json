@@ -1,0 +1,66 @@
+{
+  "source": "ZMROBO Russian (Not official) 5.2.7 — project-owned extension",
+  "excluded": [
+    "3D simulator",
+    "H-RCU (removed from RoboMost)"
+  ],
+  "files": [
+    {
+      "source": "core.js",
+      "file": "zmrobo-generator.js",
+      "sourceSha256": "8323acdf9ddded0dfcf19de83d8817933a0132b95a63fdd8b6aa06b82a86b121",
+      "sha256": "7027ee0efa2965825583a876b2ed8ff00d2fdf864eeac9ca0c0cb1399b035af0",
+      "identical": false
+    },
+    {
+      "source": "reference-blocks.js",
+      "file": "zmrobo-controls.js",
+      "sourceSha256": "4e038052586a7a355979256fededea8b4d6befdc437c42794de2b154dd1e9768",
+      "sha256": "f1af06b6ce28c02f25fdcd387d02fd7626d69d9176b9a64782251ed984ea7c0b",
+      "identical": false
+    },
+    {
+      "source": "catalog-data.js",
+      "file": "zmrobo-catalog.js",
+      "sourceSha256": "8e8336971307acd1c1f388e127d3e83b8d9fee5c1325c8357e6457f6fc4b5935",
+      "sha256": "0f2ebd4743dfd30a48d03fcb2494252cf8b4b869e9b70d0676bc4cccbcc71e6a",
+      "identical": false
+    },
+    {
+      "source": "catalog.json",
+      "file": "zmrobo-catalog.json",
+      "sourceSha256": "0dfe5d9bc79232445f313a023ccda392acdcc70c8db6da0b4b9d6a3a3abee156",
+      "sha256": "5d9ef7d07303e1eee6bd746184f64fc1289c4f014d9aefa682dd066df3ea3577",
+      "identical": false
+    },
+    {
+      "source": "robocode-reference.json",
+      "file": "zmrobo-robocode-reference.json",
+      "sourceSha256": "e7e61451c2479515ceaa536d1bac7dfca2dfaabd6bbddea14619d87f7fb7b061",
+      "sha256": "890e9bc9de2e5d6a64e95b4edcc54d275e4c15862b732a8e3771d68e888169c7",
+      "identical": false
+    },
+    {
+      "source": "migrate-v1.js",
+      "file": "zmrobo-migrate.js",
+      "sourceSha256": "2af0e6046c746ccf5f23e0f671e200db285faf8fce17213127a854181b7ed419",
+      "sha256": "71bded85e4852396ce62e02486373a8bb8cdc35bda043dcbbc0c431c37f9d307",
+      "identical": false
+    },
+    {
+      "source": "python-highlight.js",
+      "file": "python-highlight.js",
+      "sourceSha256": "3e2841fc4c1240076a7ba781cb17d70760461fe69af77a97ee08cdc47165fb88",
+      "sha256": "3e2841fc4c1240076a7ba781cb17d70760461fe69af77a97ee08cdc47165fb88",
+      "identical": true
+    },
+    {
+      "source": "vendor/scratch-blocks.js",
+      "file": "vendor/scratch-blocks.js",
+      "sourceSha256": "b565bf067c6bdf4db6dd83da8d2fa143b6712647b0dd1e96597e53512facea3e",
+      "sha256": "4211ec1a48e259874e16506a09b32e6a1e4b1920325dd2b67463d801fbd1e756",
+      "identical": false,
+      "patch": "Use locale messages for block menu labels: duplicate a stack, collapse or expand a block."
+    }
+  ]
+}

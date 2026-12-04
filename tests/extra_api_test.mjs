@@ -1,0 +1,60 @@
+import {createServer} from 'node:net';
+import {spawn,spawnSync} from 'node:child_process';
+import {mkdtempSync,rmSync,writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join,dirname,resolve,basename} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import assert from 'node:assert/strict';
+const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
+const work=mkdtempSync(join(tmpdir(),'ev3-extra-api-кириллица-'));
+const exe=join(work,process.platform==='win32'?'sample.exe':'sample');
+let server;const sockets=new Set();
+try{
+ const cxx=process.env.CXX||'g++';
+ const sources=['tests/extra_api_sample.cpp','runtime/runtime.cpp','runtime/launcher.cpp','runtime/device_config.cpp','runtime/extra_api.cpp','runtime/screen.cpp','runtime/screen_api.cpp'].map(p=>join(root,p));
+ const args=/^cl(?:\.exe)?$/i.test(basename(cxx))?['/nologo','/std:c++17','/EHsc','/utf-8','/I'+join(root,'runtime'),'/Fe:'+exe,'/Fo:'+work+'/',...sources,'ws2_32.lib']:['-std=c++17','-pthread','-I'+join(root,'runtime'),...sources,'-o',exe,...(process.platform==='win32'?['-lws2_32']:[])];
+ const build=spawnSync(cxx,args,{encoding:'utf8',cwd:work});assert.equal(build.status,0,build.error?.message||build.stderr||build.stdout);
+ const start=Date.now();let buttons=0,press=0,release=0,brake=true,reversed=false,target=0,volume=50,until=0,timer=0;
+ const operations=[];
+ const response=(op,a)=>{operations.push([op,...a]);switch(op){
+ case'time':return String(Date.now()-start);
+ case'motor_target':target=Number(a[1]);return'';
+ case'motor_target_get':return String(target);
+ case'motor_brake_set':brake=a[1]==='1';return'';
+ case'motor_brake_get':return brake?'1':'0';
+ case'motor_reverse_set':reversed=a[1]==='1';return'';
+ case'motor_reverse_get':return reversed?'1':'0';
+ case'motor_actual_speed':return'360';
+ case'motor_sync':assert.equal(a.length,6);return'';
+ case'motor_busy':return'0';
+ case'motor_stop':return'';
+ case'buttons':return String(buttons);
+ case'button_generate':if(a[1]==='1'){if(!(buttons&Number(a[0])))press++;buttons|=Number(a[0]);}else{if(buttons&Number(a[0]))release++;buttons&=~Number(a[0]);}return'';
+ case'button_press_count':{const n=press;if(a[1]==='1')press=0;return String(n);}
+ case'button_release_count':{const n=release;if(a[1]==='1')release=0;return String(n);}
+ case'button_clear':press=release=0;return'';
+ case'sound_volume_set':volume=Number(a[0]);return'';
+ case'sound_volume':return String(volume);
+ case'tone':assert.equal(Number(a[2]),23);until=Date.now()+Number(a[1]);return'';
+ case'sound_stop':until=0;return'';
+ case'sound_active':return Date.now()<until?'1':'0';
+ case'sound_file':assert.match(a[0],/sound\.wav$/);until=Date.now()+10;return'';
+ case'battery_voltage':return'8.2';
+ case'battery_current':return'0.4';
+ case'power_timer_set':timer=Number(a[0]);return'';
+ case'power_timer':return String(timer);
+ case'color_rgb_raw':return'600,200,300,50';
+ default:throw Error('Unexpected operation '+op);
+ }};
+ server=createServer(socket=>{sockets.add(socket);socket.on('close',()=>sockets.delete(socket));let pending='';socket.on('data',data=>{pending+=data.toString();let end;while((end=pending.indexOf('\n'))>=0){let line=pending.slice(0,end);pending=pending.slice(end+1);const parts=line.replace(/\r$/,'').split('\t').map(decodeURIComponent);if(parts[0]==='HELLO'){socket.write('OK\n');continue;}try{socket.write('OK\t'+encodeURIComponent(response(parts[0],parts.slice(1)))+'\n');}catch(e){socket.write('ERR\t'+encodeURIComponent(e.message)+'\n');}}});});
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ writeFileSync(join(work,'sound.wav'),'fixture');
+ writeFileSync(join(work,'конфигурация.txt'),'sensor.1.black=100,200,300\nsensor.1.white=1100,1200,1300\n');
+ const child=spawn(exe,[],{cwd:work,env:{...process.env,EV3STUDIO_HOST:'127.0.0.1',EV3STUDIO_PORT:String(server.address().port),EV3STUDIO_TOKEN:'fixture',EV3STUDIO_DATA_DIR:join(work,'данные'),EV3STUDIO_CONFIG:join(work,'конфигурация.txt')}});
+ let output='';child.stdout.on('data',d=>output+=d);child.stderr.on('data',d=>output+=d);
+ const status=await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>{child.kill();reject(Error('Program timed out'));},20000);child.on('error',reject);child.on('exit',code=>{clearTimeout(timeout);resolve(code);});});
+ assert.equal(status,0,output);assert.match(output,/EXTRA_API_OK/);
+ assert(operations.some(x=>x[0]==='motor_sync'&&x[5]==='time'));
+ assert.deepEqual(operations.filter(x=>x[0]==='tone').map(x=>Number(x[1])),[440,550,660,770]);
+ console.log('Extended API integration passed: '+operations.length+' requests, queue/events/files/sync');
+}finally{for(const s of sockets)s.destroy();if(server)await new Promise(resolve=>server.close(resolve));rmSync(work,{recursive:true,force:true});}

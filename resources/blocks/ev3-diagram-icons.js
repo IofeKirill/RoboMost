@@ -1,0 +1,241 @@
+(function (root, factory) {
+    const icons = factory();
+    if (typeof module === 'object' && module.exports) module.exports = icons;
+    root.RoboMostDiagramIcons = icons;
+})(globalThis, function () {
+    'use strict';
+
+    // Every drawing uses the same 24-unit grid and optical margin. A pair adds
+    // solid shapes to the line drawing, rather than overlaying text or badges.
+    const commands = {
+        SetMotorSpeed: ['M3 17a9 9 0 0 1 18 0M5 17h2m10 0h2M12 8v2m-5 1 1.5 1.5m7 0L17 11m-5 6 4-4', 'M10.5 17a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0'],
+        SetMotorPower: ['', 'M13.8 2.2 4.5 13.5h6l-1.3 8.3L19.5 10h-6l.3-7.8z'],
+        SetMotorDegrees: ['M4 4v16h16M8 9a11 11 0 0 1 8 7m-3-.8 3 2.1 1.3-3.2', 'M4 20l6.5-6.5A9 9 0 0 1 13 20z'],
+        SetMotorTime: ['M11 4h5m-2.5 0v2m4.7 2.1 1.5-1.4M7.5 10A7 7 0 1 1 7 17m6.5-7v4.5l2.7 1.8M3 12h6m-7 3h5'],
+        StopMotor: ['M8 3h8l5 5v8l-5 5H8l-5-5V8z', 'M8.2 8.2h7.6v7.6H8.2z'],
+        StopAllMotors: ['M4 12V7h5m6 0h5v5M4 16v4h5m6 0h5v-4', 'M3 11h5v5H3zm6.5 0h5v5h-5zm6.5 0h5v5h-5z'],
+        GetMotorEncoder: ['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 0v3m0 12v3M3 12h3m12 0h3M8 8l1 1m6 6 1 1M8 16l1-1m6-6 1-1', 'M12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5'],
+        ResetMotorEncoder: ['M5 8a8.5 8.5 0 1 1-1 8M5 3v6h6m1-1.5a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm0 2.5v3'],
+        IsMotorBusy: ['M4 12h2l2-5 3 10 2-10 2.5 5H20M21 4v3m0 10v3M3 4h3M3 20h3', 'M18 10.5h3v3h-3z'],
+        GetMotorSpeed: ['M3 19h18M5 15l4-4 3 1 6-7m-4 0h4v4', 'M5 16h2v2H5zm5-2h2v4h-2zm5-2h2v6h-2zm4-2h2v8h-2z'],
+        GetMotorPower: ['M3 6h18v12H3zM7 18v2m10-2v2M9.5 8l-2 4H12l-2 4', 'M15 10h3v6h-3z'],
+        SetMotorTarget: ['M14 4h6v6m0 4v6h-6M4 4h6m-6 0v6m0 4v6h6M3 13h10m-3-3 3 3-3 3', 'M15 10h3v5h-3z'],
+        GetMotorTarget: ['M12 3v5m0 8v5M3 12h5m8 0h5m-3.5 0a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0', 'M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4'],
+        SetMotorReversed: ['M4 8h12a3 3 0 0 1 0 6h-3M7 5 4 8l3 3m13 6H8a3 3 0 0 1 0-6h3m6 3 3 3-3 3'],
+        SetMotorBrakeMode: ['M12 6a6 6 0 1 0 0 12 6 6 0 0 0 0-12Zm-8 2v8m16-8v8', 'M2.5 7h3v10h-3zm16 0h3v10h-3zM11 11h2v2h-2z'],
+        GetMotorReversed: ['M4 9h5l5 6h6m-3-3 3 3-3 3M4 15h5l5-6h6m-3-3 3 3-3 3'],
+        GetMotorBrakeMode: ['M5 5v14m14-14v14M3 8h4m-4 8h4M17 8h4m-4 8h4M10.5 9l3 6m-3 0 3-6', 'M9 5h6v1.5H9zm0 12.5h6V19H9z'],
+        GetMotorRPM: ['M16.5 4.5A8.5 8.5 0 1 0 20.5 12m-4.2-9-.1 4.4 4.3-.6M13 8 9 13h5l-2 3', 'M19.25 10.8a1.1 1.1 0 1 1 2.2 0 1.1 1.1 0 0 1-2.2 0'],
+        WaitUntilMotorStop: ['M4 6v12m4-8 3 4h6M17 6v12', 'M18.7 9h3v6h-3zM9.5 12.5h3v3h-3z'],
+        SetMotorSync: ['M7 5a5 5 0 1 0 0 10 5 5 0 0 0 0-10Zm10 4a5 5 0 1 0 0 10 5 5 0 0 0 0-10ZM7 17h8m-3-2 3 2-3 2'],
+        SetMotorSyncTime: ['M3 7h5m8 0h5M3 17h5m8 0h5M7 4v6m10-6v6M7 14v6m10-6v6', 'M10 10h4v4h-4z'],
+        SetMotorSyncEncoder: ['M7 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm10 7a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM7 6.5v3m10 4v3M3 17h6m-2-2 2 2-2 2'],
+
+        GetColorReflected: ['M3 19h18M4 5l7.5 9 7-9m-4 .5 4.5-.7.5 4.2M6 17l-1 2m13-2 1 2'],
+        GetColorAmbient: ['M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Zm0-5v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5'],
+        GetColor: ['M3 5h11l7 7-7 7H3z', 'M7 9a2 2 0 1 0 0 4 2 2 0 0 0 0-4M13 15h3v2h-3z'],
+        GetColorReflectionRaw: ['M3 6h18M3 18h18M4 10l3 4 3-4 3 4 3-4 3 4'],
+        GetColorRGBRaw: ['M12 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-4 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm8 0a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z'],
+        GetColorHSV: ['M12 4 4 19h16L12 4Zm0 5-5 8h10l-5-8z'],
+        GetColorHue: ['M12 3a9 9 0 1 0 9 9M12 3v5l4-3', 'M17 4a9 9 0 0 1 4 6l-6-2zM12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4'],
+        GetColorSaturation: ['M12 3c-5 6-7 9-7 12a7 7 0 1 0 14 0c0-3-2-6-7-12Z', 'M12 8v12a5 5 0 0 0 5-5c0-2-2-5-5-7z'],
+        GetColorValue: ['M3 18h18M5 14h2m3-2h2m3-2h2M5 10l2-2 3 1 4-4h5'],
+        SetColorSensorMode: ['M5 4v16m7-16v16m7-16v16', 'M3 8h4v3H3zm7 5h4v3h-4zm7-7h4v3h-4z'],
+        GetColorSensorMode: ['M3 8h18v8H3zm6 0v8m6-8v8', 'M10 10h4v4h-4z'],
+        SetColorCalibration: ['M3 8V4h5m8 0h5v4M3 16v4h5m8 0h5v-4M8 12h8m-4-4v8'],
+        ResetColorCalibration: ['M6 6a8 8 0 1 1-2 9M6 3v5h5', 'M12 9l3 3-3 3-3-3z'],
+        GetUltrasonicDistance: ['M3 5v14m18-14v14M5 12h14m-11-3-3 3 3 3m8-6 3 3-3 3'],
+        GetUltrasonicDistanceInches: ['M4 17 17 4l4 4L8 21zM8 13l2 2m1-5 2 2m1-5 2 2m1-5 2 2'],
+        GetUltrasonicSingleDistance: ['M3 16h4l2-8 4 8h8m0-9v12', 'M17.5 12h1.7v2h-1.7z'],
+        GetUltrasonicSingleDistanceInches: ['M4 18 17 5l3 3L7 21zM11 11l3 3M4 7h4m-2-2v4'],
+        GetUltrasonicListen: ['M10 18a2 2 0 0 0 4 0c0-2 4-3 4-7a6 6 0 0 0-12 0m3 0a3 3 0 0 1 6 0c0 2-2 2-3 3l-.5 2M3 8l1 2m-1 5 1-2'],
+        GetGyroAngle: ['M4 19h16M5 18 17 6m-7 12a5 5 0 0 0-1.5-3.5M17 6v5m0-5h-5'],
+        GetGyroRate: ['M3 14h3l2-3 3 4 3-8 3 7h4m-6-9 2-2 2 2'],
+        GetGyroAngleAndRate: ['M4 17h7m-6-1 5-5m-4 0a5 5 0 0 1 4 4m3-9h2l2 5 2-5h2m-8 10h2l2 4 2-4h2'],
+        ResetGyro: ['M5 9a8 8 0 1 1 .2 7.3M5 4v5h5M12 7v5l4 2', 'M11 11h2v2h-2z'],
+        GetTouch: ['M4 16h16v4H4zm4 0v-3h8v3m-4-12v6m-3-3 3 3 3-3'],
+        GetTouchBumps: ['M3 17h18M4 13h2V9h3v4h3V6h3v7h3V9h2'],
+        ResetTouchBumps: ['M4 7a8 8 0 1 1 0 10M4 3v5h5m-2 7h10m-8 0v-3h6v3'],
+        GetIRProximity: ['M3 9h6v6H3zM12 9a4 4 0 0 1 0 6m2-8a7 7 0 0 1 0 10m5-13v16'],
+        GetIRBeacon: ['M6 6a8.5 8.5 0 0 1 12 0M8.5 9a5 5 0 0 1 7 0m-3.5 3v7m-4 2h8', 'M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4'],
+        GetIRRemote: ['M8 5h8a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm1-2h6', 'M10 8h4v3h-4zm-1 5h2v2H9zm4 0h2v2h-2z'],
+        GetIRRemoteAdvanced: ['M6 5h12v16H6zM9 2h6m-5 7 2-2 2 2m-4 5 2 2 2-2m-5 4h6'],
+        GetSensorValues: ['M3 5h18v14H3zm0 5h18m-18 4h18M9 5v14m6-14v14'],
+        GetSensorValue: ['M4 5h12v3m0 8v3H4zM10 12h11m-3-3 3 3-3 3'],
+        SetSensorMode: ['M4 12h16M7 6h10m-10 12h10', 'M6 10h4v4H6zm8-6h3v4h-3zM9 16h3v4H9z'],
+        GetSensorMode: ['M4 5h16v14H4zM8 9h2m-2 6h2m5-6h1m-1 6h1', 'M8 11h8v2H8z'],
+
+        Wait: ['M6 3h12m0 18H6m1-18v3c0 3 5 5 5 6s-5 3-5 6v3m10-18v3c0 3-5 5-5 6s5 3 5 6v3', 'M8.5 19h7l-3.5-4z'],
+        Time: ['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 3v6l4 3'],
+        Watch: ['M3 18V5m0 13h18M6 13l3-4 4 5 6-7'],
+
+        ScreenText: ['M3 5h18v14H3zm4 4h10m-10 3h7m-7 3h9'],
+        ClearScreen: ['M3 5h18v14H3zm4 10 3-3m3 3 4-4', 'M13.5 7 15 8.5l-1.5 1.5L12 8.5z'],
+        GetScreenSize: ['M4 4h16v16H4zm2 6 4-4m-4 2V6h2m10 8-4 4m2 0h2v-2'],
+        SelectFont: ['M4 17l4-10 4 10m-6-3h4m3 2 2 2 5-5'],
+        GetScreenFont: ['M3 18h18m-17-4 4-8 4 8m-6-3h4m4 3 3-7 3 7m-4-2h3'],
+        SetScreenAutoUpdate: ['M3 5h18v14H3zm13 7a4 4 0 1 0-1 2.5m1-5v3h-3'],
+        UpdateScreen: ['M6 8a7.5 7.5 0 1 1 1 10M6 4v5h5m-3 2h7m-7 3h6'],
+        BeginScreenUpdate: ['M3 5h18v14H3z', 'M9 8v8l7-4z'],
+        EndScreenUpdate: ['M3 5h18v14H3z', 'M8 8h8v8H8z'],
+        ScreenInverseText: ['M3 5h18v14H3z', 'M4 6h16v12H4V6zm3 3v1.6h9V9H7zm0 4v1.6h7V13H7z'],
+        ScreenTextLine: ['M4 7h16M4 18h16m-16-5h11'],
+        ScreenCenteredTextLine: ['M4 6h16m-16 12h16m-11-6h6M4 12h2m12 0h2'],
+        ScreenBigTextLine: ['M3 18h18m-15-3 4-10 4 10m-6-3h4m4 2h4m-4-3h3'],
+        ScreenCenteredBigTextLine: ['M4 19h16m-11-3 3-11 3 11m-5-4h4m-10 0h2m12 0h2'],
+        ScreenInverseTextLine: ['M4 5h16m-16 14h16', 'M4 8h16v8H4zm3 3v2h10v-2z'],
+        ClearScreenLine: ['M4 6h16m-16 12h16m-12-8 8 4m0-4-8 4'],
+        ScrollScreen: ['M3 5h18v14H3zm4 4h5m-5 3h5m-5 3h5m5-7v8m-2-6 2-2 2 2m-4 4 2 2 2-2'],
+        SetPixel: ['M4 4h16v16H4zm5 0v16m6-16v16M4 9h16M4 15h16', 'M9.7 9.7h4.6v4.6H9.7z'],
+        ClearPixel: ['M4 4h16v16H4zm0 7h5m6 0h5M11 4v5m0 6v5m-1-10 4 4m0-4-4 4'],
+        InvertPixel: ['M4 4h16v16H4zm0 8h16M12 4v16', 'M4 4h8v8H4zm8 8h8v8h-8z'],
+        GetPixel: ['M5 5h14v14H5zm0 7h14M12 5v14', 'M10 9h6v6h-6z'],
+        DrawLine: ['M5 19 19 5', 'M3 17h4v4H3zm14-14h4v4h-4z'],
+        EraseLine: ['M4 19l4-4m8-8 4-4M8 12l4-4 4 4-4 4z'],
+        InvertLine: ['M4 20 20 4m-9 6 3 3m-8 2 3 3m8-11 3 3'],
+        DrawRect: ['M3 6h18v12H3z', 'M2.5 5.5h2v2h-2zm17 11h2v2h-2z'],
+        FillRect: ['', 'M3 6h18v12H3z'],
+        EraseRect: ['M3 6h18v6m0 3v3h-3m-3 0h-2m-3 0H3V6m8 7 4-4 4 4-4 4z'],
+        InvertRect: ['M3 6h18v12H3z', 'M3 6h9v12H3z'],
+        DrawEllipse: ['M3 12c0-3.5 4-6 9-6s9 2.5 9 6-4 6-9 6-9-2.5-9-6z', 'M2 11h2v2H2zm18 0h2v2h-2z'],
+        FillEllipse: ['', 'M3 12c0-3.5 4-6 9-6s9 2.5 9 6-4 6-9 6-9-2.5-9-6z'],
+        EraseEllipse: ['M3 12c0-3.5 4-6 9-6s9 2.5 9 6-4 6-9 6-9-2.5-9-6zm5-3 8 6m0-6-8 6'],
+        InvertEllipse: ['M3 12c0-3.5 4-6 9-6s9 2.5 9 6-4 6-9 6-9-2.5-9-6z', 'M3 12c0-3.5 4-6 9-6s9 2.5 9 6z'],
+        DrawCircle: ['M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16Z', 'M11 4h2v2h-2z'],
+        FillCircle: ['', 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16Z'],
+        EraseCircle: ['M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16Zm-3 5 6 6m0-6-6 6'],
+        InvertCircle: ['M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16Z', 'M12 4a8 8 0 0 1 0 16z'],
+        DrawImage: ['M3 5h18v14H3zm0 12 6-5 3 3 3-5 6 6', 'M8 8a1.3 1.3 0 1 0 0 2.6A1.3 1.3 0 0 0 8 8'],
+        DrawIcon: ['M12 3 14.5 9l6.5.5-5 4.3 1.5 6.2-5.5-3.4L6.5 20 8 13.8 3 9.5 9.5 9z'],
+        ScreenQuestion: ['M3 5h18v14H3zM9 10a3 3 0 0 1 5-1.5c.8.8.5 1.8-.3 2.2-1.3.7-1.8 1-1.8 2', 'M11 15h2v2h-2z'],
+
+        ButtonPressed: ['M4 14h16v5H4zm4 0v-3h8v3M9 7l2 2 4-4'],
+        SetLED: ['M8 15V9a4 4 0 0 1 8 0v6H8zm2 0v5m4-5v5M4 9l-2-1m18 1 2-1M12 3V1'],
+        GetButtonPressCount: ['M3 18h18M9 18v-3h6v3m-3-12v7m-3-4 3 4 3-4M4 6v4m16-4v4'],
+        GetButtonReleaseCount: ['M3 19h18M9 19v-3h6v3m-3-6V6M9 9l3-3 3 3M4 12h3m10 0h3'],
+        WaitForButtonPress: ['M3 7h4m-4 5h4m-4 5h4m3 2h11m-8 0v-3h5v3m-2.5-12v6m-2-2 2 2 2-2'],
+        WaitForButtonRelease: ['M3 7v10m4-10v10m3 2h11m-8 0v-3h5v3m-2.5-6V7m-2 2 2-2 2 2'],
+        ClearButtonEvents: ['M3 18h18M8 18v-3h8v3M8 6l8 6m0-6-8 6'],
+        GenerateButtonPress: ['M5 16h14v4H5zm3 0v-2h8v2', 'M10 4h4v4h3l-5 5-5-5h3z'],
+        GenerateButtonRelease: ['M5 17h14v4H5zm3 0v-2h8v2', 'M10 12V8H7l5-5 5 5h-3v4z'],
+        GetBatteryVoltage: ['M3 7h16v10H3zm16 3h2v4h-2', 'M12 8 7 13h4l-1 3 5-5h-4z'],
+        GetBatteryCurrent: ['M3 7h16v10H3zm16 3h2v4h-2M7 12h8m-3-3 3 3-3 3'],
+        GetPowerDownTimer: ['M3 7h6v10H3zm8 3a5 5 0 1 1 0 7m4-6v3l2 1m-2-7V6'],
+        SetPowerDownTimer: ['M12 7a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm0 3v4m-3-11h6m-3 4V3M5 5l2 2m10 0 2-2', 'M11 13h2v2h-2z'],
+
+        PlayTone: ['M9 16V6l10-2v10M5 16c2-2 4-1 4 .4 0 1.9-4 3.5-5.5 1.8-.7-.8.2-1.7 1.5-2.2Zm10-2c2-2 4-1 4 .4 0 1.9-4 3.5-5.5 1.8-.7-.8.2-1.7 1.5-2.2Z'],
+        SetSoundVolume: ['M3 9h4l5-4v14l-5-4H3zm13 3h5m-2.5-2.5v5'],
+        GetSoundVolume: ['M3 9h4l4-4v14l-4-4H3z', 'M13 14h2v4h-2zm3-3h2v7h-2zm3-3h2v10h-2z'],
+        PlaySoundFile: ['M5 3h8l5 5v13H5zm8 0v5h5M10 16v-5l4-1v3m-4 3c0 2-3 2-3 1s3-2 3-1'],
+        StopSound: ['M3 9h4l4-4v14l-4-4H3z', 'M14 9h7v7h-7z'],
+        ClearSounds: ['M4 6h16M4 11h9m-9 6h9m3-4 5 5m0-5-5 5'],
+        IsSoundPlaying: ['M3 12h3l2-5 3 10 3-10 2 5h5m-3 5 2 2 2-3'],
+        QueueTone: ['M4 6h16M4 11h10m-10 5h8m5-2v5m-2.5-2.5h5'],
+        PlayImmediateTone: ['M12 14V6l7-2v4m-7 6c0 2-4 3-5.3 1.6-1-1.2 3.5-4.3 5.3-1.6Zm-7-1H2m2-4H3', 'M16 10l-3.5 5.5H16l-1 4.5 5-6h-4z'],
+
+        StartTask: ['M4 5h16v14H4z', 'M9 8v8l7-4z'],
+        StopTask: ['M4 5h16v14H4z', 'M8 8h8v8H8z'],
+        WaitTask: ['M4 5h16v14H4zm5 3v8m6-8v8'],
+        TaskRunning: ['M4 5h16v14H4zm3 8h3l2-3 2 4 3-3'],
+        TaskShouldStop: ['M5 4h14v12H5zm7 3v4m-4 8h8', 'M11 12h2v2h-2z'],
+        SharedValue: ['M3 5h6v6H3zm12 8h6v6h-6zm-1-9h4v5m-2-2 2 2 2-2m-10 12H6v-4m-2 2 2-2 2 2'],
+        task: ['M4 4h16v16H4zm4 5h8m-8 3h5m-5 3h7'],
+        startTask: ['M3 6h7m-7 6h7m-7 6h7', 'M13 6v12l8-6z'],
+        stopTask: ['M3 6h7m-7 6h7m-7 6h7', 'M13 8h8v8h-8z'],
+        waitTask: ['M3 6h7m-7 6h7m-7 6h7m4-12v12m5-12v12'],
+        taskRunning: ['M3 6h7m-7 6h5m-5 6h7m3-5 3-3 2 2 3-4'],
+
+        ConnectRobot: ['M9 9l-2-2a3.5 3.5 0 0 0-5 5l3 3a3.5 3.5 0 0 0 5 0l2-2m3 2 2 2a3.5 3.5 0 0 0 5-5l-3-3a3.5 3.5 0 0 0-5 0l-2 2m-3 2 6-4'],
+        WaitForRobot: ['M4 17a8 8 0 0 1 16 0m-13 0a5 5 0 0 1 10 0m-2-11 2-2m-5 0V2', 'M10 16a2 2 0 1 0 4 0 2 2 0 0 0-4 0'],
+        'SendMessage.number': ['M3 7h12v12H3zm8 2-2 8m-2-8-2 8m-1-4h9m3-2h5m-2-2 2 2-2 2'],
+        'SendMessage.text': ['M3 6h11v12H3zm3 4h5m-5 4h4m6-2h5m-2-2 2 2-2 2'],
+        'SendMessage.bool': ['M3 7h11v11H3zm3 6 2 2 3-4m5 1h5m-2-2 2 2-2 2'],
+        MessageAvailable: ['M3 6h18v12H3zm0 1 9 6 9-6', 'M11 13.5h2v2h-2z'],
+        ReadNumber: ['M10 7h11v12H10zm8 2-2 8m-2-8-2 8m-1-4h9M8 13H3m2-2-2 2 2 2'],
+        ReadMessage: ['M10 6h11v12H10zm3 4h5m-5 4h4M8 12H3m2-2-2 2 2 2'],
+        ReadBoolean: ['M10 7h11v11H10zm3 6 2 2 3-4M8 12H3m2-2-2 2 2 2'],
+
+        RuntimeResourcePath: ['M3 19V5h7l2 2h9v12H3zm7-6h4m-2-2v4'],
+        FileDataPath: ['M3 19V5h7l2 2h9v12H3zm5-8h8M8 14h5'],
+        FileExists: ['M6 3h8l4 4v14H6zm8 0v5h4m-9 5 2 2 4-4'],
+        ReadTextFile: ['M5 3h8l4 4v14H5zm8 0v5h4m-8 4h5m-5 3h4m6-4 2 2-2 2'],
+        WriteTextFile: ['M5 3h8l4 4v14H5zm8 0v5h4m-8 4h4m-4 4h4m8-5-4 4v3l3-1 3-4z'],
+
+        DegreesToRadians: ['M4 19h16M5 18l11-11m-6 11a5 5 0 0 0-1.5-3.5M16 4h4m-2-2 2 2-2 2'],
+        RadiansToDegrees: ['M4 19h16M5 18l11-11m-6 11a5 5 0 0 0-1.5-3.5M18 4h-4m2-2-2 2 2 2'],
+        SinDegrees: ['M3 12h18M3 12c4 0 3-6 7-6s3 12 7 12c2 0 3-3 4-6', 'M4 4h3v3H4z'],
+        CosDegrees: ['M3 12h18M3 6c5 0 3 12 8 12s4-12 10-12', 'M4 16h3v3H4z'],
+        'std::sin': ['M3 12h18M3 12c4 0 3-6 7-6s3 12 7 12c2 0 3-3 4-6'],
+        'std::cos': ['M3 12h18M3 6c5 0 3 12 8 12s4-12 10-12'],
+        'std::tan': ['M4 12h16M12 3v18M6 19c1-8 11-6 12-14'],
+        'std::asin': ['M4 15c6-1 9-5 16-6M4 11l-2 4 4 3m9 2h5'],
+        'std::acos': ['M4 8c6 1 9 7 16 8M4 12 2 8l4-3m9 15h5'],
+        'std::atan': ['M4 16c4 0 4-3 8-4s4-4 8-4m-3-2 3 2-2 3M5 20h14'],
+        'std::atan2': ['M4 19h16M5 18l11-11m-6 11a5 5 0 0 0-1.5-3.5M17 7h3v3'],
+        'std::sqrt': ['M3 13h3l3 6 5-13h7'],
+        'std::pow': ['M4 19h16M5 17c8-1 12-6 14-12m-4 2 4-2 1 4'],
+        'std::fabs': ['M5 5v14m14-14v14M8 9l4 7 4-7'],
+        Sign: ['M5 7h6M8 4v6m5 7h6M4 19 20 5'],
+        'std::floor': ['M5 5v13h6m8-13v13h-6M12 6v7m-2-2 2 2 2-2'],
+        'std::ceil': ['M5 19V6h6m8 13V6h-6m-1 12v-7m-2 2 2-2 2 2'],
+        round: ['M4 9c3-4 5 4 8 0s5 4 8 0M4 15c3-4 5 4 8 0s5 4 8 0'],
+        'std::exp': ['M4 19h16M5 17c11 0 12-5 12-13m-3 3 3-3 3 3'],
+        'std::log': ['M4 19h16M5 17c3-10 7-12 14-12m-2-2 2 2-2 2'],
+        'std::log10': ['M4 19h16M5 17c3-10 7-12 14-12m-3 4v5m4-5v5'],
+        'std::mt19937': ['M4 4h16v16H4z', 'M7 7h2.5v2.5H7zm3.7 3.7h2.6v2.6h-2.6zM14.5 14.5H17V17h-2.5z']
+    };
+
+    const flow = {
+        start: ['', 'M7 4.5 20 12 7 19.5z'],
+        end: ['', 'M6 6h12v12H6z'],
+        text: ['M7 7 2.8 12 7 17m10-10 4.2 5-4.2 5M14 5l-4 14'],
+        repeat: ['M18 6a7.5 7.5 0 1 0 1 10m-1-13v5h-5'],
+        switch: ['M3 12h5m0 0 5-7h7m-12 7h12m-12 0 5 7h7', 'M19.3 4h2v2h-2zm0 7h2v2h-2zm0 7h2v2h-2z'],
+        merge: ['M4 5h5l5 7h7M4 19h5l5-7'],
+        endIf: ['M4 5h5l5 7h4M4 19h5l5-7m4-6v12'],
+        parallel: ['M3 12h7l4-6h7m-11 6 4 6h7', 'M17 3.8l4 2.2-4 2.2zm0 12 4 2.2-4 2.2z'],
+        joinTasks: ['M6 6v4l6 4m6-8v4l-6 4m0 0v7m-3-3 3 3 3-3', 'M4.5 3h3v3h-3zm12 0h3v3h-3z'],
+        comment: ['M4 5h16v11H9l-5 4V5zm4 4h8m-8 3h5'],
+        return: ['M20 5v5c0 4-2 5-6 5H4m4-4-4 4 4 4'],
+        waitUntil: ['M3 7v10m4-10v10m3-4 3 3 7-8'],
+        timerRead: ['M12 6a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15Zm-3-4h6m-3 4V2m4 6 1.5-1.5M12 10v4h4'],
+        timerReset: ['M5 11a7.5 7.5 0 1 1 .5 7M5 7v5h5m-1-9h6m-3 4V3m1 8v4l3 1']
+    };
+
+    const waits = {
+        time: commands.Wait,
+        reflected: ['M3 18h18M4 5l6 7 6-7m-3 .5 3.5-1 1 3m3 3v4m-2-4v4'],
+        distance: ['M3 6v12m18-12v12M5 12h6m-3-3-3 3 3 3m7-5v4m3-4v4'],
+        touch: ['M3 17h18m-15 0v-3h10v3m-5-8v4m-3-3 3 3 3-3M5 5v4m-2-4v4'],
+        encoder: ['M10 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm0 0v3m0 8v3M3 12h3m8 0h3m2-3v6m3-6v6'],
+        gyro: ['M3 18h16M4 17 14 7m-6 11a5 5 0 0 0-1-3m12-8v6m3-6v6'],
+        color: ['M8 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm-3 8a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm8 0a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm6-10v6m3-6v6'],
+        motorStopped: commands.WaitUntilMotorStop,
+        buttonDown: commands.WaitForButtonPress,
+        buttonUp: commands.WaitForButtonRelease,
+        robot: commands.WaitForRobot,
+        leftDown: ['M3 12h18v7H3zM7.5 4v5m-2-2 2 2 2-2M14 15.5h5', 'M5 14h5v3H5z'],
+        rightDown: ['M3 12h18v7H3zM16.5 4v5m-2-2 2 2 2-2M5 15.5h5', 'M14 14h5v3h-5z'],
+        leftUp: ['M3 12h18v7H3zM7.5 9V4m-2 2 2-2 2 2M14 15.5h5', 'M5 14h5v3H5z'],
+        rightUp: ['M3 12h18v7H3zM16.5 9V4m-2 2 2-2 2 2M5 15.5h5', 'M14 14h5v3h-5z']
+    };
+
+    const cache = new WeakMap();
+    const fallback = ['M4 12h4l2-6 4 12 2-6h4'];
+    const contains = (collection, key) => Object.prototype.hasOwnProperty.call(collection, key);
+    function svg(drawing) {
+        if (cache.has(drawing)) return cache.get(drawing);
+        const [lines, solids] = drawing;
+        const outline = lines ? '<path d="' + lines + '" fill="none" stroke="white" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>' : '';
+        const filled = solids ? '<path d="' + solids + '" fill="white" fill-rule="evenodd"/>' : '';
+        const image = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">' + filled + outline + '</svg>');
+        cache.set(drawing, image);
+        return image;
+    }
+
+    return {
+        command(id) { return svg(contains(commands, id) ? commands[id] : fallback); },
+        flow(kind) { return contains(flow, kind) ? svg(flow[kind]) : ''; },
+        wait(kind) { return svg(contains(waits, kind) ? waits[kind] : flow.waitUntil); }
+    };
+});

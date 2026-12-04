@@ -1,0 +1,280 @@
+{
+  "version": 1,
+  "controller": "EV3",
+  "variables": [
+    {
+      "id": "count",
+      "name": "count"
+    },
+    {
+      "id": "items",
+      "name": "items",
+      "kind": "list"
+    },
+    {
+      "id": "channels",
+      "name": "channels"
+    },
+    {
+      "id": "time",
+      "name": "time"
+    }
+  ],
+  "functions": [
+    {
+      "id": "Square %s",
+      "name": "Square",
+      "args": [
+        {
+          "id": "arg:x",
+          "name": "x"
+        }
+      ],
+      "body": [
+        {
+          "type": "returnValue",
+          "value": {
+            "type": "binary",
+            "op": "*",
+            "left": {
+              "type": "variable",
+              "id": "arg:x"
+            },
+            "right": {
+              "type": "variable",
+              "id": "arg:x"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "body": [
+    {
+      "type": "set",
+      "id": "count",
+      "value": {
+        "type": "literal",
+        "value": 1
+      }
+    },
+    {
+      "type": "set",
+      "id": "time",
+      "value": {
+        "type": "literal",
+        "value": 5
+      }
+    },
+    {
+      "type": "repeat",
+      "count": {
+        "type": "literal",
+        "value": 3
+      },
+      "body": [
+        {
+          "type": "change",
+          "id": "count",
+          "value": {
+            "type": "literal",
+            "value": 2
+          }
+        }
+      ]
+    },
+    {
+      "type": "repeat",
+      "count": {
+        "type": "literal",
+        "value": 2
+      },
+      "body": [
+        {
+          "type": "continue"
+        }
+      ]
+    },
+    {
+      "type": "append",
+      "list": {
+        "type": "variable",
+        "id": "items"
+      },
+      "value": {
+        "type": "variable",
+        "id": "count"
+      }
+    },
+    {
+      "type": "append",
+      "list": {
+        "type": "variable",
+        "id": "items"
+      },
+      "value": {
+        "type": "literal",
+        "value": "семь"
+      }
+    },
+    {
+      "type": "if",
+      "condition": {
+        "type": "binary",
+        "op": "in",
+        "left": {
+          "type": "literal",
+          "value": "СЕМЬ"
+        },
+        "right": {
+          "type": "variable",
+          "id": "items"
+        }
+      },
+      "then": [
+        {
+          "type": "command",
+          "id": "ScreenTextLine",
+          "args": [
+            {
+              "type": "literal",
+              "value": 0
+            },
+            {
+              "type": "join",
+              "items": [
+                {
+                  "type": "literal",
+                  "value": "счёт="
+                },
+                {
+                  "type": "procedure",
+                  "id": "Square %s",
+                  "args": [
+                    {
+                      "type": "variable",
+                      "id": "count"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "else": [
+        {
+          "type": "command",
+          "id": "ScreenTextLine",
+          "args": [
+            {
+              "type": "literal",
+              "value": 0
+            },
+            {
+              "type": "literal",
+              "value": "error"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "set",
+      "id": "count",
+      "value": {
+        "type": "literal",
+        "value": "8"
+      }
+    },
+    {
+      "type": "change",
+      "id": "count",
+      "value": {
+        "type": "literal",
+        "value": 2
+      }
+    },
+    {
+      "type": "command",
+      "id": "ScreenTextLine",
+      "args": [
+        {
+          "type": "literal",
+          "value": 1
+        },
+        {
+          "type": "variable",
+          "id": "count"
+        }
+      ]
+    },
+    {
+      "type": "set",
+      "id": "channels",
+      "value": {
+        "type": "command",
+        "id": "GetColorRGBRaw",
+        "args": [
+          {
+            "type": "enum",
+            "enumType": "SensorPort",
+            "value": "S1"
+          }
+        ]
+      }
+    },
+    {
+      "type": "command",
+      "id": "ScreenTextLine",
+      "args": [
+        {
+          "type": "literal",
+          "value": 2
+        },
+        {
+          "type": "component",
+          "structType": "RGB",
+          "property": "green",
+          "value": {
+            "type": "variable",
+            "id": "channels"
+          }
+        }
+      ]
+    },
+    {
+      "type": "command",
+      "id": "SetMotorTime",
+      "args": [
+        {
+          "type": "enum",
+          "enumType": "MotorPort",
+          "value": "A"
+        },
+        {
+          "type": "literal",
+          "value": 30
+        },
+        {
+          "type": "literal",
+          "value": 0.125
+        },
+        {
+          "type": "literal",
+          "value": true
+        }
+      ]
+    },
+    {
+      "type": "command",
+      "id": "WaitSeconds",
+      "args": [
+        {
+          "type": "literal",
+          "value": 0.5
+        }
+      ]
+    }
+  ]
+}

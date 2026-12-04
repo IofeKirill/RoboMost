@@ -1,0 +1,5 @@
+<RCC>
+  <qresource prefix="/robomost/zmrobo">
+    <file alias="transliterate_program.py">../runtime/zmrobo/transport/transliterate_program.py</file>
+  </qresource>
+</RCC>

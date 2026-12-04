@@ -1,0 +1,5630 @@
+{
+  "format": "ev3-studio-field",
+  "version": 1,
+  "id": "rescue",
+  "title": "Спасатели на линии",
+  "description": "Пройди все плитки по линии, следуя зелёным указателям на перекрёстках. В зоне эвакуации доставь двух серебристых пострадавших в зелёный пункт, затем чёрного — в красный. Выйди к финальной плитке и остановись более чем на 5 секунд.\n\nСтарт. Один автономный робот на стартовой плитке. Плитки — 30 × 30 см. Зелёный квадрат 2,5 × 2,5 см стоит перед перекрёстком: указывает сторону поворота; без зелёного двигайся прямо; два зелёных — разворот.\n\nУсловия. Нельзя пропускать участки пути. Пострадавший засчитывается только целиком в правильном пункте после освобождения от контакта с роботом.\n\nВремя — 480 с. Реалистичность — 75%.\n\nПервая попытка участка: 5 баллов за плитку до контрольной точки; разрыв и перекрёсток — ещё по 10, объезд препятствия — 20. Спасение каждого пострадавшего даёт множитель ×1,4; чёрного — после обоих серебристых. Выход с остановкой: +60. Итог: (очки линии + бонус выхода) × произведение множителей.\n\nОснова: RoboCupJunior Rescue Line 2025, пп. 3.2, 3.6, 3.9, 4, 5.4–5.7.\n\nВ этой модели. Трасса в одном уровне, без качелей; эвакуация перекатыванием. Один запуск соответствует первой попытке без ручных переносов и восстановления контрольных точек. Поэтому коэффициенты повторных попыток и уменьшение множителей не применяются.\n\nПроверяется в модели: маршрут и этапы, время, габариты в плоскости и условия результата. Масса, высота, материал деталей и допуск команды проверяются вне модели.",
+  "width": 8000,
+  "height": 5000,
+  "items": [
+    {
+      "type": "rect",
+      "color": "#b9b9b9",
+      "stroke": "#b9b9b9",
+      "strokeWidth": 0.8,
+      "lineCap": "round",
+      "guide": true,
+      "fill": "#00000000",
+      "x": 3200,
+      "y": 1600,
+      "width": 300,
+      "height": 300
+    },
+    {
+      "type": "rect",
+      "color": "#b9b9b9",
+      "stroke": "#b9b9b9",
+      "strokeWidth": 0.8,
+      "lineCap": "round",
+      "guide": true,
+      "fill": "#00000000",
+      "x": 3500,
+      "y": 1600,
+      "width": 300,
+      "height": 300
+    },
+    {
+      "type": "rect",
+      "color": "#b9b9b9",
+      "stroke": "#b9b9b9",
+      "strokeWidth": 0.8,
+      "lineCap": "round",
+      "guide": true,
+      "fill": "#00000000",
+      "x": 3800,
+      "y": 1600,
+      "width": 300,
+      "height": 300
+    },
+    {
+      "type": "rect",
+      "color": "#b9b9b9",
+      "stroke": "#b9b9b9",
+      "strokeWidth": 0.8,
+      "lineCap": "round",
+      "guide": true,
+      "fill": "#00000000",
+      "x": 4100,
+      "y": 1600,
+      "width": 300,
+      "height": 300
+    },
+    {
+      "type": "rect",
+      "color": "#b9b9b9",
+      "stroke": "#b9b9b9",
+      "strokeWidth": 0.8,
+      "lineCap": "round",
+      "guide": true,
+      "fill": "#00000000",
+      "x": 4400,
+      "y": 1600,
+      "width": 300,
+      "height": 300
+    },
+    {
+      "type": "rect",
+      "color": "#b9b9b9",
+      "stroke": "#b9b9b9",
+      "strokeWidth": 0.8,
+      "lineCap": "round",
+      "guide": true,
+      "fill": "#00000000",
+      "x": 4700,
+      "y": 1600,
+      "width": 300,
+      "height": 300
+    },
+    {
+      "type": "rect",
+      "color": "#b9b9b9",
+      "stroke": "#b9b9b9",
+      "strokeWidth": 0.8,
+      "lineCap": "round",
+      "guide": true,
+      "fill": "#00000000",
+      "x": 5000,
+      "y": 1600,
+      "width": 300,
+      "height": 300
+    },
+    {
+      "type": "rect",
+      "color": "#b9b9b9",
+      "stroke": "#b9b9b9",
+      "strokeWidth": 0.8,
+      "lineCap": "round",
+      "guide": true,
+      "fill": "#00000000",
+      "x": 3200,
+      "y": 1900,
+      "width": 300,
+      "height": 300
+    },
+    {
+      "type": "rect",
+      "color": "#b9b9b9",
+      "stroke": "#b9b9b9",
+      "strokeWidth": 0.8,
+      "lineCap": "round",
+      "guide": true,
+      "fill": "#00000000",
+      "x": 3500,
+      "y": 1900,
+      "width": 300,
+      "height": 300
+    },
+    {
+      "type": "rect",
+      "color": "#b9b9b9",
+      "stroke": "#b9b9b9",
+      "strokeWidth": 0.8,
+      "lineCap": "round",
+      "guide": true,
+      "fill": "#00000000",
+      "x": 3800,
+      "y": 1900,
+      "width": 300,
+      "height": 300
+    },
+    {
+      "type": "rect",
+      "color": "#b9b9b9",
+      "stroke": "#b9b9b9",
+      "strokeWidth": 0.8,
+      "lineCap": "round",
+      "guide": true,
+      "fill": "#00000000",
+      "x": 4100,
+      "y": 1900,
+      "width": 300,
+      "height": 300
+    },
+    {
+      "type": "rect",
+      "color": "#b9b9b9",
+      "stroke": "#b9b9b9",
+      "strokeWidth": 0.8,
+      "lineCap": "round",
+      "guide": true,
+      "fill": "#00000000",
+      "x": 4400,
+      "y": 1900,
+      "width": 300,
+      "height": 300
+    },
+    {
+      "type": "rect",
+      "color": "#b9b9b9",
+      "stroke": "#b9b9b9",
+      "strokeWidth": 0.8,
+      "lineCap": "round",
+      "guide": true,
+      "fill": "#00000000",
+      "x": 4700,
+      "y": 1900,
+      "width": 300,
+      "height": 300
+    },
+    {
+      "type": "rect",
+      "color": "#b9b9b9",
+      "stroke": "#b9b9b9",
+      "strokeWidth": 0.8,
+      "lineCap": "round",
+      "guide": true,
+      "fill": "#00000000",
+      "x": 5000,
+      "y": 1900,
+      "width": 300,
+      "height": 300
+    },
+    {
+      "type": "rect",
+      "color": "#b9b9b9",
+      "stroke": "#b9b9b9",
+      "strokeWidth": 0.8,
+      "lineCap": "round",
+      "guide": true,
+      "fill": "#00000000",
+      "x": 3200,
+      "y": 2200,
+      "width": 300,
+      "height": 300
+    },
+    {
+      "type": "rect",
+      "color": "#b9b9b9",
+      "stroke": "#b9b9b9",
+      "strokeWidth": 0.8,
+      "lineCap": "round",
+      "guide": true,
+      "fill": "#00000000",
+      "x": 3500,
+      "y": 2200,
+      "width": 300,
+      "height": 300
+    },
+    {
+      "type": "rect",
+      "color": "#b9b9b9",
+      "stroke": "#b9b9b9",
+      "strokeWidth": 0.8,
+      "lineCap": "round",
+      "guide": true,
+      "fill": "#00000000",
+      "x": 3800,
+      "y": 2200,
+      "width": 300,
+      "height": 300
+    },
+    {
+      "type": "rect",
+      "color": "#b9b9b9",
+      "stroke": "#b9b9b9",
+      "strokeWidth": 0.8,
+      "lineCap": "round",
+      "guide": true,
+      "fill": "#00000000",
+      "x": 4100,
+      "y": 2200,
+      "width": 300,
+      "height": 300
+    },
+    {
+      "type": "rect",
+      "color": "#b9b9b9",
+      "stroke": "#b9b9b9",
+      "strokeWidth": 0.8,
+      "lineCap": "round",
+      "guide": true,
+      "fill": "#00000000",
+      "x": 4400,
+      "y": 2200,
+      "width": 300,
+      "height": 300
+    },
+    {
+      "type": "rect",
+      "color": "#b9b9b9",
+      "stroke": "#b9b9b9",
+      "strokeWidth": 0.8,
+      "lineCap": "round",
+      "guide": true,
+      "fill": "#00000000",
+      "x": 4700,
+      "y": 2200,
+      "width": 300,
+      "height": 300
+    },
+    {
+      "type": "rect",
+      "color": "#b9b9b9",
+      "stroke": "#b9b9b9",
+      "strokeWidth": 0.8,
+      "lineCap": "round",
+      "guide": true,
+      "fill": "#00000000",
+      "x": 5000,
+      "y": 2200,
+      "width": 300,
+      "height": 300
+    },
+    {
+      "type": "rect",
+      "color": "#b9b9b9",
+      "stroke": "#b9b9b9",
+      "strokeWidth": 0.8,
+      "lineCap": "round",
+      "guide": true,
+      "fill": "#00000000",
+      "x": 3200,
+      "y": 2500,
+      "width": 300,
+      "height": 300
+    },
+    {
+      "type": "rect",
+      "color": "#b9b9b9",
+      "stroke": "#b9b9b9",
+      "strokeWidth": 0.8,
+      "lineCap": "round",
+      "guide": true,
+      "fill": "#00000000",
+      "x": 3500,
+      "y": 2500,
+      "width": 300,
+      "height": 300
+    },
+    {
+      "type": "rect",
+      "color": "#b9b9b9",
+      "stroke": "#b9b9b9",
+      "strokeWidth": 0.8,
+      "lineCap": "round",
+      "guide": true,
+      "fill": "#00000000",
+      "x": 3800,
+      "y": 2500,
+      "width": 300,
+      "height": 300
+    },
+    {
+      "type": "rect",
+      "color": "#b9b9b9",
+      "stroke": "#b9b9b9",
+      "strokeWidth": 0.8,
+      "lineCap": "round",
+      "guide": true,
+      "fill": "#00000000",
+      "x": 4100,
+      "y": 2500,
+      "width": 300,
+      "height": 300
+    },
+    {
+      "type": "rect",
+      "color": "#b9b9b9",
+      "stroke": "#b9b9b9",
+      "strokeWidth": 0.8,
+      "lineCap": "round",
+      "guide": true,
+      "fill": "#00000000",
+      "x": 4400,
+      "y": 2500,
+      "width": 300,
+      "height": 300
+    },
+    {
+      "type": "rect",
+      "color": "#b9b9b9",
+      "stroke": "#b9b9b9",
+      "strokeWidth": 0.8,
+      "lineCap": "round",
+      "guide": true,
+      "fill": "#00000000",
+      "x": 4700,
+      "y": 2500,
+      "width": 300,
+      "height": 300
+    },
+    {
+      "type": "rect",
+      "color": "#b9b9b9",
+      "stroke": "#b9b9b9",
+      "strokeWidth": 0.8,
+      "lineCap": "round",
+      "guide": true,
+      "fill": "#00000000",
+      "x": 5000,
+      "y": 2500,
+      "width": 300,
+      "height": 300
+    },
+    {
+      "type": "rect",
+      "color": "#b9b9b9",
+      "stroke": "#b9b9b9",
+      "strokeWidth": 0.8,
+      "lineCap": "round",
+      "guide": true,
+      "fill": "#00000000",
+      "x": 3200,
+      "y": 2800,
+      "width": 300,
+      "height": 300
+    },
+    {
+      "type": "rect",
+      "color": "#b9b9b9",
+      "stroke": "#b9b9b9",
+      "strokeWidth": 0.8,
+      "lineCap": "round",
+      "guide": true,
+      "fill": "#00000000",
+      "x": 3500,
+      "y": 2800,
+      "width": 300,
+      "height": 300
+    },
+    {
+      "type": "rect",
+      "color": "#b9b9b9",
+      "stroke": "#b9b9b9",
+      "strokeWidth": 0.8,
+      "lineCap": "round",
+      "guide": true,
+      "fill": "#00000000",
+      "x": 3800,
+      "y": 2800,
+      "width": 300,
+      "height": 300
+    },
+    {
+      "type": "rect",
+      "color": "#b9b9b9",
+      "stroke": "#b9b9b9",
+      "strokeWidth": 0.8,
+      "lineCap": "round",
+      "guide": true,
+      "fill": "#00000000",
+      "x": 4100,
+      "y": 2800,
+      "width": 300,
+      "height": 300
+    },
+    {
+      "type": "rect",
+      "color": "#b9b9b9",
+      "stroke": "#b9b9b9",
+      "strokeWidth": 0.8,
+      "lineCap": "round",
+      "guide": true,
+      "fill": "#00000000",
+      "x": 4400,
+      "y": 2800,
+      "width": 300,
+      "height": 300
+    },
+    {
+      "type": "rect",
+      "color": "#b9b9b9",
+      "stroke": "#b9b9b9",
+      "strokeWidth": 0.8,
+      "lineCap": "round",
+      "guide": true,
+      "fill": "#00000000",
+      "x": 4700,
+      "y": 2800,
+      "width": 300,
+      "height": 300
+    },
+    {
+      "type": "rect",
+      "color": "#b9b9b9",
+      "stroke": "#b9b9b9",
+      "strokeWidth": 0.8,
+      "lineCap": "round",
+      "guide": true,
+      "fill": "#00000000",
+      "x": 5000,
+      "y": 2800,
+      "width": 300,
+      "height": 300
+    },
+    {
+      "type": "rect",
+      "color": "#b9b9b9",
+      "stroke": "#b9b9b9",
+      "strokeWidth": 0.8,
+      "lineCap": "round",
+      "guide": true,
+      "fill": "#00000000",
+      "x": 3200,
+      "y": 3100,
+      "width": 300,
+      "height": 300
+    },
+    {
+      "type": "rect",
+      "color": "#b9b9b9",
+      "stroke": "#b9b9b9",
+      "strokeWidth": 0.8,
+      "lineCap": "round",
+      "guide": true,
+      "fill": "#00000000",
+      "x": 3500,
+      "y": 3100,
+      "width": 300,
+      "height": 300
+    },
+    {
+      "type": "rect",
+      "color": "#b9b9b9",
+      "stroke": "#b9b9b9",
+      "strokeWidth": 0.8,
+      "lineCap": "round",
+      "guide": true,
+      "fill": "#00000000",
+      "x": 3800,
+      "y": 3100,
+      "width": 300,
+      "height": 300
+    },
+    {
+      "type": "rect",
+      "color": "#b9b9b9",
+      "stroke": "#b9b9b9",
+      "strokeWidth": 0.8,
+      "lineCap": "round",
+      "guide": true,
+      "fill": "#00000000",
+      "x": 4100,
+      "y": 3100,
+      "width": 300,
+      "height": 300
+    },
+    {
+      "type": "rect",
+      "color": "#b9b9b9",
+      "stroke": "#b9b9b9",
+      "strokeWidth": 0.8,
+      "lineCap": "round",
+      "guide": true,
+      "fill": "#00000000",
+      "x": 4400,
+      "y": 3100,
+      "width": 300,
+      "height": 300
+    },
+    {
+      "type": "rect",
+      "color": "#b9b9b9",
+      "stroke": "#b9b9b9",
+      "strokeWidth": 0.8,
+      "lineCap": "round",
+      "guide": true,
+      "fill": "#00000000",
+      "x": 4700,
+      "y": 3100,
+      "width": 300,
+      "height": 300
+    },
+    {
+      "type": "rect",
+      "color": "#b9b9b9",
+      "stroke": "#b9b9b9",
+      "strokeWidth": 0.8,
+      "lineCap": "round",
+      "guide": true,
+      "fill": "#00000000",
+      "x": 5000,
+      "y": 3100,
+      "width": 300,
+      "height": 300
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          3350,
+          3400
+        ],
+        [
+          3350,
+          3250
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          3350,
+          3250
+        ],
+        [
+          3500,
+          3250
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          3500,
+          3250
+        ],
+        [
+          3800,
+          3250
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          3800,
+          3250
+        ],
+        [
+          3950,
+          3100
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          3950,
+          3400
+        ],
+        [
+          4100,
+          3250
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          3950,
+          3100
+        ],
+        [
+          3950,
+          2950
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          3950,
+          2950
+        ],
+        [
+          3800,
+          2950
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          3800,
+          2950
+        ],
+        [
+          3500,
+          2950
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#ffffff",
+      "stroke": "#ffffff",
+      "strokeWidth": 22,
+      "lineCap": "butt",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          3680,
+          2950
+        ],
+        [
+          3620,
+          2950
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          3500,
+          2950
+        ],
+        [
+          3200,
+          2950
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          3350,
+          3100
+        ],
+        [
+          3350,
+          2800
+        ]
+      ]
+    },
+    {
+      "type": "rect",
+      "color": "#169b44",
+      "stroke": "#169b44",
+      "strokeWidth": 0,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#169b44",
+      "x": 3360,
+      "y": 2915,
+      "width": 25,
+      "height": 25
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          3350,
+          2800
+        ],
+        [
+          3350,
+          2720
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          3350,
+          2720
+        ],
+        [
+          3280,
+          2720
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          3280,
+          2720
+        ],
+        [
+          3280,
+          2580
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          3280,
+          2580
+        ],
+        [
+          3420,
+          2580
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          3420,
+          2580
+        ],
+        [
+          3420,
+          2650
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          3420,
+          2650
+        ],
+        [
+          3500,
+          2650
+        ]
+      ]
+    },
+    {
+      "type": "curve",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          3500,
+          2650
+        ],
+        [
+          3550,
+          2460
+        ],
+        [
+          3600,
+          2460
+        ],
+        [
+          3650,
+          2650
+        ]
+      ]
+    },
+    {
+      "type": "curve",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          3650,
+          2650
+        ],
+        [
+          3700,
+          2840
+        ],
+        [
+          3750,
+          2840
+        ],
+        [
+          3800,
+          2650
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          3800,
+          2650
+        ],
+        [
+          3880,
+          2580
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          3880,
+          2580
+        ],
+        [
+          4020,
+          2720
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          4020,
+          2720
+        ],
+        [
+          4100,
+          2650
+        ]
+      ]
+    },
+    {
+      "type": "curve",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          4100,
+          2650
+        ],
+        [
+          4182.84,
+          2650
+        ],
+        [
+          4250,
+          2717.16
+        ],
+        [
+          4250,
+          2800
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          4250,
+          2800
+        ],
+        [
+          4250,
+          3100
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          4250,
+          2950
+        ],
+        [
+          4400,
+          2950
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          4250,
+          3100
+        ],
+        [
+          4400,
+          3250
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          4100,
+          3250
+        ],
+        [
+          4250,
+          3400
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          4400,
+          3250
+        ],
+        [
+          4550,
+          3250
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          4550,
+          3250
+        ],
+        [
+          4550,
+          3100
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          4550,
+          3100
+        ],
+        [
+          4550,
+          2800
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          4400,
+          2950
+        ],
+        [
+          4700,
+          2950
+        ]
+      ]
+    },
+    {
+      "type": "rect",
+      "color": "#169b44",
+      "stroke": "#169b44",
+      "strokeWidth": 0,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#169b44",
+      "x": 4560,
+      "y": 2960,
+      "width": 25,
+      "height": 25
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          4700,
+          2950
+        ],
+        [
+          4780,
+          2950
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          4780,
+          2950
+        ],
+        [
+          4780,
+          2880
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          4780,
+          2880
+        ],
+        [
+          4920,
+          2880
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          4920,
+          2880
+        ],
+        [
+          4920,
+          3020
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          4920,
+          3020
+        ],
+        [
+          4850,
+          3020
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          4850,
+          3020
+        ],
+        [
+          4850,
+          3100
+        ]
+      ]
+    },
+    {
+      "type": "curve",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          4850,
+          3100
+        ],
+        [
+          4850,
+          3182.84
+        ],
+        [
+          4917.16,
+          3250
+        ],
+        [
+          5000,
+          3250
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          5000,
+          3250
+        ],
+        [
+          5150,
+          3100
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          5150,
+          3400
+        ],
+        [
+          5300,
+          3250
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          5150,
+          3100
+        ],
+        [
+          5150,
+          3040
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          5150,
+          3040
+        ],
+        [
+          5050,
+          3040
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          5050,
+          3040
+        ],
+        [
+          5050,
+          2920
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          5050,
+          2920
+        ],
+        [
+          5230,
+          2920
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          5230,
+          2920
+        ],
+        [
+          5230,
+          2850
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          5230,
+          2850
+        ],
+        [
+          5150,
+          2850
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          5150,
+          2850
+        ],
+        [
+          5150,
+          2800
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          5150,
+          2800
+        ],
+        [
+          5150,
+          2500
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          5150,
+          2500
+        ],
+        [
+          5150,
+          2350
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          5150,
+          2350
+        ],
+        [
+          5000,
+          2350
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          5000,
+          2350
+        ],
+        [
+          4700,
+          2350
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          4850,
+          2200
+        ],
+        [
+          4850,
+          2500
+        ]
+      ]
+    },
+    {
+      "type": "rect",
+      "color": "#169b44",
+      "stroke": "#169b44",
+      "strokeWidth": 0,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#169b44",
+      "x": 4860,
+      "y": 2360,
+      "width": 25,
+      "height": 25
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          4850,
+          2500
+        ],
+        [
+          4850,
+          2580
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          4850,
+          2580
+        ],
+        [
+          4920,
+          2580
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          4920,
+          2580
+        ],
+        [
+          4920,
+          2720
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          4920,
+          2720
+        ],
+        [
+          4780,
+          2720
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          4780,
+          2720
+        ],
+        [
+          4780,
+          2650
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          4780,
+          2650
+        ],
+        [
+          4700,
+          2650
+        ]
+      ]
+    },
+    {
+      "type": "curve",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          4700,
+          2650
+        ],
+        [
+          4617.16,
+          2650
+        ],
+        [
+          4550,
+          2582.84
+        ],
+        [
+          4550,
+          2500
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          4550,
+          2500
+        ],
+        [
+          4550,
+          2200
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          4550,
+          2200
+        ],
+        [
+          4700,
+          2050
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          4400,
+          2050
+        ],
+        [
+          4550,
+          1900
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          4700,
+          2050
+        ],
+        [
+          4850,
+          2050
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          4850,
+          2050
+        ],
+        [
+          4850,
+          1900
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          4850,
+          1900
+        ],
+        [
+          4850,
+          1600
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          5000,
+          1750
+        ],
+        [
+          4700,
+          1750
+        ]
+      ]
+    },
+    {
+      "type": "rect",
+      "color": "#169b44",
+      "stroke": "#169b44",
+      "strokeWidth": 0,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#169b44",
+      "x": 4815,
+      "y": 1760,
+      "width": 25,
+      "height": 25
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          4700,
+          1750
+        ],
+        [
+          4400,
+          1750
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          4400,
+          1750
+        ],
+        [
+          4320,
+          1750
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          4320,
+          1750
+        ],
+        [
+          4320,
+          1680
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          4320,
+          1680
+        ],
+        [
+          4180,
+          1680
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          4180,
+          1680
+        ],
+        [
+          4180,
+          1820
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          4180,
+          1820
+        ],
+        [
+          4250,
+          1820
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          4250,
+          1820
+        ],
+        [
+          4250,
+          1900
+        ]
+      ]
+    },
+    {
+      "type": "curve",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          4250,
+          1900
+        ],
+        [
+          4250,
+          1982.84
+        ],
+        [
+          4182.84,
+          2050
+        ],
+        [
+          4100,
+          2050
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          4100,
+          2050
+        ],
+        [
+          3950,
+          1900
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          3950,
+          2200
+        ],
+        [
+          3800,
+          2050
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          3950,
+          1900
+        ],
+        [
+          3950,
+          1750
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          3950,
+          1750
+        ],
+        [
+          3800,
+          1750
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          3800,
+          1750
+        ],
+        [
+          3500,
+          1750
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#ffffff",
+      "stroke": "#ffffff",
+      "strokeWidth": 22,
+      "lineCap": "butt",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          3680,
+          1750
+        ],
+        [
+          3620,
+          1750
+        ]
+      ]
+    },
+    {
+      "type": "curve",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          3500,
+          1750
+        ],
+        [
+          3450,
+          1940
+        ],
+        [
+          3400,
+          1940
+        ],
+        [
+          3350,
+          1750
+        ]
+      ]
+    },
+    {
+      "type": "curve",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          3350,
+          1750
+        ],
+        [
+          3300,
+          1560
+        ],
+        [
+          3250,
+          1560
+        ],
+        [
+          3200,
+          1750
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#bcbcbc",
+      "stroke": "#bcbcbc",
+      "strokeWidth": 20,
+      "lineCap": "butt",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          2900,
+          1750
+        ],
+        [
+          3200,
+          1750
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#dd2020",
+      "stroke": "#dd2020",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          3350,
+          3200
+        ],
+        [
+          3350,
+          3300
+        ]
+      ]
+    },
+    {
+      "type": "polygon",
+      "color": "#279a51",
+      "stroke": "#279a51",
+      "strokeWidth": 0,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#279a51",
+      "points": [
+        [
+          1720,
+          1620
+        ],
+        [
+          2020,
+          1620
+        ],
+        [
+          1720,
+          1920
+        ]
+      ]
+    },
+    {
+      "type": "polygon",
+      "color": "#b12d2d",
+      "stroke": "#b12d2d",
+      "strokeWidth": 0,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#b12d2d",
+      "points": [
+        [
+          1720,
+          2480
+        ],
+        [
+          1720,
+          2180
+        ],
+        [
+          2020,
+          2480
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#111111",
+      "stroke": "#111111",
+      "strokeWidth": 20,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          2900,
+          2350
+        ],
+        [
+          3200,
+          2350
+        ]
+      ]
+    },
+    {
+      "type": "line",
+      "color": "#dd2020",
+      "stroke": "#dd2020",
+      "strokeWidth": 25,
+      "lineCap": "butt",
+      "guide": false,
+      "fill": "#00000000",
+      "points": [
+        [
+          3200,
+          2200
+        ],
+        [
+          3200,
+          2500
+        ]
+      ]
+    },
+    {
+      "type": "wall",
+      "x": 1700,
+      "y": 1600,
+      "x2": 2900,
+      "y2": 1600,
+      "strokeWidth": 16,
+      "color": "#b5bac7"
+    },
+    {
+      "type": "wall",
+      "x": 1700,
+      "y": 1600,
+      "x2": 1700,
+      "y2": 2500,
+      "strokeWidth": 16,
+      "color": "#b5bac7"
+    },
+    {
+      "type": "wall",
+      "x": 1700,
+      "y": 2500,
+      "x2": 2900,
+      "y2": 2500,
+      "strokeWidth": 16,
+      "color": "#b5bac7"
+    },
+    {
+      "type": "wall",
+      "x": 2900,
+      "y": 1600,
+      "x2": 2900,
+      "y2": 1620,
+      "strokeWidth": 16,
+      "color": "#b5bac7"
+    },
+    {
+      "type": "wall",
+      "x": 2900,
+      "y": 1900,
+      "x2": 2900,
+      "y2": 2200,
+      "strokeWidth": 16,
+      "color": "#b5bac7"
+    },
+    {
+      "type": "wall",
+      "x": 2900,
+      "y": 2500,
+      "x2": 2900,
+      "y2": 2501,
+      "strokeWidth": 16,
+      "color": "#b5bac7"
+    },
+    {
+      "type": "wall",
+      "x": 4500,
+      "y": 2300,
+      "width": 100,
+      "height": 100,
+      "color": "#b5bac7"
+    },
+    {
+      "type": "ball",
+      "id": "course-0",
+      "x": 2550,
+      "y": 2050,
+      "radius": 25,
+      "color": "#bfbfbf",
+      "ballType": "plastic",
+      "role": "live"
+    },
+    {
+      "type": "ball",
+      "id": "course-1",
+      "x": 2250,
+      "y": 1800,
+      "radius": 25,
+      "color": "#bfbfbf",
+      "ballType": "plastic",
+      "role": "live"
+    },
+    {
+      "type": "ball",
+      "id": "course-2",
+      "x": 2250,
+      "y": 2300,
+      "radius": 25,
+      "color": "#111111",
+      "ballType": "plastic",
+      "role": "dead"
+    },
+    {
+      "type": "zone",
+      "id": "Эвакуация живых",
+      "name": "Живые пострадавшие",
+      "kind": "rectangle",
+      "x": 1720,
+      "y": 1620,
+      "width": 300,
+      "height": 300,
+      "color": "#26b94d",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "Эвакуация погибших",
+      "name": "Погибший пострадавший",
+      "kind": "rectangle",
+      "x": 1720,
+      "y": 2180,
+      "width": 300,
+      "height": 300,
+      "color": "#26b94d",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-start-0",
+      "name": "Старт",
+      "kind": "rectangle",
+      "x": 3200,
+      "y": 3100,
+      "width": 300,
+      "height": 300,
+      "color": "#2c9c55",
+      "visible": true,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-home",
+      "name": "Возврат / старт",
+      "kind": "rectangle",
+      "x": 3200,
+      "y": 3100,
+      "width": 300,
+      "height": 300,
+      "color": "#2c9c55",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-finish",
+      "name": "Финиш",
+      "kind": "rectangle",
+      "x": 3050,
+      "y": 2200,
+      "width": 300,
+      "height": 300,
+      "color": "#c63737",
+      "visible": true,
+      "role": "finish"
+    },
+    {
+      "type": "zone",
+      "id": "check-stage-0",
+      "name": "Контроль маршрута 1",
+      "kind": "rectangle",
+      "x": 3550,
+      "y": 3150,
+      "width": 200,
+      "height": 200,
+      "color": "#497dba",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-stage-1",
+      "name": "Контроль маршрута 2",
+      "kind": "rectangle",
+      "x": 3550,
+      "y": 2850,
+      "width": 200,
+      "height": 200,
+      "color": "#497dba",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-stage-2",
+      "name": "Контроль маршрута 3",
+      "kind": "rectangle",
+      "x": 3550,
+      "y": 2550,
+      "width": 200,
+      "height": 200,
+      "color": "#497dba",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-stage-3",
+      "name": "Контроль маршрута 4",
+      "kind": "rectangle",
+      "x": 4150,
+      "y": 2850,
+      "width": 200,
+      "height": 200,
+      "color": "#497dba",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-stage-4",
+      "name": "Контроль маршрута 5",
+      "kind": "rectangle",
+      "x": 4450,
+      "y": 2850,
+      "width": 200,
+      "height": 200,
+      "color": "#497dba",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-stage-5",
+      "name": "Контроль маршрута 6",
+      "kind": "rectangle",
+      "x": 5050,
+      "y": 3150,
+      "width": 200,
+      "height": 200,
+      "color": "#497dba",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-stage-6",
+      "name": "Контроль маршрута 7",
+      "kind": "rectangle",
+      "x": 5050,
+      "y": 2250,
+      "width": 200,
+      "height": 200,
+      "color": "#497dba",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-stage-7",
+      "name": "Контроль маршрута 8",
+      "kind": "rectangle",
+      "x": 4450,
+      "y": 2550,
+      "width": 200,
+      "height": 200,
+      "color": "#497dba",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-stage-8",
+      "name": "Контроль маршрута 9",
+      "kind": "rectangle",
+      "x": 4750,
+      "y": 1950,
+      "width": 200,
+      "height": 200,
+      "color": "#497dba",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-stage-9",
+      "name": "Контроль маршрута 10",
+      "kind": "rectangle",
+      "x": 4150,
+      "y": 1650,
+      "width": 200,
+      "height": 200,
+      "color": "#497dba",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-stage-10",
+      "name": "Контроль маршрута 11",
+      "kind": "rectangle",
+      "x": 3850,
+      "y": 1650,
+      "width": 200,
+      "height": 200,
+      "color": "#497dba",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-stage-11",
+      "name": "Контроль маршрута 12",
+      "kind": "rectangle",
+      "x": 3250,
+      "y": 1650,
+      "width": 200,
+      "height": 200,
+      "color": "#497dba",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-detour-0",
+      "name": "Объезд препятствия 1",
+      "kind": "rectangle",
+      "x": 4300,
+      "y": 2100,
+      "width": 500,
+      "height": 500,
+      "color": "#a87925",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-evacuation",
+      "name": "Зона спасения",
+      "kind": "rectangle",
+      "x": 1700,
+      "y": 1600,
+      "width": 1200,
+      "height": 900,
+      "color": "#a87925",
+      "visible": true,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-evacuation-entry",
+      "name": "Въезд в зону спасения",
+      "kind": "rectangle",
+      "x": 2900,
+      "y": 1600,
+      "width": 250,
+      "height": 300,
+      "color": "#a87925",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-tile-0",
+      "name": "Плитка 1",
+      "kind": "rectangle",
+      "x": 3200,
+      "y": 3100,
+      "width": 300,
+      "height": 300,
+      "color": "#347db0",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-tile-1",
+      "name": "Плитка 2",
+      "kind": "rectangle",
+      "x": 3500,
+      "y": 3100,
+      "width": 300,
+      "height": 300,
+      "color": "#347db0",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-tile-2",
+      "name": "Плитка 3",
+      "kind": "rectangle",
+      "x": 3800,
+      "y": 3100,
+      "width": 300,
+      "height": 300,
+      "color": "#347db0",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-tile-3",
+      "name": "Плитка 4",
+      "kind": "rectangle",
+      "x": 3800,
+      "y": 2800,
+      "width": 300,
+      "height": 300,
+      "color": "#347db0",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-tile-4",
+      "name": "Плитка 5",
+      "kind": "rectangle",
+      "x": 3500,
+      "y": 2800,
+      "width": 300,
+      "height": 300,
+      "color": "#347db0",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-tile-5",
+      "name": "Плитка 6",
+      "kind": "rectangle",
+      "x": 3200,
+      "y": 2800,
+      "width": 300,
+      "height": 300,
+      "color": "#347db0",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-tile-6",
+      "name": "Плитка 7",
+      "kind": "rectangle",
+      "x": 3200,
+      "y": 2500,
+      "width": 300,
+      "height": 300,
+      "color": "#347db0",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-tile-7",
+      "name": "Плитка 8",
+      "kind": "rectangle",
+      "x": 3500,
+      "y": 2500,
+      "width": 300,
+      "height": 300,
+      "color": "#347db0",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-tile-8",
+      "name": "Плитка 9",
+      "kind": "rectangle",
+      "x": 3800,
+      "y": 2500,
+      "width": 300,
+      "height": 300,
+      "color": "#347db0",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-tile-9",
+      "name": "Плитка 10",
+      "kind": "rectangle",
+      "x": 4100,
+      "y": 2500,
+      "width": 300,
+      "height": 300,
+      "color": "#347db0",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-tile-10",
+      "name": "Плитка 11",
+      "kind": "rectangle",
+      "x": 4100,
+      "y": 2800,
+      "width": 300,
+      "height": 300,
+      "color": "#347db0",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-tile-11",
+      "name": "Плитка 12",
+      "kind": "rectangle",
+      "x": 4100,
+      "y": 3100,
+      "width": 300,
+      "height": 300,
+      "color": "#347db0",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-tile-12",
+      "name": "Плитка 13",
+      "kind": "rectangle",
+      "x": 4400,
+      "y": 3100,
+      "width": 300,
+      "height": 300,
+      "color": "#347db0",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-tile-13",
+      "name": "Плитка 14",
+      "kind": "rectangle",
+      "x": 4400,
+      "y": 2800,
+      "width": 300,
+      "height": 300,
+      "color": "#347db0",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-tile-14",
+      "name": "Плитка 15",
+      "kind": "rectangle",
+      "x": 4700,
+      "y": 2800,
+      "width": 300,
+      "height": 300,
+      "color": "#347db0",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-tile-15",
+      "name": "Плитка 16",
+      "kind": "rectangle",
+      "x": 4700,
+      "y": 3100,
+      "width": 300,
+      "height": 300,
+      "color": "#347db0",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-tile-16",
+      "name": "Плитка 17",
+      "kind": "rectangle",
+      "x": 5000,
+      "y": 3100,
+      "width": 300,
+      "height": 300,
+      "color": "#347db0",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-tile-17",
+      "name": "Плитка 18",
+      "kind": "rectangle",
+      "x": 5000,
+      "y": 2800,
+      "width": 300,
+      "height": 300,
+      "color": "#347db0",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-tile-18",
+      "name": "Плитка 19 · контрольная",
+      "kind": "rectangle",
+      "x": 5000,
+      "y": 2500,
+      "width": 300,
+      "height": 300,
+      "color": "#347db0",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-tile-19",
+      "name": "Плитка 20",
+      "kind": "rectangle",
+      "x": 5000,
+      "y": 2200,
+      "width": 300,
+      "height": 300,
+      "color": "#347db0",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-tile-20",
+      "name": "Плитка 21",
+      "kind": "rectangle",
+      "x": 4700,
+      "y": 2200,
+      "width": 300,
+      "height": 300,
+      "color": "#347db0",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-tile-21",
+      "name": "Плитка 22",
+      "kind": "rectangle",
+      "x": 4700,
+      "y": 2500,
+      "width": 300,
+      "height": 300,
+      "color": "#347db0",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-tile-22",
+      "name": "Плитка 23",
+      "kind": "rectangle",
+      "x": 4400,
+      "y": 2500,
+      "width": 300,
+      "height": 300,
+      "color": "#347db0",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-tile-23",
+      "name": "Плитка 24",
+      "kind": "rectangle",
+      "x": 4400,
+      "y": 2200,
+      "width": 300,
+      "height": 300,
+      "color": "#347db0",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-tile-24",
+      "name": "Плитка 25",
+      "kind": "rectangle",
+      "x": 4400,
+      "y": 1900,
+      "width": 300,
+      "height": 300,
+      "color": "#347db0",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-tile-25",
+      "name": "Плитка 26",
+      "kind": "rectangle",
+      "x": 4700,
+      "y": 1900,
+      "width": 300,
+      "height": 300,
+      "color": "#347db0",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-tile-26",
+      "name": "Плитка 27",
+      "kind": "rectangle",
+      "x": 4700,
+      "y": 1600,
+      "width": 300,
+      "height": 300,
+      "color": "#347db0",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-tile-27",
+      "name": "Плитка 28",
+      "kind": "rectangle",
+      "x": 4400,
+      "y": 1600,
+      "width": 300,
+      "height": 300,
+      "color": "#347db0",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-tile-28",
+      "name": "Плитка 29",
+      "kind": "rectangle",
+      "x": 4100,
+      "y": 1600,
+      "width": 300,
+      "height": 300,
+      "color": "#347db0",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-tile-29",
+      "name": "Плитка 30",
+      "kind": "rectangle",
+      "x": 4100,
+      "y": 1900,
+      "width": 300,
+      "height": 300,
+      "color": "#347db0",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-tile-30",
+      "name": "Плитка 31",
+      "kind": "rectangle",
+      "x": 3800,
+      "y": 1900,
+      "width": 300,
+      "height": 300,
+      "color": "#347db0",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-tile-31",
+      "name": "Плитка 32",
+      "kind": "rectangle",
+      "x": 3800,
+      "y": 1600,
+      "width": 300,
+      "height": 300,
+      "color": "#347db0",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-tile-32",
+      "name": "Плитка 33",
+      "kind": "rectangle",
+      "x": 3500,
+      "y": 1600,
+      "width": 300,
+      "height": 300,
+      "color": "#347db0",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-tile-33",
+      "name": "Плитка 34",
+      "kind": "rectangle",
+      "x": 3200,
+      "y": 1600,
+      "width": 300,
+      "height": 300,
+      "color": "#347db0",
+      "visible": false,
+      "role": ""
+    }
+  ],
+  "robots": [
+    {
+      "id": 0,
+      "name": "EV3 1",
+      "x": 3350,
+      "y": 3250,
+      "angle": 0,
+      "wheelDiameter": 56,
+      "track": 120,
+      "bodyLength": 160,
+      "bodyWidth": 120,
+      "leftPort": "B",
+      "rightPort": "C",
+      "reverseLeft": false,
+      "reverseRight": false,
+      "sensors": [
+        {
+          "port": 1,
+          "type": "color",
+          "x": 75,
+          "y": 0,
+          "angle": 0
+        },
+        {
+          "port": 2,
+          "type": "ultrasonic",
+          "x": 90,
+          "y": 0,
+          "angle": 0
+        },
+        {
+          "port": 3,
+          "type": "gyro",
+          "x": 0,
+          "y": 0,
+          "angle": 0
+        },
+        {
+          "port": 4,
+          "type": "touch",
+          "x": 85,
+          "y": 0,
+          "angle": 0
+        }
+      ]
+    }
+  ],
+  "realistic": false,
+  "wear": 25,
+  "source": "ZMROBO 5.2.5 · 2D course-fields.js",
+  "courseRules": {
+    "type": "rescue",
+    "limit": 480,
+    "route": [],
+    "maxSize": 100,
+    "rescue": true,
+    "line": false,
+    "variant": 2,
+    "tileTypes": [
+      "start",
+      "straight",
+      "diagonalPair",
+      "corner",
+      "gap",
+      "crossroads",
+      "cornerSteps",
+      "wave",
+      "zigzag",
+      "curve",
+      "tee",
+      "diagonalPair",
+      "corner",
+      "crossroads",
+      "cornerSteps",
+      "curve",
+      "diagonalPair",
+      "steps",
+      "checkpoint",
+      "corner",
+      "crossroads",
+      "cornerSteps",
+      "curve",
+      "obstacle",
+      "diagonalPair",
+      "corner",
+      "crossroads",
+      "straight",
+      "cornerSteps",
+      "curve",
+      "diagonalPair",
+      "corner",
+      "gap",
+      "wave"
+    ],
+    "tiles": [
+      {
+        "node": 35,
+        "type": "start",
+        "entry": [
+          335,
+          340
+        ],
+        "exit": [
+          350,
+          325
+        ]
+      },
+      {
+        "node": 36,
+        "type": "straight",
+        "entry": [
+          350,
+          325
+        ],
+        "exit": [
+          380,
+          325
+        ]
+      },
+      {
+        "node": 37,
+        "type": "diagonalPair",
+        "entry": [
+          380,
+          325
+        ],
+        "exit": [
+          395,
+          310
+        ]
+      },
+      {
+        "node": 30,
+        "type": "corner",
+        "entry": [
+          395,
+          310
+        ],
+        "exit": [
+          380,
+          295
+        ]
+      },
+      {
+        "node": 29,
+        "type": "gap",
+        "entry": [
+          380,
+          295
+        ],
+        "exit": [
+          350,
+          295
+        ]
+      },
+      {
+        "node": 28,
+        "type": "crossroads",
+        "entry": [
+          350,
+          295
+        ],
+        "exit": [
+          335,
+          280
+        ]
+      },
+      {
+        "node": 21,
+        "type": "cornerSteps",
+        "entry": [
+          335,
+          280
+        ],
+        "exit": [
+          350,
+          265
+        ]
+      },
+      {
+        "node": 22,
+        "type": "wave",
+        "entry": [
+          350,
+          265
+        ],
+        "exit": [
+          380,
+          265
+        ]
+      },
+      {
+        "node": 23,
+        "type": "zigzag",
+        "entry": [
+          380,
+          265
+        ],
+        "exit": [
+          410,
+          265
+        ]
+      },
+      {
+        "node": 24,
+        "type": "curve",
+        "entry": [
+          410,
+          265
+        ],
+        "exit": [
+          425,
+          280
+        ]
+      },
+      {
+        "node": 31,
+        "type": "tee",
+        "entry": [
+          425,
+          280
+        ],
+        "exit": [
+          425,
+          310
+        ]
+      },
+      {
+        "node": 38,
+        "type": "diagonalPair",
+        "entry": [
+          425,
+          310
+        ],
+        "exit": [
+          440,
+          325
+        ]
+      },
+      {
+        "node": 39,
+        "type": "corner",
+        "entry": [
+          440,
+          325
+        ],
+        "exit": [
+          455,
+          310
+        ]
+      },
+      {
+        "node": 32,
+        "type": "crossroads",
+        "entry": [
+          455,
+          310
+        ],
+        "exit": [
+          470,
+          295
+        ]
+      },
+      {
+        "node": 33,
+        "type": "cornerSteps",
+        "entry": [
+          470,
+          295
+        ],
+        "exit": [
+          485,
+          310
+        ]
+      },
+      {
+        "node": 40,
+        "type": "curve",
+        "entry": [
+          485,
+          310
+        ],
+        "exit": [
+          500,
+          325
+        ]
+      },
+      {
+        "node": 41,
+        "type": "diagonalPair",
+        "entry": [
+          500,
+          325
+        ],
+        "exit": [
+          515,
+          310
+        ]
+      },
+      {
+        "node": 34,
+        "type": "steps",
+        "entry": [
+          515,
+          310
+        ],
+        "exit": [
+          515,
+          280
+        ]
+      },
+      {
+        "node": 27,
+        "type": "checkpoint",
+        "entry": [
+          515,
+          280
+        ],
+        "exit": [
+          515,
+          250
+        ]
+      },
+      {
+        "node": 20,
+        "type": "corner",
+        "entry": [
+          515,
+          250
+        ],
+        "exit": [
+          500,
+          235
+        ]
+      },
+      {
+        "node": 19,
+        "type": "crossroads",
+        "entry": [
+          500,
+          235
+        ],
+        "exit": [
+          485,
+          250
+        ]
+      },
+      {
+        "node": 26,
+        "type": "cornerSteps",
+        "entry": [
+          485,
+          250
+        ],
+        "exit": [
+          470,
+          265
+        ]
+      },
+      {
+        "node": 25,
+        "type": "curve",
+        "entry": [
+          470,
+          265
+        ],
+        "exit": [
+          455,
+          250
+        ]
+      },
+      {
+        "node": 18,
+        "type": "obstacle",
+        "entry": [
+          455,
+          250
+        ],
+        "exit": [
+          455,
+          220
+        ]
+      },
+      {
+        "node": 11,
+        "type": "diagonalPair",
+        "entry": [
+          455,
+          220
+        ],
+        "exit": [
+          470,
+          205
+        ]
+      },
+      {
+        "node": 12,
+        "type": "corner",
+        "entry": [
+          470,
+          205
+        ],
+        "exit": [
+          485,
+          190
+        ]
+      },
+      {
+        "node": 5,
+        "type": "crossroads",
+        "entry": [
+          485,
+          190
+        ],
+        "exit": [
+          470,
+          175
+        ]
+      },
+      {
+        "node": 4,
+        "type": "straight",
+        "entry": [
+          470,
+          175
+        ],
+        "exit": [
+          440,
+          175
+        ]
+      },
+      {
+        "node": 3,
+        "type": "cornerSteps",
+        "entry": [
+          440,
+          175
+        ],
+        "exit": [
+          425,
+          190
+        ]
+      },
+      {
+        "node": 10,
+        "type": "curve",
+        "entry": [
+          425,
+          190
+        ],
+        "exit": [
+          410,
+          205
+        ]
+      },
+      {
+        "node": 9,
+        "type": "diagonalPair",
+        "entry": [
+          410,
+          205
+        ],
+        "exit": [
+          395,
+          190
+        ]
+      },
+      {
+        "node": 2,
+        "type": "corner",
+        "entry": [
+          395,
+          190
+        ],
+        "exit": [
+          380,
+          175
+        ]
+      },
+      {
+        "node": 1,
+        "type": "gap",
+        "entry": [
+          380,
+          175
+        ],
+        "exit": [
+          350,
+          175
+        ]
+      },
+      {
+        "node": 0,
+        "type": "wave",
+        "entry": [
+          350,
+          175
+        ],
+        "exit": [
+          320,
+          175
+        ]
+      }
+    ],
+    "tileOrigin": [
+      320,
+      160
+    ],
+    "detours": [
+      [
+        430,
+        210,
+        50,
+        50
+      ]
+    ],
+    "silverStrip": [
+      290,
+      175,
+      320,
+      175
+    ],
+    "stages": [
+      [
+        365,
+        325,
+        10
+      ],
+      [
+        365,
+        295,
+        10
+      ],
+      [
+        365,
+        265,
+        10
+      ],
+      [
+        425,
+        295,
+        10
+      ],
+      [
+        455,
+        295,
+        10
+      ],
+      [
+        515,
+        325,
+        10
+      ],
+      [
+        515,
+        235,
+        10
+      ],
+      [
+        455,
+        265,
+        10
+      ],
+      [
+        485,
+        205,
+        10
+      ],
+      [
+        425,
+        175,
+        10
+      ],
+      [
+        395,
+        175,
+        10
+      ],
+      [
+        335,
+        175,
+        10
+      ]
+    ],
+    "tilePath": [
+      35,
+      36,
+      37,
+      30,
+      29,
+      28,
+      21,
+      22,
+      23,
+      24,
+      31,
+      38,
+      39,
+      32,
+      33,
+      40,
+      41,
+      34,
+      27,
+      20,
+      19,
+      26,
+      25,
+      18,
+      11,
+      12,
+      5,
+      4,
+      3,
+      10,
+      9,
+      2,
+      1,
+      0
+    ],
+    "centerline": [
+      [
+        335,
+        340
+      ],
+      [
+        335,
+        325
+      ],
+      [
+        350,
+        325
+      ],
+      [
+        350,
+        325
+      ],
+      [
+        365,
+        325
+      ],
+      [
+        380,
+        325
+      ],
+      [
+        380,
+        325
+      ],
+      [
+        395,
+        310
+      ],
+      [
+        395,
+        310
+      ],
+      [
+        395,
+        295
+      ],
+      [
+        380,
+        295
+      ],
+      [
+        380,
+        295
+      ],
+      [
+        365,
+        295
+      ],
+      [
+        350,
+        295
+      ],
+      [
+        350,
+        295
+      ],
+      [
+        335,
+        295
+      ],
+      [
+        335,
+        280
+      ],
+      [
+        335,
+        280
+      ],
+      [
+        335,
+        272
+      ],
+      [
+        328,
+        272
+      ],
+      [
+        328,
+        258
+      ],
+      [
+        342,
+        258
+      ],
+      [
+        342,
+        265
+      ],
+      [
+        350,
+        265
+      ],
+      [
+        350,
+        265
+      ],
+      [
+        350.375,
+        263.61062499999997
+      ],
+      [
+        350.74999999999994,
+        262.29249999999996
+      ],
+      [
+        351.12500000000006,
+        261.04562500000003
+      ],
+      [
+        351.50000000000006,
+        259.87
+      ],
+      [
+        351.875,
+        258.765625
+      ],
+      [
+        352.24999999999994,
+        257.7325
+      ],
+      [
+        352.625,
+        256.77062499999994
+      ],
+      [
+        353.0000000000001,
+        255.88000000000008
+      ],
+      [
+        353.37500000000006,
+        255.06062500000002
+      ],
+      [
+        353.75,
+        254.3125
+      ],
+      [
+        354.125,
+        253.635625
+      ],
+      [
+        354.4999999999999,
+        253.02999999999997
+      ],
+      [
+        354.87500000000006,
+        252.49562500000005
+      ],
+      [
+        355.25000000000006,
+        252.0325
+      ],
+      [
+        355.625,
+        251.640625
+      ],
+      [
+        356,
+        251.32000000000002
+      ],
+      [
+        356.37499999999994,
+        251.07062499999995
+      ],
+      [
+        356.75000000000006,
+        250.89250000000004
+      ],
+      [
+        357.12500000000006,
+        250.785625
+      ],
+      [
+        357.5,
+        250.75
+      ],
+      [
+        357.875,
+        250.78562499999998
+      ],
+      [
+        358.24999999999994,
+        250.8925
+      ],
+      [
+        358.625,
+        251.070625
+      ],
+      [
+        359,
+        251.32000000000005
+      ],
+      [
+        359.375,
+        251.640625
+      ],
+      [
+        359.75,
+        252.0325
+      ],
+      [
+        360.125,
+        252.495625
+      ],
+      [
+        360.5,
+        253.02999999999997
+      ],
+      [
+        360.875,
+        253.635625
+      ],
+      [
+        361.25,
+        254.3125
+      ],
+      [
+        361.625,
+        255.06062500000002
+      ],
+      [
+        362,
+        255.88
+      ],
+      [
+        362.375,
+        256.770625
+      ],
+      [
+        362.75,
+        257.7325
+      ],
+      [
+        363.125,
+        258.765625
+      ],
+      [
+        363.5,
+        259.87
+      ],
+      [
+        363.875,
+        261.045625
+      ],
+      [
+        364.25,
+        262.2925
+      ],
+      [
+        364.625,
+        263.61062499999997
+      ],
+      [
+        365,
+        265
+      ],
+      [
+        365.375,
+        266.3893749999999
+      ],
+      [
+        365.75,
+        267.7075
+      ],
+      [
+        366.125,
+        268.954375
+      ],
+      [
+        366.50000000000006,
+        270.13
+      ],
+      [
+        366.875,
+        271.234375
+      ],
+      [
+        367.25,
+        272.2675
+      ],
+      [
+        367.62499999999994,
+        273.229375
+      ],
+      [
+        368.0000000000001,
+        274.1200000000001
+      ],
+      [
+        368.37500000000006,
+        274.93937500000004
+      ],
+      [
+        368.75,
+        275.6875
+      ],
+      [
+        369.125,
+        276.364375
+      ],
+      [
+        369.4999999999999,
+        276.9699999999999
+      ],
+      [
+        369.87500000000006,
+        277.5043750000001
+      ],
+      [
+        370.25,
+        277.96750000000003
+      ],
+      [
+        370.625,
+        278.359375
+      ],
+      [
+        370.99999999999994,
+        278.67999999999995
+      ],
+      [
+        371.37499999999994,
+        278.92937499999994
+      ],
+      [
+        371.75000000000006,
+        279.1075000000001
+      ],
+      [
+        372.125,
+        279.214375
+      ],
+      [
+        372.5,
+        279.25
+      ],
+      [
+        372.875,
+        279.21437499999996
+      ],
+      [
+        373.25,
+        279.1075
+      ],
+      [
+        373.625,
+        278.92937500000005
+      ],
+      [
+        374.00000000000006,
+        278.68000000000006
+      ],
+      [
+        374.375,
+        278.359375
+      ],
+      [
+        374.74999999999994,
+        277.9675
+      ],
+      [
+        375.125,
+        277.504375
+      ],
+      [
+        375.49999999999994,
+        276.96999999999997
+      ],
+      [
+        375.875,
+        276.364375
+      ],
+      [
+        376.25,
+        275.6875
+      ],
+      [
+        376.625,
+        274.939375
+      ],
+      [
+        377,
+        274.12
+      ],
+      [
+        377.375,
+        273.229375
+      ],
+      [
+        377.75,
+        272.26750000000004
+      ],
+      [
+        378.125,
+        271.234375
+      ],
+      [
+        378.5,
+        270.13
+      ],
+      [
+        378.875,
+        268.954375
+      ],
+      [
+        379.25,
+        267.7075
+      ],
+      [
+        379.625,
+        266.389375
+      ],
+      [
+        380,
+        265
+      ],
+      [
+        380,
+        265
+      ],
+      [
+        388,
+        258
+      ],
+      [
+        402,
+        272
+      ],
+      [
+        410,
+        265
+      ],
+      [
+        410,
+        265
+      ],
+      [
+        410.61827956249994,
+        265.0125120625
+      ],
+      [
+        411.2301965,
+        265.04972649999996
+      ],
+      [
+        411.83526818750005,
+        265.11116068750005
+      ],
+      [
+        412.4330120000001,
+        265.19633200000004
+      ],
+      [
+        413.0229453125,
+        265.3047578125
+      ],
+      [
+        413.6045854999999,
+        265.4359555
+      ],
+      [
+        414.17744993749994,
+        265.58944243749994
+      ],
+      [
+        414.74105600000007,
+        265.7647360000001
+      ],
+      [
+        415.29492106250007,
+        265.9613535625
+      ],
+      [
+        415.83856249999997,
+        266.1788125
+      ],
+      [
+        416.3714976874999,
+        266.4166301875
+      ],
+      [
+        416.8932439999999,
+        266.6743239999999
+      ],
+      [
+        417.40331881250006,
+        266.95141131250006
+      ],
+      [
+        417.90123950000003,
+        267.2474095
+      ],
+      [
+        418.3865234375,
+        267.5618359375
+      ],
+      [
+        418.858688,
+        267.894208
+      ],
+      [
+        419.3172505624999,
+        268.2440430625
+      ],
+      [
+        419.7617285000001,
+        268.6108585
+      ],
+      [
+        420.1916391875,
+        268.9941716875
+      ],
+      [
+        420.6065,
+        269.3935
+      ],
+      [
+        421.00582831249994,
+        269.8083608125
+      ],
+      [
+        421.3891415,
+        270.23827150000005
+      ],
+      [
+        421.75595693749995,
+        270.6827494375
+      ],
+      [
+        422.105792,
+        271.141312
+      ],
+      [
+        422.4381640625,
+        271.6134765625
+      ],
+      [
+        422.7525905,
+        272.0987605
+      ],
+      [
+        423.0485886875,
+        272.5966811875
+      ],
+      [
+        423.325676,
+        273.10675599999996
+      ],
+      [
+        423.5833698125,
+        273.6285023125
+      ],
+      [
+        423.8211875,
+        274.16143750000003
+      ],
+      [
+        424.0386464375,
+        274.70507893750005
+      ],
+      [
+        424.23526400000003,
+        275.25894400000004
+      ],
+      [
+        424.4105575625,
+        275.8225500625
+      ],
+      [
+        424.5640445,
+        276.3954145
+      ],
+      [
+        424.6952421875,
+        276.9770546875
+      ],
+      [
+        424.803668,
+        277.56698800000004
+      ],
+      [
+        424.88883931249995,
+        278.1647318125
+      ],
+      [
+        424.95027350000004,
+        278.7698035
+      ],
+      [
+        424.98748793749996,
+        279.3817204375
+      ],
+      [
+        425,
+        280
+      ],
+      [
+        425,
+        280
+      ],
+      [
+        425,
+        295
+      ],
+      [
+        425,
+        310
+      ],
+      [
+        425,
+        310
+      ],
+      [
+        440,
+        325
+      ],
+      [
+        440,
+        325
+      ],
+      [
+        455,
+        325
+      ],
+      [
+        455,
+        310
+      ],
+      [
+        455,
+        310
+      ],
+      [
+        455,
+        295
+      ],
+      [
+        470,
+        295
+      ],
+      [
+        470,
+        295
+      ],
+      [
+        478,
+        295
+      ],
+      [
+        478,
+        288
+      ],
+      [
+        492,
+        288
+      ],
+      [
+        492,
+        302
+      ],
+      [
+        485,
+        302
+      ],
+      [
+        485,
+        310
+      ],
+      [
+        485,
+        310
+      ],
+      [
+        485.0125120624999,
+        310.61827956250005
+      ],
+      [
+        485.04972649999996,
+        311.2301964999999
+      ],
+      [
+        485.11116068750005,
+        311.83526818750005
+      ],
+      [
+        485.1963320000001,
+        312.433012
+      ],
+      [
+        485.3047578125,
+        313.0229453125
+      ],
+      [
+        485.4359555,
+        313.6045855
+      ],
+      [
+        485.58944243749994,
+        314.17744993749994
+      ],
+      [
+        485.76473600000014,
+        314.74105600000007
+      ],
+      [
+        485.96135356250005,
+        315.2949210625
+      ],
+      [
+        486.1788125,
+        315.83856249999997
+      ],
+      [
+        486.4166301875,
+        316.37149768750004
+      ],
+      [
+        486.6743239999999,
+        316.8932439999999
+      ],
+      [
+        486.9514113125001,
+        317.40331881250006
+      ],
+      [
+        487.24740950000006,
+        317.9012395
+      ],
+      [
+        487.5618359375,
+        318.3865234375
+      ],
+      [
+        487.89420799999994,
+        318.858688
+      ],
+      [
+        488.24404306249994,
+        319.3172505624999
+      ],
+      [
+        488.61085850000006,
+        319.76172850000006
+      ],
+      [
+        488.99417168750006,
+        320.1916391875
+      ],
+      [
+        489.3935,
+        320.6065
+      ],
+      [
+        489.8083608124999,
+        321.0058283125
+      ],
+      [
+        490.2382715,
+        321.3891415
+      ],
+      [
+        490.6827494375,
+        321.7559569375
+      ],
+      [
+        491.1413120000001,
+        322.105792
+      ],
+      [
+        491.6134765625,
+        322.4381640625
+      ],
+      [
+        492.0987604999999,
+        322.75259049999994
+      ],
+      [
+        492.59668118749994,
+        323.0485886875
+      ],
+      [
+        493.106756,
+        323.32567599999993
+      ],
+      [
+        493.6285023125,
+        323.5833698125
+      ],
+      [
+        494.16143750000003,
+        323.8211875
+      ],
+      [
+        494.70507893750005,
+        324.0386464375
+      ],
+      [
+        495.25894400000004,
+        324.23526400000003
+      ],
+      [
+        495.82255006250006,
+        324.4105575625
+      ],
+      [
+        496.3954145,
+        324.56404449999997
+      ],
+      [
+        496.9770546875,
+        324.6952421875
+      ],
+      [
+        497.56698800000004,
+        324.803668
+      ],
+      [
+        498.1647318125,
+        324.8888393125
+      ],
+      [
+        498.76980349999997,
+        324.9502735
+      ],
+      [
+        499.3817204375,
+        324.9874879375
+      ],
+      [
+        500,
+        325
+      ],
+      [
+        500,
+        325
+      ],
+      [
+        515,
+        310
+      ],
+      [
+        515,
+        310
+      ],
+      [
+        515,
+        304
+      ],
+      [
+        505,
+        304
+      ],
+      [
+        505,
+        292
+      ],
+      [
+        523,
+        292
+      ],
+      [
+        523,
+        285
+      ],
+      [
+        515,
+        285
+      ],
+      [
+        515,
+        280
+      ],
+      [
+        515,
+        280
+      ],
+      [
+        515,
+        265
+      ],
+      [
+        515,
+        250
+      ],
+      [
+        515,
+        250
+      ],
+      [
+        515,
+        235
+      ],
+      [
+        500,
+        235
+      ],
+      [
+        500,
+        235
+      ],
+      [
+        485,
+        235
+      ],
+      [
+        485,
+        250
+      ],
+      [
+        485,
+        250
+      ],
+      [
+        485,
+        258
+      ],
+      [
+        492,
+        258
+      ],
+      [
+        492,
+        272
+      ],
+      [
+        478,
+        272
+      ],
+      [
+        478,
+        265
+      ],
+      [
+        470,
+        265
+      ],
+      [
+        470,
+        265
+      ],
+      [
+        469.3817204375,
+        264.9874879375
+      ],
+      [
+        468.7698034999999,
+        264.9502735
+      ],
+      [
+        468.16473181250007,
+        264.8888393125
+      ],
+      [
+        467.5669880000001,
+        264.803668
+      ],
+      [
+        466.9770546875,
+        264.6952421875
+      ],
+      [
+        466.39541449999996,
+        264.5640445
+      ],
+      [
+        465.8225500624999,
+        264.41055756249995
+      ],
+      [
+        465.2589440000001,
+        264.2352640000001
+      ],
+      [
+        464.70507893750005,
+        264.0386464375
+      ],
+      [
+        464.16143750000003,
+        263.8211875
+      ],
+      [
+        463.6285023125,
+        263.5833698125
+      ],
+      [
+        463.10675599999996,
+        263.32567599999993
+      ],
+      [
+        462.59668118750017,
+        263.04858868750006
+      ],
+      [
+        462.09876049999997,
+        262.7525905
+      ],
+      [
+        461.6134765625,
+        262.4381640625
+      ],
+      [
+        461.14131199999997,
+        262.105792
+      ],
+      [
+        460.6827494374999,
+        261.75595693749995
+      ],
+      [
+        460.23827150000005,
+        261.38914150000005
+      ],
+      [
+        459.80836081250004,
+        261.0058283125
+      ],
+      [
+        459.3935,
+        260.6065
+      ],
+      [
+        458.9941716875,
+        260.19163918749996
+      ],
+      [
+        458.6108585,
+        259.7617285
+      ],
+      [
+        458.2440430625,
+        259.3172505625
+      ],
+      [
+        457.89420800000005,
+        258.85868800000003
+      ],
+      [
+        457.5618359375,
+        258.3865234375
+      ],
+      [
+        457.2474095,
+        257.9012395
+      ],
+      [
+        456.9514113125,
+        257.4033188125
+      ],
+      [
+        456.67432399999996,
+        256.893244
+      ],
+      [
+        456.4166301875,
+        256.3714976875
+      ],
+      [
+        456.1788125,
+        255.8385625
+      ],
+      [
+        455.96135356250005,
+        255.2949210625
+      ],
+      [
+        455.76473599999997,
+        254.74105600000001
+      ],
+      [
+        455.5894424375,
+        254.17744993750003
+      ],
+      [
+        455.4359555,
+        253.60458549999998
+      ],
+      [
+        455.3047578125,
+        253.02294531249998
+      ],
+      [
+        455.19633200000004,
+        252.43301200000002
+      ],
+      [
+        455.1111606875,
+        251.8352681875
+      ],
+      [
+        455.0497265,
+        251.2301965
+      ],
+      [
+        455.0125120625,
+        250.6182795625
+      ],
+      [
+        455,
+        250
+      ],
+      [
+        455,
+        250
+      ],
+      [
+        455,
+        235
+      ],
+      [
+        455,
+        220
+      ],
+      [
+        455,
+        220
+      ],
+      [
+        470,
+        205
+      ],
+      [
+        470,
+        205
+      ],
+      [
+        485,
+        205
+      ],
+      [
+        485,
+        190
+      ],
+      [
+        485,
+        190
+      ],
+      [
+        485,
+        175
+      ],
+      [
+        470,
+        175
+      ],
+      [
+        470,
+        175
+      ],
+      [
+        455,
+        175
+      ],
+      [
+        440,
+        175
+      ],
+      [
+        440,
+        175
+      ],
+      [
+        432,
+        175
+      ],
+      [
+        432,
+        168
+      ],
+      [
+        418,
+        168
+      ],
+      [
+        418,
+        182
+      ],
+      [
+        425,
+        182
+      ],
+      [
+        425,
+        190
+      ],
+      [
+        425,
+        190
+      ],
+      [
+        424.98748793749996,
+        190.6182795625
+      ],
+      [
+        424.9502735,
+        191.23019649999995
+      ],
+      [
+        424.88883931250007,
+        191.83526818750002
+      ],
+      [
+        424.8036680000001,
+        192.43301200000002
+      ],
+      [
+        424.6952421875,
+        193.02294531249998
+      ],
+      [
+        424.56404449999997,
+        193.60458549999998
+      ],
+      [
+        424.41055756249995,
+        194.1774499375
+      ],
+      [
+        424.23526400000003,
+        194.74105600000004
+      ],
+      [
+        424.0386464375,
+        195.2949210625
+      ],
+      [
+        423.8211875,
+        195.8385625
+      ],
+      [
+        423.5833698125,
+        196.37149768749998
+      ],
+      [
+        423.32567599999993,
+        196.89324399999995
+      ],
+      [
+        423.0485886875001,
+        197.40331881250006
+      ],
+      [
+        422.7525905,
+        197.9012395
+      ],
+      [
+        422.4381640625,
+        198.3865234375
+      ],
+      [
+        422.10579199999995,
+        198.85868799999997
+      ],
+      [
+        421.7559569374999,
+        199.31725056249994
+      ],
+      [
+        421.38914150000005,
+        199.76172850000003
+      ],
+      [
+        421.0058283125,
+        200.1916391875
+      ],
+      [
+        420.6065,
+        200.60649999999998
+      ],
+      [
+        420.19163918749996,
+        201.0058283125
+      ],
+      [
+        419.7617285,
+        201.3891415
+      ],
+      [
+        419.31725056249996,
+        201.75595693749997
+      ],
+      [
+        418.85868800000003,
+        202.10579200000004
+      ],
+      [
+        418.3865234375,
+        202.4381640625
+      ],
+      [
+        417.9012395,
+        202.7525905
+      ],
+      [
+        417.4033188125,
+        203.04858868750003
+      ],
+      [
+        416.893244,
+        203.325676
+      ],
+      [
+        416.3714976875,
+        203.5833698125
+      ],
+      [
+        415.83856249999997,
+        203.8211875
+      ],
+      [
+        415.2949210625,
+        204.0386464375
+      ],
+      [
+        414.741056,
+        204.235264
+      ],
+      [
+        414.1774499375,
+        204.4105575625
+      ],
+      [
+        413.6045855,
+        204.5640445
+      ],
+      [
+        413.0229453125,
+        204.6952421875
+      ],
+      [
+        412.433012,
+        204.80366800000002
+      ],
+      [
+        411.8352681875,
+        204.8888393125
+      ],
+      [
+        411.2301965,
+        204.9502735
+      ],
+      [
+        410.6182795625,
+        204.9874879375
+      ],
+      [
+        410,
+        205
+      ],
+      [
+        410,
+        205
+      ],
+      [
+        395,
+        190
+      ],
+      [
+        395,
+        190
+      ],
+      [
+        395,
+        175
+      ],
+      [
+        380,
+        175
+      ],
+      [
+        380,
+        175
+      ],
+      [
+        365,
+        175
+      ],
+      [
+        350,
+        175
+      ],
+      [
+        350,
+        175
+      ],
+      [
+        349.62499999999994,
+        176.38937499999997
+      ],
+      [
+        349.25,
+        177.70749999999998
+      ],
+      [
+        348.87500000000006,
+        178.95437500000006
+      ],
+      [
+        348.5,
+        180.13000000000002
+      ],
+      [
+        348.125,
+        181.234375
+      ],
+      [
+        347.74999999999994,
+        182.26749999999998
+      ],
+      [
+        347.37499999999994,
+        183.22937499999995
+      ],
+      [
+        347.00000000000006,
+        184.12000000000006
+      ],
+      [
+        346.62500000000006,
+        184.93937500000004
+      ],
+      [
+        346.25,
+        185.6875
+      ],
+      [
+        345.87499999999994,
+        186.364375
+      ],
+      [
+        345.49999999999994,
+        186.96999999999994
+      ],
+      [
+        345.12500000000006,
+        187.50437500000007
+      ],
+      [
+        344.75,
+        187.9675
+      ],
+      [
+        344.375,
+        188.359375
+      ],
+      [
+        343.99999999999994,
+        188.68
+      ],
+      [
+        343.62499999999994,
+        188.92937499999996
+      ],
+      [
+        343.25000000000006,
+        189.10750000000004
+      ],
+      [
+        342.875,
+        189.21437500000002
+      ],
+      [
+        342.5,
+        189.25
+      ],
+      [
+        342.12499999999994,
+        189.21437499999996
+      ],
+      [
+        341.75,
+        189.10750000000002
+      ],
+      [
+        341.375,
+        188.929375
+      ],
+      [
+        341.00000000000006,
+        188.68
+      ],
+      [
+        340.625,
+        188.359375
+      ],
+      [
+        340.25,
+        187.9675
+      ],
+      [
+        339.875,
+        187.50437499999998
+      ],
+      [
+        339.49999999999994,
+        186.96999999999997
+      ],
+      [
+        339.125,
+        186.364375
+      ],
+      [
+        338.75,
+        185.6875
+      ],
+      [
+        338.375,
+        184.939375
+      ],
+      [
+        338,
+        184.12
+      ],
+      [
+        337.625,
+        183.229375
+      ],
+      [
+        337.25,
+        182.26749999999998
+      ],
+      [
+        336.875,
+        181.234375
+      ],
+      [
+        336.5,
+        180.13
+      ],
+      [
+        336.125,
+        178.954375
+      ],
+      [
+        335.75,
+        177.7075
+      ],
+      [
+        335.375,
+        176.389375
+      ],
+      [
+        335,
+        175
+      ],
+      [
+        334.625,
+        173.61062499999997
+      ],
+      [
+        334.25,
+        172.2925
+      ],
+      [
+        333.875,
+        171.04562500000003
+      ],
+      [
+        333.5,
+        169.87
+      ],
+      [
+        333.125,
+        168.765625
+      ],
+      [
+        332.75,
+        167.7325
+      ],
+      [
+        332.37499999999994,
+        166.77062499999997
+      ],
+      [
+        332.00000000000006,
+        165.88000000000005
+      ],
+      [
+        331.625,
+        165.06062500000002
+      ],
+      [
+        331.25,
+        164.3125
+      ],
+      [
+        330.87500000000006,
+        163.63562499999998
+      ],
+      [
+        330.49999999999994,
+        163.02999999999994
+      ],
+      [
+        330.1250000000001,
+        162.49562500000005
+      ],
+      [
+        329.75,
+        162.03250000000003
+      ],
+      [
+        329.375,
+        161.640625
+      ],
+      [
+        329,
+        161.32
+      ],
+      [
+        328.62499999999994,
+        161.07062499999998
+      ],
+      [
+        328.2500000000001,
+        160.89250000000004
+      ],
+      [
+        327.875,
+        160.78562499999998
+      ],
+      [
+        327.5,
+        160.75
+      ],
+      [
+        327.125,
+        160.78562499999998
+      ],
+      [
+        326.75,
+        160.89249999999998
+      ],
+      [
+        326.375,
+        161.070625
+      ],
+      [
+        326,
+        161.32
+      ],
+      [
+        325.625,
+        161.640625
+      ],
+      [
+        325.25,
+        162.0325
+      ],
+      [
+        324.875,
+        162.49562500000002
+      ],
+      [
+        324.5,
+        163.02999999999997
+      ],
+      [
+        324.125,
+        163.635625
+      ],
+      [
+        323.75,
+        164.3125
+      ],
+      [
+        323.375,
+        165.06062500000002
+      ],
+      [
+        323,
+        165.88
+      ],
+      [
+        322.625,
+        166.770625
+      ],
+      [
+        322.25,
+        167.7325
+      ],
+      [
+        321.875,
+        168.765625
+      ],
+      [
+        321.5,
+        169.87
+      ],
+      [
+        321.125,
+        171.045625
+      ],
+      [
+        320.75,
+        172.2925
+      ],
+      [
+        320.375,
+        173.610625
+      ],
+      [
+        320,
+        175
+      ]
+    ],
+    "liveTriangle": [
+      [
+        172,
+        162
+      ],
+      [
+        202,
+        162
+      ],
+      [
+        172,
+        192
+      ]
+    ],
+    "deadTriangle": [
+      [
+        172,
+        248
+      ],
+      [
+        172,
+        218
+      ],
+      [
+        202,
+        248
+      ]
+    ],
+    "liveZone": [
+      172,
+      162,
+      30,
+      30
+    ],
+    "deadZone": [
+      172,
+      218,
+      30,
+      30
+    ],
+    "victims": [
+      {
+        "id": "course-0",
+        "live": true
+      },
+      {
+        "id": "course-1",
+        "live": true
+      },
+      {
+        "id": "course-2",
+        "live": false
+      }
+    ],
+    "finish": [
+      320,
+      235,
+      12
+    ],
+    "regulation": {
+      "source": "RoboCupJunior Rescue Line 2025, пп. 3.2, 3.6, 3.9, 4, 5.4–5.7",
+      "checkedBefore": true,
+      "checkedAfter": true
+    },
+    "zoneBindings": {
+      "starts": [
+        "check-start-0"
+      ],
+      "home": "check-home",
+      "finish": "check-finish",
+      "stages": [
+        "check-stage-0",
+        "check-stage-1",
+        "check-stage-2",
+        "check-stage-3",
+        "check-stage-4",
+        "check-stage-5",
+        "check-stage-6",
+        "check-stage-7",
+        "check-stage-8",
+        "check-stage-9",
+        "check-stage-10",
+        "check-stage-11"
+      ],
+      "detours": [
+        "check-detour-0"
+      ],
+      "evacuation": "check-evacuation",
+      "liveZone": "Эвакуация живых",
+      "deadZone": "Эвакуация погибших",
+      "evacuationEntry": "check-evacuation-entry",
+      "tileZones": [
+        "check-tile-0",
+        "check-tile-1",
+        "check-tile-2",
+        "check-tile-3",
+        "check-tile-4",
+        "check-tile-5",
+        "check-tile-6",
+        "check-tile-7",
+        "check-tile-8",
+        "check-tile-9",
+        "check-tile-10",
+        "check-tile-11",
+        "check-tile-12",
+        "check-tile-13",
+        "check-tile-14",
+        "check-tile-15",
+        "check-tile-16",
+        "check-tile-17",
+        "check-tile-18",
+        "check-tile-19",
+        "check-tile-20",
+        "check-tile-21",
+        "check-tile-22",
+        "check-tile-23",
+        "check-tile-24",
+        "check-tile-25",
+        "check-tile-26",
+        "check-tile-27",
+        "check-tile-28",
+        "check-tile-29",
+        "check-tile-30",
+        "check-tile-31",
+        "check-tile-32",
+        "check-tile-33"
+      ]
+    },
+    "evacuationEntry": [
+      290,
+      160,
+      25,
+      30
+    ],
+    "checking": {
+      "version": 1,
+      "enabled": true,
+      "automatic": true,
+      "finishZone": "check-finish"
+    },
+    "title": "Спасатели на линии",
+    "description": "Пройди все плитки по линии, следуя зелёным указателям на перекрёстках. В зоне эвакуации доставь двух серебристых пострадавших в зелёный пункт, затем чёрного — в красный. Выйди к финальной плитке и остановись более чем на 5 секунд.\n\nСтарт. Один автономный робот на стартовой плитке. Плитки — 30 × 30 см. Зелёный квадрат 2,5 × 2,5 см стоит перед перекрёстком: указывает сторону поворота; без зелёного двигайся прямо; два зелёных — разворот.\n\nУсловия. Нельзя пропускать участки пути. Пострадавший засчитывается только целиком в правильном пункте после освобождения от контакта с роботом.\n\nВремя — 480 с. Реалистичность — 75%.\n\nПервая попытка участка: 5 баллов за плитку до контрольной точки; разрыв и перекрёсток — ещё по 10, объезд препятствия — 20. Спасение каждого пострадавшего даёт множитель ×1,4; чёрного — после обоих серебристых. Выход с остановкой: +60. Итог: (очки линии + бонус выхода) × произведение множителей.\n\nОснова: RoboCupJunior Rescue Line 2025, пп. 3.2, 3.6, 3.9, 4, 5.4–5.7.\n\nВ этой модели. Трасса в одном уровне, без качелей; эвакуация перекатыванием. Один запуск соответствует первой попытке без ручных переносов и восстановления контрольных точек. Поэтому коэффициенты повторных попыток и уменьшение множителей не применяются.\n\nПроверяется в модели: маршрут и этапы, время, габариты в плоскости и условия результата. Масса, высота, материал деталей и допуск команды проверяются вне модели.",
+    "seed": 1
+  },
+  "task": {
+    "title": "Спасатели на линии",
+    "kind": "rescue",
+    "limitSeconds": 480,
+    "description": "Пройди все плитки по линии, следуя зелёным указателям на перекрёстках. В зоне эвакуации доставь двух серебристых пострадавших в зелёный пункт, затем чёрного — в красный. Выйди к финальной плитке и остановись более чем на 5 секунд.\n\nСтарт. Один автономный робот на стартовой плитке. Плитки — 30 × 30 см. Зелёный квадрат 2,5 × 2,5 см стоит перед перекрёстком: указывает сторону поворота; без зелёного двигайся прямо; два зелёных — разворот.\n\nУсловия. Нельзя пропускать участки пути. Пострадавший засчитывается только целиком в правильном пункте после освобождения от контакта с роботом.\n\nВремя — 480 с. Реалистичность — 75%.\n\nПервая попытка участка: 5 баллов за плитку до контрольной точки; разрыв и перекрёсток — ещё по 10, объезд препятствия — 20. Спасение каждого пострадавшего даёт множитель ×1,4; чёрного — после обоих серебристых. Выход с остановкой: +60. Итог: (очки линии + бонус выхода) × произведение множителей.\n\nОснова: RoboCupJunior Rescue Line 2025, пп. 3.2, 3.6, 3.9, 4, 5.4–5.7.\n\nВ этой модели. Трасса в одном уровне, без качелей; эвакуация перекатыванием. Один запуск соответствует первой попытке без ручных переносов и восстановления контрольных точек. Поэтому коэффициенты повторных попыток и уменьшение множителей не применяются.\n\nПроверяется в модели: маршрут и этапы, время, габариты в плоскости и условия результата. Масса, высота, материал деталей и допуск команды проверяются вне модели.",
+    "finishZone": "check-finish",
+    "note": "Геометрия исходного поля ZMROBO, адаптация конструкции EV3. Судейство поддерживается только там, где оно явно указано в панели результата."
+  },
+  "seed": 1
+}

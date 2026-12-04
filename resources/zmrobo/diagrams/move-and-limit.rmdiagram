@@ -1,0 +1,186 @@
+{
+  "format": "robomost-diagram",
+  "version": 1,
+  "platform": "zmrobo",
+  "controller": "E6",
+  "language": "python",
+  "tasks": [],
+  "main": {
+    "nodes": [
+      {
+        "id": "start",
+        "kind": "start",
+        "x": 96,
+        "y": 216,
+        "fields": {}
+      },
+      {
+        "id": "call",
+        "kind": "call",
+        "x": 264,
+        "y": 216,
+        "fields": {
+          "functionId": "drive",
+          "args": [
+            "40",
+            "1000"
+          ]
+        }
+      },
+      {
+        "id": "end",
+        "kind": "end",
+        "x": 432,
+        "y": 216,
+        "fields": {}
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge0",
+        "from": "start",
+        "to": "call",
+        "output": "next"
+      },
+      {
+        "id": "edge1",
+        "from": "call",
+        "to": "end",
+        "output": "next"
+      }
+    ]
+  },
+  "functions": [
+    {
+      "id": "drive",
+      "name": "Drive",
+      "parameters": [
+        {
+          "name": "speed",
+          "type": "Number"
+        },
+        {
+          "name": "milliseconds",
+          "type": "Number"
+        }
+      ],
+      "returnType": "Void",
+      "nodes": [
+        {
+          "id": "start",
+          "kind": "start",
+          "x": 96,
+          "y": 216,
+          "fields": {}
+        },
+        {
+          "id": "left",
+          "kind": "command",
+          "x": 264,
+          "y": 216,
+          "fields": {
+            "commandId": "motor.SetMotor",
+            "args": [
+              "1",
+              "speed"
+            ]
+          }
+        },
+        {
+          "id": "right",
+          "kind": "command",
+          "x": 432,
+          "y": 216,
+          "fields": {
+            "commandId": "motor.SetMotor",
+            "args": [
+              "3",
+              "speed"
+            ]
+          }
+        },
+        {
+          "id": "delay",
+          "kind": "command",
+          "x": 600,
+          "y": 216,
+          "fields": {
+            "commandId": "rcu.SetWaitForTime",
+            "args": [
+              "milliseconds"
+            ]
+          }
+        },
+        {
+          "id": "stopLeft",
+          "kind": "command",
+          "x": 768,
+          "y": 216,
+          "fields": {
+            "commandId": "motor.SetMotorStop",
+            "args": [
+              "1"
+            ]
+          }
+        },
+        {
+          "id": "stopRight",
+          "kind": "command",
+          "x": 936,
+          "y": 216,
+          "fields": {
+            "commandId": "motor.SetMotorStop",
+            "args": [
+              "3"
+            ]
+          }
+        },
+        {
+          "id": "end",
+          "kind": "end",
+          "x": 1104,
+          "y": 216,
+          "fields": {}
+        }
+      ],
+      "edges": [
+        {
+          "id": "edge0",
+          "from": "start",
+          "to": "left",
+          "output": "next"
+        },
+        {
+          "id": "edge1",
+          "from": "left",
+          "to": "right",
+          "output": "next"
+        },
+        {
+          "id": "edge2",
+          "from": "right",
+          "to": "delay",
+          "output": "next"
+        },
+        {
+          "id": "edge3",
+          "from": "delay",
+          "to": "stopLeft",
+          "output": "next"
+        },
+        {
+          "id": "edge4",
+          "from": "stopLeft",
+          "to": "stopRight",
+          "output": "next"
+        },
+        {
+          "id": "edge5",
+          "from": "stopRight",
+          "to": "end",
+          "output": "next"
+        }
+      ]
+    }
+  ]
+}

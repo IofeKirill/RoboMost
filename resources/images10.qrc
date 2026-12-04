@@ -1,0 +1,7 @@
+<RCC>
+  <qresource prefix="/">
+    <file alias="images/zm_claw_large.png">images/zm_claw_large.png</file>
+    <file alias="images/zm_claw_narrow.png">images/zm_claw_narrow.png</file>
+    <file alias="images/zm_claw_small.png">images/zm_claw_small.png</file>
+  </qresource>
+</RCC>

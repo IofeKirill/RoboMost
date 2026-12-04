@@ -1,0 +1,112 @@
+{
+  "version": 1,
+  "controller": "EV3",
+  "variables": [
+    {
+      "id": "time",
+      "name": "time"
+    },
+    {
+      "id": "ready",
+      "name": "ready"
+    },
+    {
+      "id": "result",
+      "name": "result"
+    }
+  ],
+  "functions": [
+    {
+      "id": "square",
+      "name": "Square",
+      "args": [
+        {
+          "id": "x",
+          "name": "x"
+        }
+      ],
+      "body": [],
+      "result": {
+        "type": "binary",
+        "op": "*",
+        "left": {
+          "type": "variable",
+          "id": "x"
+        },
+        "right": {
+          "type": "variable",
+          "id": "x"
+        }
+      }
+    }
+  ],
+  "body": [],
+  "tasks": [
+    {
+      "id": "1",
+      "name": "MainTask",
+      "body": [
+        {
+          "type": "taskStop",
+          "id": "2"
+        },
+        {
+          "type": "set",
+          "id": "time",
+          "value": {
+            "type": "literal",
+            "value": 0
+          }
+        },
+        {
+          "type": "set",
+          "id": "ready",
+          "value": {
+            "type": "literal",
+            "value": 0
+          }
+        },
+        {
+          "type": "taskStart",
+          "id": "2"
+        },
+        {
+          "type": "raw",
+          "source": "while (RoboMost::Number(ready.Get()) == 0 || RoboMost::Number(time.Get()) < 100) std::this_thread::yield();"
+        },
+        {
+          "type": "taskStop",
+          "id": "2"
+        },
+        {
+          "type": "taskWait",
+          "id": "2"
+        },
+        {
+          "type": "set",
+          "id": "result",
+          "value": {
+            "type": "procedure",
+            "id": "square",
+            "args": [
+              {
+                "type": "literal",
+                "value": 7
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "name": "Worker",
+      "body": [
+        {
+          "type": "raw",
+          "source": "if (!taskHandle(MainTask).Valid()) throw std::runtime_error(\"Main task is not published\");\nready.Set(1);\nwhile (true) time.Change(1);"
+        }
+      ]
+    }
+  ]
+}

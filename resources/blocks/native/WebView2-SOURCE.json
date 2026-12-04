@@ -1,0 +1,12 @@
+{
+  "package": "Microsoft.Web.WebView2",
+  "version": "1.0.1150.38",
+  "source": "https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/1.0.1150.38/microsoft.web.webview2.1.0.1150.38.nupkg",
+  "packageSha256": "921c004bd1764b585496b2eb3eec0a59a9a98e698246f1d9a3f1c08d1d84ebd5",
+  "headerSha256": "0112b5a3b1bbe842c57da2fe60c1dc5ce533f0d1e2cd77400ca976838939af6b",
+  "loaderSha256": "184574b9c36b044888644fc1f2b19176e0e76ccc3ddd2f0a5f0d618c88661f86",
+  "changes": [
+    "MinGW cross-compilation uses <eventtoken.h> with the lowercase spelling shipped by mingw-w64; the original Microsoft SDK include is retained for MSVC."
+  ],
+  "originalHeaderSha256": "557d5c751148732242b6ced2dbf99d35bed4c4cb471fa50ccf2069a342244cf4"
+}

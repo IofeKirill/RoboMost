@@ -1,0 +1,333 @@
+{
+  "walls": [
+    [
+      1.0,
+      2.0,
+      3.0,
+      4.0
+    ]
+  ],
+  "segments": [
+    [
+      20.0,
+      30.0,
+      40.0,
+      50.0,
+      0.5
+    ]
+  ],
+  "circles": [
+    [
+      70.0,
+      80.0,
+      6.0
+    ]
+  ],
+  "realistic": true,
+  "fieldLocked": false,
+  "ballDiameter": 5.5,
+  "regions": [
+    {
+      "id": "finish",
+      "name": "Финиш",
+      "kind": "ellipse",
+      "rect": [
+        10.0,
+        20.0,
+        30.0,
+        40.0
+      ],
+      "color": "#bb55aa",
+      "visible": true
+    }
+  ],
+  "task": null,
+  "propSettings": {
+    "prop2": {
+      "color": "#123456",
+      "role": "cargo",
+      "motion": {
+        "min": -10,
+        "max": 20,
+        "speed": 5,
+        "originX": 20,
+        "originY": 21,
+        "heading": 90
+      }
+    }
+  },
+  "fieldProfile": {
+    "id": "mazeBeginner",
+    "mode": "tasks",
+    "seed": 42
+  },
+  "props": [
+    [
+      10.0,
+      11.0,
+      "ball"
+    ],
+    [
+      20.0,
+      21.0,
+      "can"
+    ]
+  ],
+  "propIds": [
+    "ball1",
+    "prop2"
+  ],
+  "background": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4////fwAJ+wP9KobjigAAAABJRU5ErkJggg==",
+  "backgroundRect": [
+    0.0,
+    0.0,
+    100.0,
+    50.0
+  ],
+  "shapes": [
+    {
+      "lineCap": "round",
+      "kind": "cubicBezier",
+      "points": [
+        [
+          1.0,
+          2.0
+        ],
+        [
+          7.0,
+          8.0
+        ],
+        [
+          3.0,
+          4.0
+        ],
+        [
+          5.0,
+          6.0
+        ]
+      ],
+      "width": 0.5,
+      "stroke": "#123456ff",
+      "fill": null,
+      "dash": "dashed",
+      "guide": true,
+      "clip": [
+        0.0,
+        0.0,
+        100.0,
+        100.0
+      ]
+    }
+  ],
+  "robots": [
+    {
+      "id": "sport",
+      "name": "Тележка E6",
+      "model": "E6",
+      "bodySize": 18.0,
+      "wheelDiameter": 56.0,
+      "wear": 72.0,
+      "claw": {
+        "kind": "gripper",
+        "forward": 12.0,
+        "right": -2.0,
+        "angle": 45.0,
+        "motor": 2,
+        "maxOpening": 80.0
+      },
+      "motorType": "sport",
+      "wheels": [
+        1,
+        3
+      ],
+      "reversed": [
+        true,
+        false
+      ],
+      "start": [
+        10.0,
+        20.0,
+        90.0
+      ],
+      "sensors": {
+        "1": [
+          "light",
+          7.0,
+          -2.0,
+          45.0,
+          3,
+          "forward"
+        ],
+        "2": [
+          "color",
+          8.0,
+          2.0,
+          -30.0,
+          2,
+          "down"
+        ],
+        "3": [
+          "line",
+          9.0,
+          0.0,
+          0.0,
+          4
+        ],
+        "8": [
+          "sonar",
+          10.0,
+          1.0,
+          15.0
+        ]
+      },
+      "cells": {
+        "1": 123,
+        "128": 4095
+      },
+      "deviceSettings": {
+        "3": {
+          "lineColors": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            7
+          ],
+          "lineThreshold": 42
+        }
+      },
+      "program": "../external/student.py"
+    },
+    {
+      "id": "compact",
+      "name": "Тележка M6",
+      "model": "M6",
+      "bodySize": 18.0,
+      "wheelDiameter": 56.0,
+      "wear": 12.0,
+      "claw": {
+        "kind": "large",
+        "forward": 10.0,
+        "right": 0.0,
+        "angle": 180.0
+      },
+      "motorType": "standard",
+      "wheels": [
+        1,
+        3
+      ],
+      "reversed": [
+        false,
+        false
+      ],
+      "start": [
+        30.0,
+        40.0,
+        -90.0
+      ],
+      "sensors": {
+        "5": [
+          "touch",
+          4.0,
+          0.0,
+          0.0
+        ]
+      },
+      "cells": {},
+      "deviceSettings": {},
+      "program": ""
+    },
+    {
+      "id": "e7",
+      "name": "Тележка E7",
+      "model": "E7",
+      "bodySize": 18.0,
+      "wheelDiameter": 56.0,
+      "wear": 31.0,
+      "claw": {
+        "kind": "kicker",
+        "forward": 15.0,
+        "right": 3.0,
+        "angle": -90.0,
+        "motor": 8,
+        "initialAngle": 275.0,
+        "length": "extraLong"
+      },
+      "motorType": "standard",
+      "wheels": [
+        2,
+        7
+      ],
+      "reversed": [
+        false,
+        false
+      ],
+      "start": [
+        50.0,
+        60.0,
+        180.0
+      ],
+      "sensors": {
+        "8": [
+          "eye",
+          5.0,
+          1.0,
+          15.0
+        ]
+      },
+      "cells": {},
+      "deviceSettings": {
+        "8": {
+          "eyeColors": [
+            0,
+            16711680,
+            65280,
+            255,
+            16776960,
+            16711935,
+            65535,
+            16777215
+          ],
+          "eyeMode": 4,
+          "eyeColor": 1193046
+        }
+      },
+      "program": ""
+    },
+    {
+      "id": "car",
+      "name": "Тележка Car",
+      "model": "Car",
+      "bodySize": 39.2,
+      "wheelDiameter": 65.0,
+      "wear": 50.0,
+      "claw": {
+        "kind": "straight",
+        "forward": 20.0,
+        "right": 0.0,
+        "angle": 0.0
+      },
+      "motorType": "standard",
+      "wheels": [
+        1,
+        3
+      ],
+      "reversed": [
+        false,
+        false
+      ],
+      "start": [
+        70.0,
+        80.0,
+        0.0
+      ],
+      "sensors": {},
+      "cells": {},
+      "deviceSettings": {},
+      "program": "",
+      "differential": false
+    }
+  ]
+}

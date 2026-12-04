@@ -1,0 +1,7 @@
+task main(){
+ float a=atan2(1,1);a=sind(30);a=cosd(60);a=tand(45);a=asind(0.5);a=acosd(0.5);a=atand(1);a=atan2d(1,0);a=sinh(1);a=cosh(1);a=tanh(1);
+ string s="NXT";int p=Pos("XT",s);byte c=StrIndex(s,1);s=StrReplace(s,1,"ew");int i=atoi("123");long l=atol("123456");byte data[];StrToByteArray(s,data);s=ByteArrayToStr(data);ByteArrayToStrEx(data,s);
+ byte h;unsigned int n;unsigned int size=256;unsigned int result=CreateFile("rm-test.txt",size,h);
+ if(result==LDR_SUCCESS){result=WriteLnString(h,"NXT",n);CloseFile(h);result=OpenFileRead("rm-test.txt",size,h);result=ReadLnString(h,s);CloseFile(h);RenameFile("rm-test.txt","rm-done.txt");DeleteFile("rm-done.txt");}
+ NumOut(0,LCD_LINE1,result);TextOut(0,LCD_LINE2,s);Wait(1000);
+}

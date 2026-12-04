@@ -1,0 +1,12 @@
+task main(){
+ byte handle;unsigned int count;unsigned int size=64;string text;unsigned int result;
+ result=CreateFile("rm-test.txt",size,handle);
+ if(result!=LDR_SUCCESS){NumOut(0,LCD_LINE1,result);TextOut(0,LCD_LINE2,"CREATE ERROR");Wait(10000);StopAllTasks();}
+ result=WriteLnString(handle,"NXT file OK",count);CloseFile(handle);
+ if(result!=LDR_SUCCESS){TextOut(0,LCD_LINE1,"WRITE ERROR");Wait(10000);StopAllTasks();}
+ result=OpenFileRead("rm-test.txt",size,handle);
+ if(result!=LDR_SUCCESS){TextOut(0,LCD_LINE1,"OPEN ERROR");Wait(10000);StopAllTasks();}
+ result=ReadLnString(handle,text);CloseFile(handle);DeleteFile("rm-test.txt");
+ if(result==LDR_SUCCESS&&text=="NXT file OK")TextOut(0,LCD_LINE1,"FILES PASS");else TextOut(0,LCD_LINE1,"FILES FAIL");
+ TextOut(0,LCD_LINE2,text);Wait(10000);
+}

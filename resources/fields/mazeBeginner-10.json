@@ -1,0 +1,839 @@
+{
+  "format": "ev3-studio-field",
+  "version": 1,
+  "id": "mazeBeginner",
+  "title": "Лабиринт для начинающих",
+  "description": "Доберись из красной стартовой ячейки в зелёную финишную. Между любыми двумя ячейками есть единственный путь.\n\nСтарт. Один робот целиком в стартовой ячейке. Сторона ячейки — 30 см.\n\nУсловия. Габарит — не более 25 × 25 см. Нельзя проходить через стенки. Остановка в одной ячейке на 30 секунд завершает заезд.\n\nВремя — 180 с. Реалистичность — 75%.\n\nФиниш — весь робот внутри зелёной ячейки. Незавершённая попытка оценивается по наименьшему оставшемуся расстоянию до финиша в ячейках; при равенстве — по времени.\n\nОснова: Лабиринт для начинающих, версия 1.1 от 05.04.2021, пп. 1–5.\n\nПроверяется в модели: маршрут и этапы, время, габариты в плоскости и условия результата. Масса, высота, материал деталей и допуск команды проверяются вне модели.",
+  "width": 8000,
+  "height": 5000,
+  "items": [
+    {
+      "type": "rect",
+      "color": "#20b947",
+      "stroke": "#20b947",
+      "strokeWidth": 0,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#20b947",
+      "x": 3260,
+      "y": 1760,
+      "width": 280,
+      "height": 280
+    },
+    {
+      "type": "rect",
+      "color": "#da3f3f",
+      "stroke": "#da3f3f",
+      "strokeWidth": 0,
+      "lineCap": "round",
+      "guide": false,
+      "fill": "#da3f3f",
+      "x": 4460,
+      "y": 2960,
+      "width": 280,
+      "height": 280
+    },
+    {
+      "type": "wall",
+      "x": 3250,
+      "y": 1750,
+      "x2": 4750,
+      "y2": 1750,
+      "strokeWidth": 16,
+      "color": "#b5bac7"
+    },
+    {
+      "type": "wall",
+      "x": 4750,
+      "y": 1750,
+      "x2": 4750,
+      "y2": 3250,
+      "strokeWidth": 16,
+      "color": "#b5bac7"
+    },
+    {
+      "type": "wall",
+      "x": 4750,
+      "y": 3250,
+      "x2": 3250,
+      "y2": 3250,
+      "strokeWidth": 16,
+      "color": "#b5bac7"
+    },
+    {
+      "type": "wall",
+      "x": 3250,
+      "y": 3250,
+      "x2": 3250,
+      "y2": 1750,
+      "strokeWidth": 16,
+      "color": "#b5bac7"
+    },
+    {
+      "type": "wall",
+      "x": 3250,
+      "y": 2050,
+      "x2": 3550,
+      "y2": 2050,
+      "strokeWidth": 16,
+      "color": "#b5bac7"
+    },
+    {
+      "type": "wall",
+      "x": 3550,
+      "y": 2050,
+      "x2": 3850,
+      "y2": 2050,
+      "strokeWidth": 16,
+      "color": "#b5bac7"
+    },
+    {
+      "type": "wall",
+      "x": 3850,
+      "y": 2050,
+      "x2": 4150,
+      "y2": 2050,
+      "strokeWidth": 16,
+      "color": "#b5bac7"
+    },
+    {
+      "type": "wall",
+      "x": 4150,
+      "y": 2050,
+      "x2": 4450,
+      "y2": 2050,
+      "strokeWidth": 16,
+      "color": "#b5bac7"
+    },
+    {
+      "type": "wall",
+      "x": 3850,
+      "y": 2050,
+      "x2": 3850,
+      "y2": 2350,
+      "strokeWidth": 16,
+      "color": "#b5bac7"
+    },
+    {
+      "type": "wall",
+      "x": 4150,
+      "y": 2350,
+      "x2": 4450,
+      "y2": 2350,
+      "strokeWidth": 16,
+      "color": "#b5bac7"
+    },
+    {
+      "type": "wall",
+      "x": 4450,
+      "y": 2350,
+      "x2": 4750,
+      "y2": 2350,
+      "strokeWidth": 16,
+      "color": "#b5bac7"
+    },
+    {
+      "type": "wall",
+      "x": 3550,
+      "y": 2350,
+      "x2": 3550,
+      "y2": 2650,
+      "strokeWidth": 16,
+      "color": "#b5bac7"
+    },
+    {
+      "type": "wall",
+      "x": 3550,
+      "y": 2650,
+      "x2": 3850,
+      "y2": 2650,
+      "strokeWidth": 16,
+      "color": "#b5bac7"
+    },
+    {
+      "type": "wall",
+      "x": 4150,
+      "y": 2350,
+      "x2": 4150,
+      "y2": 2650,
+      "strokeWidth": 16,
+      "color": "#b5bac7"
+    },
+    {
+      "type": "wall",
+      "x": 3850,
+      "y": 2650,
+      "x2": 4150,
+      "y2": 2650,
+      "strokeWidth": 16,
+      "color": "#b5bac7"
+    },
+    {
+      "type": "wall",
+      "x": 3550,
+      "y": 2950,
+      "x2": 3850,
+      "y2": 2950,
+      "strokeWidth": 16,
+      "color": "#b5bac7"
+    },
+    {
+      "type": "wall",
+      "x": 3850,
+      "y": 2950,
+      "x2": 4150,
+      "y2": 2950,
+      "strokeWidth": 16,
+      "color": "#b5bac7"
+    },
+    {
+      "type": "wall",
+      "x": 4450,
+      "y": 2650,
+      "x2": 4450,
+      "y2": 2950,
+      "strokeWidth": 16,
+      "color": "#b5bac7"
+    },
+    {
+      "type": "wall",
+      "x": 4150,
+      "y": 2950,
+      "x2": 4450,
+      "y2": 2950,
+      "strokeWidth": 16,
+      "color": "#b5bac7"
+    },
+    {
+      "type": "wall",
+      "x": 4450,
+      "y": 2950,
+      "x2": 4450,
+      "y2": 3250,
+      "strokeWidth": 16,
+      "color": "#b5bac7"
+    },
+    {
+      "type": "zone",
+      "id": "check-start-0",
+      "name": "Старт",
+      "kind": "rectangle",
+      "x": 4450,
+      "y": 2950,
+      "width": 300,
+      "height": 300,
+      "color": "#2c9c55",
+      "visible": true,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-home",
+      "name": "Возврат / старт",
+      "kind": "rectangle",
+      "x": 4450,
+      "y": 2950,
+      "width": 300,
+      "height": 300,
+      "color": "#2c9c55",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-finish",
+      "name": "Финиш",
+      "kind": "rectangle",
+      "x": 3250,
+      "y": 1750,
+      "width": 300,
+      "height": 300,
+      "color": "#c63737",
+      "visible": true,
+      "role": "finish"
+    },
+    {
+      "type": "zone",
+      "id": "check-cell-0",
+      "name": "Ячейка 1",
+      "kind": "rectangle",
+      "x": 3250,
+      "y": 1750,
+      "width": 300,
+      "height": 300,
+      "color": "#347db0",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-cell-1",
+      "name": "Ячейка 2",
+      "kind": "rectangle",
+      "x": 3550,
+      "y": 1750,
+      "width": 300,
+      "height": 300,
+      "color": "#347db0",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-cell-2",
+      "name": "Ячейка 3",
+      "kind": "rectangle",
+      "x": 3850,
+      "y": 1750,
+      "width": 300,
+      "height": 300,
+      "color": "#347db0",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-cell-3",
+      "name": "Ячейка 4",
+      "kind": "rectangle",
+      "x": 4150,
+      "y": 1750,
+      "width": 300,
+      "height": 300,
+      "color": "#347db0",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-cell-4",
+      "name": "Ячейка 5",
+      "kind": "rectangle",
+      "x": 4450,
+      "y": 1750,
+      "width": 300,
+      "height": 300,
+      "color": "#347db0",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-cell-5",
+      "name": "Ячейка 6",
+      "kind": "rectangle",
+      "x": 3250,
+      "y": 2050,
+      "width": 300,
+      "height": 300,
+      "color": "#347db0",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-cell-6",
+      "name": "Ячейка 7",
+      "kind": "rectangle",
+      "x": 3550,
+      "y": 2050,
+      "width": 300,
+      "height": 300,
+      "color": "#347db0",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-cell-7",
+      "name": "Ячейка 8",
+      "kind": "rectangle",
+      "x": 3850,
+      "y": 2050,
+      "width": 300,
+      "height": 300,
+      "color": "#347db0",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-cell-8",
+      "name": "Ячейка 9",
+      "kind": "rectangle",
+      "x": 4150,
+      "y": 2050,
+      "width": 300,
+      "height": 300,
+      "color": "#347db0",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-cell-9",
+      "name": "Ячейка 10",
+      "kind": "rectangle",
+      "x": 4450,
+      "y": 2050,
+      "width": 300,
+      "height": 300,
+      "color": "#347db0",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-cell-10",
+      "name": "Ячейка 11",
+      "kind": "rectangle",
+      "x": 3250,
+      "y": 2350,
+      "width": 300,
+      "height": 300,
+      "color": "#347db0",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-cell-11",
+      "name": "Ячейка 12",
+      "kind": "rectangle",
+      "x": 3550,
+      "y": 2350,
+      "width": 300,
+      "height": 300,
+      "color": "#347db0",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-cell-12",
+      "name": "Ячейка 13",
+      "kind": "rectangle",
+      "x": 3850,
+      "y": 2350,
+      "width": 300,
+      "height": 300,
+      "color": "#347db0",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-cell-13",
+      "name": "Ячейка 14",
+      "kind": "rectangle",
+      "x": 4150,
+      "y": 2350,
+      "width": 300,
+      "height": 300,
+      "color": "#347db0",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-cell-14",
+      "name": "Ячейка 15",
+      "kind": "rectangle",
+      "x": 4450,
+      "y": 2350,
+      "width": 300,
+      "height": 300,
+      "color": "#347db0",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-cell-15",
+      "name": "Ячейка 16",
+      "kind": "rectangle",
+      "x": 3250,
+      "y": 2650,
+      "width": 300,
+      "height": 300,
+      "color": "#347db0",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-cell-16",
+      "name": "Ячейка 17",
+      "kind": "rectangle",
+      "x": 3550,
+      "y": 2650,
+      "width": 300,
+      "height": 300,
+      "color": "#347db0",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-cell-17",
+      "name": "Ячейка 18",
+      "kind": "rectangle",
+      "x": 3850,
+      "y": 2650,
+      "width": 300,
+      "height": 300,
+      "color": "#347db0",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-cell-18",
+      "name": "Ячейка 19",
+      "kind": "rectangle",
+      "x": 4150,
+      "y": 2650,
+      "width": 300,
+      "height": 300,
+      "color": "#347db0",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-cell-19",
+      "name": "Ячейка 20",
+      "kind": "rectangle",
+      "x": 4450,
+      "y": 2650,
+      "width": 300,
+      "height": 300,
+      "color": "#347db0",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-cell-20",
+      "name": "Ячейка 21",
+      "kind": "rectangle",
+      "x": 3250,
+      "y": 2950,
+      "width": 300,
+      "height": 300,
+      "color": "#347db0",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-cell-21",
+      "name": "Ячейка 22",
+      "kind": "rectangle",
+      "x": 3550,
+      "y": 2950,
+      "width": 300,
+      "height": 300,
+      "color": "#347db0",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-cell-22",
+      "name": "Ячейка 23",
+      "kind": "rectangle",
+      "x": 3850,
+      "y": 2950,
+      "width": 300,
+      "height": 300,
+      "color": "#347db0",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-cell-23",
+      "name": "Ячейка 24",
+      "kind": "rectangle",
+      "x": 4150,
+      "y": 2950,
+      "width": 300,
+      "height": 300,
+      "color": "#347db0",
+      "visible": false,
+      "role": ""
+    },
+    {
+      "type": "zone",
+      "id": "check-cell-24",
+      "name": "Ячейка 25",
+      "kind": "rectangle",
+      "x": 4450,
+      "y": 2950,
+      "width": 300,
+      "height": 300,
+      "color": "#347db0",
+      "visible": false,
+      "role": ""
+    }
+  ],
+  "robots": [
+    {
+      "id": 0,
+      "name": "EV3 1",
+      "x": 4600,
+      "y": 3100,
+      "angle": -90,
+      "wheelDiameter": 56,
+      "track": 120,
+      "bodyLength": 160,
+      "bodyWidth": 120,
+      "leftPort": "B",
+      "rightPort": "C",
+      "reverseLeft": false,
+      "reverseRight": false,
+      "sensors": [
+        {
+          "port": 1,
+          "type": "color",
+          "x": 75,
+          "y": 0,
+          "angle": 0
+        },
+        {
+          "port": 2,
+          "type": "ultrasonic",
+          "x": 90,
+          "y": 0,
+          "angle": 0
+        },
+        {
+          "port": 3,
+          "type": "gyro",
+          "x": 0,
+          "y": 0,
+          "angle": 0
+        },
+        {
+          "port": 4,
+          "type": "touch",
+          "x": 85,
+          "y": 0,
+          "angle": 0
+        }
+      ]
+    }
+  ],
+  "realistic": false,
+  "wear": 25,
+  "source": "ZMROBO 5.2.5 · 2D course-fields.js",
+  "courseRules": {
+    "type": "mazeBeginner",
+    "limit": 180,
+    "route": [],
+    "maxSize": 25,
+    "handLengths": [
+      20,
+      28
+    ],
+    "maze": {
+      "cols": 5,
+      "rows": 5,
+      "cell": 30,
+      "origin": [
+        325,
+        175
+      ],
+      "edges": [
+        [
+          24,
+          19
+        ],
+        [
+          19,
+          14
+        ],
+        [
+          14,
+          13
+        ],
+        [
+          13,
+          18
+        ],
+        [
+          18,
+          17
+        ],
+        [
+          17,
+          16
+        ],
+        [
+          16,
+          15
+        ],
+        [
+          15,
+          20
+        ],
+        [
+          20,
+          21
+        ],
+        [
+          21,
+          22
+        ],
+        [
+          22,
+          23
+        ],
+        [
+          15,
+          10
+        ],
+        [
+          10,
+          5
+        ],
+        [
+          5,
+          6
+        ],
+        [
+          6,
+          11
+        ],
+        [
+          11,
+          12
+        ],
+        [
+          12,
+          7
+        ],
+        [
+          7,
+          8
+        ],
+        [
+          8,
+          9
+        ],
+        [
+          9,
+          4
+        ],
+        [
+          4,
+          3
+        ],
+        [
+          3,
+          2
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "path": [
+        24,
+        19,
+        14,
+        13,
+        18,
+        17,
+        16,
+        15,
+        10,
+        5,
+        6,
+        11,
+        12,
+        7,
+        8,
+        9,
+        4,
+        3,
+        2,
+        1,
+        0
+      ]
+    },
+    "finish": [
+      340,
+      190,
+      10
+    ],
+    "home": [
+      460,
+      310,
+      10
+    ],
+    "return": false,
+    "regulation": {
+      "source": "Лабиринт для начинающих, версия 1.1 от 05.04.2021, пп. 1–5",
+      "checkedBefore": true,
+      "checkedAfter": true
+    },
+    "zoneBindings": {
+      "starts": [
+        "check-start-0"
+      ],
+      "home": "check-home",
+      "finish": "check-finish",
+      "mazeCells": [
+        "check-cell-0",
+        "check-cell-1",
+        "check-cell-2",
+        "check-cell-3",
+        "check-cell-4",
+        "check-cell-5",
+        "check-cell-6",
+        "check-cell-7",
+        "check-cell-8",
+        "check-cell-9",
+        "check-cell-10",
+        "check-cell-11",
+        "check-cell-12",
+        "check-cell-13",
+        "check-cell-14",
+        "check-cell-15",
+        "check-cell-16",
+        "check-cell-17",
+        "check-cell-18",
+        "check-cell-19",
+        "check-cell-20",
+        "check-cell-21",
+        "check-cell-22",
+        "check-cell-23",
+        "check-cell-24"
+      ]
+    },
+    "checking": {
+      "version": 1,
+      "enabled": true,
+      "automatic": true,
+      "finishZone": "check-finish"
+    },
+    "title": "Лабиринт для начинающих",
+    "description": "Доберись из красной стартовой ячейки в зелёную финишную. Между любыми двумя ячейками есть единственный путь.\n\nСтарт. Один робот целиком в стартовой ячейке. Сторона ячейки — 30 см.\n\nУсловия. Габарит — не более 25 × 25 см. Нельзя проходить через стенки. Остановка в одной ячейке на 30 секунд завершает заезд.\n\nВремя — 180 с. Реалистичность — 75%.\n\nФиниш — весь робот внутри зелёной ячейки. Незавершённая попытка оценивается по наименьшему оставшемуся расстоянию до финиша в ячейках; при равенстве — по времени.\n\nОснова: Лабиринт для начинающих, версия 1.1 от 05.04.2021, пп. 1–5.\n\nПроверяется в модели: маршрут и этапы, время, габариты в плоскости и условия результата. Масса, высота, материал деталей и допуск команды проверяются вне модели.",
+    "seed": 10
+  },
+  "task": {
+    "title": "Лабиринт для начинающих",
+    "kind": "mazeBeginner",
+    "limitSeconds": 180,
+    "description": "Доберись из красной стартовой ячейки в зелёную финишную. Между любыми двумя ячейками есть единственный путь.\n\nСтарт. Один робот целиком в стартовой ячейке. Сторона ячейки — 30 см.\n\nУсловия. Габарит — не более 25 × 25 см. Нельзя проходить через стенки. Остановка в одной ячейке на 30 секунд завершает заезд.\n\nВремя — 180 с. Реалистичность — 75%.\n\nФиниш — весь робот внутри зелёной ячейки. Незавершённая попытка оценивается по наименьшему оставшемуся расстоянию до финиша в ячейках; при равенстве — по времени.\n\nОснова: Лабиринт для начинающих, версия 1.1 от 05.04.2021, пп. 1–5.\n\nПроверяется в модели: маршрут и этапы, время, габариты в плоскости и условия результата. Масса, высота, материал деталей и допуск команды проверяются вне модели.",
+    "finishZone": "check-finish",
+    "note": "Геометрия исходного поля ZMROBO, адаптация конструкции EV3. Судейство поддерживается только там, где оно явно указано в панели результата."
+  },
+  "seed": 10
+}

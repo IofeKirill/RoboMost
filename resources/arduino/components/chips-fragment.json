@@ -1,0 +1,4060 @@
+{
+  "schemaVersion": 1,
+  "components": {
+    "timer-555": {
+      "file": "chips/timer-555.png",
+      "source": {
+        "input": "image(20261118-184334).png",
+        "sha256": "161c5c7482596503e995aaf1bad007945a2fb049b1c6b4239f15283536fae5fe",
+        "crop": [
+          42,
+          75,
+          132,
+          145
+        ],
+        "processing": "border-connected canvas removal with edge alpha recovery; original artwork and electrical coordinates retained"
+      },
+      "pins": [
+        {
+          "id": "1",
+          "label": "1",
+          "position": [
+            0,
+            0
+          ]
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "position": [
+            10,
+            0
+          ]
+        },
+        {
+          "id": "3",
+          "label": "3",
+          "position": [
+            20,
+            0
+          ]
+        },
+        {
+          "id": "4",
+          "label": "4",
+          "position": [
+            30,
+            0
+          ]
+        },
+        {
+          "id": "8",
+          "label": "8",
+          "position": [
+            0,
+            -30
+          ]
+        },
+        {
+          "id": "7",
+          "label": "7",
+          "position": [
+            10,
+            -30
+          ]
+        },
+        {
+          "id": "6",
+          "label": "6",
+          "position": [
+            20,
+            -30
+          ]
+        },
+        {
+          "id": "5",
+          "label": "5",
+          "position": [
+            30,
+            -30
+          ]
+        }
+      ],
+      "rect": [
+        -6.5323,
+        -32.4194,
+        43.5484,
+        33.871
+      ],
+      "contactGeometry": "DIP contacts normalized to 10-unit lead pitch and 30-unit row span; source image retained"
+    },
+    "timer-556": {
+      "file": "chips/timer-556.png",
+      "source": {
+        "input": "image(20261118-184334).png",
+        "sha256": "161c5c7482596503e995aaf1bad007945a2fb049b1c6b4239f15283536fae5fe",
+        "crop": [
+          184,
+          82,
+          336,
+          152
+        ],
+        "processing": "border-connected canvas removal with edge alpha recovery; original artwork and electrical coordinates retained"
+      },
+      "pins": [
+        {
+          "id": "1",
+          "label": "1",
+          "position": [
+            0,
+            0
+          ]
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "position": [
+            10,
+            0
+          ]
+        },
+        {
+          "id": "3",
+          "label": "3",
+          "position": [
+            20,
+            0
+          ]
+        },
+        {
+          "id": "4",
+          "label": "4",
+          "position": [
+            30,
+            0
+          ]
+        },
+        {
+          "id": "5",
+          "label": "5",
+          "position": [
+            40,
+            0
+          ]
+        },
+        {
+          "id": "6",
+          "label": "6",
+          "position": [
+            50,
+            0
+          ]
+        },
+        {
+          "id": "7",
+          "label": "7",
+          "position": [
+            60,
+            0
+          ]
+        },
+        {
+          "id": "14",
+          "label": "14",
+          "position": [
+            0,
+            -30
+          ]
+        },
+        {
+          "id": "13",
+          "label": "13",
+          "position": [
+            10,
+            -30
+          ]
+        },
+        {
+          "id": "12",
+          "label": "12",
+          "position": [
+            20,
+            -30
+          ]
+        },
+        {
+          "id": "11",
+          "label": "11",
+          "position": [
+            30,
+            -30
+          ]
+        },
+        {
+          "id": "10",
+          "label": "10",
+          "position": [
+            40,
+            -30
+          ]
+        },
+        {
+          "id": "9",
+          "label": "9",
+          "position": [
+            50,
+            -30
+          ]
+        },
+        {
+          "id": "8",
+          "label": "8",
+          "position": [
+            60,
+            -30
+          ]
+        }
+      ],
+      "rect": [
+        -7.1311,
+        -32.9508,
+        74.7541,
+        34.4262
+      ],
+      "contactGeometry": "DIP contacts normalized to 10-unit lead pitch and 30-unit row span; source image retained"
+    },
+    "optocoupler-4n35": {
+      "file": "chips/optocoupler-4n35.png",
+      "source": {
+        "input": "image(20261118-184334).png",
+        "sha256": "161c5c7482596503e995aaf1bad007945a2fb049b1c6b4239f15283536fae5fe",
+        "crop": [
+          436,
+          91,
+          506,
+          161
+        ],
+        "processing": "border-connected canvas removal with edge alpha recovery; original artwork and electrical coordinates retained"
+      },
+      "pins": [
+        {
+          "id": "1",
+          "label": "1",
+          "position": [
+            0,
+            0
+          ]
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "position": [
+            10,
+            0
+          ]
+        },
+        {
+          "id": "3",
+          "label": "3",
+          "position": [
+            20,
+            0
+          ]
+        },
+        {
+          "id": "6",
+          "label": "6",
+          "position": [
+            0,
+            -30
+          ]
+        },
+        {
+          "id": "5",
+          "label": "5",
+          "position": [
+            10,
+            -30
+          ]
+        },
+        {
+          "id": "4",
+          "label": "4",
+          "position": [
+            20,
+            -30
+          ]
+        }
+      ],
+      "rect": [
+        -7.0732,
+        -32.6829,
+        34.1463,
+        34.1463
+      ],
+      "contactGeometry": "DIP contacts normalized to 10-unit lead pitch and 30-unit row span; source image retained"
+    },
+    "opamp": {
+      "file": "chips/opamp.png",
+      "source": {
+        "input": "image(20261118-184334).png",
+        "sha256": "161c5c7482596503e995aaf1bad007945a2fb049b1c6b4239f15283536fae5fe",
+        "crop": [
+          49,
+          210,
+          139,
+          280
+        ],
+        "processing": "border-connected canvas removal with edge alpha recovery; original artwork and electrical coordinates retained"
+      },
+      "pins": [
+        {
+          "id": "1",
+          "label": "1",
+          "position": [
+            0,
+            0
+          ]
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "position": [
+            10,
+            0
+          ]
+        },
+        {
+          "id": "3",
+          "label": "3",
+          "position": [
+            20,
+            0
+          ]
+        },
+        {
+          "id": "4",
+          "label": "4",
+          "position": [
+            30,
+            0
+          ]
+        },
+        {
+          "id": "8",
+          "label": "8",
+          "position": [
+            0,
+            -30
+          ]
+        },
+        {
+          "id": "7",
+          "label": "7",
+          "position": [
+            10,
+            -30
+          ]
+        },
+        {
+          "id": "6",
+          "label": "6",
+          "position": [
+            20,
+            -30
+          ]
+        },
+        {
+          "id": "5",
+          "label": "5",
+          "position": [
+            30,
+            -30
+          ]
+        }
+      ],
+      "rect": [
+        -6.5323,
+        -32.4194,
+        43.5484,
+        33.871
+      ],
+      "contactGeometry": "DIP contacts normalized to 10-unit lead pitch and 30-unit row span; source image retained"
+    },
+    "comparator-lm339": {
+      "file": "chips/comparator-lm339.png",
+      "source": {
+        "input": "image(20261118-184334).png",
+        "sha256": "161c5c7482596503e995aaf1bad007945a2fb049b1c6b4239f15283536fae5fe",
+        "crop": [
+          206,
+          207,
+          358,
+          277
+        ],
+        "processing": "border-connected canvas removal with edge alpha recovery; original artwork and electrical coordinates retained"
+      },
+      "pins": [
+        {
+          "id": "1",
+          "label": "1",
+          "position": [
+            0,
+            0
+          ]
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "position": [
+            10,
+            0
+          ]
+        },
+        {
+          "id": "3",
+          "label": "3",
+          "position": [
+            20,
+            0
+          ]
+        },
+        {
+          "id": "4",
+          "label": "4",
+          "position": [
+            30,
+            0
+          ]
+        },
+        {
+          "id": "5",
+          "label": "5",
+          "position": [
+            40,
+            0
+          ]
+        },
+        {
+          "id": "6",
+          "label": "6",
+          "position": [
+            50,
+            0
+          ]
+        },
+        {
+          "id": "7",
+          "label": "7",
+          "position": [
+            60,
+            0
+          ]
+        },
+        {
+          "id": "14",
+          "label": "14",
+          "position": [
+            0,
+            -30
+          ]
+        },
+        {
+          "id": "13",
+          "label": "13",
+          "position": [
+            10,
+            -30
+          ]
+        },
+        {
+          "id": "12",
+          "label": "12",
+          "position": [
+            20,
+            -30
+          ]
+        },
+        {
+          "id": "11",
+          "label": "11",
+          "position": [
+            30,
+            -30
+          ]
+        },
+        {
+          "id": "10",
+          "label": "10",
+          "position": [
+            40,
+            -30
+          ]
+        },
+        {
+          "id": "9",
+          "label": "9",
+          "position": [
+            50,
+            -30
+          ]
+        },
+        {
+          "id": "8",
+          "label": "8",
+          "position": [
+            60,
+            -30
+          ]
+        }
+      ],
+      "rect": [
+        -7.1311,
+        -32.9508,
+        74.7541,
+        34.4262
+      ],
+      "contactGeometry": "DIP contacts normalized to 10-unit lead pitch and 30-unit row span; source image retained"
+    },
+    "comparator-lm393": {
+      "file": "chips/comparator-lm393.png",
+      "source": {
+        "input": "image(20261118-184334).png",
+        "sha256": "161c5c7482596503e995aaf1bad007945a2fb049b1c6b4239f15283536fae5fe",
+        "crop": [
+          433,
+          209,
+          523,
+          279
+        ],
+        "processing": "border-connected canvas removal with edge alpha recovery; original artwork and electrical coordinates retained"
+      },
+      "pins": [
+        {
+          "id": "1",
+          "label": "1",
+          "position": [
+            0,
+            0
+          ]
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "position": [
+            10,
+            0
+          ]
+        },
+        {
+          "id": "3",
+          "label": "3",
+          "position": [
+            20,
+            0
+          ]
+        },
+        {
+          "id": "4",
+          "label": "4",
+          "position": [
+            30,
+            0
+          ]
+        },
+        {
+          "id": "8",
+          "label": "8",
+          "position": [
+            0,
+            -30
+          ]
+        },
+        {
+          "id": "7",
+          "label": "7",
+          "position": [
+            10,
+            -30
+          ]
+        },
+        {
+          "id": "6",
+          "label": "6",
+          "position": [
+            20,
+            -30
+          ]
+        },
+        {
+          "id": "5",
+          "label": "5",
+          "position": [
+            30,
+            -30
+          ]
+        }
+      ],
+      "rect": [
+        -6.5323,
+        -32.4194,
+        43.5484,
+        33.871
+      ],
+      "contactGeometry": "DIP contacts normalized to 10-unit lead pitch and 30-unit row span; source image retained"
+    },
+    "transistor-npn": {
+      "file": "chips/transistor-npn.png",
+      "source": {
+        "input": "image(20261118-184419).png",
+        "sha256": "c684268cfc6cccf3a83ddaf004a29228b5ebbfe19f47e8b4aeef3a30a64b3469",
+        "crop": [
+          49,
+          101,
+          101,
+          185
+        ],
+        "processing": "border-connected canvas removal with edge alpha recovery; original artwork and electrical coordinates retained"
+      },
+      "pins": [],
+      "rect": [
+        0.0,
+        0.0,
+        26.0,
+        42.0
+      ]
+    },
+    "transistor-pnp": {
+      "file": "chips/transistor-pnp.png",
+      "source": {
+        "input": "image(20261118-184419).png",
+        "sha256": "c684268cfc6cccf3a83ddaf004a29228b5ebbfe19f47e8b4aeef3a30a64b3469",
+        "crop": [
+          151,
+          101,
+          203,
+          185
+        ],
+        "processing": "border-connected canvas removal with edge alpha recovery; original artwork and electrical coordinates retained"
+      },
+      "pins": [],
+      "rect": [
+        0.0,
+        0.0,
+        26.0,
+        42.0
+      ]
+    },
+    "mosfet-n": {
+      "file": "chips/mosfet-n.png",
+      "source": {
+        "input": "image(20261118-184419).png",
+        "sha256": "c684268cfc6cccf3a83ddaf004a29228b5ebbfe19f47e8b4aeef3a30a64b3469",
+        "crop": [
+          262,
+          104,
+          314,
+          188
+        ],
+        "processing": "border-connected canvas removal with edge alpha recovery; original artwork and electrical coordinates retained"
+      },
+      "pins": [],
+      "rect": [
+        0.0,
+        0.0,
+        26.0,
+        42.0
+      ]
+    },
+    "darlington-tip120": {
+      "file": "chips/darlington-tip120.png",
+      "source": {
+        "input": "image(20261118-184419).png",
+        "sha256": "c684268cfc6cccf3a83ddaf004a29228b5ebbfe19f47e8b4aeef3a30a64b3469",
+        "crop": [
+          369,
+          90,
+          435,
+          186
+        ],
+        "processing": "border-connected canvas removal with edge alpha recovery; original artwork and electrical coordinates retained"
+      },
+      "pins": [],
+      "rect": [
+        0,
+        0,
+        28.69565,
+        41.73913
+      ],
+      "contactGeometry": "TO-220 artwork scaled for 10-unit lead pitch; corresponding catalog lead positions use the same scale"
+    },
+    "relay-dpdt": {
+      "file": "chips/relay-dpdt.png",
+      "source": {
+        "input": "image(20261118-184419).png",
+        "sha256": "c684268cfc6cccf3a83ddaf004a29228b5ebbfe19f47e8b4aeef3a30a64b3469",
+        "crop": [
+          493,
+          95,
+          659,
+          180
+        ],
+        "processing": "border-connected canvas removal with edge alpha recovery; original artwork and electrical coordinates retained"
+      },
+      "pins": [],
+      "rect": [
+        0.0,
+        0.0,
+        83.0,
+        42.5
+      ]
+    },
+    "mosfet-p": {
+      "file": "chips/mosfet-p.png",
+      "source": {
+        "input": "image(20261118-184419).png",
+        "sha256": "c684268cfc6cccf3a83ddaf004a29228b5ebbfe19f47e8b4aeef3a30a64b3469",
+        "crop": [
+          41,
+          225,
+          93,
+          309
+        ],
+        "processing": "border-connected canvas removal with edge alpha recovery; original artwork and electrical coordinates retained"
+      },
+      "pins": [],
+      "rect": [
+        0.0,
+        0.0,
+        26.0,
+        42.0
+      ]
+    },
+    "mosfet-n-depletion": {
+      "file": "chips/mosfet-n-depletion.png",
+      "source": {
+        "input": "image(20261118-184419).png",
+        "sha256": "c684268cfc6cccf3a83ddaf004a29228b5ebbfe19f47e8b4aeef3a30a64b3469",
+        "crop": [
+          145,
+          222,
+          211,
+          318
+        ],
+        "processing": "border-connected canvas removal with edge alpha recovery; original artwork and electrical coordinates retained"
+      },
+      "pins": [],
+      "rect": [
+        0,
+        0,
+        28.69565,
+        41.73913
+      ],
+      "contactGeometry": "TO-220 artwork scaled for 10-unit lead pitch; corresponding catalog lead positions use the same scale"
+    },
+    "mosfet-p-depletion": {
+      "file": "chips/mosfet-p-depletion.png",
+      "source": {
+        "input": "image(20261118-184419).png",
+        "sha256": "c684268cfc6cccf3a83ddaf004a29228b5ebbfe19f47e8b4aeef3a30a64b3469",
+        "crop": [
+          268,
+          222,
+          334,
+          318
+        ],
+        "processing": "border-connected canvas removal with edge alpha recovery; original artwork and electrical coordinates retained"
+      },
+      "pins": [],
+      "rect": [
+        0,
+        0,
+        28.69565,
+        41.73913
+      ],
+      "contactGeometry": "TO-220 artwork scaled for 10-unit lead pitch; corresponding catalog lead positions use the same scale"
+    },
+    "relay-spdt": {
+      "file": "chips/relay-spdt.png",
+      "source": {
+        "input": "image(20261118-184419).png",
+        "sha256": "c684268cfc6cccf3a83ddaf004a29228b5ebbfe19f47e8b4aeef3a30a64b3469",
+        "crop": [
+          386,
+          245,
+          516,
+          335
+        ],
+        "processing": "border-connected canvas removal with edge alpha recovery; original artwork and electrical coordinates retained"
+      },
+      "pins": [],
+      "rect": [
+        0.0,
+        0.0,
+        65.0,
+        45.0
+      ]
+    },
+    "regulator-5v": {
+      "file": "chips/regulator-5v.png",
+      "source": {
+        "input": "image(20261118-184419).png",
+        "sha256": "c684268cfc6cccf3a83ddaf004a29228b5ebbfe19f47e8b4aeef3a30a64b3469",
+        "crop": [
+          38,
+          356,
+          104,
+          452
+        ],
+        "processing": "border-connected canvas removal with edge alpha recovery; original artwork and electrical coordinates retained"
+      },
+      "pins": [],
+      "rect": [
+        0,
+        0,
+        28.69565,
+        41.73913
+      ],
+      "contactGeometry": "TO-220 artwork scaled for 10-unit lead pitch; corresponding catalog lead positions use the same scale"
+    },
+    "regulator-3v3": {
+      "file": "chips/regulator-3v3.png",
+      "source": {
+        "input": "image(20261118-184419).png",
+        "sha256": "c684268cfc6cccf3a83ddaf004a29228b5ebbfe19f47e8b4aeef3a30a64b3469",
+        "crop": [
+          175,
+          358,
+          241,
+          454
+        ],
+        "processing": "border-connected canvas removal with edge alpha recovery; original artwork and electrical coordinates retained"
+      },
+      "pins": [],
+      "rect": [
+        0,
+        0,
+        28.69565,
+        41.73913
+      ],
+      "contactGeometry": "TO-220 artwork scaled for 10-unit lead pitch; corresponding catalog lead positions use the same scale"
+    },
+    "motor-driver-l293d": {
+      "file": "chips/motor-driver-l293d.png",
+      "source": {
+        "input": "image(20261118-184419).png",
+        "sha256": "c684268cfc6cccf3a83ddaf004a29228b5ebbfe19f47e8b4aeef3a30a64b3469",
+        "crop": [
+          353,
+          370,
+          525,
+          440
+        ],
+        "processing": "border-connected canvas removal with edge alpha recovery; original artwork and electrical coordinates retained"
+      },
+      "pins": [
+        {
+          "id": "1",
+          "label": "1",
+          "position": [
+            0,
+            0
+          ]
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "position": [
+            10,
+            0
+          ]
+        },
+        {
+          "id": "3",
+          "label": "3",
+          "position": [
+            20,
+            0
+          ]
+        },
+        {
+          "id": "4",
+          "label": "4",
+          "position": [
+            30,
+            0
+          ]
+        },
+        {
+          "id": "5",
+          "label": "5",
+          "position": [
+            40,
+            0
+          ]
+        },
+        {
+          "id": "6",
+          "label": "6",
+          "position": [
+            50,
+            0
+          ]
+        },
+        {
+          "id": "7",
+          "label": "7",
+          "position": [
+            60,
+            0
+          ]
+        },
+        {
+          "id": "8",
+          "label": "8",
+          "position": [
+            70,
+            0
+          ]
+        },
+        {
+          "id": "16",
+          "label": "16",
+          "position": [
+            0,
+            -30
+          ]
+        },
+        {
+          "id": "15",
+          "label": "15",
+          "position": [
+            10,
+            -30
+          ]
+        },
+        {
+          "id": "14",
+          "label": "14",
+          "position": [
+            20,
+            -30
+          ]
+        },
+        {
+          "id": "13",
+          "label": "13",
+          "position": [
+            30,
+            -30
+          ]
+        },
+        {
+          "id": "12",
+          "label": "12",
+          "position": [
+            40,
+            -30
+          ]
+        },
+        {
+          "id": "11",
+          "label": "11",
+          "position": [
+            50,
+            -30
+          ]
+        },
+        {
+          "id": "10",
+          "label": "10",
+          "position": [
+            60,
+            -30
+          ]
+        },
+        {
+          "id": "9",
+          "label": "9",
+          "position": [
+            70,
+            -30
+          ]
+        }
+      ],
+      "rect": [
+        -7.0979,
+        -32.7972,
+        84.1958,
+        34.2657
+      ],
+      "contactGeometry": "DIP contacts normalized to 10-unit lead pitch and 30-unit row span; source image retained"
+    },
+    "ic-74hc00": {
+      "file": "chips/ic-74hc00.png",
+      "source": {
+        "input": "image(20261118-184510).png",
+        "sha256": "13f04ff1de9d7515dd152510e15c6b0f6f9a8fbaeb02c55c689eb9a83aa74b39",
+        "crop": [
+          52,
+          38,
+          176,
+          95
+        ],
+        "processing": "border-connected canvas removal with edge alpha recovery; original artwork and electrical coordinates retained"
+      },
+      "pins": [
+        {
+          "id": "1",
+          "label": "1",
+          "position": [
+            0,
+            0
+          ]
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "position": [
+            10,
+            0
+          ]
+        },
+        {
+          "id": "3",
+          "label": "3",
+          "position": [
+            20,
+            0
+          ]
+        },
+        {
+          "id": "4",
+          "label": "4",
+          "position": [
+            30,
+            0
+          ]
+        },
+        {
+          "id": "5",
+          "label": "5",
+          "position": [
+            40,
+            0
+          ]
+        },
+        {
+          "id": "6",
+          "label": "6",
+          "position": [
+            50,
+            0
+          ]
+        },
+        {
+          "id": "7",
+          "label": "7",
+          "position": [
+            60,
+            0
+          ]
+        },
+        {
+          "id": "14",
+          "label": "14",
+          "position": [
+            0,
+            -30
+          ]
+        },
+        {
+          "id": "13",
+          "label": "13",
+          "position": [
+            10,
+            -30
+          ]
+        },
+        {
+          "id": "12",
+          "label": "12",
+          "position": [
+            20,
+            -30
+          ]
+        },
+        {
+          "id": "11",
+          "label": "11",
+          "position": [
+            30,
+            -30
+          ]
+        },
+        {
+          "id": "10",
+          "label": "10",
+          "position": [
+            40,
+            -30
+          ]
+        },
+        {
+          "id": "9",
+          "label": "9",
+          "position": [
+            50,
+            -30
+          ]
+        },
+        {
+          "id": "8",
+          "label": "8",
+          "position": [
+            60,
+            -30
+          ]
+        }
+      ],
+      "rect": [
+        -6.9173,
+        -32.4812,
+        74.5865,
+        34.2857
+      ],
+      "contactGeometry": "DIP contacts normalized to 10-unit lead pitch and 30-unit row span; source image retained"
+    },
+    "ic-74hc02": {
+      "file": "chips/ic-74hc02.png",
+      "source": {
+        "input": "image(20261118-184510).png",
+        "sha256": "13f04ff1de9d7515dd152510e15c6b0f6f9a8fbaeb02c55c689eb9a83aa74b39",
+        "crop": [
+          211,
+          41,
+          335,
+          99
+        ],
+        "processing": "border-connected canvas removal with edge alpha recovery; original artwork and electrical coordinates retained"
+      },
+      "pins": [
+        {
+          "id": "1",
+          "label": "1",
+          "position": [
+            0,
+            0
+          ]
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "position": [
+            10,
+            0
+          ]
+        },
+        {
+          "id": "3",
+          "label": "3",
+          "position": [
+            20,
+            0
+          ]
+        },
+        {
+          "id": "4",
+          "label": "4",
+          "position": [
+            30,
+            0
+          ]
+        },
+        {
+          "id": "5",
+          "label": "5",
+          "position": [
+            40,
+            0
+          ]
+        },
+        {
+          "id": "6",
+          "label": "6",
+          "position": [
+            50,
+            0
+          ]
+        },
+        {
+          "id": "7",
+          "label": "7",
+          "position": [
+            60,
+            0
+          ]
+        },
+        {
+          "id": "14",
+          "label": "14",
+          "position": [
+            0,
+            -30
+          ]
+        },
+        {
+          "id": "13",
+          "label": "13",
+          "position": [
+            10,
+            -30
+          ]
+        },
+        {
+          "id": "12",
+          "label": "12",
+          "position": [
+            20,
+            -30
+          ]
+        },
+        {
+          "id": "11",
+          "label": "11",
+          "position": [
+            30,
+            -30
+          ]
+        },
+        {
+          "id": "10",
+          "label": "10",
+          "position": [
+            40,
+            -30
+          ]
+        },
+        {
+          "id": "9",
+          "label": "9",
+          "position": [
+            50,
+            -30
+          ]
+        },
+        {
+          "id": "8",
+          "label": "8",
+          "position": [
+            60,
+            -30
+          ]
+        }
+      ],
+      "rect": [
+        -6.9521,
+        -33.2494,
+        74.9622,
+        35.063
+      ],
+      "contactGeometry": "DIP contacts normalized to 10-unit lead pitch and 30-unit row span; source image retained"
+    },
+    "ic-74hc08": {
+      "file": "chips/ic-74hc08.png",
+      "source": {
+        "input": "image(20261118-184510).png",
+        "sha256": "13f04ff1de9d7515dd152510e15c6b0f6f9a8fbaeb02c55c689eb9a83aa74b39",
+        "crop": [
+          377,
+          43,
+          501,
+          100
+        ],
+        "processing": "border-connected canvas removal with edge alpha recovery; original artwork and electrical coordinates retained"
+      },
+      "pins": [
+        {
+          "id": "1",
+          "label": "1",
+          "position": [
+            0,
+            0
+          ]
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "position": [
+            10,
+            0
+          ]
+        },
+        {
+          "id": "3",
+          "label": "3",
+          "position": [
+            20,
+            0
+          ]
+        },
+        {
+          "id": "4",
+          "label": "4",
+          "position": [
+            30,
+            0
+          ]
+        },
+        {
+          "id": "5",
+          "label": "5",
+          "position": [
+            40,
+            0
+          ]
+        },
+        {
+          "id": "6",
+          "label": "6",
+          "position": [
+            50,
+            0
+          ]
+        },
+        {
+          "id": "7",
+          "label": "7",
+          "position": [
+            60,
+            0
+          ]
+        },
+        {
+          "id": "14",
+          "label": "14",
+          "position": [
+            0,
+            -30
+          ]
+        },
+        {
+          "id": "13",
+          "label": "13",
+          "position": [
+            10,
+            -30
+          ]
+        },
+        {
+          "id": "12",
+          "label": "12",
+          "position": [
+            20,
+            -30
+          ]
+        },
+        {
+          "id": "11",
+          "label": "11",
+          "position": [
+            30,
+            -30
+          ]
+        },
+        {
+          "id": "10",
+          "label": "10",
+          "position": [
+            40,
+            -30
+          ]
+        },
+        {
+          "id": "9",
+          "label": "9",
+          "position": [
+            50,
+            -30
+          ]
+        },
+        {
+          "id": "8",
+          "label": "8",
+          "position": [
+            60,
+            -30
+          ]
+        }
+      ],
+      "rect": [
+        -6.9521,
+        -32.6448,
+        74.9622,
+        34.4584
+      ],
+      "contactGeometry": "DIP contacts normalized to 10-unit lead pitch and 30-unit row span; source image retained"
+    },
+    "ic-74hc32": {
+      "file": "chips/ic-74hc32.png",
+      "source": {
+        "input": "image(20261118-184510).png",
+        "sha256": "13f04ff1de9d7515dd152510e15c6b0f6f9a8fbaeb02c55c689eb9a83aa74b39",
+        "crop": [
+          49,
+          118,
+          174,
+          176
+        ],
+        "processing": "border-connected canvas removal with edge alpha recovery; original artwork and electrical coordinates retained"
+      },
+      "pins": [
+        {
+          "id": "1",
+          "label": "1",
+          "position": [
+            0,
+            0
+          ]
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "position": [
+            10,
+            0
+          ]
+        },
+        {
+          "id": "3",
+          "label": "3",
+          "position": [
+            20,
+            0
+          ]
+        },
+        {
+          "id": "4",
+          "label": "4",
+          "position": [
+            30,
+            0
+          ]
+        },
+        {
+          "id": "5",
+          "label": "5",
+          "position": [
+            40,
+            0
+          ]
+        },
+        {
+          "id": "6",
+          "label": "6",
+          "position": [
+            50,
+            0
+          ]
+        },
+        {
+          "id": "7",
+          "label": "7",
+          "position": [
+            60,
+            0
+          ]
+        },
+        {
+          "id": "14",
+          "label": "14",
+          "position": [
+            0,
+            -30
+          ]
+        },
+        {
+          "id": "13",
+          "label": "13",
+          "position": [
+            10,
+            -30
+          ]
+        },
+        {
+          "id": "12",
+          "label": "12",
+          "position": [
+            20,
+            -30
+          ]
+        },
+        {
+          "id": "11",
+          "label": "11",
+          "position": [
+            30,
+            -30
+          ]
+        },
+        {
+          "id": "10",
+          "label": "10",
+          "position": [
+            40,
+            -30
+          ]
+        },
+        {
+          "id": "9",
+          "label": "9",
+          "position": [
+            50,
+            -30
+          ]
+        },
+        {
+          "id": "8",
+          "label": "8",
+          "position": [
+            60,
+            -30
+          ]
+        }
+      ],
+      "rect": [
+        -7.2544,
+        -33.2494,
+        75.5668,
+        35.063
+      ],
+      "contactGeometry": "DIP contacts normalized to 10-unit lead pitch and 30-unit row span; source image retained"
+    },
+    "ic-74hc86": {
+      "file": "chips/ic-74hc86.png",
+      "source": {
+        "input": "image(20261118-184510).png",
+        "sha256": "13f04ff1de9d7515dd152510e15c6b0f6f9a8fbaeb02c55c689eb9a83aa74b39",
+        "crop": [
+          208,
+          126,
+          332,
+          184
+        ],
+        "processing": "border-connected canvas removal with edge alpha recovery; original artwork and electrical coordinates retained"
+      },
+      "pins": [
+        {
+          "id": "1",
+          "label": "1",
+          "position": [
+            0,
+            0
+          ]
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "position": [
+            10,
+            0
+          ]
+        },
+        {
+          "id": "3",
+          "label": "3",
+          "position": [
+            20,
+            0
+          ]
+        },
+        {
+          "id": "4",
+          "label": "4",
+          "position": [
+            30,
+            0
+          ]
+        },
+        {
+          "id": "5",
+          "label": "5",
+          "position": [
+            40,
+            0
+          ]
+        },
+        {
+          "id": "6",
+          "label": "6",
+          "position": [
+            50,
+            0
+          ]
+        },
+        {
+          "id": "7",
+          "label": "7",
+          "position": [
+            60,
+            0
+          ]
+        },
+        {
+          "id": "14",
+          "label": "14",
+          "position": [
+            0,
+            -30
+          ]
+        },
+        {
+          "id": "13",
+          "label": "13",
+          "position": [
+            10,
+            -30
+          ]
+        },
+        {
+          "id": "12",
+          "label": "12",
+          "position": [
+            20,
+            -30
+          ]
+        },
+        {
+          "id": "11",
+          "label": "11",
+          "position": [
+            30,
+            -30
+          ]
+        },
+        {
+          "id": "10",
+          "label": "10",
+          "position": [
+            40,
+            -30
+          ]
+        },
+        {
+          "id": "9",
+          "label": "9",
+          "position": [
+            50,
+            -30
+          ]
+        },
+        {
+          "id": "8",
+          "label": "8",
+          "position": [
+            60,
+            -30
+          ]
+        }
+      ],
+      "rect": [
+        -7.2362,
+        -33.1658,
+        74.7739,
+        34.9749
+      ],
+      "contactGeometry": "DIP contacts normalized to 10-unit lead pitch and 30-unit row span; source image retained"
+    },
+    "ic-74hc04": {
+      "file": "chips/ic-74hc04.png",
+      "source": {
+        "input": "image(20261118-184510).png",
+        "sha256": "13f04ff1de9d7515dd152510e15c6b0f6f9a8fbaeb02c55c689eb9a83aa74b39",
+        "crop": [
+          376,
+          134,
+          500,
+          192
+        ],
+        "processing": "border-connected canvas removal with edge alpha recovery; original artwork and electrical coordinates retained"
+      },
+      "pins": [
+        {
+          "id": "1",
+          "label": "1",
+          "position": [
+            0,
+            0
+          ]
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "position": [
+            10,
+            0
+          ]
+        },
+        {
+          "id": "3",
+          "label": "3",
+          "position": [
+            20,
+            0
+          ]
+        },
+        {
+          "id": "4",
+          "label": "4",
+          "position": [
+            30,
+            0
+          ]
+        },
+        {
+          "id": "5",
+          "label": "5",
+          "position": [
+            40,
+            0
+          ]
+        },
+        {
+          "id": "6",
+          "label": "6",
+          "position": [
+            50,
+            0
+          ]
+        },
+        {
+          "id": "7",
+          "label": "7",
+          "position": [
+            60,
+            0
+          ]
+        },
+        {
+          "id": "14",
+          "label": "14",
+          "position": [
+            0,
+            -30
+          ]
+        },
+        {
+          "id": "13",
+          "label": "13",
+          "position": [
+            10,
+            -30
+          ]
+        },
+        {
+          "id": "12",
+          "label": "12",
+          "position": [
+            20,
+            -30
+          ]
+        },
+        {
+          "id": "11",
+          "label": "11",
+          "position": [
+            30,
+            -30
+          ]
+        },
+        {
+          "id": "10",
+          "label": "10",
+          "position": [
+            40,
+            -30
+          ]
+        },
+        {
+          "id": "9",
+          "label": "9",
+          "position": [
+            50,
+            -30
+          ]
+        },
+        {
+          "id": "8",
+          "label": "8",
+          "position": [
+            60,
+            -30
+          ]
+        }
+      ],
+      "rect": [
+        -6.9173,
+        -33.0827,
+        74.5865,
+        34.8872
+      ],
+      "contactGeometry": "DIP contacts normalized to 10-unit lead pitch and 30-unit row span; source image retained"
+    },
+    "ic-74hc14": {
+      "file": "chips/ic-74hc14.png",
+      "source": {
+        "input": "image(20261118-184510).png",
+        "sha256": "13f04ff1de9d7515dd152510e15c6b0f6f9a8fbaeb02c55c689eb9a83aa74b39",
+        "crop": [
+          58,
+          206,
+          182,
+          264
+        ],
+        "processing": "border-connected canvas removal with edge alpha recovery; original artwork and electrical coordinates retained"
+      },
+      "pins": [
+        {
+          "id": "1",
+          "label": "1",
+          "position": [
+            0,
+            0
+          ]
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "position": [
+            10,
+            0
+          ]
+        },
+        {
+          "id": "3",
+          "label": "3",
+          "position": [
+            20,
+            0
+          ]
+        },
+        {
+          "id": "4",
+          "label": "4",
+          "position": [
+            30,
+            0
+          ]
+        },
+        {
+          "id": "5",
+          "label": "5",
+          "position": [
+            40,
+            0
+          ]
+        },
+        {
+          "id": "6",
+          "label": "6",
+          "position": [
+            50,
+            0
+          ]
+        },
+        {
+          "id": "7",
+          "label": "7",
+          "position": [
+            60,
+            0
+          ]
+        },
+        {
+          "id": "14",
+          "label": "14",
+          "position": [
+            0,
+            -30
+          ]
+        },
+        {
+          "id": "13",
+          "label": "13",
+          "position": [
+            10,
+            -30
+          ]
+        },
+        {
+          "id": "12",
+          "label": "12",
+          "position": [
+            20,
+            -30
+          ]
+        },
+        {
+          "id": "11",
+          "label": "11",
+          "position": [
+            30,
+            -30
+          ]
+        },
+        {
+          "id": "10",
+          "label": "10",
+          "position": [
+            40,
+            -30
+          ]
+        },
+        {
+          "id": "9",
+          "label": "9",
+          "position": [
+            50,
+            -30
+          ]
+        },
+        {
+          "id": "8",
+          "label": "8",
+          "position": [
+            60,
+            -30
+          ]
+        }
+      ],
+      "rect": [
+        -7.2544,
+        -33.2494,
+        74.9622,
+        35.063
+      ],
+      "contactGeometry": "DIP contacts normalized to 10-unit lead pitch and 30-unit row span; source image retained"
+    },
+    "ic-74hc132": {
+      "file": "chips/ic-74hc132.png",
+      "source": {
+        "input": "image(20261118-184510).png",
+        "sha256": "13f04ff1de9d7515dd152510e15c6b0f6f9a8fbaeb02c55c689eb9a83aa74b39",
+        "crop": [
+          223,
+          210,
+          347,
+          268
+        ],
+        "processing": "border-connected canvas removal with edge alpha recovery; original artwork and electrical coordinates retained"
+      },
+      "pins": [
+        {
+          "id": "1",
+          "label": "1",
+          "position": [
+            0,
+            0
+          ]
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "position": [
+            10,
+            0
+          ]
+        },
+        {
+          "id": "3",
+          "label": "3",
+          "position": [
+            20,
+            0
+          ]
+        },
+        {
+          "id": "4",
+          "label": "4",
+          "position": [
+            30,
+            0
+          ]
+        },
+        {
+          "id": "5",
+          "label": "5",
+          "position": [
+            40,
+            0
+          ]
+        },
+        {
+          "id": "6",
+          "label": "6",
+          "position": [
+            50,
+            0
+          ]
+        },
+        {
+          "id": "7",
+          "label": "7",
+          "position": [
+            60,
+            0
+          ]
+        },
+        {
+          "id": "14",
+          "label": "14",
+          "position": [
+            0,
+            -30
+          ]
+        },
+        {
+          "id": "13",
+          "label": "13",
+          "position": [
+            10,
+            -30
+          ]
+        },
+        {
+          "id": "12",
+          "label": "12",
+          "position": [
+            20,
+            -30
+          ]
+        },
+        {
+          "id": "11",
+          "label": "11",
+          "position": [
+            30,
+            -30
+          ]
+        },
+        {
+          "id": "10",
+          "label": "10",
+          "position": [
+            40,
+            -30
+          ]
+        },
+        {
+          "id": "9",
+          "label": "9",
+          "position": [
+            50,
+            -30
+          ]
+        },
+        {
+          "id": "8",
+          "label": "8",
+          "position": [
+            60,
+            -30
+          ]
+        }
+      ],
+      "rect": [
+        -6.9347,
+        -33.1658,
+        74.7739,
+        34.9749
+      ],
+      "contactGeometry": "DIP contacts normalized to 10-unit lead pitch and 30-unit row span; source image retained"
+    },
+    "ic-74hc10": {
+      "file": "chips/ic-74hc10.png",
+      "source": {
+        "input": "image(20261118-184510).png",
+        "sha256": "13f04ff1de9d7515dd152510e15c6b0f6f9a8fbaeb02c55c689eb9a83aa74b39",
+        "crop": [
+          385,
+          216,
+          509,
+          274
+        ],
+        "processing": "border-connected canvas removal with edge alpha recovery; original artwork and electrical coordinates retained"
+      },
+      "pins": [
+        {
+          "id": "1",
+          "label": "1",
+          "position": [
+            0,
+            0
+          ]
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "position": [
+            10,
+            0
+          ]
+        },
+        {
+          "id": "3",
+          "label": "3",
+          "position": [
+            20,
+            0
+          ]
+        },
+        {
+          "id": "4",
+          "label": "4",
+          "position": [
+            30,
+            0
+          ]
+        },
+        {
+          "id": "5",
+          "label": "5",
+          "position": [
+            40,
+            0
+          ]
+        },
+        {
+          "id": "6",
+          "label": "6",
+          "position": [
+            50,
+            0
+          ]
+        },
+        {
+          "id": "7",
+          "label": "7",
+          "position": [
+            60,
+            0
+          ]
+        },
+        {
+          "id": "14",
+          "label": "14",
+          "position": [
+            0,
+            -30
+          ]
+        },
+        {
+          "id": "13",
+          "label": "13",
+          "position": [
+            10,
+            -30
+          ]
+        },
+        {
+          "id": "12",
+          "label": "12",
+          "position": [
+            20,
+            -30
+          ]
+        },
+        {
+          "id": "11",
+          "label": "11",
+          "position": [
+            30,
+            -30
+          ]
+        },
+        {
+          "id": "10",
+          "label": "10",
+          "position": [
+            40,
+            -30
+          ]
+        },
+        {
+          "id": "9",
+          "label": "9",
+          "position": [
+            50,
+            -30
+          ]
+        },
+        {
+          "id": "8",
+          "label": "8",
+          "position": [
+            60,
+            -30
+          ]
+        }
+      ],
+      "rect": [
+        -6.9173,
+        -33.0827,
+        74.5865,
+        34.8872
+      ],
+      "contactGeometry": "DIP contacts normalized to 10-unit lead pitch and 30-unit row span; source image retained"
+    },
+    "ic-74hc11": {
+      "file": "chips/ic-74hc11.png",
+      "source": {
+        "input": "image(20261118-184510).png",
+        "sha256": "13f04ff1de9d7515dd152510e15c6b0f6f9a8fbaeb02c55c689eb9a83aa74b39",
+        "crop": [
+          75,
+          303,
+          199,
+          361
+        ],
+        "processing": "border-connected canvas removal with edge alpha recovery; original artwork and electrical coordinates retained"
+      },
+      "pins": [
+        {
+          "id": "1",
+          "label": "1",
+          "position": [
+            0,
+            0
+          ]
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "position": [
+            10,
+            0
+          ]
+        },
+        {
+          "id": "3",
+          "label": "3",
+          "position": [
+            20,
+            0
+          ]
+        },
+        {
+          "id": "4",
+          "label": "4",
+          "position": [
+            30,
+            0
+          ]
+        },
+        {
+          "id": "5",
+          "label": "5",
+          "position": [
+            40,
+            0
+          ]
+        },
+        {
+          "id": "6",
+          "label": "6",
+          "position": [
+            50,
+            0
+          ]
+        },
+        {
+          "id": "7",
+          "label": "7",
+          "position": [
+            60,
+            0
+          ]
+        },
+        {
+          "id": "14",
+          "label": "14",
+          "position": [
+            0,
+            -30
+          ]
+        },
+        {
+          "id": "13",
+          "label": "13",
+          "position": [
+            10,
+            -30
+          ]
+        },
+        {
+          "id": "12",
+          "label": "12",
+          "position": [
+            20,
+            -30
+          ]
+        },
+        {
+          "id": "11",
+          "label": "11",
+          "position": [
+            30,
+            -30
+          ]
+        },
+        {
+          "id": "10",
+          "label": "10",
+          "position": [
+            40,
+            -30
+          ]
+        },
+        {
+          "id": "9",
+          "label": "9",
+          "position": [
+            50,
+            -30
+          ]
+        },
+        {
+          "id": "8",
+          "label": "8",
+          "position": [
+            60,
+            -30
+          ]
+        }
+      ],
+      "rect": [
+        -7.5567,
+        -33.2494,
+        74.9622,
+        35.063
+      ],
+      "contactGeometry": "DIP contacts normalized to 10-unit lead pitch and 30-unit row span; source image retained"
+    },
+    "ic-74hc27": {
+      "file": "chips/ic-74hc27.png",
+      "source": {
+        "input": "image(20261118-184510).png",
+        "sha256": "13f04ff1de9d7515dd152510e15c6b0f6f9a8fbaeb02c55c689eb9a83aa74b39",
+        "crop": [
+          232,
+          305,
+          356,
+          363
+        ],
+        "processing": "border-connected canvas removal with edge alpha recovery; original artwork and electrical coordinates retained"
+      },
+      "pins": [
+        {
+          "id": "1",
+          "label": "1",
+          "position": [
+            0,
+            0
+          ]
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "position": [
+            10,
+            0
+          ]
+        },
+        {
+          "id": "3",
+          "label": "3",
+          "position": [
+            20,
+            0
+          ]
+        },
+        {
+          "id": "4",
+          "label": "4",
+          "position": [
+            30,
+            0
+          ]
+        },
+        {
+          "id": "5",
+          "label": "5",
+          "position": [
+            40,
+            0
+          ]
+        },
+        {
+          "id": "6",
+          "label": "6",
+          "position": [
+            50,
+            0
+          ]
+        },
+        {
+          "id": "7",
+          "label": "7",
+          "position": [
+            60,
+            0
+          ]
+        },
+        {
+          "id": "14",
+          "label": "14",
+          "position": [
+            0,
+            -30
+          ]
+        },
+        {
+          "id": "13",
+          "label": "13",
+          "position": [
+            10,
+            -30
+          ]
+        },
+        {
+          "id": "12",
+          "label": "12",
+          "position": [
+            20,
+            -30
+          ]
+        },
+        {
+          "id": "11",
+          "label": "11",
+          "position": [
+            30,
+            -30
+          ]
+        },
+        {
+          "id": "10",
+          "label": "10",
+          "position": [
+            40,
+            -30
+          ]
+        },
+        {
+          "id": "9",
+          "label": "9",
+          "position": [
+            50,
+            -30
+          ]
+        },
+        {
+          "id": "8",
+          "label": "8",
+          "position": [
+            60,
+            -30
+          ]
+        }
+      ],
+      "rect": [
+        -6.9347,
+        -33.1658,
+        74.7739,
+        34.9749
+      ],
+      "contactGeometry": "DIP contacts normalized to 10-unit lead pitch and 30-unit row span; source image retained"
+    },
+    "ic-74hc20": {
+      "file": "chips/ic-74hc20.png",
+      "source": {
+        "input": "image(20261118-184510).png",
+        "sha256": "13f04ff1de9d7515dd152510e15c6b0f6f9a8fbaeb02c55c689eb9a83aa74b39",
+        "crop": [
+          378,
+          307,
+          502,
+          364
+        ],
+        "processing": "border-connected canvas removal with edge alpha recovery; original artwork and electrical coordinates retained"
+      },
+      "pins": [
+        {
+          "id": "1",
+          "label": "1",
+          "position": [
+            0,
+            0
+          ]
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "position": [
+            10,
+            0
+          ]
+        },
+        {
+          "id": "3",
+          "label": "3",
+          "position": [
+            20,
+            0
+          ]
+        },
+        {
+          "id": "4",
+          "label": "4",
+          "position": [
+            30,
+            0
+          ]
+        },
+        {
+          "id": "5",
+          "label": "5",
+          "position": [
+            40,
+            0
+          ]
+        },
+        {
+          "id": "6",
+          "label": "6",
+          "position": [
+            50,
+            0
+          ]
+        },
+        {
+          "id": "7",
+          "label": "7",
+          "position": [
+            60,
+            0
+          ]
+        },
+        {
+          "id": "14",
+          "label": "14",
+          "position": [
+            0,
+            -30
+          ]
+        },
+        {
+          "id": "13",
+          "label": "13",
+          "position": [
+            10,
+            -30
+          ]
+        },
+        {
+          "id": "12",
+          "label": "12",
+          "position": [
+            20,
+            -30
+          ]
+        },
+        {
+          "id": "11",
+          "label": "11",
+          "position": [
+            30,
+            -30
+          ]
+        },
+        {
+          "id": "10",
+          "label": "10",
+          "position": [
+            40,
+            -30
+          ]
+        },
+        {
+          "id": "9",
+          "label": "9",
+          "position": [
+            50,
+            -30
+          ]
+        },
+        {
+          "id": "8",
+          "label": "8",
+          "position": [
+            60,
+            -30
+          ]
+        }
+      ],
+      "rect": [
+        -7.5758,
+        -32.7273,
+        75.1515,
+        34.5455
+      ],
+      "contactGeometry": "DIP contacts normalized to 10-unit lead pitch and 30-unit row span; source image retained"
+    },
+    "ic-74hc21": {
+      "file": "chips/ic-74hc21.png",
+      "source": {
+        "input": "image(20261118-184510).png",
+        "sha256": "13f04ff1de9d7515dd152510e15c6b0f6f9a8fbaeb02c55c689eb9a83aa74b39",
+        "crop": [
+          81,
+          392,
+          205,
+          450
+        ],
+        "processing": "border-connected canvas removal with edge alpha recovery; original artwork and electrical coordinates retained"
+      },
+      "pins": [
+        {
+          "id": "1",
+          "label": "1",
+          "position": [
+            0,
+            0
+          ]
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "position": [
+            10,
+            0
+          ]
+        },
+        {
+          "id": "3",
+          "label": "3",
+          "position": [
+            20,
+            0
+          ]
+        },
+        {
+          "id": "4",
+          "label": "4",
+          "position": [
+            30,
+            0
+          ]
+        },
+        {
+          "id": "5",
+          "label": "5",
+          "position": [
+            40,
+            0
+          ]
+        },
+        {
+          "id": "6",
+          "label": "6",
+          "position": [
+            50,
+            0
+          ]
+        },
+        {
+          "id": "7",
+          "label": "7",
+          "position": [
+            60,
+            0
+          ]
+        },
+        {
+          "id": "14",
+          "label": "14",
+          "position": [
+            0,
+            -30
+          ]
+        },
+        {
+          "id": "13",
+          "label": "13",
+          "position": [
+            10,
+            -30
+          ]
+        },
+        {
+          "id": "12",
+          "label": "12",
+          "position": [
+            20,
+            -30
+          ]
+        },
+        {
+          "id": "11",
+          "label": "11",
+          "position": [
+            30,
+            -30
+          ]
+        },
+        {
+          "id": "10",
+          "label": "10",
+          "position": [
+            40,
+            -30
+          ]
+        },
+        {
+          "id": "9",
+          "label": "9",
+          "position": [
+            50,
+            -30
+          ]
+        },
+        {
+          "id": "8",
+          "label": "8",
+          "position": [
+            60,
+            -30
+          ]
+        }
+      ],
+      "rect": [
+        -6.9173,
+        -33.0827,
+        74.5865,
+        34.8872
+      ],
+      "contactGeometry": "DIP contacts normalized to 10-unit lead pitch and 30-unit row span; source image retained"
+    },
+    "ic-74hc73": {
+      "file": "chips/ic-74hc73.png",
+      "source": {
+        "input": "image(20261118-184510).png",
+        "sha256": "13f04ff1de9d7515dd152510e15c6b0f6f9a8fbaeb02c55c689eb9a83aa74b39",
+        "crop": [
+          247,
+          396,
+          371,
+          454
+        ],
+        "processing": "border-connected canvas removal with edge alpha recovery; original artwork and electrical coordinates retained"
+      },
+      "pins": [
+        {
+          "id": "1",
+          "label": "1",
+          "position": [
+            0,
+            0
+          ]
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "position": [
+            10,
+            0
+          ]
+        },
+        {
+          "id": "3",
+          "label": "3",
+          "position": [
+            20,
+            0
+          ]
+        },
+        {
+          "id": "4",
+          "label": "4",
+          "position": [
+            30,
+            0
+          ]
+        },
+        {
+          "id": "5",
+          "label": "5",
+          "position": [
+            40,
+            0
+          ]
+        },
+        {
+          "id": "6",
+          "label": "6",
+          "position": [
+            50,
+            0
+          ]
+        },
+        {
+          "id": "7",
+          "label": "7",
+          "position": [
+            60,
+            0
+          ]
+        },
+        {
+          "id": "14",
+          "label": "14",
+          "position": [
+            0,
+            -30
+          ]
+        },
+        {
+          "id": "13",
+          "label": "13",
+          "position": [
+            10,
+            -30
+          ]
+        },
+        {
+          "id": "12",
+          "label": "12",
+          "position": [
+            20,
+            -30
+          ]
+        },
+        {
+          "id": "11",
+          "label": "11",
+          "position": [
+            30,
+            -30
+          ]
+        },
+        {
+          "id": "10",
+          "label": "10",
+          "position": [
+            40,
+            -30
+          ]
+        },
+        {
+          "id": "9",
+          "label": "9",
+          "position": [
+            50,
+            -30
+          ]
+        },
+        {
+          "id": "8",
+          "label": "8",
+          "position": [
+            60,
+            -30
+          ]
+        }
+      ],
+      "rect": [
+        -6.9173,
+        -33.0827,
+        74.5865,
+        34.8872
+      ],
+      "contactGeometry": "DIP contacts normalized to 10-unit lead pitch and 30-unit row span; source image retained"
+    },
+    "ic-74hc74": {
+      "file": "chips/ic-74hc74.png",
+      "source": {
+        "input": "image(20261118-184510).png",
+        "sha256": "13f04ff1de9d7515dd152510e15c6b0f6f9a8fbaeb02c55c689eb9a83aa74b39",
+        "crop": [
+          394,
+          397,
+          519,
+          455
+        ],
+        "processing": "border-connected canvas removal with edge alpha recovery; original artwork and electrical coordinates retained"
+      },
+      "pins": [
+        {
+          "id": "1",
+          "label": "1",
+          "position": [
+            0,
+            0
+          ]
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "position": [
+            10,
+            0
+          ]
+        },
+        {
+          "id": "3",
+          "label": "3",
+          "position": [
+            20,
+            0
+          ]
+        },
+        {
+          "id": "4",
+          "label": "4",
+          "position": [
+            30,
+            0
+          ]
+        },
+        {
+          "id": "5",
+          "label": "5",
+          "position": [
+            40,
+            0
+          ]
+        },
+        {
+          "id": "6",
+          "label": "6",
+          "position": [
+            50,
+            0
+          ]
+        },
+        {
+          "id": "7",
+          "label": "7",
+          "position": [
+            60,
+            0
+          ]
+        },
+        {
+          "id": "14",
+          "label": "14",
+          "position": [
+            0,
+            -30
+          ]
+        },
+        {
+          "id": "13",
+          "label": "13",
+          "position": [
+            10,
+            -30
+          ]
+        },
+        {
+          "id": "12",
+          "label": "12",
+          "position": [
+            20,
+            -30
+          ]
+        },
+        {
+          "id": "11",
+          "label": "11",
+          "position": [
+            30,
+            -30
+          ]
+        },
+        {
+          "id": "10",
+          "label": "10",
+          "position": [
+            40,
+            -30
+          ]
+        },
+        {
+          "id": "9",
+          "label": "9",
+          "position": [
+            50,
+            -30
+          ]
+        },
+        {
+          "id": "8",
+          "label": "8",
+          "position": [
+            60,
+            -30
+          ]
+        }
+      ],
+      "rect": [
+        -7.5758,
+        -33.3333,
+        75.7576,
+        35.1515
+      ],
+      "contactGeometry": "DIP contacts normalized to 10-unit lead pitch and 30-unit row span; source image retained"
+    },
+    "ic-74hc75": {
+      "file": "chips/ic-74hc75.png",
+      "source": {
+        "input": "image(20261118-184510).png",
+        "sha256": "13f04ff1de9d7515dd152510e15c6b0f6f9a8fbaeb02c55c689eb9a83aa74b39",
+        "crop": [
+          57,
+          466,
+          198,
+          524
+        ],
+        "processing": "border-connected canvas removal with edge alpha recovery; original artwork and electrical coordinates retained"
+      },
+      "pins": [
+        {
+          "id": "1",
+          "label": "1",
+          "position": [
+            0,
+            0
+          ]
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "position": [
+            10,
+            0
+          ]
+        },
+        {
+          "id": "3",
+          "label": "3",
+          "position": [
+            20,
+            0
+          ]
+        },
+        {
+          "id": "4",
+          "label": "4",
+          "position": [
+            30,
+            0
+          ]
+        },
+        {
+          "id": "5",
+          "label": "5",
+          "position": [
+            40,
+            0
+          ]
+        },
+        {
+          "id": "6",
+          "label": "6",
+          "position": [
+            50,
+            0
+          ]
+        },
+        {
+          "id": "7",
+          "label": "7",
+          "position": [
+            60,
+            0
+          ]
+        },
+        {
+          "id": "8",
+          "label": "8",
+          "position": [
+            70,
+            0
+          ]
+        },
+        {
+          "id": "16",
+          "label": "16",
+          "position": [
+            0,
+            -30
+          ]
+        },
+        {
+          "id": "15",
+          "label": "15",
+          "position": [
+            10,
+            -30
+          ]
+        },
+        {
+          "id": "14",
+          "label": "14",
+          "position": [
+            20,
+            -30
+          ]
+        },
+        {
+          "id": "13",
+          "label": "13",
+          "position": [
+            30,
+            -30
+          ]
+        },
+        {
+          "id": "12",
+          "label": "12",
+          "position": [
+            40,
+            -30
+          ]
+        },
+        {
+          "id": "11",
+          "label": "11",
+          "position": [
+            50,
+            -30
+          ]
+        },
+        {
+          "id": "10",
+          "label": "10",
+          "position": [
+            60,
+            -30
+          ]
+        },
+        {
+          "id": "9",
+          "label": "9",
+          "position": [
+            70,
+            -30
+          ]
+        }
+      ],
+      "rect": [
+        -7.2414,
+        -33.1897,
+        85.0862,
+        35.0
+      ],
+      "contactGeometry": "DIP contacts normalized to 10-unit lead pitch and 30-unit row span; source image retained"
+    },
+    "ic-74hc93": {
+      "file": "chips/ic-74hc93.png",
+      "source": {
+        "input": "image(20261118-184510).png",
+        "sha256": "13f04ff1de9d7515dd152510e15c6b0f6f9a8fbaeb02c55c689eb9a83aa74b39",
+        "crop": [
+          241,
+          474,
+          365,
+          532
+        ],
+        "processing": "border-connected canvas removal with edge alpha recovery; original artwork and electrical coordinates retained"
+      },
+      "pins": [
+        {
+          "id": "1",
+          "label": "1",
+          "position": [
+            0,
+            0
+          ]
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "position": [
+            10,
+            0
+          ]
+        },
+        {
+          "id": "3",
+          "label": "3",
+          "position": [
+            20,
+            0
+          ]
+        },
+        {
+          "id": "4",
+          "label": "4",
+          "position": [
+            30,
+            0
+          ]
+        },
+        {
+          "id": "5",
+          "label": "5",
+          "position": [
+            40,
+            0
+          ]
+        },
+        {
+          "id": "6",
+          "label": "6",
+          "position": [
+            50,
+            0
+          ]
+        },
+        {
+          "id": "7",
+          "label": "7",
+          "position": [
+            60,
+            0
+          ]
+        },
+        {
+          "id": "14",
+          "label": "14",
+          "position": [
+            0,
+            -30
+          ]
+        },
+        {
+          "id": "13",
+          "label": "13",
+          "position": [
+            10,
+            -30
+          ]
+        },
+        {
+          "id": "12",
+          "label": "12",
+          "position": [
+            20,
+            -30
+          ]
+        },
+        {
+          "id": "11",
+          "label": "11",
+          "position": [
+            30,
+            -30
+          ]
+        },
+        {
+          "id": "10",
+          "label": "10",
+          "position": [
+            40,
+            -30
+          ]
+        },
+        {
+          "id": "9",
+          "label": "9",
+          "position": [
+            50,
+            -30
+          ]
+        },
+        {
+          "id": "8",
+          "label": "8",
+          "position": [
+            60,
+            -30
+          ]
+        }
+      ],
+      "rect": [
+        -7.5758,
+        -33.3333,
+        75.1515,
+        35.1515
+      ],
+      "contactGeometry": "DIP contacts normalized to 10-unit lead pitch and 30-unit row span; source image retained"
+    },
+    "ic-74hc283": {
+      "file": "chips/ic-74hc283.png",
+      "source": {
+        "input": "image(20261118-184510).png",
+        "sha256": "13f04ff1de9d7515dd152510e15c6b0f6f9a8fbaeb02c55c689eb9a83aa74b39",
+        "crop": [
+          397,
+          478,
+          537,
+          536
+        ],
+        "processing": "border-connected canvas removal with edge alpha recovery; original artwork and electrical coordinates retained"
+      },
+      "pins": [
+        {
+          "id": "1",
+          "label": "1",
+          "position": [
+            0,
+            0
+          ]
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "position": [
+            10,
+            0
+          ]
+        },
+        {
+          "id": "3",
+          "label": "3",
+          "position": [
+            20,
+            0
+          ]
+        },
+        {
+          "id": "4",
+          "label": "4",
+          "position": [
+            30,
+            0
+          ]
+        },
+        {
+          "id": "5",
+          "label": "5",
+          "position": [
+            40,
+            0
+          ]
+        },
+        {
+          "id": "6",
+          "label": "6",
+          "position": [
+            50,
+            0
+          ]
+        },
+        {
+          "id": "7",
+          "label": "7",
+          "position": [
+            60,
+            0
+          ]
+        },
+        {
+          "id": "8",
+          "label": "8",
+          "position": [
+            70,
+            0
+          ]
+        },
+        {
+          "id": "16",
+          "label": "16",
+          "position": [
+            0,
+            -30
+          ]
+        },
+        {
+          "id": "15",
+          "label": "15",
+          "position": [
+            10,
+            -30
+          ]
+        },
+        {
+          "id": "14",
+          "label": "14",
+          "position": [
+            20,
+            -30
+          ]
+        },
+        {
+          "id": "13",
+          "label": "13",
+          "position": [
+            30,
+            -30
+          ]
+        },
+        {
+          "id": "12",
+          "label": "12",
+          "position": [
+            40,
+            -30
+          ]
+        },
+        {
+          "id": "11",
+          "label": "11",
+          "position": [
+            50,
+            -30
+          ]
+        },
+        {
+          "id": "10",
+          "label": "10",
+          "position": [
+            60,
+            -30
+          ]
+        },
+        {
+          "id": "9",
+          "label": "9",
+          "position": [
+            70,
+            -30
+          ]
+        }
+      ],
+      "rect": [
+        -6.9397,
+        -33.1897,
+        84.4828,
+        35.0
+      ],
+      "contactGeometry": "DIP contacts normalized to 10-unit lead pitch and 30-unit row span; source image retained"
+    },
+    "ic-74hc595": {
+      "file": "chips/ic-74hc595.png",
+      "source": {
+        "input": "image(20261118-184510).png",
+        "sha256": "13f04ff1de9d7515dd152510e15c6b0f6f9a8fbaeb02c55c689eb9a83aa74b39",
+        "crop": [
+          61,
+          554,
+          201,
+          611
+        ],
+        "processing": "border-connected canvas removal with edge alpha recovery; original artwork and electrical coordinates retained"
+      },
+      "pins": [
+        {
+          "id": "1",
+          "label": "1",
+          "position": [
+            0,
+            0
+          ]
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "position": [
+            10,
+            0
+          ]
+        },
+        {
+          "id": "3",
+          "label": "3",
+          "position": [
+            20,
+            0
+          ]
+        },
+        {
+          "id": "4",
+          "label": "4",
+          "position": [
+            30,
+            0
+          ]
+        },
+        {
+          "id": "5",
+          "label": "5",
+          "position": [
+            40,
+            0
+          ]
+        },
+        {
+          "id": "6",
+          "label": "6",
+          "position": [
+            50,
+            0
+          ]
+        },
+        {
+          "id": "7",
+          "label": "7",
+          "position": [
+            60,
+            0
+          ]
+        },
+        {
+          "id": "8",
+          "label": "8",
+          "position": [
+            70,
+            0
+          ]
+        },
+        {
+          "id": "16",
+          "label": "16",
+          "position": [
+            0,
+            -30
+          ]
+        },
+        {
+          "id": "15",
+          "label": "15",
+          "position": [
+            10,
+            -30
+          ]
+        },
+        {
+          "id": "14",
+          "label": "14",
+          "position": [
+            20,
+            -30
+          ]
+        },
+        {
+          "id": "13",
+          "label": "13",
+          "position": [
+            30,
+            -30
+          ]
+        },
+        {
+          "id": "12",
+          "label": "12",
+          "position": [
+            40,
+            -30
+          ]
+        },
+        {
+          "id": "11",
+          "label": "11",
+          "position": [
+            50,
+            -30
+          ]
+        },
+        {
+          "id": "10",
+          "label": "10",
+          "position": [
+            60,
+            -30
+          ]
+        },
+        {
+          "id": "9",
+          "label": "9",
+          "position": [
+            70,
+            -30
+          ]
+        }
+      ],
+      "rect": [
+        -6.9397,
+        -32.5862,
+        84.4828,
+        34.3966
+      ],
+      "contactGeometry": "DIP contacts normalized to 10-unit lead pitch and 30-unit row span; source image retained"
+    },
+    "ic-74hc4017": {
+      "file": "chips/ic-74hc4017.png",
+      "source": {
+        "input": "image(20261118-184510).png",
+        "sha256": "13f04ff1de9d7515dd152510e15c6b0f6f9a8fbaeb02c55c689eb9a83aa74b39",
+        "crop": [
+          238,
+          567,
+          379,
+          625
+        ],
+        "processing": "border-connected canvas removal with edge alpha recovery; original artwork and electrical coordinates retained"
+      },
+      "pins": [
+        {
+          "id": "1",
+          "label": "1",
+          "position": [
+            0,
+            0
+          ]
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "position": [
+            10,
+            0
+          ]
+        },
+        {
+          "id": "3",
+          "label": "3",
+          "position": [
+            20,
+            0
+          ]
+        },
+        {
+          "id": "4",
+          "label": "4",
+          "position": [
+            30,
+            0
+          ]
+        },
+        {
+          "id": "5",
+          "label": "5",
+          "position": [
+            40,
+            0
+          ]
+        },
+        {
+          "id": "6",
+          "label": "6",
+          "position": [
+            50,
+            0
+          ]
+        },
+        {
+          "id": "7",
+          "label": "7",
+          "position": [
+            60,
+            0
+          ]
+        },
+        {
+          "id": "8",
+          "label": "8",
+          "position": [
+            70,
+            0
+          ]
+        },
+        {
+          "id": "16",
+          "label": "16",
+          "position": [
+            0,
+            -30
+          ]
+        },
+        {
+          "id": "15",
+          "label": "15",
+          "position": [
+            10,
+            -30
+          ]
+        },
+        {
+          "id": "14",
+          "label": "14",
+          "position": [
+            20,
+            -30
+          ]
+        },
+        {
+          "id": "13",
+          "label": "13",
+          "position": [
+            30,
+            -30
+          ]
+        },
+        {
+          "id": "12",
+          "label": "12",
+          "position": [
+            40,
+            -30
+          ]
+        },
+        {
+          "id": "11",
+          "label": "11",
+          "position": [
+            50,
+            -30
+          ]
+        },
+        {
+          "id": "10",
+          "label": "10",
+          "position": [
+            60,
+            -30
+          ]
+        },
+        {
+          "id": "9",
+          "label": "9",
+          "position": [
+            70,
+            -30
+          ]
+        }
+      ],
+      "rect": [
+        -6.9397,
+        -33.1897,
+        85.0862,
+        35.0
+      ],
+      "contactGeometry": "DIP contacts normalized to 10-unit lead pitch and 30-unit row span; source image retained"
+    },
+    "ic-cd4511": {
+      "file": "chips/ic-cd4511.png",
+      "source": {
+        "input": "image(20261118-184510).png",
+        "sha256": "13f04ff1de9d7515dd152510e15c6b0f6f9a8fbaeb02c55c689eb9a83aa74b39",
+        "crop": [
+          413,
+          571,
+          554,
+          629
+        ],
+        "processing": "border-connected canvas removal with edge alpha recovery; original artwork and electrical coordinates retained"
+      },
+      "pins": [
+        {
+          "id": "1",
+          "label": "1",
+          "position": [
+            0,
+            0
+          ]
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "position": [
+            10,
+            0
+          ]
+        },
+        {
+          "id": "3",
+          "label": "3",
+          "position": [
+            20,
+            0
+          ]
+        },
+        {
+          "id": "4",
+          "label": "4",
+          "position": [
+            30,
+            0
+          ]
+        },
+        {
+          "id": "5",
+          "label": "5",
+          "position": [
+            40,
+            0
+          ]
+        },
+        {
+          "id": "6",
+          "label": "6",
+          "position": [
+            50,
+            0
+          ]
+        },
+        {
+          "id": "7",
+          "label": "7",
+          "position": [
+            60,
+            0
+          ]
+        },
+        {
+          "id": "8",
+          "label": "8",
+          "position": [
+            70,
+            0
+          ]
+        },
+        {
+          "id": "16",
+          "label": "16",
+          "position": [
+            0,
+            -30
+          ]
+        },
+        {
+          "id": "15",
+          "label": "15",
+          "position": [
+            10,
+            -30
+          ]
+        },
+        {
+          "id": "14",
+          "label": "14",
+          "position": [
+            20,
+            -30
+          ]
+        },
+        {
+          "id": "13",
+          "label": "13",
+          "position": [
+            30,
+            -30
+          ]
+        },
+        {
+          "id": "12",
+          "label": "12",
+          "position": [
+            40,
+            -30
+          ]
+        },
+        {
+          "id": "11",
+          "label": "11",
+          "position": [
+            50,
+            -30
+          ]
+        },
+        {
+          "id": "10",
+          "label": "10",
+          "position": [
+            60,
+            -30
+          ]
+        },
+        {
+          "id": "9",
+          "label": "9",
+          "position": [
+            70,
+            -30
+          ]
+        }
+      ],
+      "rect": [
+        -6.9397,
+        -33.1897,
+        85.0862,
+        35.0
+      ],
+      "contactGeometry": "DIP contacts normalized to 10-unit lead pitch and 30-unit row span; source image retained"
+    },
+    "ic-pcf8574": {
+      "file": "chips/ic-pcf8574.png",
+      "source": {
+        "input": "image(20261118-184510).png",
+        "sha256": "13f04ff1de9d7515dd152510e15c6b0f6f9a8fbaeb02c55c689eb9a83aa74b39",
+        "crop": [
+          285,
+          648,
+          426,
+          706
+        ],
+        "processing": "border-connected canvas removal with edge alpha recovery; original artwork and electrical coordinates retained"
+      },
+      "pins": [
+        {
+          "id": "1",
+          "label": "1",
+          "position": [
+            0,
+            0
+          ]
+        },
+        {
+          "id": "2",
+          "label": "2",
+          "position": [
+            10,
+            0
+          ]
+        },
+        {
+          "id": "3",
+          "label": "3",
+          "position": [
+            20,
+            0
+          ]
+        },
+        {
+          "id": "4",
+          "label": "4",
+          "position": [
+            30,
+            0
+          ]
+        },
+        {
+          "id": "5",
+          "label": "5",
+          "position": [
+            40,
+            0
+          ]
+        },
+        {
+          "id": "6",
+          "label": "6",
+          "position": [
+            50,
+            0
+          ]
+        },
+        {
+          "id": "7",
+          "label": "7",
+          "position": [
+            60,
+            0
+          ]
+        },
+        {
+          "id": "8",
+          "label": "8",
+          "position": [
+            70,
+            0
+          ]
+        },
+        {
+          "id": "16",
+          "label": "16",
+          "position": [
+            0,
+            -30
+          ]
+        },
+        {
+          "id": "15",
+          "label": "15",
+          "position": [
+            10,
+            -30
+          ]
+        },
+        {
+          "id": "14",
+          "label": "14",
+          "position": [
+            20,
+            -30
+          ]
+        },
+        {
+          "id": "13",
+          "label": "13",
+          "position": [
+            30,
+            -30
+          ]
+        },
+        {
+          "id": "12",
+          "label": "12",
+          "position": [
+            40,
+            -30
+          ]
+        },
+        {
+          "id": "11",
+          "label": "11",
+          "position": [
+            50,
+            -30
+          ]
+        },
+        {
+          "id": "10",
+          "label": "10",
+          "position": [
+            60,
+            -30
+          ]
+        },
+        {
+          "id": "9",
+          "label": "9",
+          "position": [
+            70,
+            -30
+          ]
+        }
+      ],
+      "rect": [
+        -6.9397,
+        -33.1897,
+        85.0862,
+        35.0
+      ],
+      "contactGeometry": "DIP contacts normalized to 10-unit lead pitch and 30-unit row span; source image retained"
+    }
+  }
+}

@@ -1,0 +1,4 @@
+HIDAPI 0.15.0, libusb contributors and Alan Ott
+Source: https://github.com/libusb/hidapi/tree/d6b2a974608dec3b76fb1e36c189f22b9cf3650c
+Unmodified upstream files: mac/hid.c, mac/hidapi_darwin.h, hidapi/hidapi.h.
+RoboMost uses the BSD-3-Clause license option and links only the macOS backend.

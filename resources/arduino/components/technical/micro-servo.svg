@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="146" height="450" viewBox="0 0 146 450"><defs>
+<linearGradient id="blue" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#60b6e8"/><stop offset=".42" stop-color="#278ac9"/><stop offset="1" stop-color="#145d91"/></linearGradient>
+<linearGradient id="shell" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#b0c0c8"/><stop offset=".25" stop-color="#f4f6f4"/><stop offset="1" stop-color="#83959e"/></linearGradient>
+<linearGradient id="plastic" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffffff"/><stop offset=".6" stop-color="#e8ece9"/><stop offset="1" stop-color="#c2cdd0"/></linearGradient>
+</defs>
+<g stroke-linejoin="round" stroke-linecap="round">
+<!-- A continuous three-core cable joins the connector and the fixed housing. -->
+<path d="M36.5 39 C36.5 64 56 70 56 103 L56 137" stroke="#412d25" stroke-width="8" fill="none"/>
+<path d="M73 39 L73 137" stroke="#cf3f36" stroke-width="8" fill="none"/>
+<path d="M109.5 39 C109.5 64 90 70 90 103 L90 137" stroke="#e99a2a" stroke-width="8" fill="none"/>
+<path d="M35 39 C35 64 54.5 70 54.5 103 L54.5 137" stroke="#765345" stroke-width="2" fill="none"/>
+<path d="M71.5 39 L71.5 137" stroke="#f17c6b" stroke-width="2" fill="none"/>
+<path d="M108 39 C108 64 88.5 70 88.5 103 L88.5 137" stroke="#ffd27b" stroke-width="2" fill="none"/>
+<rect x="15" y="1" width="116" height="40" rx="5" fill="#29343b" stroke="#7e8c92" stroke-width="2"/>
+<path d="M20 32 H126" stroke="#152128" stroke-width="4"/>
+<g fill="#11191e" stroke="#8e9aa0" stroke-width="1.5">
+ <rect x="25.5" y="3" width="22" height="14" rx="2"/><rect x="62" y="3" width="22" height="14" rx="2"/><rect x="98.5" y="3" width="22" height="14" rx="2"/>
+</g>
+<g fill="#aab7bc"><rect x="31.5" y="5" width="10" height="8"/><rect x="68" y="5" width="10" height="8"/><rect x="104.5" y="5" width="10" height="8"/></g>
+<!-- Clean housing and mounting ears are stationary, including the hub boss. -->
+<path d="M24 126 H122 V138 H132 V164 H122 V390 H132 V416 H122 V430 H24 V416 H14 V390 H24 V164 H14 V138 H24 Z" fill="#236ea0" stroke="#79b8d9" stroke-width="2"/>
+<rect x="25" y="132" width="96" height="292" rx="10" fill="url(#blue)" stroke="#7bc3e9" stroke-width="3"/>
+<rect x="34" y="143" width="78" height="269" rx="8" fill="none" stroke="#1a6d9f" stroke-width="2" opacity=".7"/>
+<g fill="#223d4b" stroke="#9cd1e4" stroke-width="2"><circle cx="25" cy="151" r="5"/><circle cx="121" cy="151" r="5"/><circle cx="25" cy="403" r="5"/><circle cx="121" cy="403" r="5"/></g>
+<path d="M39 170 H107 M39 383 H107" stroke="#94d0e8" stroke-width="2" opacity=".7"/>
+<circle cx="73" cy="234" r="22" fill="#235977" stroke="#91cae1" stroke-width="3"/>
+<circle cx="73" cy="234" r="15" fill="#c8d9df" stroke="#6c8795" stroke-width="2"/>
+<rect x="42" y="335" width="62" height="29" rx="4" fill="#216d9e" opacity=".75"/>
+<text x="73" y="353" text-anchor="middle" font-size="12" font-family="sans-serif" fill="#c5e8f4">MICRO SERVO</text>
+</g><defs><mask id="hornholes"><rect width="146" height="450" fill="white"/><circle cx="73" cy="98" r="3.1" fill="black"/><circle cx="73" cy="114" r="3.1" fill="black"/><circle cx="73" cy="130" r="3.1" fill="black"/><circle cx="73" cy="146" r="3.1" fill="black"/><circle cx="73" cy="162" r="3.1" fill="black"/><circle cx="73" cy="178" r="3.1" fill="black"/><circle cx="73" cy="194" r="3.1" fill="black"/><circle cx="73" cy="210" r="3.1" fill="black"/><circle cx="73" cy="260" r="3.1" fill="black"/><circle cx="73" cy="278" r="3.1" fill="black"/><circle cx="73" cy="296" r="3.1" fill="black"/><circle cx="73" cy="314" r="3.1" fill="black"/><circle cx="73" cy="332" r="3.1" fill="black"/><circle cx="73" cy="350" r="3.1" fill="black"/><circle cx="73" cy="368" r="3.1" fill="black"/><circle cx="41" cy="234" r="3" fill="black"/><circle cx="51" cy="234" r="3" fill="black"/><circle cx="95" cy="234" r="3" fill="black"/><circle cx="105" cy="234" r="3" fill="black"/></mask></defs>
+<g mask="url(#hornholes)" fill="url(#plastic)" stroke="#81939a" stroke-width="1.5" stroke-linejoin="round">
+ <rect x="63" y="82" width="20" height="304" rx="10"/><rect x="30" y="225" width="86" height="18" rx="9"/><circle cx="73" cy="234" r="18"/>
+</g>
+<circle cx="73" cy="234" r="12" fill="#e7ecea" stroke="#83949a" stroke-width="1.6"/>
+<circle cx="73" cy="234" r="7" fill="#bac8cd" stroke="#72858f" stroke-width="1.2"/>
+<path d="M69 234 H77 M73 230 V238" stroke="#73838a" stroke-width="1.6"/>
+</svg>

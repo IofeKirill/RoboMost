@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Блок-схема — RoboMost</title>
+  <link rel="stylesheet" href="ev3-diagram.css">
+  <link rel="stylesheet" href="ev3-diagram-canvas.css">
+  <link rel="stylesheet" href="ev3-diagram-splitters.css">
+</head>
+<body class="dark">
+  <header class="toolbar" id="diagramToolbar">
+    <button id="file" aria-expanded="false">Файл</button>
+    <div id="fileMenu" class="popup" hidden>
+      <button data-action="new">Новая схема</button>
+      <button data-action="open">Открыть…</button>
+      <button data-action="exampleRegulator">Пример: движение по линии…</button>
+      <button data-action="exampleMove">Пример: подпрограммы…</button>
+      <button data-action="save">Сохранить</button>
+      <button data-action="saveAs">Сохранить как…</button>
+      <button id="exportDiagramCode" data-action="exportCpp">Экспорт C++…</button>
+    </div>
+    <span class="divider"></span>
+    <button id="connect" data-action="connect">Подключить</button>
+    <button data-action="compile" title="Проверить · F7">Проверить</button>
+    <button data-action="upload" title="Загрузить на робота · F6">Загрузить</button>
+    <button data-action="stop" title="Остановить · Shift+F5">Стоп</button>
+    <button data-action="open2d" data-standalone-simulation title="Открыть 2D · F5">2D</button>
+    <button data-action="run2d" data-standalone-simulation title="Запустить в 2D · Ctrl+F5">Запустить в 2D</button>
+    <span class="divider"></span>
+    <button id="undo" aria-label="Отменить" title="Отменить · Ctrl+Z">↶</button>
+    <button id="redo" aria-label="Повторить" title="Повторить · Ctrl+Y">↷</button>
+    <button class="view-button" id="toggleView" aria-expanded="false">Вид</button>
+    <div id="viewMenu" class="popup" hidden>
+      <label><input type="checkbox" data-view="showGrid" checked>Показывать сетку</label>
+      <label><input type="checkbox" data-view="snapToGrid" checked>Привязка к сетке</label>
+      <label><input type="checkbox" data-view="showLabels" checked>Показывать параметры</label>
+    </div>
+    <span class="toolbar-spacer"></span>
+    <button id="textHelp">Справка по командам</button>
+  </header>
+  <main id="diagramLayout">
+    <section class="work-area" aria-label="Редактор схемы">
+      <div class="tab-strip">
+        <nav id="diagrams" aria-label="Схемы"></nav>
+        <button id="newDiagram" title="Добавить подпрограмму или задачу" aria-label="Добавить подпрограмму или задачу">＋</button>
+        <button id="toggleCode" type="button" aria-controls="codePanel" aria-pressed="false" title="Открыть код C++">Код C++</button>
+      </div>
+      <div class="drawing">
+        <div id="canvas" aria-label="Поле блок-схемы"></div>
+        <div class="zoom-controls" aria-label="Масштаб">
+          <button id="zoomOut" aria-label="Уменьшить">−</button>
+          <button id="zoomIn" aria-label="Увеличить">＋</button>
+          <button id="fit" title="Вписать всю схему">Вписать</button>
+        </div>
+      </div>
+    </section>
+    <div id="diagramSidebarResize" class="panel-splitter" role="separator" tabindex="0" aria-orientation="vertical"
+         aria-label="Ширина правой панели" aria-controls="diagramSidebar" title="Потяни, чтобы изменить ширину панели"
+         data-resize-panel="diagramSidebar" data-resize-container="diagramLayout" data-resize-axis="x" data-resize-side="end"
+         data-resize-property="--diagram-sidebar-size" data-resize-key="diagram.sidebar" data-resize-min="178" data-resize-other-min="160" data-resize-code></div>
+    <aside id="diagramSidebar" class="inspector-panel" aria-label="Свойства и команды">
+      <section id="diagramProperties" class="property-panel">
+        <div class="panel-tabs">
+          <button id="propertiesTab" aria-pressed="true">Свойства</button>
+          <button id="portsTab" aria-pressed="false">Порты</button>
+        </div>
+        <div id="inspector"></div>
+      </section>
+      <div id="diagramPropertiesResize" class="panel-splitter" role="separator" tabindex="0" aria-orientation="horizontal"
+           aria-label="Высота свойств и портов" aria-controls="diagramProperties" title="Потяни, чтобы изменить высоту свойств и портов"
+           data-resize-panel="diagramProperties" data-resize-container="diagramSidebar" data-resize-axis="y" data-resize-side="start"
+           data-resize-property="--diagram-properties-size" data-resize-key="diagram.properties" data-resize-min="90" data-resize-other-min="100"></div>
+      <section class="palette-panel" aria-label="Палитра команд">
+        <button id="paletteShowAll" aria-pressed="false">Показать все команды</button>
+        <input id="search" type="search" placeholder="Поиск команд" aria-label="Поиск команд">
+        <div id="palette"></div>
+      </section>
+      <section id="codePanel" hidden>
+        <div class="panel-heading">
+          <strong id="codeLanguage">C++</strong>
+          <div class="code-panel-actions">
+            <button id="copyCode">Копировать код</button>
+            <button id="closeCode" type="button" aria-label="Закрыть код" title="Закрыть код">×</button>
+          </div>
+        </div>
+        <pre id="code" tabindex="0"></pre>
+      </section>
+    </aside>
+  </main>
+  <section id="diagnostics" aria-label="Ошибки схемы" hidden></section>
+  <footer id="status" role="status">Перетащи команду на поле. Соедини значки правой кнопкой или потяни маркер левой.</footer>
+  <div id="paletteCommandMenu" class="popup" role="menu" aria-label="Действия с командой" hidden>
+    <button id="paletteCommandInfo" type="button" role="menuitem">Информация о команде</button>
+    <button id="paletteDeleteDefinition" type="button" role="menuitem" hidden>Удалить подпрограмму</button>
+  </div>
+  <dialog id="reference" aria-labelledby="referenceTitle">
+    <div class="panel-heading">
+      <h2 id="referenceTitle">Текстовый блок</h2>
+      <form method="dialog"><button aria-label="Закрыть справку">Закрыть</button></form>
+    </div>
+    <input id="referenceSearch" type="search" placeholder="Поиск по командам и функциям" aria-label="Поиск по справке">
+    <div id="referenceContents"></div>
+  </dialog>
+  <dialog id="definition">
+    <form id="definitionForm">
+      <h2 id="definitionTitle">Новая подпрограмма</h2>
+      <label id="definitionKindRow">Вид
+        <select id="definitionKind"><option value="function">Подпрограмма</option><option value="task">Параллельная задача</option></select>
+      </label>
+      <label>Имя<input id="definitionName" required></label>
+      <div id="functionDefinition">
+        <label>Результат<select id="returnType"></select></label>
+        <div id="parameters"></div>
+        <button type="button" id="addParameter">Добавить параметр</button>
+      </div>
+      <p id="definitionError" class="error" role="alert"></p>
+      <div class="dialog-actions">
+        <button type="button" id="deleteDefinition" hidden>Удалить</button>
+        <button type="button" id="cancelDefinition">Отмена</button>
+        <button type="submit" class="primary">Готово</button>
+      </div>
+    </form>
+  </dialog>
+  <script src="native-bridge.js"></script>
+  <script src="settings-wheel.js"></script>
+  <script src="cpp-highlight.js"></script>
+  <script src="python-highlight.js"></script>
+  <script src="ui-icons.js"></script>
+  <script src="ev3-catalog.js"></script>
+  <script src="ev3-blocks.js"></script>
+  <script src="ev3-diagram-expressions.js"></script>
+  <script src="zmrobo-catalog.js"></script>
+  <script src="zmrobo-diagram-catalog.js"></script>
+  <script src="zmrobo-generator.js"></script>
+  <script src="ev3-diagram-generator.js"></script>
+  <script src="zmrobo-diagram-generator.js"></script>
+  <script src="ev3-diagram-icons.js"></script>
+  <script src="ev3-diagram-reference.js"></script>
+  <script src="ev3-diagram-canvas.js"></script>
+  <script src="ev3-diagram.js"></script>
+  <script src="ev3-diagram-splitters.js"></script>
+</body>
+</html>

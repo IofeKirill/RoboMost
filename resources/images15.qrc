@@ -1,0 +1,9 @@
+<RCC>
+  <qresource prefix="/">
+    <file alias="images/zm_kicker_medium.png">images/zm_kicker_medium.png</file>
+    <file alias="images/zm_robot_car.png">images/zm_robot_car.png</file>
+    <file alias="images/zm_robot_e6.png">images/zm_robot_e6.png</file>
+    <file alias="images/zm_robot_e6_standard.png">images/zm_robot_e6_standard.png</file>
+    <file alias="images/zm_robot_m6.png">images/zm_robot_m6.png</file>
+  </qresource>
+</RCC>

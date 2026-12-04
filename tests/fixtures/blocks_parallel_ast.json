@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "controller": "EV3",
+  "variables": [
+    {
+      "id": "counter",
+      "name": "counter"
+    },
+    {
+      "id": "items",
+      "name": "items",
+      "kind": "list"
+    }
+  ],
+  "functions": [],
+  "body": [
+    {
+      "type": "raw",
+      "source": "if (!rm_task1.Get().Valid() || !rm_task2.Get().Valid()) throw std::runtime_error(\"Tasks began before every handle was initialized\");\nfor (int i = 0; i < 20000; ++i) counter.Change(1);\nfor (int i = 0; i < 1000; ++i) RoboMost::ListAppend(items.Get(), i);"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "1",
+      "body": [
+        {
+          "type": "raw",
+          "source": "if (!rm_task1.Get().Valid() || !rm_task2.Get().Valid()) throw std::runtime_error(\"Tasks began before every handle was initialized\");\nfor (int i = 0; i < 20000; ++i) counter.Change(1);\nfor (int i = 0; i < 1000; ++i) RoboMost::ListAppend(items.Get(), i);"
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "body": [
+        {
+          "type": "raw",
+          "source": "if (!rm_task1.Get().Valid() || !rm_task2.Get().Valid()) throw std::runtime_error(\"Tasks began before every handle was initialized\");\nfor (int i = 0; i < 20000; ++i) counter.Change(1);\nfor (int i = 0; i < 1000; ++i) RoboMost::ListAppend(items.Get(), i);"
+        }
+      ]
+    }
+  ]
+}

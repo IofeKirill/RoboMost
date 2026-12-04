@@ -1,0 +1,104 @@
+name: RoboMost macOS
+
+on:
+  push:
+    branches: [main, macos-full]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: macOS ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            runner: macos-15
+          - arch: x86_64
+            runner: macos-15-intel
+    env:
+      QT_VERSION: '6.8.3'
+      TARGET_ARCH: ${{ matrix.arch }}
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: mac
+          target: desktop
+          arch: clang_64
+          modules: qtwebengine qtwebchannel qtpositioning
+          setup-python: false
+          cache: true
+          cache-key-prefix: qt-macos-${{ matrix.arch }}
+
+      - name: Test ZMROBO transport
+        run: python3 -B tests/test_zmrobo_transport.py
+
+      - name: Install ccache
+        run: command -v ccache || brew install ccache
+
+      - name: Restore C++ compilation cache
+        id: compile-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .ccache
+          key: macos-ccache-${{ matrix.arch }}-${{ github.sha }}
+          restore-keys: macos-ccache-${{ matrix.arch }}-
+
+      - name: Build RoboMost
+        run: |
+          test "$(uname -m)" = "$TARGET_ARCH"
+          cmake -S . -B build-macos -G Ninja \
+            -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR" \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -DROBOMOST_ALPHA=ON -DBUILD_TESTING=OFF \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_ARCHITECTURES="$TARGET_ARCH" \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0
+          cmake --build build-macos --parallel 2 --target EV3Studio
+
+      - name: Save C++ compilation cache
+        if: steps.compile-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .ccache
+          key: ${{ steps.compile-cache.outputs.cache-primary-key }}
+
+      - name: Enable the Arduino AVR and EV3 toolchains on Apple Silicon
+        if: matrix.arch == 'arm64'
+        run: |
+          if ! /usr/bin/arch -x86_64 /usr/bin/true; then
+            sudo /usr/sbin/softwareupdate --install-rosetta --agree-to-license
+          fi
+
+      - name: Create and verify the DMG
+        run: bash scripts/ci/package-macos-ci.sh
+
+      - name: Upload DMG
+        uses: actions/upload-artifact@v4
+        with:
+          name: RoboMost-macOS-${{ matrix.arch }}
+          path: dist/*.dmg
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 0

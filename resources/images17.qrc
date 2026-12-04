@@ -1,0 +1,8 @@
+<RCC>
+  <qresource prefix="/">
+    <file alias="images/spike_sensor_color_down.png">images/spike_sensor_color_down.png</file>
+    <file alias="images/spike_sensor_color_forward.png">images/spike_sensor_color_forward.png</file>
+    <file alias="images/spike_sensor_distance.png">images/spike_sensor_distance.png</file>
+    <file alias="images/spike_motor_medium.png">images/spike_motor_medium.png</file>
+  </qresource>
+</RCC>

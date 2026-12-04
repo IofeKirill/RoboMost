@@ -1,0 +1,87 @@
+{
+  "runtime": "SPIKE App 3 and Pybricks runtimes for RoboMost native 2D and connected SPIKE hubs",
+  "implementation": "Original adapters to publicly documented LEGO/Pybricks APIs and Bluetooth LE protocols.",
+  "sources": [
+    {
+      "url": "https://education.lego.com/en-us/lessons/get-moving-with-motors/making-moves-with-motors/",
+      "scope": "motor commands, degree/s velocity, eager execution and await"
+    },
+    {
+      "url": "https://education.lego.com/en-us/lessons/spike-python-u3-sensor-control/spike-python-u3l3/",
+      "scope": "motor pairs and distance readings in millimetres"
+    },
+    {
+      "url": "https://assets.education.lego.com/v3/assets/blt293eea581807678a/blt02bcbffa2bf460b5/65df44a50f1d35dffdca4995/EN-US-SPIKE-Prime-Python-Programs_Feb-2024.pdf",
+      "scope": "SPIKE 3 Python program examples"
+    },
+    {
+      "url": "https://lego.github.io/spike-prime-docs/enums.html",
+      "scope": "port, color, stop and direction enum values"
+    },
+    {
+      "url": "https://lego.github.io/spike-prime-docs/messages.html",
+      "scope": "position, motor power, RGBI and sensor wire units"
+    },
+    {
+      "url": "https://docs.micropython.org/en/latest/library/time.html",
+      "scope": "ticks and sleep API, wrapping timer arithmetic"
+    },
+    {
+      "url": "https://lego.github.io/spike-prime-docs/",
+      "scope": "SPIKE Prime App 3 Bluetooth service, message framing and program transfer"
+    },
+    {
+      "url": "https://github.com/pybricks/pybricks-micropython/blob/master/lib/pbio/include/pbio/protocol.h",
+      "scope": "Pybricks hub identification, capabilities, program transfer and control"
+    },
+    {
+      "url": "https://docs.pybricks.com/en/stable/",
+      "scope": "Pybricks synchronous and cooperative Python APIs for Powered Up devices, hub and drive base"
+    },
+    {
+      "url": "https://pypi.org/project/pybricksdev/2.3.2/",
+      "scope": "MIT licensed compiler assembly and MPY analysis. Embedded copies retain upstream licenses"
+    },
+    {
+      "url": "https://pypi.org/project/mpy-cross-v6/1.1.2/",
+      "scope": "MicroPython 61563a4 portable Windows x64 and Linux x64 compilers for MPY-6 bytecode"
+    },
+    {
+      "url": "https://pypi.org/project/mpy-cross-v5/1.1.2/",
+      "scope": "MicroPython 4f63232 portable Windows x64 and Linux x64 compilers for MPY-5 included as upstream compiler dependency"
+    }
+  ],
+  "architecture": [
+    "A Python worker for each virtual robot and a dedicated BLE client process for a real hub",
+    "Both virtual APIs use the same World::spikeCommand, physics and model clock",
+    "Supported physical profiles: LEGO SPIKE App 3 on Prime, Pybricks on Prime and Essential",
+    "The Pybricks compiler assembles bytecode and project modules, using explicit imports and the hub capabilities"
+  ],
+  "capabilities": [
+    "Motor position/time moves with acceleration and deceleration",
+    "Parallel cooperative coroutines and asynchronous motor cancellation",
+    "Continuous motors persist until Stop",
+    "Native motor pairs, color/distance/force sensors",
+    "Hub matrix, buttons, status light, sound and flat-field IMU",
+    "Model-time ticks_ms/us, ticks_add/diff and sleeps"
+  ],
+  "limits": [
+    "Selected documented SPIKE App 3 surface, not the complete MicroPython firmware",
+    "Text matrix output preserves text and first glyph; scrolling pixels are not emulated",
+    "Named matrix images use local raster patterns, not vendor image identifiers",
+    "Two-dimensional IMU has no simulated pitch or roll",
+    "Curved pair travel has not been calibrated against physical hub firmware",
+    "In 2D, Pybricks supports basic encoder motors, drive-base motion, color/distance/force sensors, hub status, yaw and common time functions.",
+    "Pybricks native-code emitters, advanced hub/IO/network functions and non-SPIKE devices are outside this simulator adapter.",
+    "Bluetooth trials on the three hardware profiles remain to be run."
+  ],
+  "sourceFiles": {
+    "api.py": "a8e2ccdb6100837ee3f40d05bbced11606a015d2b6d92549a73eeaca5937d0a1",
+    "ble_bridge.py": "52aede7d1ac870911d184b7444f681c7dee44d3739c9c0b1a536693aa3aedb88",
+    "prime_ble.py": "af0de580d224b8eb6b92593f8557a4f783c917af663ebae26c3e4e8650c5e025",
+    "pybricks_ble.py": "3efcdb1848457eab54cadf9986d1b5b3af1eddd6ccd8490d52218d25fbe46240",
+    "pybricks_sim.py": "f22f977a3d8fee7f9cab4f9d4238a3905722f7bdc42792d3f9ff4d4a7e60bae3",
+    "robot_worker.py": "cc4c3f06a4057dd4209078068761a2560e792eb92a447397e2d60fe68275cd2a",
+    "source_profile.py": "36bdecb45a019d2435fc42d064eb8dc02ea0fb8569f0119d313edc21654ddd55"
+  }
+}

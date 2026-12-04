@@ -1,0 +1,10 @@
+.robot-screen-widget{width:100%;max-width:none;margin:0;padding:0;box-sizing:border-box;color:inherit}
+.robot-screen-stage{position:relative;width:100%;isolation:isolate;user-select:none;-webkit-user-select:none}
+.robot-screen-controller{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;user-select:none}
+.robot-screen-stage>.robot-screen-canvas{position:absolute;display:block;padding:0;margin:0;border:0;background:#000;image-rendering:pixelated;touch-action:none;cursor:crosshair;box-sizing:border-box}
+.robot-screen-widget[data-controller=M6] .robot-screen-canvas{border-radius:3%}
+.robot-screen-stage>.robot-screen-button{position:absolute;display:block;min-width:0;min-height:0;padding:0;margin:0;border:2px solid transparent;border-radius:15%;background:transparent;box-shadow:none;cursor:pointer;touch-action:none;box-sizing:border-box;color:transparent;appearance:none;outline-offset:2px}
+.robot-screen-stage>.robot-screen-button:hover{background:#4b91bd20;border-color:#4b91bd55}
+.robot-screen-stage>.robot-screen-button.pressed,.robot-screen-stage>.robot-screen-button:active{background:#155b8d55;border-color:#5ed6b3;box-shadow:inset 0 2px 5px #0005}
+.robot-screen-stage>.robot-screen-button:focus-visible,.robot-screen-stage>.robot-screen-canvas:focus-visible{outline:2px solid #4cafff}
+.robot-screen-widget[data-controller=E6] [data-controller-button=center]{border-radius:18%}

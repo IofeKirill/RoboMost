@@ -1,0 +1,66 @@
+int pulses = 0;
+int starts = 0;
+long busyCount = 0;
+mutex guard;
+#define CHECK(condition, message) if (!(condition)) { TextOut(0, LCD_LINE1, message); StopAllTasks(); }
+
+task counter() {
+    repeat (5) {
+        Acquire(guard);
+        pulses++;
+        Release(guard);
+        Wait(1);
+    }
+}
+task restart() {
+    starts++;
+    if (starts < 2) StartTask(restart);
+    TextOut(0, LCD_LINE1, "restart-ok");
+}
+task busy() { while (true) { busyCount++; } }
+task selfStop() { StopTask(selfStop); TextOut(0, LCD_LINE1, "FAIL self stop"); }
+
+task main() {
+    CHECK(OUT_A==0 && OUT_B==1 && OUT_C==2 && OUT_BC==5, "FAIL output enum");
+    CHECK(S1==0 && IN_4==3, "FAIL input enum");
+    CHECK(RESET_COUNT==8 && RESET_ALL==104, "FAIL reset flags");
+    SetSensorLight(IN_1);
+    CHECK(Sensor(IN_1)==73, "FAIL scaled light");
+    CHECK(SensorRaw(IN_1)==276, "FAIL raw light");
+    SetSensorColorRed(IN_2);
+    CHECK(Sensor(IN_2)==100 && SensorMode(IN_2)==SENSOR_MODE_PERCENT, "FAIL color percentage");
+    SetSensorColorFull(IN_2);
+    CHECK(Sensor(IN_2)==INPUT_REDCOLOR, "FAIL NXT color");
+    SetSensorSound(IN_3, true);
+    CHECK(Sensor(IN_3)==27, "FAIL sound dB");
+    SetSensorLowspeed(IN_4);
+    CHECK(SensorUS(IN_4)==42, "FAIL NXT ultrasonic");
+    CHECK(ButtonPressed(BTNCENTER, false), "FAIL NXT button");
+    CHECK(!ButtonPressed(BTNLEFT, false), "FAIL NXT left button");
+    CHECK(BatteryLevel()==7200, "FAIL battery units");
+    StartTask(counter);
+    until (pulses==5) { Wait(1); }
+    StopTask(counter);
+    StartTask(restart);
+    until (starts==2) { Wait(1); }
+    StartTask(selfStop);
+    StartTask(busy);
+    Wait(10);
+    StopTask(busy);
+    CHECK(busyCount>0, "FAIL task scheduling");
+    OnFwd(OUT_AC, 17);
+    Wait(2);
+    Off(OUT_AC);
+    RotateMotor(OUT_BC, 30, 90);
+    CHECK(MotorTachoCount(OUT_B)==90 && MotorTachoCount(OUT_C)==90, "FAIL paired rotation");
+    RotateMotor(OUT_A, -30, 45);
+    CHECK(MotorTachoCount(OUT_A)==-45, "FAIL reverse rotation");
+    int values[] = {3, 5};
+    ArrayBuild(values, values, 7);
+    CHECK(ArrayLen(values)==3 && values[2]==7, "FAIL typed arrays");
+    repeat (ArrayLen(values)) { Wait(1); }
+    PointOut(0, 63, DRAW_OPT_CLEAR_WHOLE_SCREEN);
+    TextOut(0, LCD_LINE2, "UTF-8: Привет");
+    PlayToneEx(440, 5, 4, false);
+    TextOut(0, LCD_LINE1, "nxc-runtime-ok");
+}

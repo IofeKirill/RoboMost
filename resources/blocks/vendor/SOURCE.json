@@ -1,0 +1,70 @@
+{
+  "format": "robomost-blocks-vendor-provenance",
+  "schemaVersion": 1,
+  "providedProject": {
+    "name": "ZMROBO Блоки — интерфейс RoboCode",
+    "extensionVersion": "4.4.3",
+    "sourcePath": "extension/scratch/media/vendor",
+    "repository": "https://github.com/IofeKirill/rcu"
+  },
+  "scratchBlocks": {
+    "origin": "Renderer and basic blocks from the project owner-provided ZMROBO/RoboCode archive",
+    "upstream": "https://github.com/scratchfoundation/scratch-blocks",
+    "upstreamCommitProvided": false,
+    "licenseFile": "LICENSE"
+  },
+  "blockly": {
+    "version": "13.4.0",
+    "upstream": "https://github.com/google/blockly",
+    "licenseFile": "LICENSE",
+    "runtimeUse": "reference files; active workspace loads scratch-blocks.js"
+  },
+  "files": [
+    {
+      "path": "scratch-blocks.js",
+      "bytes": 1136056,
+      "sha256": "4211ec1a48e259874e16506a09b32e6a1e4b1920325dd2b67463d801fbd1e756",
+      "unchangedFromProvidedSource": false,
+      "providedSourceSha256": "b565bf067c6bdf4db6dd83da8d2fa143b6712647b0dd1e96597e53512facea3e",
+      "patch": "Use locale messages for block menu labels: duplicate a stack, collapse or expand a block."
+    },
+    {
+      "path": "blockly_compressed.js",
+      "bytes": 640950,
+      "sha256": "cc761aa447e0d4990e6f7a22a5e173d3a67d7d2775960ef10f80d647e6fe4841",
+      "unchangedFromProvidedSource": true
+    },
+    {
+      "path": "blocks_compressed.js",
+      "bytes": 71578,
+      "sha256": "4f0b3d4079fe271ae1bf3d33816f19bb12f7ca3f3c6389e9a2dff5a8a352ece3",
+      "unchangedFromProvidedSource": true
+    },
+    {
+      "path": "ru.js",
+      "bytes": 64508,
+      "sha256": "c278a1020a3f9a41cb8fe7049fe14552f4177fb980e22d05781be69bd2bdc465",
+      "unchangedFromProvidedSource": true
+    },
+    {
+      "path": "LICENSE",
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "unchangedFromProvidedSource": true
+    }
+  ],
+  "media": [
+    {
+      "path": "media",
+      "files": 16,
+      "sha256OfPathAndFileHashLines": "1e3f919d037ece56bd3818ef84aa8db12293053f7cf8f7c15e8ba9a2cca3b3df",
+      "unchangedFromProvidedSource": true
+    },
+    {
+      "path": "robocode-media",
+      "files": 92,
+      "sha256OfPathAndFileHashLines": "3acf8f25665062f71ae7c044b03be39a2f61eda87285479ff80eaa0f18ac002b",
+      "unchangedFromProvidedSource": true
+    }
+  ]
+}
