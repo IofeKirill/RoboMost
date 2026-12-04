@@ -1,3 +1,4 @@
+#include "../app/Localization.h"
 #include "../app/ApplicationPaths.h"
 #include "ControllerConsole.h"
 #include "../../runtime/screen.h"
@@ -95,12 +96,12 @@ void ControllerConsole::setSnapshot(const QJsonObject &snapshot) {
                 break;
         updateGeometry();
     }
-    setAccessibleName(c == "SPIKE" ? "Хаб SPIKE · матрица 5 на 5"
-                      : c == "NXT" ? "Блок NXT · экран 100 на 64"
-                                   : "Контроллер ZMROBO " + c);
+    setAccessibleName(c == "SPIKE" ? studio::Localization::text("Хаб SPIKE · матрица 5 на 5")
+                      : c == "NXT" ? studio::Localization::text("Блок NXT · экран 100 на 64")
+                                   : studio::Localization::text("Контроллер ZMROBO ") + c);
     setToolTip(c == "SPIKE"
-                   ? "Кнопки хаба: ← и →. Двойной щелчок по матрице — увеличить."
-                   : "Кнопки контроллера — мышь или клавиатура. Двойной щелчок по экрану — увеличить.");
+                   ? studio::Localization::text("Кнопки хаба: ← и →. Двойной щелчок по матрице — увеличить.")
+                   : studio::Localization::text("Кнопки контроллера — мышь или клавиатура. Двойной щелчок по экрану — увеличить."));
     updateZoom();
     update();
 }
@@ -446,16 +447,16 @@ void ControllerConsole::showDisplayZoom() {
     auto *dialog = new QDialog(this, Qt::Window);
     dialog->setAttribute(Qt::WA_DeleteOnClose);
     dialog->setObjectName("controllerDisplayZoom");
-    dialog->setWindowTitle(controller() == "SPIKE" ? "Матрица SPIKE · 5 × 5"
-                           : controller() == "NXT" ? "Экран NXT · 100 × 64"
-                                                   : "Экран ZMROBO " + controller());
+    dialog->setWindowTitle(controller() == "SPIKE" ? studio::Localization::text("Матрица SPIKE · 5 × 5")
+                           : controller() == "NXT" ? studio::Localization::text("Экран NXT · 100 × 64")
+                                                   : studio::Localization::text("Экран ZMROBO ") + controller());
     auto *layout = new QVBoxLayout(dialog);
     auto *label = new QLabel;
     label->setAlignment(Qt::AlignCenter);
     label->setObjectName("controllerDisplayZoomImage");
     layout->addWidget(label, 1);
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close);
-    buttons->button(QDialogButtonBox::Close)->setText("Закрыть");
+    buttons->button(QDialogButtonBox::Close)->setText(studio::Localization::text("Закрыть"));
     layout->addWidget(buttons);
     connect(buttons, &QDialogButtonBox::rejected, dialog, &QDialog::close);
     m_zoom = dialog;

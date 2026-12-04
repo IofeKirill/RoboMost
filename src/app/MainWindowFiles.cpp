@@ -1,3 +1,4 @@
+#include "Localization.h"
 #include "MainWindow.h"
 #include "ProgramDevices.h"
 #include "ControllerProfile.h"
@@ -129,7 +130,7 @@ QJsonValue renameProgramReference(const QJsonValue &value, const QString &from, 
 }
 
 QString selectNewProjectPath(QWidget *parent, const QString &suggested, const QString &sourceDirectory = {}) {
-    auto path = QFileDialog::getSaveFileName(parent, "Сохранить проект RoboMost", suggested,
+    auto path = QFileDialog::getSaveFileName(parent, studio::Localization::text("Сохранить проект RoboMost"), suggested,
                                             "Проект RoboMost (*.robomost)");
     if (path.isEmpty()) return {};
     if (!path.endsWith(".robomost", Qt::CaseInsensitive)) path += ".robomost";
@@ -140,11 +141,11 @@ QString selectNewProjectPath(QWidget *parent, const QString &suggested, const QS
         directory.setPath(directory.filePath(file.completeBaseName()));
     const auto manifest = directory.absoluteFilePath(file.fileName());
     if (QFileInfo::exists(manifest)) {
-        QMessageBox::information(parent, "Проект RoboMost", "Проект с таким именем уже существует. Укажи другое имя или открой существующий проект.");
+        QMessageBox::information(parent, studio::Localization::text("Проект RoboMost"), studio::Localization::text("Проект с таким именем уже существует. Укажи другое имя или открой существующий проект."));
         return {};
     }
     if (!directory.entryList({"*.robomost"}, QDir::Files | QDir::Hidden).isEmpty()) {
-        QMessageBox::warning(parent, "Проект RoboMost", "В этой папке уже есть другой проект. Укажи другую папку или имя.");
+        QMessageBox::warning(parent, studio::Localization::text("Проект RoboMost"), studio::Localization::text("В этой папке уже есть другой проект. Укажи другую папку или имя."));
         return {};
     }
     return manifest;
@@ -320,24 +321,24 @@ void MainWindow::updateFileWorkspaceControls() {
     m_sendTo3D->setText(m_workspace->tabText(scene3D));
     const auto simulation3D = InstalledComponents::for3DSection(water);
     const bool has3D = InstalledComponents::available(simulation3D);
-    m_sendTo2D->setToolTip(!bound2D.isEmpty() ? "Обновить программу робота «" + bound2D + "» и открыть 2D" :
-        hasFile ? "Назначить текущую программу роботу и открыть 2D" : "Открыть 2D");
+    m_sendTo2D->setToolTip(!bound2D.isEmpty() ? studio::Localization::text("Обновить программу робота «") + bound2D + studio::Localization::text("» и открыть 2D") :
+        hasFile ? studio::Localization::text("Назначить текущую программу роботу и открыть 2D") : studio::Localization::text("Открыть 2D"));
     const bool compatible3D = controller.isEmpty() ||
         (controller != "SPIKE" && InstalledComponents::availableIn3D(controller, water));
     m_sendTo3D->setEnabled(has3D && (!codePage || compatible3D));
     m_sendTo3D->setToolTip(!has3D ? InstalledComponents::unavailableReason(simulation3D) :
-        controller == "SPIKE" ? QString("Программы SPIKE запускаются в 2D-модели.") :
-        water && !compatible3D ? QString("На водных полигонах доступны EV3, E6 и Arduino Uno.") :
+        controller == "SPIKE" ? studio::Localization::text("Программы SPIKE запускаются в 2D-модели.") :
+        water && !compatible3D ? studio::Localization::text("На водных полигонах доступны EV3, E6 и Arduino Uno.") :
         !compatible3D ? InstalledComponents::unavailableReason(InstalledComponents::forController(controller)) :
-        !bound3D.isEmpty() ? "Обновить программу робота «" + bound3D + "» и открыть 3D" :
-        hasFile || inlineVisual ? "Назначить текущую программу роботу и открыть 3D" : "Открыть 3D");
+        !bound3D.isEmpty() ? studio::Localization::text("Обновить программу робота «") + bound3D + studio::Localization::text("» и открыть 3D") :
+        hasFile || inlineVisual ? studio::Localization::text("Назначить текущую программу роботу и открыть 3D") : studio::Localization::text("Открыть 3D"));
     const bool zm = ZMRobotData::supportedController(controller) ||
                     (path.endsWith(".py", Qt::CaseInsensitive) && activePlatform() == "zmrobo");
     m_programMemoryButton->setVisible(hasFile && zm);
     QStringList assignments;
     if (!bound2D.isEmpty()) assignments << "2D — " + bound2D;
     if (!bound3D.isEmpty()) assignments << "3D — " + bound3D;
-    m_modelProgramStatus->setText(assignments.isEmpty() ? QString() : "Привязка программы: " + assignments.join("  ·  "));
+    m_modelProgramStatus->setText(assignments.isEmpty() ? QString() : studio::Localization::text("Привязка программы: ") + assignments.join("  ·  "));
     m_modelProgramStatus->setToolTip(m_modelProgramStatus->text());
 }
 
@@ -377,7 +378,7 @@ void MainWindow::transferCurrentProgram(bool threeDimensional) {
             current = directory.filePath(base + "-" + QString::number(number) + extension);
         QString error;
         if (!writeFile(current, QJsonDocument(project).toJson(), &error)) {
-            QMessageBox::warning(this, "Сохранение программы", error);
+            QMessageBox::warning(this, studio::Localization::text("Сохранение программы"), error);
             return;
         }
         if (!setRobotProgram2D(robotId, current)) return;
@@ -399,7 +400,7 @@ void MainWindow::transferCurrentProgram(bool threeDimensional) {
         for (const auto &candidate : possible)
             if (installed(candidate)) choices.append(candidate);
         if (choices.isEmpty()) {
-            QMessageBox::information(this, "Передать программу", "Установи контроллер программы через установщик RoboMost.");
+            QMessageBox::information(this, studio::Localization::text("Передать программу"), studio::Localization::text("Установи контроллер программы через установщик RoboMost."));
             return;
         }
         if (ControllerProfile::sourceKind(current) == "python") {
@@ -411,7 +412,7 @@ void MainWindow::transferCurrentProgram(bool threeDimensional) {
             }
         }
         if (choices.isEmpty()) {
-            QMessageBox::warning(this, "Передать программу", "Проверь команды контроллера в программе.");
+            QMessageBox::warning(this, studio::Localization::text("Передать программу"), studio::Localization::text("Проверь команды контроллера в программе."));
             return;
         }
         if (choices.contains(m_defaultProgramController)) controller = m_defaultProgramController;
@@ -420,7 +421,7 @@ void MainWindow::transferCurrentProgram(bool threeDimensional) {
             QStringList labels;
             for (const auto &candidate : choices) labels << controllerLabel(candidate);
             bool accepted = false;
-            const auto label = QInputDialog::getItem(this, "Контроллер программы", "Для какого контроллера написана программа?",
+            const auto label = QInputDialog::getItem(this, studio::Localization::text("Контроллер программы"), studio::Localization::text("Для какого контроллера написана программа?"),
                                                      labels, 0, false, &accepted);
             if (!accepted) return;
             controller = choices.value(labels.indexOf(label));
@@ -430,7 +431,7 @@ void MainWindow::transferCurrentProgram(bool threeDimensional) {
     if (threeDimensional) {
         if (controller == "SPIKE") {
             updateFileWorkspaceControls();
-            QMessageBox::information(this, "SPIKE", "Программы SPIKE запускаются в 2D-модели.");
+            QMessageBox::information(this, "SPIKE", studio::Localization::text("Программы SPIKE запускаются в 2D-модели."));
             return;
         }
         open3D();
@@ -487,7 +488,7 @@ void MainWindow::newProject() {
 void MainWindow::newPlatformProject(const QString &platform) {
     QDialog dialog(this);
     dialog.setObjectName("projectLanguageDialog");
-    dialog.setWindowTitle("Создать проект");
+    dialog.setWindowTitle(studio::Localization::text("Создать проект"));
     auto *layout = new QVBoxLayout(&dialog);
     auto *form = new QFormLayout;
     auto *controller = new QComboBox;
@@ -503,18 +504,18 @@ void MainWindow::newPlatformProject(const QString &platform) {
             selected = row;
     }
     controller->setCurrentIndex(selected);
-    form->addRow("Контроллер программы", controller);
+    form->addRow(studio::Localization::text("Контроллер программы"), controller);
     auto *spikeProfile = new QComboBox;
     spikeProfile->setObjectName("projectSpikeProfile");
     spikeProfile->addItem("SPIKE Prime · LEGO SPIKE App 3", "lego-prime");
     spikeProfile->addItem("SPIKE Prime · Pybricks", "pybricks-prime");
     spikeProfile->addItem("SPIKE Essential · Pybricks", "pybricks-essential");
-    form->addRow("Хаб и прошивка", spikeProfile);
+    form->addRow(studio::Localization::text("Хаб и прошивка"), spikeProfile);
     auto *kind = new QComboBox;
     kind->setObjectName("projectProgramKind");
-    form->addRow("Программа", kind);
+    form->addRow(studio::Localization::text("Программа"), kind);
     layout->addLayout(form);
-    auto *hardwareNotice = new QLabel(QStringLiteral("Тесты на реальном роботе пока не проводились"));
+    auto *hardwareNotice = new QLabel(studio::Localization::text("Тесты на реальном роботе пока не проводились"));
     hardwareNotice->setObjectName(QStringLiteral("projectHardwareTestNotice"));
     hardwareNotice->setWordWrap(true);
     layout->addWidget(hardwareNotice);
@@ -530,18 +531,18 @@ void MainWindow::newPlatformProject(const QString &platform) {
         kind->clear();
         if (id.isEmpty()) return;
         kind->addItem(language == "python" ? "Python" : language == "nxc" ? "NXC" :
-                      language == "ino" ? "Скетч Arduino" : "C++", "text");
+                      language == "ino" ? studio::Localization::text("Скетч Arduino") : "C++", "text");
         if (id != "UNO" && (!spike || spikeProfile->currentData() == "lego-prime"))
-            kind->addItem("Блоки", "blocks");
-        if (VisualProgram::supportsDiagram(id)) kind->addItem("Блок-схема", "diagram");
+            kind->addItem(studio::Localization::text("Блоки"), "blocks");
+        if (VisualProgram::supportsDiagram(id)) kind->addItem(studio::Localization::text("Блок-схема"), "diagram");
     };
     connect(controller, &QComboBox::currentIndexChanged, &dialog, fillKinds);
     connect(spikeProfile, &QComboBox::currentIndexChanged, &dialog, fillKinds);
     fillKinds();
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
-    buttons->button(QDialogButtonBox::Ok)->setText("Продолжить…");
+    buttons->button(QDialogButtonBox::Ok)->setText(studio::Localization::text("Продолжить…"));
     buttons->button(QDialogButtonBox::Ok)->setEnabled(selected >= 0);
-    buttons->button(QDialogButtonBox::Cancel)->setText("Отмена");
+    buttons->button(QDialogButtonBox::Cancel)->setText(studio::Localization::text("Отмена"));
     layout->addWidget(buttons);
     connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
@@ -558,14 +559,14 @@ void MainWindow::newPlatformProject(const QString &platform) {
     const auto extension = blocks ? VisualProgram::extension(programKind) : ControllerProfile::extension(controllerProfile(id));
     const auto program = file.absoluteDir().absoluteFilePath(file.completeBaseName() + extension);
     if (QFileInfo::exists(program)) {
-        QMessageBox::warning(this, "Создание проекта", "В этой папке уже есть файл «" + QFileInfo(program).fileName() + "».");
+        QMessageBox::warning(this, studio::Localization::text("Создание проекта"), studio::Localization::text("В этой папке уже есть файл «") + QFileInfo(program).fileName() + "».");
         return;
     }
     const auto contents = programKind == "diagram" ? QJsonDocument(BlocksEditor::emptyDiagram(id)).toJson() :
                           blocks ? QJsonDocument(BlocksEditor::emptyProject(id)).toJson() : starterProgram(id, selectedSpike);
     QString error;
     if (!writeFile(program, contents, &error)) {
-        QMessageBox::warning(this, "Создание проекта", error);
+        QMessageBox::warning(this, studio::Localization::text("Создание проекта"), error);
         return;
     }
 
@@ -595,14 +596,14 @@ void MainWindow::newPlatformProject(const QString &platform) {
 }
 
 void MainWindow::openProjectDialog() {
-    const auto path = QFileDialog::getOpenFileName(this, "Открыть проект",
+    const auto path = QFileDialog::getOpenFileName(this, studio::Localization::text("Открыть проект"),
         m_folderProject ? m_projectDir : UserPaths::programDirectory(),
         "Проект RoboMost (*.robomost *.ev3project);;Все файлы (*)");
     if (!path.isEmpty()) openProject(path);
 }
 
 void MainWindow::openStandaloneProgramDialog() {
-    const auto path = QFileDialog::getOpenFileName(this, "Открыть программу",
+    const auto path = QFileDialog::getOpenFileName(this, studio::Localization::text("Открыть программу"),
         m_folderProject ? m_projectDir : UserPaths::programDirectory(),
         "Программы (*.cpp *.cc *.cxx *.c *.py *.ino *.nxc *.zmblocks *.rmdiagram);;C++ (*.cpp *.cc *.cxx *.c);;"
         "Python (*.py);;Скетч Arduino (*.ino);;NXC (*.nxc);;Блоки (*.zmblocks);;Блок-схема (*.rmdiagram)");
@@ -618,7 +619,7 @@ void MainWindow::openDiagramExample(const QString &filename) {
     QString error;
     auto project = readBlockProgramFile(source, &error);
     if (project.isEmpty()) {
-        QMessageBox::warning(this, "Пример блок-схемы", error);
+        QMessageBox::warning(this, studio::Localization::text("Пример блок-схемы"), error);
         return;
     }
     if (zmrobo) project["controller"] = controller;
@@ -634,7 +635,7 @@ void MainWindow::createDiagramFile(const QJsonObject &project, const QString &fi
     if (VisualProgram::fileKind(path) != "diagram") path += ".rmdiagram";
     if ((!example.isEmpty() && QFileInfo(path) == QFileInfo(example)) ||
         QFileInfo(path) == QFileInfo(activeProgramPath())) {
-        QMessageBox::warning(this, title, "Выбери новое имя файла.");
+        QMessageBox::warning(this, title, studio::Localization::text("Выбери новое имя файла."));
         return;
     }
     QString error;
@@ -648,13 +649,13 @@ void MainWindow::createDiagramFile(const QJsonObject &project, const QString &fi
 bool MainWindow::openStandaloneProgram(const QString &path) {
     const auto supported = controllersForFile(path);
     if (!QFileInfo(path).isFile() || supported.isEmpty()) {
-        QMessageBox::warning(this, "Открыть программу", "Выбери файл поддерживаемого формата.");
+        QMessageBox::warning(this, studio::Localization::text("Открыть программу"), studio::Localization::text("Выбери файл поддерживаемого формата."));
         return false;
     }
     if (supported.size() == 1) {
         const auto component = InstalledComponents::forController(supported.first());
         if (!InstalledComponents::available(component)) {
-            QMessageBox::information(this, "Открыть программу", InstalledComponents::unavailableReason(component));
+            QMessageBox::information(this, studio::Localization::text("Открыть программу"), InstalledComponents::unavailableReason(component));
             return false;
         }
     }
@@ -715,12 +716,12 @@ QString MainWindow::adoptProgramFile(const QString &path) {
     QMessageBox dialog(QMessageBox::Question, "Добавить программу в проект",
         "Скопировать «" + source.fileName() + "» в папку проекта?\n\n" + QDir::toNativeSeparators(target),
         QMessageBox::NoButton, this);
-    auto *copy = dialog.addButton("Добавить в проект", QMessageBox::AcceptRole);
-    dialog.addButton("Отмена", QMessageBox::RejectRole);
+    auto *copy = dialog.addButton(studio::Localization::text("Добавить в проект"), QMessageBox::AcceptRole);
+    dialog.addButton(studio::Localization::text("Отмена"), QMessageBox::RejectRole);
     dialog.exec();
     if (dialog.clickedButton() != copy) return {};
     if (!QDir().mkpath(targetDirectory.absolutePath()) || !QFile::copy(full, target)) {
-        QMessageBox::warning(this, "Добавить программу", "Не удалось скопировать «" + source.fileName() + "».");
+        QMessageBox::warning(this, studio::Localization::text("Добавить программу"), studio::Localization::text("Не удалось скопировать «") + source.fileName() + "».");
         return {};
     }
     if (!m_sourceFiles.contains(target)) m_sourceFiles << target;
@@ -763,12 +764,12 @@ bool MainWindow::ensureFolderProjectLocation(bool ask) {
         path = *candidates.cbegin();
     } else {
         if (!ask) return false;
-        path = QFileDialog::getOpenFileName(this, "Укажи новое расположение проекта", parent.absolutePath(),
+        path = QFileDialog::getOpenFileName(this, studio::Localization::text("Укажи новое расположение проекта"), parent.absolutePath(),
                                             "Проект RoboMost (*.robomost)");
         if (path.isEmpty()) return false;
         if (!matches(path)) {
-            QMessageBox::warning(this, "Сохранение проекта",
-                "Выбранный файл отличается от последней сохранённой версии открытого проекта. Изменения остались в редакторе.");
+            QMessageBox::warning(this, studio::Localization::text("Сохранение проекта"),
+                studio::Localization::text("Выбранный файл отличается от последней сохранённой версии открытого проекта. Изменения остались в редакторе."));
             return false;
         }
     }
@@ -835,7 +836,7 @@ bool MainWindow::writeFolderProject(const QString &path) {
     const QDir source(m_projectDir), destination(QFileInfo(path).absolutePath());
     const bool copy = projectPathKey(source.absolutePath()) != projectPathKey(destination.absolutePath());
     if (m_folderProject && !copy && projectPathKey(path) != projectPathKey(m_projectPath)) {
-        QMessageBox::warning(this, "Сохранение проекта", "Для копии проекта нужна отдельная папка.");
+        QMessageBox::warning(this, studio::Localization::text("Сохранение проекта"), studio::Localization::text("Для копии проекта нужна отдельная папка."));
         return false;
     }
     auto manifest = projectJson();
@@ -875,7 +876,7 @@ bool MainWindow::writeFolderProject(const QString &path) {
     QStringList copied;
     const auto failCopy = [&](const QString &message) {
         for (const auto &file : copied) QFile::remove(file);
-        QMessageBox::warning(this, "Сохранение проекта", message);
+        QMessageBox::warning(this, studio::Localization::text("Сохранение проекта"), message);
         return false;
     };
     if (copy) {
@@ -982,7 +983,7 @@ bool MainWindow::saveFolderProjectAs() {
     QJsonObject manifest;
     QString error;
     if (!readObject(path, &manifest, &error)) {
-        QMessageBox::warning(this, "Сохранение проекта", error);
+        QMessageBox::warning(this, studio::Localization::text("Сохранение проекта"), error);
         return false;
     }
     return loadFolderProject(path, manifest);
@@ -1027,7 +1028,7 @@ bool MainWindow::loadFolderProject(const QString &path, const QJsonObject &manif
     QJsonObject scene;
     QString error;
     if (manifest.value("version").toInt() != 1 || !readObject(resolve(manifest["field2D"].toString()), &scene, &error)) {
-        QMessageBox::warning(this, "Открыть проект", error.isEmpty() ? "Формат проекта не поддерживается." : error);
+        QMessageBox::warning(this, studio::Localization::text("Открыть проект"), error.isEmpty() ? studio::Localization::text("Формат проекта не поддерживается.") : error);
         return false;
     }
     scene["robots"] = manifest["scene"].toObject()["robots"].toArray();
@@ -1035,7 +1036,7 @@ bool MainWindow::loadFolderProject(const QString &path, const QJsonObject &manif
     if (!manifest["field3D"].toString().isEmpty()) {
         QJsonObject field;
         if (!readObject(resolve(manifest["field3D"].toString()), &field, &error)) {
-            QMessageBox::warning(this, "Открыть проект", error);
+            QMessageBox::warning(this, studio::Localization::text("Открыть проект"), error);
             return false;
         }
         auto options = scene3D["options"].toObject();
@@ -1049,7 +1050,7 @@ bool MainWindow::loadFolderProject(const QString &path, const QJsonObject &manif
     {
         QScopedValueRollback<bool> loading(m_loading, true);
         if (!m_world->loadScene(scene, &error)) {
-            QMessageBox::warning(this, "Открыть проект", error);
+            QMessageBox::warning(this, studio::Localization::text("Открыть проект"), error);
             return false;
         }
         m_defaultProgramController = manifest["controller"].toString();
@@ -1079,7 +1080,7 @@ bool MainWindow::loadFolderProject(const QString &path, const QJsonObject &manif
                 const auto project = block.isEmpty() ? row["blockProject"].toObject() : readBlockProgramFile(block, &error);
                 if (project.isEmpty() || VisualProgram::kind(project) != "diagram" || !BlocksEditor::validateProject(project, &error) ||
                     project.value("controller") != m_world->robotConfig(id).value("controller")) {
-                    QMessageBox::warning(this, "Открыть проект", error.isEmpty() ? "Некорректная блок-схема в проекте." : error);
+                    QMessageBox::warning(this, studio::Localization::text("Открыть проект"), error.isEmpty() ? studio::Localization::text("Некорректная блок-схема в проекте.") : error);
                     return false;
                 }
                 m_blockProjects[id] = project;
@@ -1152,7 +1153,7 @@ int main()
 }
 )cpp";
     if (!writeFile(program, example, &error)) {
-        QMessageBox::warning(this, "Пример RoboMost", error);
+        QMessageBox::warning(this, studio::Localization::text("Пример RoboMost"), error);
         return;
     }
     workspaceProjectClosed();
@@ -1170,7 +1171,7 @@ int main()
     openSource(program);
     open2D();
     m_dirty = false;
-    setWindowTitle("Пример — RoboMost");
+    setWindowTitle(studio::Localization::text("Пример — RoboMost"));
     refreshFiles();
 }
 } // namespace studio

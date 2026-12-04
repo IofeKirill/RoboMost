@@ -1,5 +1,6 @@
 #include "app/MainWindow.h"
 #include "app/InstallationCleanup.h"
+#include "app/Localization.h"
 #include "app/OwnershipNotice.h"
 #include "app/RussianTranslation.h"
 #include "ui/ScrollSafeSpinBox.h"
@@ -30,13 +31,14 @@ int main(int argc, char **argv) {
     QApplication::setApplicationDisplayName("RoboMost");
     QCoreApplication::setApplicationVersion(QString::fromLatin1(DesktopVersion));
 #endif
-    studio::RussianTranslation::install();
+    if (studio::Localization::language() == QStringLiteral("ru")) studio::RussianTranslation::install();
+    studio::Localization::install(app);
     QApplication::setWindowIcon(QIcon(":/icons/robomost.ico"));
     QCommandLineParser p;
-    p.setApplicationDescription("RoboMost — программирование роботов");
+    p.setApplicationDescription(studio::Localization::text("RoboMost — программирование роботов"));
     p.addHelpOption();
     p.addVersionOption();
-    p.addPositionalArgument("project", "Проект .robomost или Arduino-схема .rmcircuit");
+    p.addPositionalArgument("project", studio::Localization::text("Проект .robomost или Arduino-схема .rmcircuit"));
 #ifdef ROBOMOST_INTERNAL_CHECKS
     p.addOption({"verify-two", "Проверить две программы и обмен роботов", "report"});
     p.addOption({"verify", "Проверить компиляцию, выполнение и модель", "report"});

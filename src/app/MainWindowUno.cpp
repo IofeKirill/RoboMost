@@ -1,3 +1,4 @@
+#include "Localization.h"
 #include "ApplicationPaths.h"
 #include "MainWindow.h"
 #include "InstalledComponents.h"
@@ -73,15 +74,15 @@ public:
         water = waterModel;
         from3D = sceneProgram;
         robotId = sceneRobotId;
-        setWindowTitle(QFileInfo(path).fileName() + (water ? " · Arduino Uno · Аквароботы" : " · Arduino Uno"));
+        setWindowTitle(QFileInfo(path).fileName() + (water ? studio::Localization::text(" · Arduino Uno · Аквароботы") : " · Arduino Uno"));
         if (send2D) send2D->setVisible(!from3D);
-        if (send3D) send3D->setText(from3D ? "Вернуться в 3D-модель" : "В 3D-модель");
+        if (send3D) send3D->setText(from3D ? studio::Localization::text("Вернуться в 3D-модель") : studio::Localization::text("В 3D-модель"));
     }
     bool save() {
         QSaveFile file(path);
         const auto source = editor->source().toUtf8();
         if (!file.open(QIODevice::WriteOnly) || file.write(source) != source.size() || !file.commit()) {
-            QMessageBox::warning(this, "Сохранение скетча", file.errorString());
+            QMessageBox::warning(this, studio::Localization::text("Сохранение скетча"), file.errorString());
             return false;
         }
         editor->markSaved();
@@ -91,9 +92,9 @@ public:
         if (!editor->isModified()) return true;
         QMessageBox question(QMessageBox::Question, "Скетч Arduino", "Сохранить изменения скетча?",
                              QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, this);
-        question.button(QMessageBox::Save)->setText("Сохранить");
-        question.button(QMessageBox::Discard)->setText("Без сохранения");
-        question.button(QMessageBox::Cancel)->setText("Отмена");
+        question.button(QMessageBox::Save)->setText(studio::Localization::text("Сохранить"));
+        question.button(QMessageBox::Discard)->setText(studio::Localization::text("Без сохранения"));
+        question.button(QMessageBox::Cancel)->setText(studio::Localization::text("Отмена"));
         const auto answer = question.exec();
         return answer == QMessageBox::Discard || (answer == QMessageBox::Save && save());
     }
@@ -115,7 +116,7 @@ void MainWindow::showSchematicEditor(const QString &path) {
     if (m_running || buildBusy() || !m_unoProcesses.isEmpty()) stop();
     m_schematic->setLightTheme(Theme::isLight());
     m_stack->setCurrentWidget(m_schematic);
-    setWindowTitle("Редактор схем · RoboMost");
+    setWindowTitle(studio::Localization::text("Редактор схем · RoboMost"));
 }
 
 void MainWindow::showLinkedSchematic(const arduino::SchematicDocument &document, const QString &origin) {
@@ -123,7 +124,7 @@ void MainWindow::showLinkedSchematic(const arduino::SchematicDocument &document,
         auto *dialog = new QDialog(this);
         dialog->setObjectName("linkedSchematicDialog");
         dialog->setAttribute(Qt::WA_DeleteOnClose);
-        dialog->setWindowTitle("Принципиальная схема · RoboMost");
+        dialog->setWindowTitle(studio::Localization::text("Принципиальная схема · RoboMost"));
         dialog->resize(1060, 690);
         auto *layout = new QVBoxLayout(dialog);
         layout->setContentsMargins(0,0,0,0);
@@ -169,7 +170,7 @@ void MainWindow::exportUnoHeader(const QJsonObject &pins, bool water) {
     if (dialog.exec() != QDialog::Accepted) return;
     QSaveFile output(dialog.selectedFiles().value(0));
     if (!output.open(QIODevice::WriteOnly) || output.write(header) != header.size() || !output.commit())
-        QMessageBox::warning(this, "Сохранение пинов", output.errorString());
+        QMessageBox::warning(this, studio::Localization::text("Сохранение пинов"), output.errorString());
 }
 
 void MainWindow::configureUnoPins(int id) {
@@ -202,11 +203,11 @@ int MainWindow::unoRobotForProgram(const QString &reference) const {
 bool MainWindow::editUnoPins(QJsonObject &pins, QWidget *parent) {
     arduino::normalizeUnoPins(pins, &pins);
     QDialog dialog(parent);
-    dialog.setWindowTitle("Пины Arduino Uno");
+    dialog.setWindowTitle(studio::Localization::text("Пины Arduino Uno"));
     dialog.setObjectName("uno2DPinsDialog");
     dialog.resize(480, 670);
     auto *layout = new QVBoxLayout(&dialog);
-    auto *hint = new QLabel("Выбери контакты. При запуске RoboMost подставит их в RoboMostPins.h.", &dialog);
+    auto *hint = new QLabel(studio::Localization::text("Выбери контакты. При запуске RoboMost подставит их в RoboMostPins.h."), &dialog);
     hint->setWordWrap(true);
     layout->addWidget(hint);
     auto *scroll = new QScrollArea(&dialog);
@@ -231,7 +232,7 @@ bool MainWindow::editUnoPins(QJsonObject &pins, QWidget *parent) {
         for (const auto &signal : device.connections) {
             auto *box = new QComboBox(group);
             box->setObjectName("unoPin_" + signal.id);
-            box->addItem("Не подключён", QString());
+            box->addItem(studio::Localization::text("Не подключён"), QString());
             for (const auto &pin : signal.choices) box->addItem(pin, pin);
             box->setCurrentIndex(box->findData(pins.value(signal.id).toString()));
             controls.insert(signal.id, box);
@@ -244,9 +245,9 @@ bool MainWindow::editUnoPins(QJsonObject &pins, QWidget *parent) {
     layout->addWidget(scroll,1);
     syncChoices();
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Apply | QDialogButtonBox::Cancel, &dialog);
-    buttons->button(QDialogButtonBox::Apply)->setText("Применить");
-    buttons->button(QDialogButtonBox::Cancel)->setText("Отмена");
-    auto *exportButton = buttons->addButton("Скачать RoboMostPins.h…", QDialogButtonBox::ActionRole);
+    buttons->button(QDialogButtonBox::Apply)->setText(studio::Localization::text("Применить"));
+    buttons->button(QDialogButtonBox::Cancel)->setText(studio::Localization::text("Отмена"));
+    auto *exportButton = buttons->addButton(studio::Localization::text("Скачать RoboMostPins.h…"), QDialogButtonBox::ActionRole);
     const auto selectedPins = [&] {
         QJsonObject selected;
         for (auto it = controls.cbegin(); it != controls.cend(); ++it)
@@ -308,7 +309,7 @@ void MainWindow::openCircuitRobotModel(bool threeDimensional) {
         reference = m_arduinoDraft;
         QString error;
         if (!QDir().mkpath(QFileInfo(reference).absolutePath()) || !m_arduino->document().save(reference, &error)) {
-            QMessageBox::warning(this, "Скетч Arduino", error.isEmpty() ? QString("Не удалось сохранить черновик скетча.") : error);
+            QMessageBox::warning(this, studio::Localization::text("Скетч Arduino"), error.isEmpty() ? studio::Localization::text("Не удалось сохранить черновик скетча.") : error);
             return;
         }
     }
@@ -334,7 +335,7 @@ void MainWindow::sendArduinoSketch(const QString &reference, bool threeDimension
                           !InstalledComponents::available(InstalledComponents::Component::Uno)) return;
     QString error;
     if (resolveArduinoSketch(reference, &error).isEmpty()) {
-        QMessageBox::warning(this, "Программа Arduino", error);
+        QMessageBox::warning(this, studio::Localization::text("Программа Arduino"), error);
         return;
     }
     const auto source = QFileInfo(reference).absoluteFilePath();
@@ -364,7 +365,7 @@ void MainWindow::sendArduinoSketch(const QString &reference, bool threeDimension
         if (!pins.isEmpty()) config["arduinoPins"] = pins;
         selected = m_world->addRobot(config);
         if (selected < 0) {
-            QMessageBox::information(this, "2D-модель", "Освободи место для Arduino Uno на поле.");
+            QMessageBox::information(this, studio::Localization::text("2D-модель"), studio::Localization::text("Освободи место для Arduino Uno на поле."));
             return;
         }
     }
@@ -445,7 +446,7 @@ void MainWindow::openArduinoRobotCode(const QString &reference, const QJsonObjec
     }
     QFile file(full);
     if (!file.open(QIODevice::ReadOnly) || file.size() > 16 * 1024 * 1024) {
-        QMessageBox::warning(this, "Скетч Arduino", "Не удалось открыть скетч: " + full);
+        QMessageBox::warning(this, studio::Localization::text("Скетч Arduino"), studio::Localization::text("Не удалось открыть скетч: ") + full);
         return;
     }
     auto *dialog = new RobotSketchDialog(this, full);
@@ -514,8 +515,8 @@ void MainWindow::startUnoProcess(int id, const QString &reference, bool compileO
     const auto node = ApplicationPaths::nodeExecutable(runtime);
     const auto script = runtime.filePath("arduino-robot-host.cjs");
     if (source.isEmpty() || node.isEmpty() || !QFileInfo::exists(node) || !QFileInfo::exists(script)) {
-        log(source.isEmpty() ? error : QString("В установке RoboMost отсутствует среда запуска Arduino."));
-        m_stateLabel->setText("Ошибка Arduino");
+        log(source.isEmpty() ? error : studio::Localization::text("В установке RoboMost отсутствует среда запуска Arduino."));
+        m_stateLabel->setText(studio::Localization::text("Ошибка Arduino"));
         return;
     }
     auto *process = new QProcess(this);
@@ -543,13 +544,13 @@ void MainWindow::startUnoProcess(int id, const QString &reference, bool compileO
         if (!current()) { process->deleteLater(); return; }
         if (compileOnly) {
             m_unoCompiler.clear();
-            m_stateLabel->setText(success ? "Скетч Uno скомпилирован" : "Ошибка сборки Arduino");
+            m_stateLabel->setText(success ? studio::Localization::text("Скетч Uno скомпилирован") : studio::Localization::text("Ошибка сборки Arduino"));
         } else {
             m_unoProcesses.remove(id);
             m_world->applyArduinoFrame(id, QJsonArray{0,0}, QJsonArray{QJsonValue(),QJsonValue()});
             if (m_unoProcesses.isEmpty() && m_processes.isEmpty() && !m_python->running()) {
                 stop();
-                m_stateLabel->setText(success ? "Скетч завершён" : "Ошибка Arduino");
+                m_stateLabel->setText(success ? studio::Localization::text("Скетч завершён") : studio::Localization::text("Ошибка Arduino"));
             }
         }
         process->deleteLater();
@@ -564,7 +565,7 @@ void MainWindow::startUnoProcess(int id, const QString &reference, bool compileO
             if (kind == "log") log(event.value("text").toString());
             else if (kind == "error") { process->setProperty("unoFailed",true); log(event.value("text").toString()); }
             else if (kind == "compiled") process->setProperty("unoCompiled",true);
-            else if (kind == "started") m_stateLabel->setText(m_running ? "Arduino Uno · выполнение в 2D" : "Пауза");
+            else if (kind == "started") m_stateLabel->setText(m_running ? studio::Localization::text("Arduino Uno · выполнение в 2D") : studio::Localization::text("Пауза"));
             else if (kind == "arduinoFrame") {
                 m_world->applyArduinoFrame(id,event.value("motors").toArray(),event.value("servos").toArray());
                 if (m_unoFrameClock && m_running) m_world->step(std::clamp(event.value("cycles").toDouble() / 16000000., 0., .02));
@@ -586,7 +587,7 @@ void MainWindow::startUnoProcess(int id, const QString &reference, bool compileO
     connect(process,&QProcess::errorOccurred,this,[this,process,finish](QProcess::ProcessError error) {
         if (error == QProcess::FailedToStart) { log(process->errorString()); finish(false); }
     });
-    m_stateLabel->setText("Сборка скетча для Arduino Uno…");
+    m_stateLabel->setText(studio::Localization::text("Сборка скетча для Arduino Uno…"));
     process->start(node,{script,appData("simulator2d")});
     syncWorkspaceLanguage();
 }

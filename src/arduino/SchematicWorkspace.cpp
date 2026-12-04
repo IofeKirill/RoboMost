@@ -1,4 +1,5 @@
 #include "SchematicWorkspace.h"
+#include "../app/Localization.h"
 
 #include "ComponentCards.h"
 #include "ComponentCatalog.h"
@@ -161,7 +162,7 @@ public:
         } else {
             button("Новая", "schematicNew", [this] { q->startCopy(SchematicDocument{}); });
             button("Открыть…", "schematicOpen", [this] {
-                const auto file = QFileDialog::getOpenFileName(q, "Открыть принципиальную схему", path,
+                const auto file = QFileDialog::getOpenFileName(q, studio::Localization::text("Открыть принципиальную схему"), path,
                                                                 "Схема RoboMost (*.rmschematic)");
                 if (!file.isEmpty()) q->openPath(file);
             });
@@ -187,13 +188,13 @@ public:
             palette->setMaximumWidth(320);
             auto *paletteLayout = new QVBoxLayout(palette);
             paletteLayout->setContentsMargins(0,4,7,3);
-            paletteLayout->addWidget(new QLabel("Компоненты", palette));
+            paletteLayout->addWidget(new QLabel(studio::Localization::text("Компоненты"), palette));
             search = new QLineEdit(palette);
             search->setObjectName("schematicSearch");
-            search->setPlaceholderText("Найти компонент…");
+            search->setPlaceholderText(studio::Localization::text("Найти компонент…"));
             paletteLayout->addWidget(search);
             categories = new QComboBox(palette);
-            categories->addItem("Все категории", QString());
+            categories->addItem(studio::Localization::text("Все категории"), QString());
             QSet<QString> known;
             for (const auto &d : ComponentCatalog::all()) if (d.catalogVisible && !known.contains(d.category)) {
                 known.insert(d.category);
@@ -204,11 +205,11 @@ public:
             list->setObjectName("schematicCatalog");
             list->dragFinished = [this] { clearPreview(); };
             paletteLayout->addWidget(list, 1);
-            auto *help = new QPushButton("Справка о компоненте", palette);
+            auto *help = new QPushButton(studio::Localization::text("Справка о компоненте"), palette);
             help->setObjectName("schematicCatalogHelp");
             help->setEnabled(false);
             paletteLayout->addWidget(help);
-            auto *hint = new QLabel("Перетащи компонент из списка на лист. Для соединения щёлкни по двум выводам. ПКМ открывает свойства.", palette);
+            auto *hint = new QLabel(studio::Localization::text("Перетащи компонент из списка на лист. Для соединения щёлкни по двум выводам. ПКМ открывает свойства."), palette);
             hint->setObjectName("schematicCatalogHint");
             hint->setWordWrap(true);
             paletteLayout->addWidget(hint);
@@ -253,7 +254,7 @@ public:
         referencePanel->setMinimumWidth(235);
         auto *referenceLayout = new QVBoxLayout(referencePanel);
         referenceLayout->setContentsMargins(5, 4, 0, 0);
-        auto *closeReference = new QPushButton("Закрыть справку", referencePanel);
+        auto *closeReference = new QPushButton(studio::Localization::text("Закрыть справку"), referencePanel);
         referenceLayout->addWidget(closeReference);
         reference = new QTextBrowser(referencePanel);
         reference->setObjectName("schematicComponentReferenceText");
@@ -329,7 +330,7 @@ public:
         if (!status) return;
         const auto summary = QString("Компоненты: %1 · Цепи: %2").arg(document.parts.size()).arg(document.nets.size());
         const auto modified = !readOnly && !undo.isClean() ? QString(" · Есть изменения") : QString();
-        status->setText(summary + modified + " · Колесо — масштаб, средняя кнопка — перемещение");
+        status->setText(summary + modified + studio::Localization::text(" · Колесо — масштаб, средняя кнопка — перемещение"));
     }
 
     void putDocument(const SchematicDocument &next) {
@@ -393,7 +394,7 @@ public:
     }
 
     void renderReference() {
-        if (!referenceType.isEmpty()) reference->setHtml(ComponentReference::helpHtml(referenceType, paper->light));
+        if (!referenceType.isEmpty()) reference->setHtml(Localization::html(ComponentReference::helpHtml(referenceType, paper->light)));
     }
 
     void showReference(const QString &type) {
@@ -457,7 +458,7 @@ public:
                 firstPin = hit.pin;
                 pointer = point;
                 selectedNet = drawing->netFor(hit.pin);
-                status->setText("Щёлкни по второму выводу. Esc — отмена.");
+                status->setText(studio::Localization::text("Щёлкни по второму выводу. Esc — отмена."));
             } else {
                 const auto before = document;
                 const auto start = firstPin;
@@ -536,7 +537,7 @@ public:
         QMenu menu(q);
         if (picked && ComponentCatalog::find(picked->type)) {
             const auto type = picked->type;
-            menu.addAction("Справка о компоненте…", [this, type] { showReference(type); })->setObjectName("schematicComponentInfo");
+            menu.addAction(studio::Localization::text("Справка о компоненте…"), [this, type] { showReference(type); })->setObjectName("schematicComponentInfo");
         }
         if (readOnly) {
             if (!menu.isEmpty()) menu.exec(global);
@@ -547,19 +548,19 @@ public:
         selectedNet = hit.pin.componentId.isEmpty() ? drawing->netAt(point, 5. / paper->transform().m11()) : drawing->netFor(hit.pin);
         if (!selectedNet.isEmpty()) selectedPart.clear();
         if (!selectedNet.isEmpty()) {
-            menu.addAction("Название цепи…", [this] { renameNet(); });
-            if (!hit.pin.componentId.isEmpty()) menu.addAction("Отсоединить вывод", [this, hit] {
+            menu.addAction(studio::Localization::text("Название цепи…"), [this] { renameNet(); });
+            if (!hit.pin.componentId.isEmpty()) menu.addAction(studio::Localization::text("Отсоединить вывод"), [this, hit] {
                 const auto before = document;
                 document.disconnectPin(hit.pin);
                 edit(before, "Отключение вывода");
             });
-            menu.addAction("Удалить цепь", [this] { removeSelection(); });
+            menu.addAction(studio::Localization::text("Удалить цепь"), [this] { removeSelection(); });
         } else if (!selectedPart.isEmpty()) {
-            menu.addAction("Обозначение и номинал…", [this] { editPart(); });
-            menu.addAction("Удалить компонент", [this] { removeSelection(); });
-        } else menu.addAction("Название схемы…", [this] {
+            menu.addAction(studio::Localization::text("Обозначение и номинал…"), [this] { editPart(); });
+            menu.addAction(studio::Localization::text("Удалить компонент"), [this] { removeSelection(); });
+        } else menu.addAction(studio::Localization::text("Название схемы…"), [this] {
             bool ok = false;
-            const auto text = QInputDialog::getText(q, "Название схемы", "Название",
+            const auto text = QInputDialog::getText(q, studio::Localization::text("Название схемы"), studio::Localization::text("Название"),
                                                     QLineEdit::Normal, document.title, &ok).trimmed().left(160);
             if (ok && !text.isEmpty() && document.title != text) {
                 const auto before = document;
@@ -574,13 +575,13 @@ public:
     void renameNet() {
         for (auto &net : document.nets) if (net.id == selectedNet) {
             bool ok = false;
-            const auto name = QInputDialog::getText(q, "Название цепи", "Имя цепи", QLineEdit::Normal,
+            const auto name = QInputDialog::getText(q, studio::Localization::text("Название цепи"), studio::Localization::text("Имя цепи"), QLineEdit::Normal,
                                                      net.name.isEmpty() ? net.id : net.name, &ok).trimmed().left(40);
             if (!ok) return;
             const auto caption = name.isEmpty() ? net.id : name;
             for (const auto &other : document.nets) if (other.id != net.id &&
                 (other.name.isEmpty() ? other.id : other.name) == caption) {
-                QMessageBox::warning(q, "Название цепи", "Такое имя уже есть. Для объединения соедини два вывода.");
+                QMessageBox::warning(q, studio::Localization::text("Название цепи"), studio::Localization::text("Такое имя уже есть. Для объединения соедини два вывода."));
                 return;
             }
             const auto before = document;
@@ -595,7 +596,7 @@ public:
         const auto *current = part(id);
         if (!current) return;
         QDialog dialog(q);
-        dialog.setWindowTitle("Обозначение и номинал");
+        dialog.setWindowTitle(studio::Localization::text("Обозначение и номинал"));
         auto *form = new QFormLayout(&dialog);
         auto *reference = new QLineEdit(current->reference, &dialog);
         auto *label = new QLineEdit(current->label, &dialog);
@@ -603,9 +604,9 @@ public:
         reference->setMaxLength(18);
         label->setMaxLength(100);
         value->setMaxLength(80);
-        form->addRow("Обозначение", reference);
-        form->addRow("Название", label);
-        form->addRow("Номинал или примечание", value);
+        form->addRow(studio::Localization::text("Обозначение"), reference);
+        form->addRow(studio::Localization::text("Название"), label);
+        form->addRow(studio::Localization::text("Номинал или примечание"), value);
         auto *buttons = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel, &dialog);
         form->addRow(buttons);
         QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
@@ -625,7 +626,7 @@ public:
             path.isEmpty() ? QString("Схема.rmschematic") : path, "Схема RoboMost (*.rmschematic)", "rmschematic") : path;
         if (destination.isEmpty()) return false;
         QString error;
-        if (!document.save(destination, &error)) { QMessageBox::warning(q, "Сохранение схемы", error); return false; }
+        if (!document.save(destination, &error)) { QMessageBox::warning(q, studio::Localization::text("Сохранение схемы"), error); return false; }
         path = destination;
         undo.setClean();
         return true;
@@ -638,8 +639,8 @@ public:
         if (name.isEmpty()) return;
         QString error;
         const bool ok = pdf ? drawing->exportPdf(name, &error) : drawing->exportSvg(name, &error);
-        if (!ok) QMessageBox::warning(q, "Экспорт схемы", error);
-        else status->setText("Сохранено: " + name);
+        if (!ok) QMessageBox::warning(q, studio::Localization::text("Экспорт схемы"), error);
+        else status->setText(studio::Localization::text("Сохранено: ") + name);
     }
 };
 
@@ -671,7 +672,7 @@ bool SchematicWorkspace::openPath(const QString &path) {
     SchematicDocument document;
     QString error;
     if (!SchematicDocument::load(path, &document, &error)) {
-        QMessageBox::warning(this, "Открытие схемы", error);
+        QMessageBox::warning(this, studio::Localization::text("Открытие схемы"), error);
         return false;
     }
     d->putDocument(document);
@@ -683,9 +684,9 @@ bool SchematicWorkspace::confirmChanges() {
     if (d->readOnly || d->undo.isClean()) return true;
     QMessageBox dialog(QMessageBox::Question, "Принципиальная схема", "Сохранить изменения схемы?",
                        QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, this);
-    dialog.button(QMessageBox::Save)->setText("Сохранить");
-    dialog.button(QMessageBox::Discard)->setText("Без сохранения");
-    dialog.button(QMessageBox::Cancel)->setText("Отмена");
+    dialog.button(QMessageBox::Save)->setText(studio::Localization::text("Сохранить"));
+    dialog.button(QMessageBox::Discard)->setText(studio::Localization::text("Без сохранения"));
+    dialog.button(QMessageBox::Cancel)->setText(studio::Localization::text("Отмена"));
     const auto result = dialog.exec();
     return result == QMessageBox::Discard || (result == QMessageBox::Save && d->save(false));
 }

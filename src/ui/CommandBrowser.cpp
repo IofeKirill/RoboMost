@@ -1,4 +1,5 @@
 #include "CommandBrowser.h"
+#include "../app/Localization.h"
 #include "../editor/CommandCatalog.h"
 
 #include <QApplication>
@@ -52,7 +53,7 @@ class HelpDock final : public QDockWidget {
         const int vertical = browser->verticalScrollBar()->value();
         const int horizontal = browser->horizontalScrollBar()->value();
         const auto previousCursor = browser->textCursor();
-        browser->setHtml(renderHtml());
+        browser->setHtml(Localization::html(renderHtml()));
         // QTextDocument marks <pre> paragraphs as non-wrapping. Keep their
         // whitespace while allowing examples and long signatures to fit a dock.
         for (auto block = browser->document()->begin(); block.isValid(); block = block.next()) {
@@ -225,7 +226,8 @@ QTreeWidgetItem *category(QTreeWidget *tree, const QString &path, bool inheritSe
             if (candidate->data(0, CategoryPathRole).toString() == partial) { found = candidate; break; }
         }
         if (!found) {
-            found = parent ? new QTreeWidgetItem(parent, {part}) : new QTreeWidgetItem(tree, {part});
+            const auto caption = Localization::displayText(part);
+            found = parent ? new QTreeWidgetItem(parent, {caption}) : new QTreeWidgetItem(tree, {caption});
             found->setData(0, CategoryPathRole, partial);
             applyAppearance(found, inheritSectionColour ? parts.first() : partial);
         }
@@ -347,7 +349,7 @@ void showHelp(QMainWindow *window, const QString &title, std::function<QString()
         window->addDockWidget(Qt::RightDockWidgetArea, dock);
     }
     dock->setProperty("helpRequested", true);
-    dock->setWindowTitle(title);
+    dock->setWindowTitle(Localization::displayText(title));
     dock->renderHtml = std::move(renderHtml);
     dock->refreshHtml(true);
     dock->show();
@@ -367,7 +369,7 @@ void clearHelp(QMainWindow *window) {
     if (!dock) return;
     dock->renderHtml = {};
     dock->setProperty("helpRequested", false);
-    dock->setWindowTitle(QStringLiteral("Подсказка"));
+    dock->setWindowTitle(studio::Localization::text("Подсказка"));
     if (auto *browser = dock->findChild<QTextBrowser *>(QStringLiteral("commandHelpBrowser"))) browser->clear();
     dock->hide();
 }

@@ -1,3 +1,4 @@
+#include "../app/Localization.h"
 #include "../app/ApplicationPaths.h"
 #include "CodeEditor.h"
 #include "../app/ProgramDevices.h"
@@ -680,7 +681,7 @@ QStandardItemModel *completionModel(QObject *parent, const QStringList &aliases,
             item->setForeground(aliases.contains(word) ? syntaxColor("#f0ce80", "#875e0e", lightTheme)
                                                        : syntaxColor("#c6b0e8", "#8250a8", lightTheme));
             if (aliases.contains(word))
-                item->setToolTip(QStringLiteral("Имя порта из настроек проекта"));
+                item->setToolTip(studio::Localization::text("Имя порта из настроек проекта"));
         }
         model->appendRow(item);
     }
@@ -693,7 +694,7 @@ class CodeMinimap final : public QWidget {
   public:
     explicit CodeMinimap(CodeEditor *editor) : QWidget(editor), editor_(editor) {
         setObjectName(QStringLiteral("codeMinimap"));
-        setAccessibleName(QStringLiteral("Миникарта кода"));
+        setAccessibleName(studio::Localization::text("Миникарта кода"));
         setCursor(Qt::PointingHandCursor);
     }
 
@@ -1614,7 +1615,7 @@ void CodeEditor::contextMenuEvent(QContextMenuEvent *event) {
                  blended(colors.color(QPalette::Base), colors.color(QPalette::Text), 0.5).name()));
     const auto command=commandAt(event->pos());
     if(!command.isEmpty()){
-        auto *info=new QAction(QStringLiteral("Информация о команде…"),menu);info->setObjectName("editorCommandInfo");
+        auto *info=new QAction(studio::Localization::text("Информация о команде…"),menu);info->setObjectName("editorCommandInfo");
         menu->insertAction(menu->actions().isEmpty()?nullptr:menu->actions().first(),info);
         connect(info,&QAction::triggered,this,[this,command]{emit commandHelpRequested(command);});
     }

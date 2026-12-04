@@ -1,3 +1,4 @@
+#include "Localization.h"
 #include "MainWindow.h"
 #include "EV3VmCompiler.h"
 #include "PortDeclarations.h"
@@ -48,7 +49,7 @@ void MainWindow::continueWithEv3(std::function<void()> operation) {
     const auto uiThread = thread();
     const auto request = ++m_ev3ConnectionRequest;
     m_ev3Connecting = true;
-    m_stateLabel->setText("Подключение EV3…");
+    m_stateLabel->setText(studio::Localization::text("Подключение EV3…"));
     syncWorkspaceLanguage();
 
     auto *worker = new Ev3ConnectionWorker([usb, rememberedPort, result, uiThread] {
@@ -80,16 +81,16 @@ void MainWindow::continueWithEv3(std::function<void()> operation) {
         }
         if (result->connection && !m_device->isConnected()) {
             m_device->takeConnection(*result->connection);
-            log(usb ? QString("EV3 USB: поиск %1 мс, подключение %2 мс.")
+            log(usb ? studio::Localization::text("EV3 USB: поиск %1 мс, подключение %2 мс.")
                           .arg(result->searchTime).arg(result->connectionTime)
-                    : QString("EV3 Bluetooth: подключение %1 мс.").arg(result->connectionTime));
+                    : studio::Localization::text("EV3 Bluetooth: подключение %1 мс.").arg(result->connectionTime));
         }
         syncWorkspaceLanguage();
         if (!m_device->isConnected()) {
             if (!result->error.isEmpty()) log(result->error);
             showEv3ConnectionDialog(usb ? &result->usbDevices : nullptr);
             if (!m_device->isConnected()) {
-                m_stateLabel->setText("EV3 не подключён");
+                m_stateLabel->setText(studio::Localization::text("EV3 не подключён"));
                 return;
             }
         }
@@ -113,22 +114,22 @@ bool MainWindow::buildEv3Vm(const QString &source, const QString &projectName, i
     auto result = EV3VmCompiler::compile(text, config);
     if (result.program.isEmpty()) {
         if (!result.nativeReason.isEmpty())
-            log(QString("Сборка EV3 через ARM/C++: %1").arg(result.nativeReason));
+            log(studio::Localization::text("Сборка EV3 через ARM/C++: %1").arg(result.nativeReason));
         return false;
     }
-    log(QString("Байткод EV3 собран за %1 мс (%2 байт).")
+    log(studio::Localization::text("Байткод EV3 собран за %1 мс (%2 байт).")
             .arg(timer.elapsed()).arg(result.program.size()));
-    m_stateLabel->setText("Программа для EV3 собрана");
+    m_stateLabel->setText(studio::Localization::text("Программа для EV3 собрана"));
     if (!uploadAfterBuild) {
         const auto directory = QDir(m_projectDir).filePath(".build/brick");
         QDir().mkpath(directory);
         QSaveFile output(QDir(directory).filePath("program.rbf"));
         if (!output.open(QIODevice::WriteOnly) || output.write(result.program) != result.program.size() ||
             !output.commit()) {
-            m_stateLabel->setText("Ошибка сохранения программы EV3");
+            m_stateLabel->setText(studio::Localization::text("Ошибка сохранения программы EV3"));
             QMessageBox::warning(this, "EV3", output.errorString());
         } else {
-            log(QString("Сборка завершена: %1").arg(output.fileName()));
+            log(studio::Localization::text("Сборка завершена: %1").arg(output.fileName()));
         }
         return true;
     }
@@ -137,12 +138,12 @@ bool MainWindow::buildEv3Vm(const QString &source, const QString &projectName, i
         QElapsedTimer uploadTimer;
         uploadTimer.start();
         if (!m_device->uploadVmProgram(program, projectName)) {
-            m_stateLabel->setText("Ошибка загрузки на EV3");
+            m_stateLabel->setText(studio::Localization::text("Ошибка загрузки на EV3"));
             QMessageBox::warning(this, "EV3", m_device->lastError());
             return;
         }
-        log(QString("Загрузка байткода EV3 завершена за %1 мс.").arg(uploadTimer.elapsed()));
-        m_stateLabel->setText("Программа загружена на EV3");
+        log(studio::Localization::text("Загрузка байткода EV3 завершена за %1 мс.").arg(uploadTimer.elapsed()));
+        m_stateLabel->setText(studio::Localization::text("Программа загружена на EV3"));
         showUploadToast();
         refreshHardwareControls();
     });

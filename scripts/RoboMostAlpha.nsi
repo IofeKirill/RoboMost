@@ -43,23 +43,26 @@ Var UpgradeInstall
 Var SelectedComponents
 Var EstimatedSize
 
+!define MUI_LANGDLL_REGISTRY_ROOT "HKCU"
+!define MUI_LANGDLL_REGISTRY_KEY "${UNINSTALL_KEY}"
+!define MUI_LANGDLL_REGISTRY_VALUENAME "Installer Language"
 !define MUI_ICON "${APP_ICON}"
-!define MUI_WELCOMEPAGE_TITLE "Установка RoboMost Alpha"
-!define MUI_WELCOMEPAGE_TEXT "Тестовая сборка ${APP_VERSION}.$\r$\n$\r$\nВыбери нужные компоненты и папку для установки. Ярлыки RoboMost Alpha появятся на рабочем столе и в меню «Пуск»."
+!define MUI_WELCOMEPAGE_TITLE "$(RML_8656018682b9a9)"
+!define MUI_WELCOMEPAGE_TEXT "$(RML_627cc37ab49f74)"
 !define MUI_FINISHPAGE_RUN
 !define MUI_FINISHPAGE_RUN_FUNCTION LaunchRoboMost
-!define MUI_FINISHPAGE_RUN_TEXT "Запустить RoboMost Alpha"
+!define MUI_FINISHPAGE_RUN_TEXT "$(RML_b26de1f2865d28)"
 !define MUI_PAGE_CUSTOMFUNCTION_PRE SkipPagesAfterElevation
 !insertmacro MUI_PAGE_WELCOME
 !define MUI_PAGE_CUSTOMFUNCTION_PRE SkipPagesAfterElevation
-!define MUI_COMPONENTSPAGE_TEXT_TOP "Отметь нужные контроллеры в каждом семействе и выбери нужные режимы. Позже компоненты можно добавить, снова запустив установщик."
+!define MUI_COMPONENTSPAGE_TEXT_TOP "$(RML_b2ecec5dba4a04)"
 !insertmacro MUI_PAGE_COMPONENTS
 !ifdef WEBVIEW2_DOWNLOAD
     Page custom ShowWebView2Page
 !endif
 !define MUI_PAGE_CUSTOMFUNCTION_LEAVE ConfirmDestination
 !define MUI_PAGE_CUSTOMFUNCTION_PRE SkipPagesAfterElevation
-!define MUI_DIRECTORYPAGE_TEXT_TOP "Выбери папку для RoboMost Alpha. Для установки в Program Files Windows запросит права администратора."
+!define MUI_DIRECTORYPAGE_TEXT_TOP "$(RML_7da0375bac9510)"
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
 !define MUI_PAGE_CUSTOMFUNCTION_SHOW ShowFinish
@@ -67,6 +70,8 @@ Var EstimatedSize
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "Russian"
+!insertmacro MUI_LANGUAGE "English"
+!include "${__FILEDIR__}/installer-translations.nsh"
 
 !ifdef WEBVIEW2_SETUP | WEBVIEW2_DOWNLOAD
 !define WEBVIEW2_KEY "Software\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
@@ -91,7 +96,7 @@ Function EnsureWebView2
     ${AndIf} $0 != "0.0.0.0"
         Return
     ${EndIf}
-    DetailPrint "Установка Microsoft Edge WebView2 для блоков и 3D…"
+    DetailPrint "$(RML_9df92d862102eb)"
     InitPluginsDir
     SetOutPath "$PLUGINSDIR"
     File /oname=WebView2Setup.exe "${WEBVIEW2_SETUP}"
@@ -102,9 +107,9 @@ Function EnsureWebView2
     ${OrIf} $0 == "0.0.0.0"
         SetErrorLevel 3
         !ifdef WEBVIEW2_OFFLINE
-            MessageBox MB_OK|MB_ICONSTOP "Не удалось установить Microsoft Edge WebView2 для блоков и 3D. Перезагрузи компьютер и запусти установщик снова." /SD IDOK
+            MessageBox MB_OK|MB_ICONSTOP "$(RML_82ef24df91f6ac)" /SD IDOK
         !else
-            MessageBox MB_OK|MB_ICONSTOP "Для блоков и 3D нужен Microsoft Edge WebView2. Проверь подключение к интернету и запусти установщик снова." /SD IDOK
+            MessageBox MB_OK|MB_ICONSTOP "$(RML_aa32fcbf3a0766)" /SD IDOK
         !endif
         Abort
     ${EndIf}
@@ -123,19 +128,19 @@ Function ShowWebView2Page
         Abort
     ${EndIf}
 
-    !insertmacro MUI_HEADER_TEXT "Microsoft Edge WebView2" "Компонент для блочного редактора и 3D-модели RoboMost"
+    !insertmacro MUI_HEADER_TEXT "Microsoft Edge WebView2" "$(RML_1a90e821b83425)"
     nsDialogs::Create 1018
     Pop $0
     ${If} $0 == error
         Abort
     ${EndIf}
 
-    ${NSD_CreateLabel} 0 0 100% 27u "На этом компьютере не найден Microsoft Edge WebView2 Runtime. Для работы с блоками и 3D его нужно установить отдельно."
+    ${NSD_CreateLabel} 0 0 100% 27u "$(RML_dd911c211a0f64)"
     Pop $0
-    ${NSD_CreateLink} 0 36u 100% 14u "Скачать WebView2 Runtime x64 с сайта Microsoft"
+    ${NSD_CreateLink} 0 36u 100% 14u "$(RML_9f4eab7f2d047b)"
     Pop $0
     ${NSD_OnClick} $0 OpenWebView2Download
-    ${NSD_CreateLabel} 0 62u 100% 34u "Нажми «Далее», чтобы установить RoboMost. WebView2 можно установить сейчас или позже, перед работой с блоками и 3D."
+    ${NSD_CreateLabel} 0 62u 100% 34u "$(RML_f055cd40de7fd6)"
     Pop $0
     nsDialogs::Show
 FunctionEnd
@@ -145,7 +150,7 @@ Function OpenWebView2Download
     ClearErrors
     ExecShell "open" "${WEBVIEW2_DOWNLOAD}"
     ${If} ${Errors}
-        MessageBox MB_OK|MB_ICONINFORMATION "Открой эту ссылку в браузере:$\r$\n${WEBVIEW2_DOWNLOAD}"
+        MessageBox MB_OK|MB_ICONINFORMATION "$(RML_00f2ca32fba316)"
     ${EndIf}
 FunctionEnd
 !endif
@@ -156,7 +161,7 @@ FunctionEnd
         FileOpen $0 "${directory}\RoboMost.exe" a
         ${If} ${Errors}
             SetErrorLevel 2
-            MessageBox MB_OK|MB_ICONEXCLAMATION "Закрой RoboMost Alpha и повтори действие." /SD IDOK
+            MessageBox MB_OK|MB_ICONEXCLAMATION "$(RML_34efc46fcbb51a)" /SD IDOK
             Abort
         ${EndIf}
         FileClose $0
@@ -164,8 +169,9 @@ FunctionEnd
 !macroend
 
 Function .onInit
+    !insertmacro MUI_LANGDLL_DISPLAY
     ${IfNot} ${AtLeastWin10}
-        MessageBox MB_OK|MB_ICONSTOP "Для RoboMost Alpha нужна Windows 10 или 11 x64." /SD IDOK
+        MessageBox MB_OK|MB_ICONSTOP "$(RML_113e8ab1f4f961)" /SD IDOK
         Abort
     ${EndIf}
     SetShellVarContext current
@@ -263,14 +269,14 @@ Function NormalizeDestination
     System::Call 'kernel32::GetFullPathNameW(w "$INSTDIR", i ${NSIS_MAX_STRLEN}, w .r1, p 0) i .r0'
     ${If} $0 == 0
     ${OrIf} $0 >= ${NSIS_MAX_STRLEN}
-        MessageBox MB_OK|MB_ICONEXCLAMATION "Проверь путь к папке для RoboMost Alpha." /SD IDOK
+        MessageBox MB_OK|MB_ICONEXCLAMATION "$(RML_ec17ce077532bd)" /SD IDOK
         Abort
     ${EndIf}
     ${GetRoot} "$1" $0
     ${If} $0 == ""
     ${OrIf} $1 == "$0"
     ${OrIf} $1 == "$0\"
-        MessageBox MB_OK|MB_ICONEXCLAMATION "Выбери отдельную папку для RoboMost Alpha." /SD IDOK
+        MessageBox MB_OK|MB_ICONEXCLAMATION "$(RML_0f187f9949c5ea)" /SD IDOK
         Abort
     ${EndIf}
     StrCpy $0 "$1" 1 -1
@@ -280,7 +286,7 @@ Function NormalizeDestination
     StrCpy $INSTDIR "$1"
     ${If} $INSTDIR == "$PROGRAMFILES32"
     ${OrIf} $INSTDIR == "$PROGRAMFILES64"
-        MessageBox MB_OK|MB_ICONEXCLAMATION "Выбери отдельную папку для RoboMost Alpha внутри Program Files." /SD IDOK
+        MessageBox MB_OK|MB_ICONEXCLAMATION "$(RML_eb4d68dc7ed112)" /SD IDOK
         Abort
     ${EndIf}
 FunctionEnd
@@ -313,7 +319,7 @@ Function CheckSystemPath
         ${If} $0 != -1
             IntOp $1 $0 & 0x400
             ${If} $1 != 0
-                MessageBox MB_OK|MB_ICONEXCLAMATION "Выбери папку Program Files без символических ссылок и точек соединения." /SD IDOK
+                MessageBox MB_OK|MB_ICONEXCLAMATION "$(RML_0de187ba3e3707)" /SD IDOK
                 Abort
             ${EndIf}
         ${EndIf}
@@ -339,7 +345,7 @@ Function CheckDestinationWritable
         ${If} $0 != -1
             IntOp $0 $0 & 0x10
             ${If} $0 == 0
-                MessageBox MB_OK|MB_ICONEXCLAMATION "По выбранному пути находится файл. Выбери папку для RoboMost Alpha." /SD IDOK
+                MessageBox MB_OK|MB_ICONEXCLAMATION "$(RML_c79e6adfa20a53)" /SD IDOK
                 Abort
             ${EndIf}
             ${ExitDo}
@@ -363,7 +369,7 @@ Function CheckDestinationWritable
         ${EndIf}
     ${EndIf}
     SetErrorLevel 5
-    MessageBox MB_OK|MB_ICONEXCLAMATION "В эту папку нельзя записать файлы. Выбери папку с доступом на запись, например предложенную папку в профиле Windows." /SD IDOK
+    MessageBox MB_OK|MB_ICONEXCLAMATION "$(RML_7b5d83807310e3)" /SD IDOK
     Abort
 FunctionEnd
 
@@ -376,7 +382,7 @@ Function CheckExistingDestination
                 ${If} $1 != "."
                 ${AndIf} $1 != ".."
                     FindClose $0
-                    MessageBox MB_OK|MB_ICONEXCLAMATION "В этой папке уже есть файлы. Выбери пустую папку или создай новую." /SD IDOK
+                    MessageBox MB_OK|MB_ICONEXCLAMATION "$(RML_3291788971fc59)" /SD IDOK
                     Abort
                 ${EndIf}
                 FindNext $0 $1
@@ -394,21 +400,21 @@ Function ConfirmRelocation
     ${EndIf}
     ${If} $MachineInstall == 0
     ${AndIf} $IsAdmin != 0
-        MessageBox MB_OK|MB_ICONEXCLAMATION "Для переноса личной копии запусти мастер обычным способом из своей учётной записи." /SD IDOK
+        MessageBox MB_OK|MB_ICONEXCLAMATION "$(RML_f505186ac66d6f)" /SD IDOK
         Abort
     ${EndIf}
     ReadINIStr $0 "$PreviousInstall\${INSTALL_MARKER}" "RoboMost Alpha" "InstallLocation"
     ${If} $PreviousInstall != "${DEFAULT_INSTALL_DIR}"
     ${AndIf} $0 != $PreviousInstall
-        MessageBox MB_OK|MB_ICONEXCLAMATION "Удали предыдущую копию RoboMost Alpha через параметры Windows, затем выбери новую папку." /SD IDOK
+        MessageBox MB_OK|MB_ICONEXCLAMATION "$(RML_f1a3058fcdd3ee)" /SD IDOK
         Abort
     ${EndIf}
     ${IfNot} ${FileExists} "$PreviousInstall\Uninstall.exe"
-        MessageBox MB_OK|MB_ICONEXCLAMATION "Не найден файл удаления предыдущей копии. Для обновления оставь прежнюю папку." /SD IDOK
+        MessageBox MB_OK|MB_ICONEXCLAMATION "$(RML_69a4f99be56a06)" /SD IDOK
         Abort
     ${EndIf}
     !insertmacro CheckApplicationClosed "$PreviousInstall"
-    MessageBox MB_YESNO|MB_ICONQUESTION "После установки в новую папку мастер удалит файлы предыдущей копии RoboMost Alpha.$\r$\n$\r$\n$PreviousInstall$\r$\n$\r$\nТвои проекты и настройки сохранятся. Продолжить?" /SD IDNO IDYES +2
+    MessageBox MB_YESNO|MB_ICONQUESTION "$(RML_1c6f897ac9c529)" /SD IDNO IDYES +2
     Abort
     StrCpy $ConfirmedDestination "$INSTDIR"
 FunctionEnd
@@ -443,7 +449,7 @@ Function ConfirmInPlaceUpgrade
     ${OrIfNot} ${FileExists} "$INSTDIR\Uninstall.exe"
     ${OrIfNot} ${FileExists} "$INSTDIR\distribution-manifest.json"
         SetErrorLevel 4
-        MessageBox MB_OK|MB_ICONSTOP "Не удалось подтвердить установку RoboMost в этой папке. Удали её через параметры Windows или выбери другую папку." /SD IDOK
+        MessageBox MB_OK|MB_ICONSTOP "$(RML_92cc5d3ba6fb9d)" /SD IDOK
         Abort
     ${EndIf}
     System::Call 'kernel32::GetFileAttributesW(w "$INSTDIR\Uninstall.exe") i .r0'
@@ -463,7 +469,7 @@ Function ConfirmInPlaceUpgrade
             Abort
         ${EndIf}
     ${ElseIf} $ConfirmedInPlaceUpgrade != $INSTDIR
-        MessageBox MB_YESNO|MB_DEFBUTTON1|MB_ICONQUESTION "В этой папке уже установлен RoboMost Alpha.$\r$\n$\r$\n$INSTDIR$\r$\n$\r$\nУдалить прежнюю версию и затем установить ${APP_VERSION}? Проекты и настройки сохранятся." /SD IDNO IDYES in_place_upgrade_confirmed
+        MessageBox MB_YESNO|MB_DEFBUTTON1|MB_ICONQUESTION "$(RML_178f665208f2ac)" /SD IDNO IDYES in_place_upgrade_confirmed
         SetErrorLevel 4
         Abort
     in_place_upgrade_confirmed:
@@ -476,7 +482,7 @@ Function UninstallInPlace
     ${If} $UpgradeInstall != 1
         Return
     ${EndIf}
-    DetailPrint "Сохранение изменённых файлов проектов…"
+    DetailPrint "$(RML_36e41b9ea9c0d5)"
     SetShellVarContext current
     StrCpy $2 "$DOCUMENTS\RoboMost\Update backups"
     ${If} $MachineInstall == 1
@@ -486,10 +492,10 @@ Function UninstallInPlace
     Pop $0
     ${If} $0 != 0
         SetErrorLevel 4
-        MessageBox MB_OK|MB_ICONSTOP "Не удалось сохранить изменённые файлы проектов. Удаление прежней версии отменено." /SD IDOK
+        MessageBox MB_OK|MB_ICONSTOP "$(RML_7b134538e08a11)" /SD IDOK
         Abort
     ${EndIf}
-    DetailPrint "Удаление прежней версии RoboMost Alpha…"
+    DetailPrint "$(RML_2bb333a6fa5c26)"
     SetOutPath "$TEMP"
     ClearErrors
     ExecWait '"$INSTDIR\Uninstall.exe" /S _?=$INSTDIR' $0
@@ -497,7 +503,7 @@ Function UninstallInPlace
     ${OrIf} $0 != 0
     ${OrIf} ${FileExists} "$INSTDIR\RoboMost.exe"
         SetErrorLevel 4
-        MessageBox MB_OK|MB_ICONSTOP "Не удалось удалить прежнюю версию. Установка новой версии остановлена." /SD IDOK
+        MessageBox MB_OK|MB_ICONSTOP "$(RML_b5303987b611c2)" /SD IDOK
         Abort
     ${EndIf}
 FunctionEnd
@@ -511,7 +517,7 @@ Function ElevateForProgramFiles
     StrCpy $MachineInstall 0
     StrCpy $PreviousInstall "$PreviousUserInstall"
     Call ConfirmRelocation
-    MessageBox MB_YESNO|MB_ICONQUESTION "Для выбранной папки нужны права администратора. RoboMost Alpha будет доступен всем пользователям этого компьютера.$\r$\n$\r$\nЗапросить права и продолжить установку?" IDYES +2
+    MessageBox MB_YESNO|MB_ICONQUESTION "$(RML_a89a7303c33869)" IDYES +2
     Abort
 
     ; Only remove the old per-user copy after the elevated process registers success.
@@ -525,7 +531,7 @@ Function ElevateForProgramFiles
     ExecShellWait "runas" "$EXEPATH" "/ElevatedSetup=$3 /ComponentsV2=$SelectedComponents /D=$INSTDIR" SW_SHOWNORMAL
     ${If} ${Errors}
         BringToFront
-        MessageBox MB_OK|MB_ICONINFORMATION "Windows не выдала права для этой папки. Можно повторить запрос или выбрать папку с доступом на запись." /SD IDOK
+        MessageBox MB_OK|MB_ICONINFORMATION "$(RML_e46d1618d1ceef)" /SD IDOK
         Abort
     ${EndIf}
     ReadRegStr $0 HKLM "${UNINSTALL_KEY}" "CompletedSetupAttempt"
@@ -543,7 +549,7 @@ Function ElevateForProgramFiles
         Call RemovePreviousInstall
         ${If} $RemovedPrevious == 0
             BringToFront
-            MessageBox MB_OK|MB_ICONEXCLAMATION "Новая копия установлена. Прежнюю личную копию можно удалить через параметры Windows.$\r$\n$PreviousUserInstall" /SD IDOK
+            MessageBox MB_OK|MB_ICONEXCLAMATION "$(RML_67ef2f55b39c0e)" /SD IDOK
         ${EndIf}
     ${EndIf}
     SetErrorLevel 0
@@ -575,7 +581,7 @@ FunctionEnd
     Pop $0
     ${If} $0 != 0
         SetErrorLevel 5
-        MessageBox MB_OK|MB_ICONSTOP "Не удалось подготовить или установить выбранные компоненты RoboMost. Подробности можно посмотреть в журнале установки." /SD IDOK
+        MessageBox MB_OK|MB_ICONSTOP "$(RML_4874dc301f1264)" /SD IDOK
         Abort
     ${EndIf}
 !macroend
@@ -583,7 +589,7 @@ FunctionEnd
 !macro CheckCopyResult
     ${If} ${Errors}
         SetErrorLevel 5
-        MessageBox MB_OK|MB_ICONSTOP "Не удалось записать все файлы RoboMost Alpha." /SD IDOK
+        MessageBox MB_OK|MB_ICONSTOP "$(RML_e08a4f94cf92db)" /SD IDOK
         Abort
     ${EndIf}
 !macroend
@@ -603,7 +609,7 @@ FunctionEnd
     !endif
 !macroend
 
-Section "Основное приложение" ComponentCore
+Section "$(RML_02bae754169ee4)" ComponentCore
     SectionIn RO
     Call ConfirmDestination
     !insertmacro CheckApplicationClosed "$INSTDIR"
@@ -622,7 +628,7 @@ Section "Основное приложение" ComponentCore
     SetOutPath "$PLUGINSDIR"
     File /oname=ComponentPlan.json "${COMPONENT_PLAN}"
     File /oname=install-components.ps1 "${COMPONENT_SCRIPT}"
-    DetailPrint "Подготовка выбранных компонентов…"
+    DetailPrint "$(RML_48a37ad1edd218)"
     !insertmacro RunComponentScript "Prepare"
     Call UninstallInPlace
     !insertmacro InstallFiles "core"
@@ -658,10 +664,10 @@ Section "Mega 2560" ComponentMega
 SectionEnd
 SectionGroupEnd
 
-Section "3D-модель" ComponentSim3D
+Section "$(RML_2ec4b47400dd45)" ComponentSim3D
 SectionEnd
 
-Section "Аквароботы" ComponentAqua
+Section "$(RML_e6553a39407dcc)" ComponentAqua
     !insertmacro InstallComponent "aquarobots"
 SectionEnd
 
@@ -690,18 +696,18 @@ SectionEnd
 !insertmacro ForEachDependency DependencySection
 
 Section "-Finish"
-    DetailPrint "Регистрация установленных компонентов…"
+    DetailPrint "$(RML_3b3bd0449136f4)"
     !insertmacro RunComponentScript "Finish"
     !ifdef DESKTOP_RUNTIME_SCRIPT
         ${If} ${FileExists} "$INSTDIR\toolchains\desktop\bin\g++.exe"
         ${AndIf} ${FileExists} "$INSTDIR\runtime\ev3.h"
-            DetailPrint "Подготовка библиотеки EV3 для 2D и 3D…"
+            DetailPrint "$(RML_48469b32b42fe6)"
             SetOutPath "$PLUGINSDIR"
             File /oname=prepare-desktop-runtime.ps1 "${DESKTOP_RUNTIME_SCRIPT}"
             nsExec::ExecToLog '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$PLUGINSDIR\prepare-desktop-runtime.ps1" -Bundle "$INSTDIR"'
             Pop $0
             ${If} $0 != 0
-                DetailPrint "Библиотека EV3 будет собрана при запуске модели."
+                DetailPrint "$(RML_c704f38ccb21dd)"
             ${EndIf}
         ${EndIf}
     !endif
@@ -713,7 +719,7 @@ Section "-Finish"
     WriteINIStr "$INSTDIR\${INSTALL_MARKER}" "Components" "Selected" "$SelectedComponents"
     ${If} ${Errors}
         SetErrorLevel 5
-        MessageBox MB_OK|MB_ICONSTOP "В выбранную папку нельзя записать файлы. Выбери папку, к которой есть доступ." /SD IDOK
+        MessageBox MB_OK|MB_ICONSTOP "$(RML_c6f7bb87ea3cd7)" /SD IDOK
         Abort
     ${EndIf}
     WriteUninstaller "$INSTDIR\Uninstall.exe"
@@ -721,7 +727,7 @@ Section "-Finish"
     Call RemovePreviousInstall
     ${If} $RemovedPrevious == 0
         SetErrorLevel 4
-        MessageBox MB_OK|MB_ICONSTOP "Не удалось удалить предыдущую копию. Закрой RoboMost Alpha и попробуй ещё раз." /SD IDOK
+        MessageBox MB_OK|MB_ICONSTOP "$(RML_bd399fb6a3aa16)" /SD IDOK
         Abort
     ${EndIf}
     SetOutPath "$INSTDIR"
@@ -730,7 +736,7 @@ Section "-Finish"
     WriteRegStr SHCTX "${UNINSTALL_KEY}" "DisplayName" "${APP}"
     WriteRegStr SHCTX "${UNINSTALL_KEY}" "DisplayVersion" "${APP_VERSION}"
     WriteRegStr SHCTX "${UNINSTALL_KEY}" "InstallDate" "$2$1$0"
-    WriteRegStr SHCTX "${UNINSTALL_KEY}" "Publisher" "Иофе Кирилл Дмитриевич"
+    WriteRegStr SHCTX "${UNINSTALL_KEY}" "Publisher" "$(RML_9578f8d4c09419)"
     WriteRegStr SHCTX "${UNINSTALL_KEY}" "InstallLocation" "$INSTDIR"
     WriteRegStr SHCTX "${UNINSTALL_KEY}" "DisplayIcon" "$INSTDIR\RoboMost.exe"
     WriteRegStr SHCTX "${UNINSTALL_KEY}" "UninstallString" '$\"$INSTDIR\Uninstall.exe$\"'
@@ -742,7 +748,7 @@ Section "-Finish"
     CreateShortcut "$DESKTOP\RoboMost Alpha.lnk" "$INSTDIR\RoboMost.exe" "" "$INSTDIR\RoboMost.exe" 0 SW_SHOWNORMAL "" "${APP}"
     ${If} ${Errors}
         SetErrorLevel 6
-        MessageBox MB_OK|MB_ICONSTOP "Файлы RoboMost Alpha скопированы, но мастер не смог зарегистрировать установку или создать ярлыки." /SD IDOK
+        MessageBox MB_OK|MB_ICONSTOP "$(RML_38b8bad363ffde)" /SD IDOK
         Abort
     ${EndIf}
     ${If} $MachineInstall == 1
@@ -815,30 +821,31 @@ Function RestoreSelectedComponents
 FunctionEnd
 
 !insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
-    !insertmacro MUI_DESCRIPTION_TEXT ${ComponentCore} "Интерфейс RoboMost и общие файлы программы."
-    !insertmacro MUI_DESCRIPTION_TEXT ${ComponentLego} "Выбери контроллеры LEGO, с которыми работаешь."
-    !insertmacro MUI_DESCRIPTION_TEXT ${ComponentEv3} "C++, блок-схемы, подключение и модель EV3."
-    !insertmacro MUI_DESCRIPTION_TEXT ${ComponentNxt} "NXC, подключение и модель Mindstorms NXT."
-    !insertmacro MUI_DESCRIPTION_TEXT ${ComponentSpike} "Python и блоки для SPIKE Prime и Essential."
-    !insertmacro MUI_DESCRIPTION_TEXT ${ComponentZmrobo} "Программы, подключение и симуляция контроллеров ZMROBO."
-    !insertmacro MUI_DESCRIPTION_TEXT ${ComponentE6} "Python, блоки и блок-схемы для ZMROBO E6."
-    !insertmacro MUI_DESCRIPTION_TEXT ${ComponentM6} "Python, блоки и блок-схемы для ZMROBO M6."
-    !insertmacro MUI_DESCRIPTION_TEXT ${ComponentE7} "Python, блоки и блок-схемы для ZMROBO E7."
-    !insertmacro MUI_DESCRIPTION_TEXT ${ComponentArduino} "Выбери платы для редактора схем и компилятора Arduino."
-    !insertmacro MUI_DESCRIPTION_TEXT ${ComponentUno} "Arduino Uno R3 в редакторе схем и моделях роботов."
-    !insertmacro MUI_DESCRIPTION_TEXT ${ComponentNano} "Arduino Nano на ATmega328P в редакторе схем."
-    !insertmacro MUI_DESCRIPTION_TEXT ${ComponentMega} "Arduino Mega 2560 в редакторе схем."
-    !insertmacro MUI_DESCRIPTION_TEXT ${ComponentSim3D} "Трёхмерные поля, роботы и физика. Для программирования робота выбери также его платформу."
-    !insertmacro MUI_DESCRIPTION_TEXT ${ComponentAqua} "Водные полигоны и роботы EV3, ZMROBO E6 и Arduino Uno."
+    !insertmacro MUI_DESCRIPTION_TEXT ${ComponentCore} "$(RML_9abddded2fd00f)"
+    !insertmacro MUI_DESCRIPTION_TEXT ${ComponentLego} "$(RML_da1140c9e63896)"
+    !insertmacro MUI_DESCRIPTION_TEXT ${ComponentEv3} "$(RML_40c6b0f0d6b65c)"
+    !insertmacro MUI_DESCRIPTION_TEXT ${ComponentNxt} "$(RML_39c4ba05566e35)"
+    !insertmacro MUI_DESCRIPTION_TEXT ${ComponentSpike} "$(RML_5d233cbe526202)"
+    !insertmacro MUI_DESCRIPTION_TEXT ${ComponentZmrobo} "$(RML_88e0c4bfdf71e4)"
+    !insertmacro MUI_DESCRIPTION_TEXT ${ComponentE6} "$(RML_f3d55c8cd07094)"
+    !insertmacro MUI_DESCRIPTION_TEXT ${ComponentM6} "$(RML_c1dd41db76099e)"
+    !insertmacro MUI_DESCRIPTION_TEXT ${ComponentE7} "$(RML_2755797bbdc9b6)"
+    !insertmacro MUI_DESCRIPTION_TEXT ${ComponentArduino} "$(RML_1d5e97951e48bd)"
+    !insertmacro MUI_DESCRIPTION_TEXT ${ComponentUno} "$(RML_71d37517a3300d)"
+    !insertmacro MUI_DESCRIPTION_TEXT ${ComponentNano} "$(RML_e799f2a298ed26)"
+    !insertmacro MUI_DESCRIPTION_TEXT ${ComponentMega} "$(RML_9ac1e3c7ce4aec)"
+    !insertmacro MUI_DESCRIPTION_TEXT ${ComponentSim3D} "$(RML_781047d0ee0261)"
+    !insertmacro MUI_DESCRIPTION_TEXT ${ComponentAqua} "$(RML_6f55c26c67d720)"
 !insertmacro MUI_FUNCTION_DESCRIPTION_END
 
 Function un.onInit
+    !insertmacro MUI_UNGETLANGUAGE
     SetShellVarContext current
     SetRegView 64
     GetFullPathName $INSTDIR "$INSTDIR"
     ReadINIStr $0 "$INSTDIR\${INSTALL_MARKER}" "RoboMost Alpha" "InstallLocation"
     ${If} $0 != $INSTDIR
-        MessageBox MB_OK|MB_ICONSTOP "Запусти удаление RoboMost Alpha через параметры Windows." /SD IDOK
+        MessageBox MB_OK|MB_ICONSTOP "$(RML_415cc694fdfdb9)" /SD IDOK
         Abort
     ${EndIf}
     ReadINIStr $MachineInstall "$INSTDIR\${INSTALL_MARKER}" "RoboMost Alpha" "MachineInstall"
@@ -858,7 +865,7 @@ Function un.onInit
             ClearErrors
             ExecShell "runas" "$INSTDIR\Uninstall.exe"
             ${If} ${Errors}
-                MessageBox MB_OK|MB_ICONINFORMATION "Для удаления общей установки нужны права администратора." /SD IDOK
+                MessageBox MB_OK|MB_ICONINFORMATION "$(RML_e25cbf8a0e68a6)" /SD IDOK
                 SetErrorLevel 5
             ${EndIf}
             Quit

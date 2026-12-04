@@ -1,3 +1,4 @@
+#include "../app/Localization.h"
 #include "CircuitWorkspace.h"
 #include "../app/InstalledComponents.h"
 #include "../app/UserPaths.h"
@@ -328,7 +329,7 @@ public:
             std::function<void(PinRef)> clicked)
         :QGraphicsEllipseItem(-3.8,-3.8,7.6,7.6,parent),ref_(ref),label_(label),clicked_(std::move(clicked)) {
         setPos(position);setZValue(8);setCursor(Qt::CrossCursor);setAcceptedMouseButtons(Qt::LeftButton);
-        setToolTip(label.isEmpty()?QString():label+QStringLiteral("\nЩелчок начинает или завершает провод"));
+        setToolTip(label.isEmpty()?QString():label+studio::Localization::text("\nЩелчок начинает или завершает провод"));
         setData(0,QStringLiteral("circuitPin"));setData(1,ref.key());
     }
     const PinRef &ref() const{return ref_;}
@@ -445,7 +446,7 @@ private:
 
 class RotationHandle final : public QGraphicsItem {
 public:
-    explicit RotationHandle(){setZValue(90);setCursor(Qt::CrossCursor);setToolTip(QStringLiteral("Перетащи стрелку, чтобы повернуть деталь. Ctrl — шаг 45°, Shift — 90°."));setData(0,QStringLiteral("circuitRotationHandle"));}
+    explicit RotationHandle(){setZValue(90);setCursor(Qt::CrossCursor);setToolTip(studio::Localization::text("Перетащи стрелку, чтобы повернуть деталь. Ctrl — шаг 45°, Shift — 90°."));setData(0,QStringLiteral("circuitRotationHandle"));}
     QRectF boundingRect() const override{return {-12,-12,24,24};}
     QPainterPath shape() const override{QPainterPath path;path.addEllipse(boundingRect());return path;}
     void paint(QPainter *p,const QStyleOptionGraphicsItem*,QWidget*) override{
@@ -460,7 +461,7 @@ public:
 class WireItem final : public QGraphicsItem {
 public:
     WireItem(QString wireId,std::function<void(QPointF)> insert):id(std::move(wireId)),insert_(std::move(insert)) {
-        setFlags(ItemIsSelectable);setZValue(10);setToolTip(QStringLiteral("Провод: двойной щелчок добавляет точку маршрута"));
+        setFlags(ItemIsSelectable);setZValue(10);setToolTip(studio::Localization::text("Провод: двойной щелчок добавляет точку маршрута"));
         setData(0,QStringLiteral("circuitWire"));setData(1,id);
     }
     QRectF boundingRect() const override {return path.boundingRect().adjusted(-8,-8,8,8);}
@@ -584,7 +585,7 @@ public:
     void notify() {
         const bool next=encoded(doc)!=saved;
         if(changed!=next){changed=next;emit q->modifiedChanged(next);}
-        projectLabel->setText((path.isEmpty()?QStringLiteral("Новая схема"):QFileInfo(path).fileName())+(changed?QStringLiteral(" *"):QString()));
+        projectLabel->setText((path.isEmpty()?studio::Localization::text("Новая схема"):QFileInfo(path).fileName())+(changed?QStringLiteral(" *"):QString()));
     }
     void markSaved(){saved=encoded(doc);undo->setClean();for(auto *e:editors)e->markSaved();notify();}
     void beginDrag(){beforeDrag=graph();QTimer::singleShot(0,q,[this]{updateProperties();});}
@@ -639,7 +640,7 @@ public:
         QMenu menu(q);menu.setObjectName("circuitContextMenu");
         QAction *info=nullptr;
         QString type;
-        if(part){type=part->type;if(!part->isSelected()){scene->clearSelection();part->setSelected(true);}info=menu.addAction(QStringLiteral("Информация о компоненте…"));info->setObjectName("circuitComponentInfo");menu.addSeparator();
+        if(part){type=part->type;if(!part->isSelected()){scene->clearSelection();part->setSelected(true);}info=menu.addAction(studio::Localization::text("Информация о компоненте…"));info->setObjectName("circuitComponentInfo");menu.addSeparator();
             for(const auto &name:{"circuitRotate","circuitCopy","circuitDelete"})if(auto *action=q->findChild<QAction*>(name))menu.addAction(action);
         }else if(auto *fit=q->findChild<QAction*>("circuitFit"))menu.addAction(fit);
         const auto chosen=menu.exec(screen);
@@ -752,7 +753,7 @@ public:
         pending={};pendingRoute.clear();
         if(wirePreview){scene->removeItem(wirePreview);delete wirePreview;wirePreview=nullptr;}
         view->setDragMode(QGraphicsView::RubberBandDrag);view->viewport()->unsetCursor();indicateContacts();
-        if(message)state->setText(QStringLiteral("Рисование провода отменено"));
+        if(message)state->setText(studio::Localization::text("Рисование провода отменено"));
     }
     void pinClicked(PinRef pin) {
         if(pending.componentId.isEmpty()){
@@ -760,7 +761,7 @@ public:
             wirePreview=new QGraphicsPathItem;wirePreview->setData(0,QStringLiteral("wirePreview"));
             wirePreview->setZValue(100);wirePreview->setAcceptedMouseButtons(Qt::NoButton);scene->addItem(wirePreview);
             view->setDragMode(QGraphicsView::NoDrag);view->viewport()->setCursor(Qt::CrossCursor);updatePreview();indicateContacts();
-            state->setText(QStringLiteral("Веди провод мышью. Щелчок — поворот, контакт — завершение, Esc — отмена"));
+            state->setText(studio::Localization::text("Веди провод мышью. Щелчок — поворот, контакт — завершение, Esc — отмена"));
             return;
         }
         if(pin==pending)return;
@@ -769,10 +770,10 @@ public:
         // Retire the graphics mouse handler before rebuilding its scene.
         QTimer::singleShot(0,q,[this,from,pin,route]{
             for(const auto &wire:doc.wires)if((wire.from==from&&wire.to==pin)||(wire.from==pin&&wire.to==from)){
-                state->setText(QStringLiteral("Эти контакты уже соединены проводом"));return;
+                state->setText(studio::Localization::text("Эти контакты уже соединены проводом"));return;
             }
             const auto before=graph();CircuitWire wire;wire.id=CircuitDocument::newId();wire.from=from;wire.to=pin;wire.route=route;
-            doc.wires.append(wire);record(before,QStringLiteral("Провод"));state->setText(QStringLiteral("Провод готов"));
+            doc.wires.append(wire);record(before,QStringLiteral("Провод"));state->setText(studio::Localization::text("Провод готов"));
         });
     }
     bool canvasPress(const QPointF &position,Qt::MouseButton button) {
@@ -944,7 +945,7 @@ public:
     void addNumberParameter(const QString &id,const QString &key,double value) {
         QString label=key;QList<QPair<QString,double>> units;
         if(key=="address"){
-            auto *spin=new QSpinBox(properties);spin->setObjectName("parameter_address");spin->setRange(0,127);spin->setDisplayIntegerBase(16);spin->setPrefix("0x");spin->setValue(int(value));form->addRow(QStringLiteral("Адрес устройства"),spin);
+            auto *spin=new QSpinBox(properties);spin->setObjectName("parameter_address");spin->setRange(0,127);spin->setDisplayIntegerBase(16);spin->setPrefix("0x");spin->setValue(int(value));form->addRow(studio::Localization::text("Адрес устройства"),spin);
             QObject::connect(spin,&QSpinBox::editingFinished,q,[this,spin,id]{const auto before=graph();if(auto *component=doc.component(id)){component->parameters["address"]=spin->value();record(before,QStringLiteral("Адрес устройства"),false,false);}});return;
         }
         if(key=="resistance"){label=QStringLiteral("Сопротивление");units={{QStringLiteral("Ом"),1},{QStringLiteral("кОм"),1000},{QStringLiteral("МОм"),1e6}};}
@@ -981,7 +982,7 @@ public:
         else if(key=="groundPin")label=QStringLiteral("Вывод земли");
         if(labels.contains(key))label=labels.value(key);
         if(key.size()>6&&key.startsWith("output")&&key.at(6).isDigit()&&key.mid(6).toInt()<=20){
-            auto *choice=new QComboBox(properties);choice->setObjectName("parameter_"+key);choice->addItem(QStringLiteral("Вход"),-1);choice->addItem(QStringLiteral("Низкий уровень (0)"),0);choice->addItem(QStringLiteral("Высокий уровень (1)"),1);choice->setCurrentIndex(qMax(0,choice->findData(int(value))));form->addRow(QStringLiteral("Вывод P")+key.mid(6),choice);
+            auto *choice=new QComboBox(properties);choice->setObjectName("parameter_"+key);choice->addItem(studio::Localization::text("Вход"),-1);choice->addItem(studio::Localization::text("Низкий уровень (0)"),0);choice->addItem(studio::Localization::text("Высокий уровень (1)"),1);choice->setCurrentIndex(qMax(0,choice->findData(int(value))));form->addRow(studio::Localization::text("Вывод P")+key.mid(6),choice);
             QObject::connect(choice,QOverload<int>::of(&QComboBox::currentIndexChanged),q,[this,choice,id,key]{const auto before=graph();if(auto *c=doc.component(id)){c->parameters[key]=choice->currentData().toInt();record(before,QStringLiteral("Состояние вывода"),false,false);}});return;
         }
         auto *row=new QWidget(properties);auto *layout=new QHBoxLayout(row);layout->setContentsMargins(0,0,0,0);layout->setSpacing(4);
@@ -1055,7 +1056,7 @@ public:
         if(next.isEmpty()){properties->hide();return;}
         auto *head=new QWidget(properties);auto *headLayout=new QHBoxLayout(head);headLayout->setContentsMargins(0,0,0,0);
         auto *title=new QLabel(head);title->setWordWrap(true);auto font=title->font();font.setBold(true);title->setFont(font);headLayout->addWidget(title,1);
-        auto *close=new QToolButton(head);close->setText(QStringLiteral("×"));close->setToolTip(QStringLiteral("Скрыть параметры"));headLayout->addWidget(close);form->addRow(head);
+        auto *close=new QToolButton(head);close->setText(QStringLiteral("×"));close->setToolTip(studio::Localization::text("Скрыть параметры"));headLayout->addWidget(close);form->addRow(head);
         QObject::connect(close,&QToolButton::clicked,q,[this]{properties->hide();});
         if(auto *c=doc.component(id)){
             const auto *def=ComponentCatalog::find(c->typeId);title->setText(def?def->name:c->typeId);
@@ -1077,7 +1078,7 @@ public:
                 if(key.startsWith("_")||key=="sensitivity"||key=="polarized"||key=="model"||key=="mcu"||key=="fqbn"||key=="rows"||key=="rails"||key=="railHoles"||key=="railSplitAt"||key=="frequencyHz")continue;
                 if(value.isDouble())addNumberParameter(id,key,value.toDouble());
                 else if(value.isBool()){
-                    auto *check=new QCheckBox(key=="closed"?QStringLiteral("Замкнут"):key=="usbPowered"?QStringLiteral("Питание от USB"):key=="motion"?QStringLiteral("Обнаружено движение"):key=="active"?QStringLiteral("Сигнал приёмника активен"):key=="commonAnode"?QStringLiteral("Общий анод"):key=="transmitting"?QStringLiteral("Кнопка пульта удерживается"):key,properties);check->setObjectName("parameter_"+key);check->setChecked(value.toBool());form->addRow(check);
+                    auto *check=new QCheckBox(key=="closed"?studio::Localization::text("Замкнут"):key=="usbPowered"?studio::Localization::text("Питание от USB"):key=="motion"?studio::Localization::text("Обнаружено движение"):key=="active"?studio::Localization::text("Сигнал приёмника активен"):key=="commonAnode"?studio::Localization::text("Общий анод"):key=="transmitting"?studio::Localization::text("Кнопка пульта удерживается"):key,properties);check->setObjectName("parameter_"+key);check->setChecked(value.toBool());form->addRow(check);
                     QObject::connect(check,&QCheckBox::toggled,q,[this,id,key](bool on){const auto before=graph();if(auto *c=doc.component(id)){c->parameters[key]=on;record(before,QStringLiteral("Параметр"),false,key=="usbPowered");}});
                 }else if(value.isString()){
                     if(key=="color"){
@@ -1085,34 +1086,34 @@ public:
                     }else if(key=="waveform"||key=="mode"){
                         auto *choice=new QComboBox(properties);choice->setObjectName("parameter_"+key);
                         const QList<QPair<QString,QString>> values=key=="waveform"?QList<QPair<QString,QString>>{{QStringLiteral("Синус"),"sine"},{QStringLiteral("Меандр"),"square"},{QStringLiteral("Треугольник"),"triangle"}}:QList<QPair<QString,QString>>{{QStringLiteral("Напряжение"),"voltage"},{QStringLiteral("Ток"),"current"},{QStringLiteral("Сопротивление"),"resistance"}};
-                        for(const auto &entry:values)choice->addItem(entry.first,entry.second);choice->setCurrentIndex(qMax(0,choice->findData(value.toString())));form->addRow(key=="waveform"?QStringLiteral("Форма сигнала"):QStringLiteral("Измерение"),choice);
+                        for(const auto &entry:values)choice->addItem(entry.first,entry.second);choice->setCurrentIndex(qMax(0,choice->findData(value.toString())));form->addRow(key=="waveform"?studio::Localization::text("Форма сигнала"):studio::Localization::text("Измерение"),choice);
                         QObject::connect(choice,QOverload<int>::of(&QComboBox::currentIndexChanged),q,[this,choice,id,key]{const auto before=graph();if(auto *c=doc.component(id)){c->parameters[key]=choice->currentData().toString();record(before,QStringLiteral("Параметр"),false,false);}});
                     }else{
                         static const QMap<QString,QString> labels={{"switches",QStringLiteral("Включённые секции")},{"pressedKey",QStringLiteral("Нажатая клавиша")},{"powerPin",QStringLiteral("Вывод питания")},{"groundPin",QStringLiteral("Вывод земли")},{"text",QStringLiteral("Текст")}};
                         if(!labels.contains(key))continue;
                         auto *edit=new QLineEdit(value.toString(),properties);edit->setObjectName("parameter_"+key);form->addRow(labels.value(key),edit);
-                        if(key=="switches")edit->setPlaceholderText(QStringLiteral("Например: 1,3"));
-                        if(key=="pressedKey")edit->setPlaceholderText(QStringLiteral("0–9, A–D, *, #; пусто — отпущена"));
+                        if(key=="switches")edit->setPlaceholderText(studio::Localization::text("Например: 1,3"));
+                        if(key=="pressedKey")edit->setPlaceholderText(studio::Localization::text("0–9, A–D, *, #; пусто — отпущена"));
                         QObject::connect(edit,&QLineEdit::editingFinished,q,[this,edit,id,key]{const auto before=graph();if(auto *c=doc.component(id)){c->parameters[key]=edit->text();record(before,QStringLiteral("Параметр"),false,false);}});
                     }
                 }
             }
             if(def&&def->model=="led"){
-                auto *voltage=new QLabel(properties);voltage->setObjectName("componentVoltageReading");form->addRow(QStringLiteral("Напряжение на LED"),voltage);
-                auto *current=new QLabel(properties);current->setObjectName("componentCurrentReading");form->addRow(QStringLiteral("Ток через LED"),current);
-                auto *hint=new QLabel(QStringLiteral("Показания появятся после запуска модели."),properties);hint->setWordWrap(true);form->addRow(hint);updateComponentReadout();
+                auto *voltage=new QLabel(properties);voltage->setObjectName("componentVoltageReading");form->addRow(studio::Localization::text("Напряжение на LED"),voltage);
+                auto *current=new QLabel(properties);current->setObjectName("componentCurrentReading");form->addRow(studio::Localization::text("Ток через LED"),current);
+                auto *hint=new QLabel(studio::Localization::text("Показания появятся после запуска модели."),properties);hint->setWordWrap(true);form->addRow(hint);updateComponentReadout();
             }
             if(stepperMotor(c->typeId)){
-                auto *position=new QLabel(properties);position->setObjectName("componentPositionReading");position->setWordWrap(true);form->addRow(QStringLiteral("Положение вала"),position);
-                auto *hint=new QLabel(QStringLiteral("Вращение задаётся подключённым драйвером и программой."),properties);hint->setWordWrap(true);form->addRow(hint);updateComponentReadout();
+                auto *position=new QLabel(properties);position->setObjectName("componentPositionReading");position->setWordWrap(true);form->addRow(studio::Localization::text("Положение вала"),position);
+                auto *hint=new QLabel(studio::Localization::text("Вращение задаётся подключённым драйвером и программой."),properties);hint->setWordWrap(true);form->addRow(hint);updateComponentReadout();
             }
-            if(form->rowCount()==1)form->addRow(new QLabel(parts.value(id)&&!parts.value(id)->controls.isEmpty()?QStringLiteral("Управление — на самой детали."):QStringLiteral("Параметры не требуются"),properties));
+            if(form->rowCount()==1)form->addRow(new QLabel(parts.value(id)&&!parts.value(id)->controls.isEmpty()?studio::Localization::text("Управление — на самой детали."):studio::Localization::text("Параметры не требуются"),properties));
         }else if(auto *w=wire(wireId)){
-            title->setText(QStringLiteral("Провод: %1 → %2").arg(displayPin(w->from),displayPin(w->to)));
+            title->setText(studio::Localization::text("Провод: %1 → %2").arg(displayPin(w->from),displayPin(w->to)));
             addColorPalette(QStringLiteral("Цвет провода"),"wireColor",w->color,[this,wireId](const QColor &color){const auto before=graph();if(auto *w=wire(wireId)){w->color=color;record(before,QStringLiteral("Цвет провода"),false,false);}});
-            auto *clear=new QPushButton(QStringLiteral("Сбросить маршрут"),properties);form->addRow(clear);
+            auto *clear=new QPushButton(studio::Localization::text("Сбросить маршрут"),properties);form->addRow(clear);
             QObject::connect(clear,&QPushButton::clicked,q,[this,wireId]{const auto before=graph();if(auto *w=wire(wireId))w->route.clear();record(before,QStringLiteral("Маршрут провода"));});
-            auto *hint=new QLabel(QStringLiteral("Двойной щелчок добавляет поворот. Точки маршрута можно перетаскивать."),properties);hint->setWordWrap(true);form->addRow(hint);
+            auto *hint=new QLabel(studio::Localization::text("Двойной щелчок добавляет поворот. Точки маршрута можно перетаскивать."),properties);hint->setWordWrap(true);form->addRow(hint);
             for(int i=0;i<w->route.size();++i){auto *point=new WaypointItem(w->route[i],wireItems.value(wireId),[this]{beginDrag();},[this,wireId,i](QPointF p){if(auto *w=wire(wireId))if(i<w->route.size())w->route[i]=p;updateWirePaths();},[this]{endDrag();});point->setData(0,QStringLiteral("wireWaypoint"));point->setData(1,wireId);point->setData(2,i);}
         }
         if(workspaceTabs->currentIndex()==1){properties->show();positionProperties();}else properties->hide();
@@ -1153,7 +1154,7 @@ public:
         for(auto it=doc.sources.begin();it!=doc.sources.end();++it)addEditor(it.key(),it.value());loadingSources=false;
     }
     void addSourceDialog() {
-        bool ok=false;const QString name=QInputDialog::getText(q,QStringLiteral("Новый исходный файл"),QStringLiteral("Имя (.ino, .cpp или .h):"),QLineEdit::Normal,QStringLiteral("module.h"),&ok);
+        bool ok=false;const QString name=QInputDialog::getText(q,studio::Localization::text("Новый исходный файл"),studio::Localization::text("Имя (.ino, .cpp или .h):"),QLineEdit::Normal,QStringLiteral("module.h"),&ok);
         if(!ok)return;if(!CircuitDocument::validSourceName(name)){error(QStringLiteral("Недопустимое имя исходного файла"));return;}
         if(editors.contains(name)){sources->setCurrentWidget(editors[name]);return;}
         q->setSourceFile(name,QString());sources->setCurrentWidget(editors[name]);
@@ -1161,7 +1162,7 @@ public:
     void removeSource(int index) {
         if(index<0)return;const auto name=sources->tabText(index);
         if(doc.sources.size()<=1){error(QStringLiteral("В проекте должен остаться хотя бы один исходный файл"));return;}
-        if(QMessageBox::question(q,QStringLiteral("Удалить файл"),QStringLiteral("Удалить %1 из проекта?").arg(name))!=QMessageBox::Yes)return;
+        if(QMessageBox::question(q,studio::Localization::text("Удалить файл"),studio::Localization::text("Удалить %1 из проекта?").arg(name))!=QMessageBox::Yes)return;
         haltSimulation();auto *w=sources->widget(index);sources->removeTab(index);editors.remove(name);doc.sources.remove(name);delete w;notify();
     }
     QByteArray fingerprint() const {
@@ -1189,14 +1190,14 @@ public:
         if(tool->monitoring()){
             const auto generation=operationGeneration;const auto expected=fingerprint();const auto expectedPort=ports->currentText().trimmed();
             afterMonitorStop=[this,simulate,upload,generation,expected,expectedPort]{if(generation==operationGeneration&&expected==fingerprint()&&expectedPort==ports->currentText().trimmed())compile(simulate,upload);};
-            state->setText(QStringLiteral("Закрываем сообщения платы перед загрузкой…"));tool->stop();return;
+            state->setText(studio::Localization::text("Закрываем сообщения платы перед загрузкой…"));tool->stop();return;
         }
-        if(tool->initializing()){state->setText(QStringLiteral("Подготовка Arduino… Дождись завершения первого запуска."));queuedSim=queuedUpload=false;return;}
+        if(tool->initializing()){state->setText(studio::Localization::text("Подготовка Arduino… Дождись завершения первого запуска."));queuedSim=queuedUpload=false;return;}
         if(tool->busy()){error(QStringLiteral("Дождись завершения действия или нажми «Остановить модель»"));queuedSim=queuedUpload=false;return;}
         if(!tool->available()){error(QStringLiteral("Инструменты Arduino недоступны. Проверь, что обновление распаковано целиком рядом с программой."));queuedSim=queuedUpload=false;return;}
         if(!prepareSketch()){queuedSim=queuedUpload=false;return;}
         if(simulate&&!avr->available()){error(QStringLiteral("AVR-симулятор недоступен в этой установке"));queuedSim=false;return;}
-        state->setText(QStringLiteral("Компиляция Arduino…"));bottom->setCurrentWidget(log);
+        state->setText(studio::Localization::text("Компиляция Arduino…"));bottom->setCurrentWidget(log);
         QStringList libraries;for(auto it=doc.libraries.begin();it!=doc.libraries.end();++it)libraries.append(it.key()+(it.value().isEmpty()?QString():"@"+it.value()));
         if(!tool->compile(sketchDir,doc.boardId,buildDir,libraries)){queuedSim=queuedUpload=false;}
         updateRunControls();
@@ -1210,7 +1211,7 @@ public:
         if(b.size()>1){error(QStringLiteral("Для AVR-симуляции сейчас поддерживается одна плата в схеме"));return;}
         if(b.isEmpty()) {
             const auto r=solver.solve(doc,{},0);applyResult(r);if(!r.success)return;
-            running=true;wallClock.start();simulationClock.start(wallClock.nsecsElapsed());state->setText(QStringLiteral("Модель схемы работает"));append(state->text()+"\n");timer.start(8);updateRunControls();emit q->simulationRequested(doc);return;
+            running=true;wallClock.start();simulationClock.start(wallClock.nsecsElapsed());state->setText(studio::Localization::text("Модель схемы работает"));append(state->text()+"\n");timer.start(8);updateRunControls();emit q->simulationRequested(doc);return;
         }
         if(!b.first().parameters.value("usbPowered").toBool(true)){error(QStringLiteral("Включи «Питание от USB» в параметрах платы, чтобы запустить модель."));return;}
         const auto type=b.first().typeId;
@@ -1225,7 +1226,7 @@ public:
         afterMonitorStop={};
         simulationClock.stop();wallClock.invalidate();
         const bool was=running||timer.isActive()||simulationArmed;queuedSim=queuedUpload=false;simulationArmed=false;timer.stop();avr->stop();running=false;waitingStep=false;drives.clear();
-        if(was){state->setText(QStringLiteral("Симуляция остановлена"));emit q->stopSimulationRequested();}
+        if(was){state->setText(studio::Localization::text("Симуляция остановлена"));emit q->stopSimulationRequested();}
         updateRunControls();
     }
     void tick() {
@@ -1260,7 +1261,7 @@ public:
             part->setRuntimeValues(runtime);
         }
         if(anyFailed){if(!effectClock.isValid())effectClock.start();if(!effectTimer.isActive())effectTimer.start(40);}else{effectTimer.stop();effectClock.invalidate();}
-        for(auto it=wireItems.begin();it!=wireItems.end();++it){auto *wire=it.value();wire->failed=r.states.value("wire:"+it.key()+":failed")>0;wire->failureReason=r.texts.value("wire:"+it.key()+":failure");wire->setData(4,wire->failed);wire->setToolTip(wire->failed?QStringLiteral("Провод повреждён\n")+wire->failureReason:QStringLiteral("Провод: двойной щелчок добавляет точку маршрута"));wire->update();}
+        for(auto it=wireItems.begin();it!=wireItems.end();++it){auto *wire=it.value();wire->failed=r.states.value("wire:"+it.key()+":failed")>0;wire->failureReason=r.texts.value("wire:"+it.key()+":failure");wire->setData(4,wire->failed);wire->setToolTip(wire->failed?studio::Localization::text("Провод повреждён\n")+wire->failureReason:studio::Localization::text("Провод: двойной щелчок добавляет точку маршрута"));wire->update();}
         updateComponentReadout();
         if(bottom->isVisible()&&bottom->currentWidget()==readings)updateReadings();
         if(!r.warnings.isEmpty()&&!simulationErrorShown){append(r.warnings.join('\n')+"\n");simulationErrorShown=true;}
@@ -1292,15 +1293,15 @@ public:
         if(trimmed.startsWith(QStringLiteral("Подготовка Arduino"))||trimmed.startsWith(QStringLiteral("Проверка комплекта Arduino")))append(text);
     }
     void libraryDialog() {
-        auto *dialog=new QDialog(q);dialog->setAttribute(Qt::WA_DeleteOnClose);dialog->setWindowTitle(QStringLiteral("Библиотеки Arduino"));dialog->resize(820,600);
+        auto *dialog=new QDialog(q);dialog->setAttribute(Qt::WA_DeleteOnClose);dialog->setWindowTitle(studio::Localization::text("Библиотеки Arduino"));dialog->resize(820,600);
         auto *layout=new QVBoxLayout(dialog);
-        auto *hint=new QLabel(QStringLiteral("Выбери библиотеку в списке и добавь её к проекту. Новую библиотеку можно найти по названию или установить из ZIP-архива."),dialog);hint->setWordWrap(true);layout->addWidget(hint);
-        auto *row=new QHBoxLayout;auto *name=new QLineEdit(dialog);name->setPlaceholderText(QStringLiteral("Название библиотеки"));auto *version=new QLineEdit(dialog);version->setPlaceholderText(QStringLiteral("Версия (необязательно)"));row->addWidget(name,2);row->addWidget(version,1);layout->addLayout(row);
-        auto *buttons=new QHBoxLayout;auto *find=new QPushButton(QStringLiteral("Найти"),dialog);auto *install=new QPushButton(QStringLiteral("Установить"),dialog);auto *zip=new QPushButton(QStringLiteral("Из ZIP…"),dialog);auto *list=new QPushButton(QStringLiteral("Обновить список"),dialog);buttons->addWidget(find);buttons->addWidget(install);buttons->addWidget(zip);buttons->addWidget(list);layout->addLayout(buttons);
-        auto *installed=new QTableWidget(0,2,dialog);installed->setObjectName("arduinoInstalledLibraries");installed->setHorizontalHeaderLabels({QStringLiteral("Установленный пакет"),QStringLiteral("Версия")});installed->horizontalHeader()->setSectionResizeMode(0,QHeaderView::Stretch);installed->setSelectionBehavior(QAbstractItemView::SelectRows);installed->setSelectionMode(QAbstractItemView::SingleSelection);installed->setEditTriggers(QAbstractItemView::NoEditTriggers);layout->addWidget(installed,2);
-        auto *projectRow=new QHBoxLayout;auto *attach=new QPushButton(QStringLiteral("Добавить выбранную в проект"),dialog);auto *remove=new QPushButton(QStringLiteral("Убрать из проекта"),dialog);projectRow->addWidget(attach);projectRow->addWidget(remove);layout->addLayout(projectRow);
+        auto *hint=new QLabel(studio::Localization::text("Выбери библиотеку в списке и добавь её к проекту. Новую библиотеку можно найти по названию или установить из ZIP-архива."),dialog);hint->setWordWrap(true);layout->addWidget(hint);
+        auto *row=new QHBoxLayout;auto *name=new QLineEdit(dialog);name->setPlaceholderText(studio::Localization::text("Название библиотеки"));auto *version=new QLineEdit(dialog);version->setPlaceholderText(studio::Localization::text("Версия (необязательно)"));row->addWidget(name,2);row->addWidget(version,1);layout->addLayout(row);
+        auto *buttons=new QHBoxLayout;auto *find=new QPushButton(studio::Localization::text("Найти"),dialog);auto *install=new QPushButton(studio::Localization::text("Установить"),dialog);auto *zip=new QPushButton(studio::Localization::text("Из ZIP…"),dialog);auto *list=new QPushButton(studio::Localization::text("Обновить список"),dialog);buttons->addWidget(find);buttons->addWidget(install);buttons->addWidget(zip);buttons->addWidget(list);layout->addLayout(buttons);
+        auto *installed=new QTableWidget(0,2,dialog);installed->setObjectName("arduinoInstalledLibraries");installed->setHorizontalHeaderLabels({studio::Localization::text("Установленный пакет"),studio::Localization::text("Версия")});installed->horizontalHeader()->setSectionResizeMode(0,QHeaderView::Stretch);installed->setSelectionBehavior(QAbstractItemView::SelectRows);installed->setSelectionMode(QAbstractItemView::SingleSelection);installed->setEditTriggers(QAbstractItemView::NoEditTriggers);layout->addWidget(installed,2);
+        auto *projectRow=new QHBoxLayout;auto *attach=new QPushButton(studio::Localization::text("Добавить выбранную в проект"),dialog);auto *remove=new QPushButton(studio::Localization::text("Убрать из проекта"),dialog);projectRow->addWidget(attach);projectRow->addWidget(remove);layout->addLayout(projectRow);
         auto *deps=new QLabel(dialog);deps->setWordWrap(true);layout->addWidget(deps);
-        auto describe=[this,deps]{QStringList locked;for(auto it=doc.libraries.begin();it!=doc.libraries.end();++it)locked.append(it.key()+(it.value().isEmpty()?QStringLiteral(" (версия не закреплена)"):"@"+it.value()));deps->setText(QStringLiteral("Библиотеки проекта: ")+(locked.isEmpty()?QStringLiteral("не заданы"):locked.join(", ")));};describe();
+        auto describe=[this,deps]{QStringList locked;for(auto it=doc.libraries.begin();it!=doc.libraries.end();++it)locked.append(it.key()+(it.value().isEmpty()?QStringLiteral(" (версия не закреплена)"):"@"+it.value()));deps->setText(studio::Localization::text("Библиотеки проекта: ")+(locked.isEmpty()?studio::Localization::text("не заданы"):locked.join(", ")));};describe();
         auto *result=new QPlainTextEdit(dialog);result->setReadOnly(true);layout->addWidget(result,1);
         QObject::connect(installed,&QTableWidget::itemSelectionChanged,dialog,[installed,name,version]{const int r=installed->currentRow();if(r>=0&&installed->item(r,0)&&installed->item(r,1)){name->setText(installed->item(r,0)->text());version->setText(installed->item(r,1)->text());}});
         QObject::connect(attach,&QPushButton::clicked,dialog,[this,installed,describe]{const int r=installed->currentRow();if(r<0||!installed->item(r,0)||!installed->item(r,1))return;const auto n=installed->item(r,0)->text(),v=installed->item(r,1)->text();if(n.isEmpty()||v.isEmpty())return;doc.libraries[n]=v;haltSimulation();notify();describe();});
@@ -1316,14 +1317,14 @@ public:
         });
         QObject::connect(find,&QPushButton::clicked,dialog,[this,name]{tool->searchLibraries(name->text().trimmed());});
         QObject::connect(list,&QPushButton::clicked,dialog,[this]{tool->listLibraries();});
-        QObject::connect(zip,&QPushButton::clicked,dialog,[this,dialog]{const auto p=QFileDialog::getOpenFileName(dialog,QStringLiteral("Библиотека Arduino"),QString(),QStringLiteral("ZIP (*.zip)"));if(!p.isEmpty())tool->installLibraryZip(p);});
+        QObject::connect(zip,&QPushButton::clicked,dialog,[this,dialog]{const auto p=QFileDialog::getOpenFileName(dialog,studio::Localization::text("Библиотека Arduino"),QString(),QStringLiteral("ZIP (*.zip)"));if(!p.isEmpty())tool->installLibraryZip(p);});
         QObject::connect(install,&QPushButton::clicked,dialog,[this,name,version]{const auto n=name->text().trimmed(),v=version->text().trimmed();if(!n.isEmpty())tool->installLibrary(n,v);});
         QObject::connect(tool,&ArduinoToolchain::completed,dialog,[this,dialog](const QString &op,bool ok,const QJsonObject &){if(ok&&(op=="install-library"||op=="install-library-zip"))QTimer::singleShot(0,dialog,[this]{if(!tool->busy())tool->listLibraries();});});
         QObject::connect(tool,&ArduinoToolchain::sdkReady,dialog,[this,result](bool success){if(success)tool->listLibraries();else result->appendPlainText(tool->errorString());});
         dialog->show();if(tool->initializing())result->appendPlainText(QStringLiteral("Подготовка Arduino и библиотек…"));else if(tool->available()&&!tool->busy())tool->listLibraries();else if(!tool->available())result->appendPlainText(tool->errorString());
     }
     bool confirmDiscard() {
-        if(!changed)return true;const auto answer=QMessageBox::question(q,QStringLiteral("Несохранённая схема"),QStringLiteral("Сохранить изменения схемы?"),QMessageBox::Save|QMessageBox::Discard|QMessageBox::Cancel);
+        if(!changed)return true;const auto answer=QMessageBox::question(q,studio::Localization::text("Несохранённая схема"),studio::Localization::text("Сохранить изменения схемы?"),QMessageBox::Save|QMessageBox::Discard|QMessageBox::Cancel);
         if(answer==QMessageBox::Cancel)return false;if(answer==QMessageBox::Discard)return true;return saveDialog();
     }
     bool saveDialog(bool saveAs = false) {
@@ -1354,7 +1355,7 @@ public:
         action(QStringLiteral("← Начало"),QStringLiteral("Вернуться на начальный экран"),[this]{cancelWire(false);emit q->closeRequested();});
         action(QStringLiteral("Тема"),QStringLiteral("Переключить светлую и тёмную темы"),[this]{emit q->themeToggleRequested();});
         action(QStringLiteral("Новая"),QStringLiteral("Новая пустая схема"),[this]{if(!confirmDiscard())return;CircuitDocument empty;const auto board=configureBoardChoices();if(!board.isEmpty())empty.boardId=board;empty.sources["sketch.ino"]="void setup() {\n}\n\nvoid loop() {\n}\n";q->setDocument(empty);path.clear();markSaved();});
-        auto *open=action(QStringLiteral("Открыть"),QStringLiteral("Открыть переносимый проект схемы"),[this]{if(!confirmDiscard())return;auto p=QFileDialog::getOpenFileName(q,QStringLiteral("Открыть схему"),QString(),QStringLiteral("RoboMost Arduino (*.rmcircuit *.json);;Все файлы (*)"));if(!p.isEmpty()){QString e;if(!q->loadProject(p,&e))error(e);}});open->setObjectName("circuitOpen");
+        auto *open=action(QStringLiteral("Открыть"),QStringLiteral("Открыть переносимый проект схемы"),[this]{if(!confirmDiscard())return;auto p=QFileDialog::getOpenFileName(q,studio::Localization::text("Открыть схему"),QString(),QStringLiteral("RoboMost Arduino (*.rmcircuit *.json);;Все файлы (*)"));if(!p.isEmpty()){QString e;if(!q->loadProject(p,&e))error(e);}});open->setObjectName("circuitOpen");
         auto *save=action(QStringLiteral("Сохранить"),QStringLiteral("Схема и код в одном файле (Ctrl+S)"),[this]{saveDialog();});save->setObjectName("circuitSave");
         auto *saveAs=action(QStringLiteral("Сохранить как…"),QStringLiteral("Сохранить копию схемы и кода (Ctrl+Shift+S)"),[this]{saveDialog(true);});saveAs->setObjectName("circuitSaveAs");
         toolbar->addSeparator();
@@ -1365,25 +1366,25 @@ public:
         graphActions.append(action(QStringLiteral("Удалить"),QStringLiteral("Удалить выделенное (Del)"),[this]{removeSelection();}));
         auto *fit=action(QStringLiteral("Вписать"),QStringLiteral("Показать всю схему"),[this]{if(!doc.components.isEmpty())view->fitContent(scene->itemsBoundingRect().adjusted(-40,-40,40,40));});fit->setObjectName("circuitFit");graphActions.append(fit);
         auto *connectionBar=new QToolBar(q);connectionBar->setObjectName("arduinoConnectionToolbar");connectionBar->setMovable(false);layout->addWidget(connectionBar);
-        auto *boardLabel=new QLabel(QStringLiteral("Плата: "),q);boardLabel->setObjectName("arduinoBoardLabel");connectionBar->addWidget(boardLabel);
-        boards=new QComboBox(q);boards->setObjectName("arduinoBoard");boards->setAccessibleName(QStringLiteral("Модель платы Arduino"));boards->addItem("Uno R3","uno");boards->addItem("Nano (ATmega328P)","nano");boards->addItem(QStringLiteral("Nano (старый загрузчик)"),"nano-old");boards->addItem("Mega 2560","mega");boards->setMinimumWidth(155);connectionBar->addWidget(boards);
-        connectionBar->addSeparator();auto *portLabel=new QLabel(QStringLiteral("Порт: "),q);portLabel->setObjectName("arduinoPortLabel");connectionBar->addWidget(portLabel);
-        ports=new QComboBox(q);ports->setObjectName("arduinoPort");ports->setAccessibleName(QStringLiteral("COM-порт подключённой платы"));ports->setEditable(true);ports->setMinimumWidth(110);ports->setPlaceholderText(QStringLiteral("Выбери COM-порт"));connectionBar->addWidget(ports);
-        auto *connectBoard=connectionBar->addAction(QStringLiteral("Подключить плату"));connectBoard->setObjectName("arduinoConnect");connectBoard->setToolTip(QStringLiteral("Найти подключённые платы и выбрать порт для загрузки"));QObject::connect(connectBoard,&QAction::triggered,q,[this]{if(tool->busy()){error(QStringLiteral("Дождись завершения текущего действия или нажми «Остановить модель»."));return;}toolOutputBuffer.clear();state->setText(QStringLiteral("Ищем подключённые платы…"));tool->discoverBoards();});
-        monitorAction=connectionBar->addAction(QStringLiteral("Открыть сообщения платы"));monitorAction->setObjectName("arduinoOpenMessages");QObject::connect(monitorAction,&QAction::triggered,q,[this]{showOutput(monitor->parentWidget());if(running&&!boardParts().isEmpty()){state->setText(QStringLiteral("Сообщения виртуальной платы"));return;}if(ports->currentText().trimmed().isEmpty()){error(QStringLiteral("Выбери COM-порт подключённой платы."));return;}if(monitorActive){state->setText(QStringLiteral("Сообщения подключённой платы"));return;}toolOutputBuffer.clear();monitorActive=tool->startMonitor(ports->currentText().trimmed(),baud->currentData().toInt());});
-        auto *libs=connectionBar->addAction(QStringLiteral("Добавить библиотеку"));libs->setObjectName("arduinoAddLibrary");QObject::connect(libs,&QAction::triggered,q,[this]{libraryDialog();});
+        auto *boardLabel=new QLabel(studio::Localization::text("Плата: "),q);boardLabel->setObjectName("arduinoBoardLabel");connectionBar->addWidget(boardLabel);
+        boards=new QComboBox(q);boards->setObjectName("arduinoBoard");boards->setAccessibleName(studio::Localization::text("Модель платы Arduino"));boards->addItem("Uno R3","uno");boards->addItem("Nano (ATmega328P)","nano");boards->addItem(studio::Localization::text("Nano (старый загрузчик)"),"nano-old");boards->addItem("Mega 2560","mega");boards->setMinimumWidth(155);connectionBar->addWidget(boards);
+        connectionBar->addSeparator();auto *portLabel=new QLabel(studio::Localization::text("Порт: "),q);portLabel->setObjectName("arduinoPortLabel");connectionBar->addWidget(portLabel);
+        ports=new QComboBox(q);ports->setObjectName("arduinoPort");ports->setAccessibleName(studio::Localization::text("COM-порт подключённой платы"));ports->setEditable(true);ports->setMinimumWidth(110);ports->setPlaceholderText(studio::Localization::text("Выбери COM-порт"));connectionBar->addWidget(ports);
+        auto *connectBoard=connectionBar->addAction(studio::Localization::text("Подключить плату"));connectBoard->setObjectName("arduinoConnect");connectBoard->setToolTip(studio::Localization::text("Найти подключённые платы и выбрать порт для загрузки"));QObject::connect(connectBoard,&QAction::triggered,q,[this]{if(tool->busy()){error(QStringLiteral("Дождись завершения текущего действия или нажми «Остановить модель»."));return;}toolOutputBuffer.clear();state->setText(studio::Localization::text("Ищем подключённые платы…"));tool->discoverBoards();});
+        monitorAction=connectionBar->addAction(studio::Localization::text("Открыть сообщения платы"));monitorAction->setObjectName("arduinoOpenMessages");QObject::connect(monitorAction,&QAction::triggered,q,[this]{showOutput(monitor->parentWidget());if(running&&!boardParts().isEmpty()){state->setText(studio::Localization::text("Сообщения виртуальной платы"));return;}if(ports->currentText().trimmed().isEmpty()){error(QStringLiteral("Выбери COM-порт подключённой платы."));return;}if(monitorActive){state->setText(studio::Localization::text("Сообщения подключённой платы"));return;}toolOutputBuffer.clear();monitorActive=tool->startMonitor(ports->currentText().trimmed(),baud->currentData().toInt());});
+        auto *libs=connectionBar->addAction(studio::Localization::text("Добавить библиотеку"));libs->setObjectName("arduinoAddLibrary");QObject::connect(libs,&QAction::triggered,q,[this]{libraryDialog();});
         auto *buildBar=new QToolBar(q);buildBar->setObjectName("arduinoBuildToolbar");buildBar->setMovable(false);layout->addWidget(buildBar);
-        compileAction=buildBar->addAction(QStringLiteral("Проверить код"));compileAction->setObjectName("arduinoCompile");QObject::connect(compileAction,&QAction::triggered,q,[this]{toolOutputBuffer.clear();compile();updateRunControls();});
-        simulateAction=new QAction(QStringLiteral("Загрузить на виртуальную модель"),q);simulateAction->setObjectName("circuitSimulate");QObject::connect(simulateAction,&QAction::triggered,q,[this]{toolOutputBuffer.clear();startSimulation();updateRunControls();});
-        uploadAction=new QAction(QStringLiteral("Загрузить на плату"),q);uploadAction->setObjectName("arduinoUpload");QObject::connect(uploadAction,&QAction::triggered,q,[this]{if(ports->currentText().trimmed().isEmpty()){error(QStringLiteral("Выбери COM-порт подключённой платы."));return;}toolOutputBuffer.clear();compile(false,true);updateRunControls();});
-        stopAction=new QAction(QStringLiteral("Остановить модель"),q);stopAction->setObjectName("circuitStop");stopAction->setToolTip(QStringLiteral("Остановить модель или отменить текущее действие с платой"));QObject::connect(stopAction,&QAction::triggered,q,[this]{queuedSim=queuedUpload=false;haltSimulation();tool->stop();state->setText(QStringLiteral("Действие остановлено"));updateRunControls();});
+        compileAction=buildBar->addAction(studio::Localization::text("Проверить код"));compileAction->setObjectName("arduinoCompile");QObject::connect(compileAction,&QAction::triggered,q,[this]{toolOutputBuffer.clear();compile();updateRunControls();});
+        simulateAction=new QAction(studio::Localization::text("Загрузить на виртуальную модель"),q);simulateAction->setObjectName("circuitSimulate");QObject::connect(simulateAction,&QAction::triggered,q,[this]{toolOutputBuffer.clear();startSimulation();updateRunControls();});
+        uploadAction=new QAction(studio::Localization::text("Загрузить на плату"),q);uploadAction->setObjectName("arduinoUpload");QObject::connect(uploadAction,&QAction::triggered,q,[this]{if(ports->currentText().trimmed().isEmpty()){error(QStringLiteral("Выбери COM-порт подключённой платы."));return;}toolOutputBuffer.clear();compile(false,true);updateRunControls();});
+        stopAction=new QAction(studio::Localization::text("Остановить модель"),q);stopAction->setObjectName("circuitStop");stopAction->setToolTip(studio::Localization::text("Остановить модель или отменить текущее действие с платой"));QObject::connect(stopAction,&QAction::triggered,q,[this]{queuedSim=queuedUpload=false;haltSimulation();tool->stop();state->setText(studio::Localization::text("Действие остановлено"));updateRunControls();});
         workspaceTabs=new QTabWidget(q);workspaceTabs->setObjectName("arduinoSectionTabs");workspaceTabs->setDocumentMode(true);layout->addWidget(workspaceTabs,1);
         auto *program=new QWidget(workspaceTabs);codePage=program;program->setObjectName("arduinoCodePage");program->installEventFilter(q);auto *codeLayout=new QVBoxLayout(program);codeLayout->setContentsMargins(0,4,0,84);
         auto *codeHead = new QHBoxLayout;
         codeHead->addWidget(new QLabel(QStringLiteral("Arduino C/C++"), program));
-        auto *addFile = new QPushButton(QStringLiteral("+ Файл"), program);
+        auto *addFile = new QPushButton(studio::Localization::text("+ Файл"), program);
         addFile->setObjectName("arduinoAddSource");
-        auto *minimap = new QPushButton(QStringLiteral("Миникарта"), program);
+        auto *minimap = new QPushButton(studio::Localization::text("Миникарта"), program);
         minimap->setObjectName("arduinoCodeMinimap");
         minimap->setCheckable(true);
         const auto codeButton = [&](const QString &text, const QString &hint, const char *name,
@@ -1403,18 +1404,18 @@ public:
                    "arduinoExportSketch", [this] {
             const auto documents = UserPaths::programDirectory();
             QDir().mkpath(documents);
-            const auto folder = QFileDialog::getExistingDirectory(q, QStringLiteral("Куда сохранить папку скетча"), documents);
+            const auto folder = QFileDialog::getExistingDirectory(q, studio::Localization::text("Куда сохранить папку скетча"), documents);
             if (folder.isEmpty()) return;
             QString reason;
             const auto sketch = exportSketch(doc, folder, &reason);
             if (sketch.isEmpty()) error(reason);
-            else { state->setText(QStringLiteral("Сохранён скетч: ") + QFileInfo(sketch).fileName()); state->setToolTip(sketch); }
+            else { state->setText(studio::Localization::text("Сохранён скетч: ") + QFileInfo(sketch).fileName()); state->setToolTip(sketch); }
         });
         codeHead->addStretch();
         codeHead->addWidget(minimap);
         codeHead->addWidget(addFile);
         codeLayout->addLayout(codeHead);
-        sources=new QTabWidget(program);sources->setObjectName("arduinoSources");sources->setTabsClosable(true);codeLayout->addWidget(sources,1);workspaceTabs->addTab(program,QStringLiteral("Код"));
+        sources=new QTabWidget(program);sources->setObjectName("arduinoSources");sources->setTabsClosable(true);codeLayout->addWidget(sources,1);workspaceTabs->addTab(program,studio::Localization::text("Код"));
         QObject::connect(minimap, &QPushButton::toggled, q, [this](bool visible) {
             if (auto *editor = qobject_cast<CodeEditor *>(sources->currentWidget()))
                 editor->setMinimapVisible(visible);
@@ -1428,8 +1429,8 @@ public:
         schemePage=new QWidget(workspaceTabs);schemePage->setObjectName("circuitAssemblyPage");auto *schemeLayout=new QVBoxLayout(schemePage);schemeLayout->setContentsMargins(0,0,0,0);
         auto *splitter=new QSplitter(Qt::Horizontal,schemePage);splitter->setObjectName("circuitSplitter");schemeLayout->addWidget(splitter,1);
         auto *left=new QWidget(splitter);auto *leftLayout=new QVBoxLayout(left);leftLayout->setContentsMargins(0,4,4,0);leftLayout->setSpacing(5);
-        leftLayout->addWidget(new QLabel(QStringLiteral("Компоненты"),left));search=new QLineEdit(left);search->setObjectName("componentSearch");search->setPlaceholderText(QStringLiteral("Найти компонент…"));leftLayout->addWidget(search);
-        category=new QComboBox(left);category->setObjectName("componentCategory");category->addItem(QStringLiteral("Все компоненты"),QString());QSet<QString> categories;
+        leftLayout->addWidget(new QLabel(studio::Localization::text("Компоненты"),left));search=new QLineEdit(left);search->setObjectName("componentSearch");search->setPlaceholderText(studio::Localization::text("Найти компонент…"));leftLayout->addWidget(search);
+        category=new QComboBox(left);category->setObjectName("componentCategory");category->addItem(studio::Localization::text("Все компоненты"),QString());QSet<QString> categories;
         for(const auto &definition:ComponentCatalog::all())if(definition.implemented&&definition.catalogVisible&&!categories.contains(definition.category)){categories.insert(definition.category);category->addItem(definition.category,definition.category);}const int boardsIndex=category->findData(QStringLiteral("Платы"));
         if(boardsIndex>1){const QString label=category->itemText(boardsIndex);const QVariant data=category->itemData(boardsIndex);category->removeItem(boardsIndex);category->insertItem(1,label,data);}
         leftLayout->addWidget(category);
@@ -1437,21 +1438,21 @@ public:
         static_cast<ComponentCards*>(catalog)->dragFinished=[this]{clearDragPreview();};
         catalog->setContextMenuPolicy(Qt::CustomContextMenu);
         QObject::connect(catalog,&QListWidget::customContextMenuRequested,q,[this](QPoint point){if(auto *item=catalog->itemAt(point)){
-            const auto type=item->data(Qt::UserRole).toString();QMenu menu(q);auto *info=menu.addAction(QStringLiteral("Информация о компоненте…"));info->setObjectName("catalogComponentInfo");
+            const auto type=item->data(Qt::UserRole).toString();QMenu menu(q);auto *info=menu.addAction(studio::Localization::text("Информация о компоненте…"));info->setObjectName("catalogComponentInfo");
             if(menu.exec(catalog->viewport()->mapToGlobal(point))==info)emit q->componentHelpRequested(type);
         }});
-        auto *catalogHelp=new QPushButton(QStringLiteral("Справка о компоненте"),left);
+        auto *catalogHelp=new QPushButton(studio::Localization::text("Справка о компоненте"),left);
         catalogHelp->setObjectName("circuitCatalogHelp");
         catalogHelp->setEnabled(false);
         QObject::connect(catalog,&QListWidget::currentItemChanged,catalogHelp,[catalogHelp](QListWidgetItem *current){catalogHelp->setEnabled(current!=nullptr);});
         QObject::connect(catalogHelp,&QPushButton::clicked,q,[this]{if(auto *item=catalog->currentItem())emit q->componentHelpRequested(item->data(Qt::UserRole).toString());});
         leftLayout->addWidget(catalogHelp);
-        auto *hint=new QLabel(QStringLiteral("Перетащи компонент на поле.\nПровод: контакт → повороты → контакт."),left);hint->setWordWrap(true);leftLayout->addWidget(hint);splitter->addWidget(left);
-        scene=new QGraphicsScene(q);view=new DiagramView(scene,splitter);view->installEventFilter(q);view->viewport()->installEventFilter(q);splitter->addWidget(view);splitter->setStretchFactor(1,1);splitter->setSizes({276,1050});workspaceTabs->addTab(schemePage,QStringLiteral("Сборка схемы"));
+        auto *hint=new QLabel(studio::Localization::text("Перетащи компонент на поле.\nПровод: контакт → повороты → контакт."),left);hint->setWordWrap(true);leftLayout->addWidget(hint);splitter->addWidget(left);
+        scene=new QGraphicsScene(q);view=new DiagramView(scene,splitter);view->installEventFilter(q);view->viewport()->installEventFilter(q);splitter->addWidget(view);splitter->setStretchFactor(1,1);splitter->setSizes({276,1050});workspaceTabs->addTab(schemePage,studio::Localization::text("Сборка схемы"));
         auto *schematicTools = new QWidget(splitter);
         auto *schematicLayout = new QVBoxLayout(schematicTools);
         schematicLayout->setContentsMargins(4, 4, 1, 0);
-        auto *schematic = new QPushButton(QStringLiteral("Принципиальная схема"), schematicTools);
+        auto *schematic = new QPushButton(studio::Localization::text("Принципиальная схема"), schematicTools);
         schematic->setObjectName("openCircuitSchematic");
         schematicLayout->addWidget(schematic);
         schematicLayout->addStretch();
@@ -1460,10 +1461,10 @@ public:
         QObject::connect(schematic, &QPushButton::clicked, q, &CircuitWorkspace::schematicRequested);
         properties=new QFrame(view->viewport());properties->setObjectName("componentPopover");properties->setMinimumWidth(180);properties->setMaximumWidth(340);properties->setAutoFillBackground(true);
         auto *popoverLayout=new QVBoxLayout(properties);popoverLayout->setContentsMargins(1,1,1,1);auto *propertyScroll=new QScrollArea(properties);propertyScroll->setObjectName("componentPopoverScroll");propertyScroll->setFrameShape(QFrame::NoFrame);propertyScroll->setWidgetResizable(true);propertyScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);auto *propertyBody=new QWidget(propertyScroll);form=new QFormLayout(propertyBody);form->setContentsMargins(10,8,10,9);form->setSpacing(6);form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);form->setRowWrapPolicy(QFormLayout::WrapLongRows);propertyScroll->setWidget(propertyBody);popoverLayout->addWidget(propertyScroll);properties->hide();
-        mountAction=toolbar->addAction(QStringLiteral("Контактная вставка"));mountAction->setObjectName("physicalBreadboardContacts");mountAction->setCheckable(true);mountAction->setChecked(doc.physicalContactsEnabled);
-        mountAction->setToolTip(QStringLiteral("Выводы соединяются с гнёздами макетки; совместимые штекеры соединяются при вставке в разъём"));graphActions.append(mountAction);
+        mountAction=toolbar->addAction(studio::Localization::text("Контактная вставка"));mountAction->setObjectName("physicalBreadboardContacts");mountAction->setCheckable(true);mountAction->setChecked(doc.physicalContactsEnabled);
+        mountAction->setToolTip(studio::Localization::text("Выводы соединяются с гнёздами макетки; совместимые штекеры соединяются при вставке в разъём"));graphActions.append(mountAction);
         QObject::connect(mountAction,&QAction::toggled,q,[this](bool on){cancelWire(false);haltSimulation();doc.physicalContactsEnabled=on;indicateContacts();notify();emit q->circuitChanged();});
-        view->componentDropped=[this](const QString &type,QPointF point){const auto *definition=ComponentCatalog::find(type);if(!definition||!definition->implemented||!definition->catalogVisible)return false;cancelWire(false);const auto bounds=ComponentAppearance::bounds(type);const auto id=q->addComponent(type,snapped(point-(bounds.isEmpty()?QPointF():bounds.center())));if(id.isEmpty())return false;view->setFocus();state->setText(QStringLiteral("Компонент добавлен: ")+definition->name);return true;};
+        view->componentDropped=[this](const QString &type,QPointF point){const auto *definition=ComponentCatalog::find(type);if(!definition||!definition->implemented||!definition->catalogVisible)return false;cancelWire(false);const auto bounds=ComponentAppearance::bounds(type);const auto id=q->addComponent(type,snapped(point-(bounds.isEmpty()?QPointF():bounds.center())));if(id.isEmpty())return false;view->setFocus();state->setText(studio::Localization::text("Компонент добавлен: ")+definition->name);return true;};
         view->componentDragged=[this](const QString &type,QPointF point){updateDragPreview(type,point);};
         view->componentDragLeft=[this]{clearDragPreview();};
         view->contextRequested=[this](QPointF point,const QPoint &screen){return contextMenu(point,screen);};
@@ -1472,17 +1473,17 @@ public:
         QObject::connect(view->horizontalScrollBar(),&QScrollBar::valueChanged,q,[this]{positionProperties();});QObject::connect(view->verticalScrollBar(),&QScrollBar::valueChanged,q,[this]{positionProperties();});
         QObject::connect(workspaceTabs,&QTabWidget::currentChanged,q,[this](int index){clearDragPreview();cancelWire(false);for(auto *a:graphActions){a->setVisible(index==1);a->setEnabled(index==1);}if(index==0)properties->hide();else QTimer::singleShot(0,q,[this]{updateProperties();});positionRunControls();emit q->codePageChanged(index==0);});
         for(auto *a:graphActions){a->setVisible(false);a->setEnabled(false);}
-        bottom=new QTabWidget(q);bottom->setObjectName("circuitOutput");bottom->setMaximumHeight(205);log=new QPlainTextEdit(bottom);log->setReadOnly(true);log->setObjectName("arduinoLog");log->setMaximumBlockCount(4000);bottom->addTab(log,QStringLiteral("Сборка и сообщения"));
-        readings=new QTableWidget(0,2,bottom);readings->setObjectName("circuitReadings");readings->setHorizontalHeaderLabels({QStringLiteral("Компонент или контакт"),QStringLiteral("Показание")});readings->horizontalHeader()->setSectionResizeMode(0,QHeaderView::Stretch);readings->setEditTriggers(QAbstractItemView::NoEditTriggers);bottom->addTab(readings,QStringLiteral("Показания схемы"));
+        bottom=new QTabWidget(q);bottom->setObjectName("circuitOutput");bottom->setMaximumHeight(205);log=new QPlainTextEdit(bottom);log->setReadOnly(true);log->setObjectName("arduinoLog");log->setMaximumBlockCount(4000);bottom->addTab(log,studio::Localization::text("Сборка и сообщения"));
+        readings=new QTableWidget(0,2,bottom);readings->setObjectName("circuitReadings");readings->setHorizontalHeaderLabels({studio::Localization::text("Компонент или контакт"),studio::Localization::text("Показание")});readings->horizontalHeader()->setSectionResizeMode(0,QHeaderView::Stretch);readings->setEditTriggers(QAbstractItemView::NoEditTriggers);bottom->addTab(readings,studio::Localization::text("Показания схемы"));
         QObject::connect(bottom,&QTabWidget::currentChanged,q,[this]{if(bottom->isVisible()&&bottom->currentWidget()==readings)updateReadings();});
-        scope=new CircuitScope(bottom);bottom->addTab(scope,QStringLiteral("Осциллограф"));
-        auto *monitorPanel=new QWidget(bottom);auto *monitorLayout=new QVBoxLayout(monitorPanel);monitorLayout->setContentsMargins(2,2,2,2);monitor=new QPlainTextEdit(monitorPanel);monitor->setReadOnly(true);monitor->setObjectName("arduinoMonitor");monitor->setMaximumBlockCount(4000);monitorLayout->addWidget(monitor);auto *sendRow=new QHBoxLayout;sendLine=new QLineEdit(monitorPanel);sendLine->setPlaceholderText(QStringLiteral("Сообщение для платы"));baud=new QComboBox(monitorPanel);baud->setAccessibleName(QStringLiteral("Скорость обмена с платой"));baud->setToolTip(QStringLiteral("Скорость должна совпадать со значением Serial.begin в программе."));for(int value:{9600,19200,38400,57600,115200})baud->addItem(QString::number(value),value);baud->setCurrentIndex(4);auto *send=new QPushButton(QStringLiteral("Отправить"),monitorPanel);sendRow->addWidget(sendLine,1);sendRow->addWidget(new QLabel(QStringLiteral("Скорость:"),monitorPanel));sendRow->addWidget(baud);sendRow->addWidget(send);monitorLayout->addLayout(sendRow);bottom->addTab(monitorPanel,QStringLiteral("Сообщения платы"));layout->addWidget(bottom);
-        toggleOutputAction=new QAction(QStringLiteral("Сообщения и показания"),q);toggleOutputAction->setObjectName("circuitToggleOutput");toggleOutputAction->setCheckable(true);
+        scope=new CircuitScope(bottom);bottom->addTab(scope,studio::Localization::text("Осциллограф"));
+        auto *monitorPanel=new QWidget(bottom);auto *monitorLayout=new QVBoxLayout(monitorPanel);monitorLayout->setContentsMargins(2,2,2,2);monitor=new QPlainTextEdit(monitorPanel);monitor->setReadOnly(true);monitor->setObjectName("arduinoMonitor");monitor->setMaximumBlockCount(4000);monitorLayout->addWidget(monitor);auto *sendRow=new QHBoxLayout;sendLine=new QLineEdit(monitorPanel);sendLine->setPlaceholderText(studio::Localization::text("Сообщение для платы"));baud=new QComboBox(monitorPanel);baud->setAccessibleName(studio::Localization::text("Скорость обмена с платой"));baud->setToolTip(studio::Localization::text("Скорость должна совпадать со значением Serial.begin в программе."));for(int value:{9600,19200,38400,57600,115200})baud->addItem(QString::number(value),value);baud->setCurrentIndex(4);auto *send=new QPushButton(studio::Localization::text("Отправить"),monitorPanel);sendRow->addWidget(sendLine,1);sendRow->addWidget(new QLabel(studio::Localization::text("Скорость:"),monitorPanel));sendRow->addWidget(baud);sendRow->addWidget(send);monitorLayout->addLayout(sendRow);bottom->addTab(monitorPanel,studio::Localization::text("Сообщения платы"));layout->addWidget(bottom);
+        toggleOutputAction=new QAction(studio::Localization::text("Сообщения и показания"),q);toggleOutputAction->setObjectName("circuitToggleOutput");toggleOutputAction->setCheckable(true);
         QObject::connect(toggleOutputAction,&QAction::toggled,q,[this](bool visible){bottom->setVisible(visible);if(visible&&bottom->currentWidget()==readings)updateReadings();positionRunControls();});
         const QList<QPair<QString,QWidget*>> outputPages{{"circuitOutputLog",log},{"circuitOutputReadings",readings},{"circuitOutputScope",scope},{"circuitOutputSerial",monitorPanel}};
         for(int i=0;i<outputPages.size();++i){auto *tabAction=new QAction(bottom->tabText(i),q);tabAction->setObjectName(outputPages[i].first);auto *page=outputPages[i].second;QObject::connect(tabAction,&QAction::triggered,q,[this,page]{showOutput(page);});}
         bottom->hide();
-        auto *statusRow=new QHBoxLayout;projectLabel=new QLabel(q);state=new QLabel(QStringLiteral("Arduino — схемы"),q);state->setObjectName("circuitStatus");statusRow->addWidget(projectLabel);statusRow->addStretch();statusRow->addWidget(state);
+        auto *statusRow=new QHBoxLayout;projectLabel=new QLabel(q);state=new QLabel(studio::Localization::text("Arduino — схемы"),q);state->setObjectName("circuitStatus");statusRow->addWidget(projectLabel);statusRow->addStretch();statusRow->addWidget(state);
         auto *outputButton=new QToolButton(q);outputButton->setObjectName("circuitOutputToggleButton");outputButton->setDefaultAction(toggleOutputAction);outputButton->setToolButtonStyle(Qt::ToolButtonTextOnly);statusRow->addWidget(outputButton);layout->addLayout(statusRow);
         runControls=new QFrame(codePage);runControls->setObjectName("arduinoRunControls");auto *runLayout=new QHBoxLayout(runControls);runLayout->setContentsMargins(6,6,6,6);runLayout->setSpacing(6);
         auto controlButton=[this,runLayout](QAction *action,const QString &name){auto *button=new QToolButton(runControls);button->setObjectName(name);button->setDefaultAction(action);button->setToolButtonStyle(Qt::ToolButtonIconOnly);button->setIconSize(QSize(28,28));button->setFixedSize(48,48);button->setAccessibleName(action->text());button->setToolTip(action->toolTip().isEmpty()?action->text():action->toolTip());runLayout->addWidget(button);};
@@ -1490,7 +1491,7 @@ public:
         QObject::connect(search,&QLineEdit::textChanged,q,[this](const QString &s){fillCatalog(s);});
         QObject::connect(category,QOverload<int>::of(&QComboBox::currentIndexChanged),q,[this]{fillCatalog(search->text());});
         QObject::connect(catalog,&QListWidget::itemDoubleClicked,q,[this](QListWidgetItem *item){const auto id=item->data(Qt::UserRole).toString();if(!id.isEmpty())q->addComponent(id,snapped(view->mapToScene(view->viewport()->rect().center())));});
-        auto *addSourceAction=new QAction(QStringLiteral("Добавить исходный файл…"),q);addSourceAction->setObjectName("arduinoAddSourceAction");QObject::connect(addSourceAction,&QAction::triggered,addFile,&QPushButton::click);
+        auto *addSourceAction=new QAction(studio::Localization::text("Добавить исходный файл…"),q);addSourceAction->setObjectName("arduinoAddSourceAction");QObject::connect(addSourceAction,&QAction::triggered,addFile,&QPushButton::click);
         effectTimer.setTimerType(Qt::CoarseTimer);
         QObject::connect(&effectTimer,&QTimer::timeout,q,[this]{if(!q->isVisible())return;bool any=false;const double time=effectClock.isValid()?effectClock.elapsed()/1000.0:0.;
             for(auto *part:parts)if(part->runtimeValues.value("_failed").toBool()){any=true;part->runtimeValues.insert("_failureAnimationTime",time);part->update();}
@@ -1502,8 +1503,8 @@ public:
         QObject::connect(boards,QOverload<int>::of(&QComboBox::currentIndexChanged),q,[this](int){const auto board=boards->currentData().toString();if(doc.boardId==board)return;haltSimulation();queuedSim=queuedUpload=false;doc.boardId=board;notify();updateRunControls();});
         QObject::connect(send,&QPushButton::clicked,q,[this]{const auto bytes=sendLine->text().toUtf8()+"\n";if(running&&!boardParts().isEmpty()){avr->writeSerial(bytes);sendLine->clear();}else if(tool->writeMonitor(bytes))sendLine->clear();});QObject::connect(sendLine,&QLineEdit::returnPressed,send,&QPushButton::click);
         QObject::connect(tool,&ArduinoToolchain::output,q,[this](const QString &s){receiveToolOutput(s);});
-        QObject::connect(tool,&ArduinoToolchain::sdkReady,q,[this](bool success){state->setText(success?QStringLiteral("Arduino и библиотеки готовы"):tool->errorString());updateRunControls();});
-        if(tool->initializing())state->setText(QStringLiteral("Подготовка Arduino и библиотек…"));
+        QObject::connect(tool,&ArduinoToolchain::sdkReady,q,[this](bool success){state->setText(success?studio::Localization::text("Arduino и библиотеки готовы"):tool->errorString());updateRunControls();});
+        if(tool->initializing())state->setText(studio::Localization::text("Подготовка Arduino и библиотек…"));
         QObject::connect(tool,&ArduinoToolchain::monitorData,q,[this](const QByteArray &data){auto c=monitor->textCursor();c.movePosition(QTextCursor::End);c.insertText(QString::fromUtf8(data));monitor->setTextCursor(c);monitor->ensureCursorVisible();});
         QObject::connect(tool,&ArduinoToolchain::completed,q,[this](const QString &op,bool success,const QJsonObject &result){
             QTimer::singleShot(0,q,[this]{updateRunControls();});
@@ -1511,7 +1512,7 @@ public:
             if(op=="monitor"){
                 monitorActive=false;
                 if(afterMonitorStop){auto resume=std::move(afterMonitorStop);afterMonitorStop={};QTimer::singleShot(0,q,std::move(resume));return;}
-                if(result.value("cancelled").toBool()){state->setText(QStringLiteral("Сообщения платы закрыты"));return;}
+                if(result.value("cancelled").toBool()){state->setText(studio::Localization::text("Сообщения платы закрыты"));return;}
             }
             if(success){
                 QString message;
@@ -1520,7 +1521,7 @@ public:
                 else if(op=="monitor")message=QStringLiteral("Сообщения платы закрыты");
                 else if(op=="install-library"||op=="install-library-zip")message=QStringLiteral("Библиотека установлена");
                 if(!message.isEmpty()){state->setText(message);append(message+"\n");}
-            }else state->setText(result.value("cancelled").toBool()?QStringLiteral("Действие остановлено"):QStringLiteral("Не удалось выполнить действие. Смотри сообщение ниже."));
+            }else state->setText(result.value("cancelled").toBool()?studio::Localization::text("Действие остановлено"):studio::Localization::text("Не удалось выполнить действие. Смотри сообщение ниже."));
             if(!success&&!result.value("cancelled").toBool()){
                 showOutput(log);
                 diagnose(output);
@@ -1543,7 +1544,7 @@ public:
                         if(expected!=fingerprint()||expectedBoard!=doc.boardId||expectedSketch!=sketchDir||expectedBuild!=buildDir||expectedPort!=ports->currentText().trimmed()){
                             error(QStringLiteral("Проект или порт изменён перед загрузкой. Запусти загрузку ещё раз."));updateRunControls();return;
                         }
-                        state->setText(QStringLiteral("Загружаем программу на плату через ")+expectedPort+QStringLiteral("…"));
+                        state->setText(studio::Localization::text("Загружаем программу на плату через ")+expectedPort+QStringLiteral("…"));
                         tool->upload(expectedSketch,expectedBoard,expectedPort,expectedBuild);
                         updateRunControls();
                     });
@@ -1555,9 +1556,9 @@ public:
                 if(!current.isEmpty())ports->setCurrentText(current);else if(ports->count())ports->setCurrentIndex(0);
                 if(success){
                     const auto selected=ports->currentText().trimmed();
-                    if(ports->count()==0){state->setText(QStringLiteral("Плата не найдена. Подключи её USB-кабелем и попробуй ещё раз."));append(state->text()+"\n");}
-                    else if(ports->findText(selected)<0){state->setText(QStringLiteral("Выбери порт своей платы в списке."));append(state->text()+"\n");}
-                    else{state->setText(QStringLiteral("Выбран порт ")+selected+QStringLiteral(". Можно загрузить программу."));append(state->text()+"\n");}
+                    if(ports->count()==0){state->setText(studio::Localization::text("Плата не найдена. Подключи её USB-кабелем и попробуй ещё раз."));append(state->text()+"\n");}
+                    else if(ports->findText(selected)<0){state->setText(studio::Localization::text("Выбери порт своей платы в списке."));append(state->text()+"\n");}
+                    else{state->setText(studio::Localization::text("Выбран порт ")+selected+studio::Localization::text(". Можно загрузить программу."));append(state->text()+"\n");}
                 }
             }
         });
@@ -1574,7 +1575,7 @@ public:
             for(auto it=latest.voltages.begin();it!=latest.voltages.end();++it)if(it.key().startsWith(board+':'))inputs.insert(it.key().mid(board.size()+1),it.value());
             return QJsonObject{{"inputs",inputs}};
         });
-        QObject::connect(avr,&AvrSimulator::ready,q,[this]{if(!simulationArmed){avr->stop();return;}running=true;waitingStep=false;lastPaint.invalidate();applyResult(solver.solve(doc,{},0));if(!running)return;wallClock.start();simulationClock.start(wallClock.nsecsElapsed());state->setText(QStringLiteral("Виртуальная модель работает"));append(state->text()+"\n");timer.start(1);updateRunControls();emit q->simulationRequested(doc);});
+        QObject::connect(avr,&AvrSimulator::ready,q,[this]{if(!simulationArmed){avr->stop();return;}running=true;waitingStep=false;lastPaint.invalidate();applyResult(solver.solve(doc,{},0));if(!running)return;wallClock.start();simulationClock.start(wallClock.nsecsElapsed());state->setText(studio::Localization::text("Виртуальная модель работает"));append(state->text()+"\n");timer.start(1);updateRunControls();emit q->simulationRequested(doc);});
         QObject::connect(avr,&AvrSimulator::stepped,q,[this](const QMap<QString,double> &outputs,quint64 cycles){
             waitingStep=false;if(!running)return;
             if(!simulationClock.completeStep(avr->lastStepTotalCycles())){haltSimulation();error(QStringLiteral("Не удалось продолжить выполнение модели. Запусти её ещё раз."));return;}
@@ -1650,25 +1651,25 @@ void CircuitWorkspace::setWaterProgramAccess(bool enabled) {
 }
 void CircuitWorkspace::configureConnection() {
     QDialog dialog(this);
-    dialog.setWindowTitle(QStringLiteral("Устройства и порты · Arduino"));
+    dialog.setWindowTitle(studio::Localization::text("Устройства и порты · Arduino"));
     auto *form = new QFormLayout(&dialog);
     auto *board = new QComboBox(&dialog);
     board->setModel(d->boards->model());
     board->setCurrentIndex(d->boards->currentIndex());
-    form->addRow(QStringLiteral("Плата"), board);
+    form->addRow(studio::Localization::text("Плата"), board);
 
     auto *port = new QComboBox(&dialog);
     port->setEditable(true);
     port->setInsertPolicy(QComboBox::NoInsert);
     port->setModel(d->ports->model());
     port->setEditText(d->ports->currentText());
-    port->lineEdit()->setPlaceholderText(QStringLiteral("COM-порт подключённой платы"));
+    port->lineEdit()->setPlaceholderText(studio::Localization::text("COM-порт подключённой платы"));
     port->setMinimumWidth(230);
-    form->addRow(QStringLiteral("Порт"), port);
+    form->addRow(studio::Localization::text("Порт"), port);
 
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
-    buttons->button(QDialogButtonBox::Ok)->setText(QStringLiteral("Применить"));
-    buttons->button(QDialogButtonBox::Cancel)->setText(QStringLiteral("Отмена"));
+    buttons->button(QDialogButtonBox::Ok)->setText(studio::Localization::text("Применить"));
+    buttons->button(QDialogButtonBox::Cancel)->setText(studio::Localization::text("Отмена"));
     form->addRow(buttons);
     connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);

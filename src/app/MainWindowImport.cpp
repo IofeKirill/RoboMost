@@ -1,3 +1,4 @@
+#include "Localization.h"
 #include "MainWindow.h"
 #include "ProjectImport.h"
 #include "UserPaths.h"
@@ -74,18 +75,18 @@ void savePreparedDiagramProof(const QString &path, const QByteArray &key, const 
 void MainWindow::addProjectToScene(const QString &selectedPath) {
     if (waterWorkspaceActive()) return;
     if (m_running || buildBusy()) {
-        statusBar()->showMessage("Останови выполнение перед добавлением проекта.", 5000);
+        statusBar()->showMessage(studio::Localization::text("Останови выполнение перед добавлением проекта."), 5000);
         return;
     }
     auto path = selectedPath;
     if (path.isEmpty())
-        path = QFileDialog::getOpenFileName(this, "Добавить роботов из проекта", UserPaths::programDirectory(),
+        path = QFileDialog::getOpenFileName(this, studio::Localization::text("Добавить роботов из проекта"), UserPaths::programDirectory(),
             "Проекты и программы (*.robomost *.ev3project *.zmblocks *.rmdiagram *.cpp *.cc *.cxx *.py *.nxc);;Все файлы (*)");
     if (path.isEmpty()) return;
     if (VisualProgram::isVisual(m_kind) && !m_blockProgramFiles.contains(m_contextRobot) && m_blocks->isReady()) {
         QString error;
         if (!m_blocks->flush(&error)) {
-            QMessageBox::warning(this, "Добавление проекта", error);
+            QMessageBox::warning(this, studio::Localization::text("Добавление проекта"), error);
             return;
         }
         m_blockProjects[m_contextRobot] = m_blocks->project();
@@ -95,21 +96,21 @@ void MainWindow::addProjectToScene(const QString &selectedPath) {
         directory = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation) +
             "/workspaces/" + QUuid::createUuid().toString(QUuid::WithoutBraces);
         if (!QDir().mkpath(directory)) {
-            QMessageBox::warning(this, "Добавление проекта", "Не удалось создать рабочую папку общего проекта.");
+            QMessageBox::warning(this, studio::Localization::text("Добавление проекта"), studio::Localization::text("Не удалось создать рабочую папку общего проекта."));
             return;
         }
     }
     ProjectImport::Prepared imported;
     QString error;
     if (!ProjectImport::prepare(path, directory, m_world->scene(), &imported, &error)) {
-        QMessageBox::warning(this, "Добавление проекта", error);
+        QMessageBox::warning(this, studio::Localization::text("Добавление проекта"), error);
         return;
     }
     {
         QScopedValueRollback<bool> loading(m_loading, true);
         if (!m_world->loadScene(imported.scene, &error)) {
             QDir(imported.directory).removeRecursively();
-            QMessageBox::warning(this, "Добавление проекта", error);
+            QMessageBox::warning(this, studio::Localization::text("Добавление проекта"), error);
             return;
         }
         m_projectDir = directory;
@@ -148,7 +149,7 @@ void MainWindow::addProjectToScene(const QString &selectedPath) {
     syncWorkspaceLanguage();
     updateMonitor();
     m_canvas->fitToView();
-    statusBar()->showMessage(QString("Из проекта «%1» добавлено роботов: %2").arg(imported.title).arg(imported.addedRobots.size()), 6000);
+    statusBar()->showMessage(studio::Localization::text("Из проекта «%1» добавлено роботов: %2").arg(imported.title).arg(imported.addedRobots.size()), 6000);
 }
 
 bool MainWindow::prepareImportedBlocks(QString *error, int onlyRobot) {
@@ -324,11 +325,11 @@ bool MainWindow::prepareActiveBoundBlocks() {
     if (diagram && diagram->isReady() && !editing3DProgram() &&
         QFileInfo(diagram->property("path").toString()) == QFileInfo(path)) {
         if (writePreparedDiagram(m_contextRobot, *diagram, m_world->robotConfig(m_contextRobot), &error)) return true;
-        QMessageBox::warning(this, "Блок-схема", error);
+        QMessageBox::warning(this, studio::Localization::text("Блок-схема"), error);
         return false;
     }
     if (!prepareImportedBlocks(&error, m_contextRobot)) {
-        QMessageBox::warning(this, "Программа из блоков", error);
+        QMessageBox::warning(this, studio::Localization::text("Программа из блоков"), error);
         return false;
     }
     m_entry = m_programs.value(m_contextRobot);
@@ -340,7 +341,7 @@ bool MainWindow::selectDiagramRobot() {
     if (VisualProgram::fileKind(path) != "diagram" || editing3DProgram()) return true;
     const int id = robotBoundToProgram2D(path);
     if (id < 0) {
-        QMessageBox::information(this, "Блок-схема", "Нажми «2D» и выбери совместимого робота для блок-схемы.");
+        QMessageBox::information(this, studio::Localization::text("Блок-схема"), studio::Localization::text("Нажми «2D» и выбери совместимого робота для блок-схемы."));
         return false;
     }
     m_robotCombo->setCurrentIndex(m_robotCombo->findData(id));

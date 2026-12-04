@@ -1,3 +1,4 @@
+#include "../app/Localization.h"
 #include "../app/ApplicationPaths.h"
 #include "BlocksEditor.h"
 #include "../app/ProgramDevices.h"
@@ -70,17 +71,17 @@ BlocksEditor::BlocksEditor(QWidget *parent) : QWidget(parent), m_project(emptyPr
     m_statusPage = new QWidget(this);
     auto *layout = new QVBoxLayout(m_statusPage);
     layout->addStretch();
-    auto *title = new QLabel("Блочный редактор", m_statusPage);
+    auto *title = new QLabel(studio::Localization::text("Блочный редактор"), m_statusPage);
     title->setAlignment(Qt::AlignCenter);
     title->setStyleSheet("font-size:24px;font-weight:600");
     layout->addWidget(title);
-    m_status = new QLabel("Открываем программу из блоков…", m_statusPage);
+    m_status = new QLabel(studio::Localization::text("Открываем программу из блоков…"), m_statusPage);
     m_status->setObjectName("blocksStatus");
     m_status->setWordWrap(true);
     m_status->setAlignment(Qt::AlignCenter);
     m_status->setTextInteractionFlags(Qt::TextSelectableByMouse);
     layout->addWidget(m_status);
-    auto *retry = new QPushButton("Повторить", m_statusPage);
+    auto *retry = new QPushButton(studio::Localization::text("Повторить"), m_statusPage);
     retry->setObjectName("blocksRetry");
     retry->setMaximumWidth(180);
     connect(retry, &QPushButton::clicked, this, &BlocksEditor::reload);
@@ -97,7 +98,7 @@ BlocksEditor::BlocksEditor(QWidget *parent) : QWidget(parent), m_project(emptyPr
     m_startTimer->setSingleShot(true);
     connect(m_startTimer, &QTimer::timeout, this, [this] {
         if (m_active && m_started && m_loadingProject)
-            showFailure("Не удалось открыть блоки текущей программы за 30 секунд. Нажми «Повторить» ниже.");
+            showFailure(studio::Localization::text("Не удалось открыть блоки текущей программы за 30 секунд. Нажми «Повторить» ниже."));
     });
 }
 
@@ -404,13 +405,13 @@ void BlocksEditor::reload() {
     m_loadingProject = true;
     ++m_revision;
     const bool diagram = VisualProgram::kind(m_project) == "diagram";
-    m_status->setText(diagram ? "Открываем блок-схему…" : "Открываем программу из блоков…");
+    m_status->setText(diagram ? studio::Localization::text("Открываем блок-схему…") : studio::Localization::text("Открываем программу из блоков…"));
     m_startTimer->start(30000);
     m_stack->setCurrentWidget(m_statusPage);
     const auto assets = assetDirectory();
     if (assets.isEmpty() || (diagram && !QFileInfo::exists(assets + "/diagram.html"))) {
-        showFailure(diagram ? "Не найдены файлы редактора блок-схем. Распакуй обновление целиком с папкой resources."
-                            : "Не найдены файлы блочного редактора. Распакуй обновление целиком с папкой resources.");
+        showFailure(diagram ? studio::Localization::text("Не найдены файлы редактора блок-схем. Распакуй обновление целиком с папкой resources.")
+                            : studio::Localization::text("Не найдены файлы блочного редактора. Распакуй обновление целиком с папкой resources."));
         return;
     }
     // A hidden native child can initialize its browser while the status page is

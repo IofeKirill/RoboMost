@@ -1,3 +1,4 @@
+#include "Localization.h"
 #include "MainWindow.h"
 #include "InstalledComponents.h"
 #include "UserPaths.h"
@@ -205,7 +206,7 @@ void MainWindow::installArduinoUi() {
     paste->setProperty("arduinoCodeOnly", true);
     auto *find = plain(edit, QStringLiteral("Найти…"), QStringLiteral("arduinoFindMenu"), [this] {
         auto *e = arduinoEditor(m_arduino); if (!e) return;
-        bool ok = false; const auto text = QInputDialog::getText(this, QStringLiteral("Поиск в программе"), QStringLiteral("Текст"), QLineEdit::Normal, {}, &ok);
+        bool ok = false; const auto text = QInputDialog::getText(this, studio::Localization::text("Поиск в программе"), studio::Localization::text("Текст"), QLineEdit::Normal, {}, &ok);
         if (!ok || text.isEmpty() || e->find(text)) return;
         auto cursor = e->textCursor(); cursor.movePosition(QTextCursor::Start); e->setTextCursor(cursor); e->find(text);
     }, QKeySequence::Find);
@@ -270,7 +271,7 @@ void MainWindow::installArduinoUi() {
     m_arduinoCommandScope->setObjectName(QStringLiteral("arduinoCommandScope"));
     layout->addWidget(m_arduinoCommandScope);
     m_arduinoCommandSearch = new QLineEdit(contents); m_arduinoCommandSearch->setObjectName(QStringLiteral("arduinoCommandSearch"));
-    m_arduinoCommandSearch->setPlaceholderText(QStringLiteral("Найти команду или библиотеку…"));
+    m_arduinoCommandSearch->setPlaceholderText(studio::Localization::text("Найти команду или библиотеку…"));
     layout->addWidget(m_arduinoCommandSearch);
     auto *tabs = new QTabBar(contents);
     tabs->setObjectName("arduinoCommandTabs");
@@ -294,9 +295,9 @@ void MainWindow::installArduinoUi() {
         auto *item = m_arduinoCommands->itemAt(position); if (!item) return;
         const auto command = item->data(0, ArduinoCommandRole).toJsonObject(); if (command.isEmpty()) return;
         m_arduinoCommands->setCurrentItem(item);
-        QMenu popup(this); auto *information = popup.addAction(QStringLiteral("Информация о команде…"));
+        QMenu popup(this); auto *information = popup.addAction(studio::Localization::text("Информация о команде…"));
         information->setObjectName(QStringLiteral("arduinoCommandInformation"));
-        auto *copy = popup.addAction(QStringLiteral("Копировать пример"));
+        auto *copy = popup.addAction(studio::Localization::text("Копировать пример"));
         auto *chosen = popup.exec(m_arduinoCommands->viewport()->mapToGlobal(position));
         if (chosen == information) emit m_arduino->commandHelpRequested(command);
         if (chosen == copy) QApplication::clipboard()->setText(command.value("example").toString(commandInsertion(command)));
@@ -477,9 +478,9 @@ bool MainWindow::maybeSaveArduino() {
     if (!m_arduino || !m_arduino->isModified()) return true;
     QMessageBox box(QMessageBox::Question, "Arduino — схемы", "Сохранить изменения схемы и программы?",
                     QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, this);
-    box.button(QMessageBox::Save)->setText("Сохранить");
-    box.button(QMessageBox::Discard)->setText("Не сохранять");
-    box.button(QMessageBox::Cancel)->setText("Отмена");
+    box.button(QMessageBox::Save)->setText(studio::Localization::text("Сохранить"));
+    box.button(QMessageBox::Discard)->setText(studio::Localization::text("Не сохранять"));
+    box.button(QMessageBox::Cancel)->setText(studio::Localization::text("Отмена"));
     const auto answer = box.exec();
     if (answer == QMessageBox::Cancel) return false;
     if (answer == QMessageBox::Discard) return true;
@@ -494,7 +495,7 @@ void MainWindow::showArduinoCircuits(const QString &path, bool waterProgram) {
     const auto component = InstalledComponents::Component::Arduino;
     const bool waterAccess = waterProgram && InstalledComponents::available(InstalledComponents::Component::Aquarobots);
     if (!waterAccess && !InstalledComponents::available(component)) {
-        QMessageBox::information(this, "Arduino — схемы", InstalledComponents::unavailableReason(component));
+        QMessageBox::information(this, studio::Localization::text("Arduino — схемы"), InstalledComponents::unavailableReason(component));
         return;
     }
     if (!path.isEmpty() && !maybeSaveArduino()) return;
@@ -535,7 +536,7 @@ void MainWindow::showArduinoCircuits(const QString &path, bool waterProgram) {
         QString error;
         if (!m_arduino->loadProject(path, &error)) {
             m_arduino->setWaterProgramAccess(previousWaterAccess);
-            QMessageBox::warning(this, "Открытие Arduino-схемы", error); return;
+            QMessageBox::warning(this, studio::Localization::text("Открытие Arduino-схемы"), error); return;
         }
     }
     const auto uno = InstalledComponents::Component::Uno;
@@ -556,6 +557,6 @@ void MainWindow::showArduinoCircuits(const QString &path, bool waterProgram) {
     m_arduino->setLightTheme(Theme::isLight());
     CommandBrowser::clearHelp(this);
     m_stack->setCurrentWidget(m_arduino);
-    setWindowTitle("Arduino — схемы · RoboMost");
+    setWindowTitle(studio::Localization::text("Arduino — схемы · RoboMost"));
 }
 }

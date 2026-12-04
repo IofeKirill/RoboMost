@@ -1,3 +1,4 @@
+#include "Localization.h"
 #include "MainWindow.h"
 #include "PythonRunner.h"
 #include "../blocks/BlocksEditor.h"
@@ -38,8 +39,9 @@ void MainWindow::initializeSpikeConnection() {
             [this](const QString &action, const QString &error, const QJsonObject &result) {
         if (!error.isEmpty()) {
             if (action != "scan" && action != "connect") {
-                log(error);
-                statusBar()->showMessage(error, 8500);
+                const auto message = Localization::displayText(error);
+                log(message);
+                statusBar()->showMessage(message, 8500);
             }
         } else if (action == "upload" || action == "play") {
             if (action == "upload") showUploadToast();
@@ -51,7 +53,7 @@ void MainWindow::initializeSpikeConnection() {
             m_stateLabel->setText(status);
             statusBar()->showMessage(status, 8500);
         } else if (action == "stop") {
-            m_stateLabel->setText("SPIKE остановлен");
+            m_stateLabel->setText(studio::Localization::text("SPIKE остановлен"));
         }
     });
 }
@@ -60,10 +62,10 @@ bool MainWindow::connectSpike() {
     if (m_spikeDevice->busy()) return false;
     QDialog dialog(this);
     dialog.setObjectName("spikeConnectionDialog");
-    dialog.setWindowTitle("Подключение SPIKE");
+    dialog.setWindowTitle(studio::Localization::text("Подключение SPIKE"));
     dialog.setMinimumWidth(440);
     auto *layout = new QVBoxLayout(&dialog);
-    auto *guide = new QLabel("Включи хаб и коротко нажми кнопку Bluetooth на нём.");
+    auto *guide = new QLabel(studio::Localization::text("Включи хаб и коротко нажми кнопку Bluetooth на нём."));
     guide->setWordWrap(true);
     layout->addWidget(guide);
     auto *found = new QComboBox;
@@ -79,13 +81,13 @@ bool MainWindow::connectSpike() {
     slot->setObjectName("spikeProgramSlot");
     slot->setRange(0, 19);
     slot->setValue(QSettings().value("spike/primeSlot", 0).toInt());
-    slotForm->addRow("Номер программы на хабе", slot);
+    slotForm->addRow(studio::Localization::text("Номер программы на хабе"), slot);
     layout->addLayout(slotForm);
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close);
-    buttons->button(QDialogButtonBox::Close)->setText("Закрыть");
-    auto *scan = buttons->addButton("Найти хабы", QDialogButtonBox::ActionRole);
-    auto *disconnect = buttons->addButton("Отключить", QDialogButtonBox::ActionRole);
-    auto *accept = buttons->addButton("Подключить", QDialogButtonBox::AcceptRole);
+    buttons->button(QDialogButtonBox::Close)->setText(studio::Localization::text("Закрыть"));
+    auto *scan = buttons->addButton(studio::Localization::text("Найти хабы"), QDialogButtonBox::ActionRole);
+    auto *disconnect = buttons->addButton(studio::Localization::text("Отключить"), QDialogButtonBox::ActionRole);
+    auto *accept = buttons->addButton(studio::Localization::text("Подключить"), QDialogButtonBox::AcceptRole);
     layout->addWidget(buttons);
     const auto update = [this, found, accept, scan, disconnect, slotForm, slot, status] {
         const bool connected = m_spikeDevice->connected();
@@ -93,7 +95,7 @@ bool MainWindow::connectSpike() {
         scan->setEnabled(!busy && !connected);
         found->setEnabled(!busy && !connected);
         disconnect->setEnabled(!busy && connected);
-        accept->setText(connected ? "Готово" : "Подключить");
+        accept->setText(connected ? studio::Localization::text("Готово") : studio::Localization::text("Подключить"));
         accept->setEnabled(!busy && (connected || found->currentIndex() >= 0));
         const auto &state = m_spikeDevice->state();
         const bool showSlot = state["firmware"] == "lego";
@@ -105,17 +107,17 @@ bool MainWindow::connectSpike() {
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
     connect(scan, &QPushButton::clicked, &dialog, [this, found, status] {
         found->clear();
-        status->setText("Ищем хабы по Bluetooth…");
+        status->setText(studio::Localization::text("Ищем хабы по Bluetooth…"));
         m_spikeDevice->request("scan");
     });
     connect(disconnect, &QPushButton::clicked, &dialog, [this, status] {
-        status->setText("Хаб отключён.");
+        status->setText(studio::Localization::text("Хаб отключён."));
         m_spikeDevice->request("disconnect");
     });
     connect(accept, &QPushButton::clicked, &dialog, [this, &dialog, found, status] {
         if (m_spikeDevice->connected()) dialog.accept();
         else if (found->currentIndex() >= 0) {
-            status->setText("Подключаем хаб…");
+            status->setText(studio::Localization::text("Подключаем хаб…"));
             m_spikeDevice->request("connect", {{"address", found->currentData().toString()}});
         }
     });
@@ -127,11 +129,13 @@ bool MainWindow::connectSpike() {
             const QString firmware = device["firmware"] == "pybricks" ? "Pybricks" : "LEGO";
             found->addItem(device["name"].toString() + " · " + firmware, device["address"].toString());
         }
-        status->setText(devices.isEmpty() ? "Хабы не найдены. Проверь Bluetooth и попробуй снова." :
-                                            "Выбери свой хаб.");
+        status->setText(devices.isEmpty() ? studio::Localization::text("Хабы не найдены. Проверь Bluetooth и попробуй снова.") :
+                                            studio::Localization::text("Выбери свой хаб."));
     });
     connect(m_spikeDevice, &SpikeConnection::finished, &dialog,
-            [status](const QString &, const QString &error) { if (!error.isEmpty()) status->setText(error); });
+            [status](const QString &, const QString &error) {
+                if (!error.isEmpty()) status->setText(Localization::displayText(error));
+            });
     update();
     if (!m_spikeDevice->connected()) QTimer::singleShot(0, scan, &QPushButton::click);
     const auto result = dialog.exec();
@@ -149,12 +153,12 @@ void MainWindow::sendSpikeProgram(const QString &file, const QString &source, bo
     if (!profile.contains("id") && configured["controller"] == "SPIKE") profile = configured;
     const auto model = profile["spikeModel"].toString();
     if (!model.isEmpty() && state["model"] != model) {
-        statusBar()->showMessage("В настройках программы выбран SPIKE " + model + '.', 8500);
+        statusBar()->showMessage(studio::Localization::text("В настройках программы выбран SPIKE ") + model + '.', 8500);
         return;
     }
     const auto firmware = profile["spikeFirmware"].toString();
     if (!firmware.isEmpty() && state["firmware"] != firmware) {
-        statusBar()->showMessage("Проверь прошивку SPIKE в настройках робота и на подключённом хабе.", 8500);
+        statusBar()->showMessage(studio::Localization::text("Проверь прошивку SPIKE в настройках робота и на подключённом хабе."), 8500);
         return;
     }
     const bool lego = state["firmware"] == "lego";
@@ -165,7 +169,7 @@ void MainWindow::sendSpikeProgram(const QString &file, const QString &source, bo
 
 void MainWindow::runOnSpike() {
     if (!programCompatible(m_contextRobot)) {
-        log("Выбери совместимую программу SPIKE.");
+        log(studio::Localization::text("Выбери совместимую программу SPIKE."));
         return;
     }
     if (robotBlocksPageActive() && m_kind == "blocks" &&

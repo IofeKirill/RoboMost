@@ -1,3 +1,4 @@
+#include "../app/Localization.h"
 #include "EV3Connection.h"
 #include <QDir>
 #include <QFile>
@@ -881,7 +882,7 @@ void EV3Connection::closeUploadHandle(quint8 handle) {
     const auto reply = transact(close);
     if (reply.size() < 2 || quint8(reply[0]) != 0x98 ||
         (quint8(reply[1]) != 0 && quint8(reply[1]) != 1))
-        emit log(QStringLiteral("Не подтверждено закрытие дескриптора %1 после передачи файла.")
+        emit log(studio::Localization::text("Не подтверждено закрытие дескриптора %1 после передачи файла.")
                      .arg(handle));
     error_ = originalError;
 }
@@ -1264,7 +1265,7 @@ QStringList EV3Connection::listFiles(const QString &dir) {
     const auto total = r32(reply, 2);
     const auto text = QString::fromUtf8(reply.mid(7));
     if (total > quint32(reply.size() - 7))
-        emit log(QStringLiteral("Список файлов обрезан: штатная прошивка EV3 ограничивает выдачу каталога."));
+        emit log(studio::Localization::text("Список файлов обрезан: штатная прошивка EV3 ограничивает выдачу каталога."));
     return text.split('\n', Qt::SkipEmptyParts);
 }
 

@@ -1,3 +1,4 @@
+#include "Localization.h"
 #include "OwnershipNotice.h"
 
 #include <QApplication>
@@ -103,9 +104,9 @@ void OwnershipNotice::openNotice() {
     dialog->setWindowTitle(QStringLiteral("RoboMost"));
     auto *layout = new QVBoxLayout(dialog);
     layout->setContentsMargins(24, 20, 24, 16);
-    layout->addWidget(new QLabel(QStringLiteral("Автор программы — Иофе Кирилл Дмитриевич"), dialog));
+    layout->addWidget(new QLabel(studio::Localization::text("Автор программы — Иофе Кирилл Дмитриевич"), dialog));
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, dialog);
-    buttons->button(QDialogButtonBox::Close)->setText(QStringLiteral("Закрыть"));
+    buttons->button(QDialogButtonBox::Close)->setText(studio::Localization::text("Закрыть"));
     connect(buttons, &QDialogButtonBox::rejected, dialog, &QDialog::reject);
     layout->addWidget(buttons);
     dialog->open();

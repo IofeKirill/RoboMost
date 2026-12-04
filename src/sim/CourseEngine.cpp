@@ -1,3 +1,4 @@
+#include "../app/Localization.h"
 #include "CourseEngine.h"
 #include "RobotGeometry.h"
 #include "../device/SensorGeometry.h"
@@ -808,7 +809,7 @@ class Judge {
                 for (const auto &v : robots) {
                     if (!start.contains(body(v.toObject()).boundingRect())) {
                         m["relayStart"] = now;
-                        log("Начат отсчёт времени эстафеты.");
+                        log(studio::Localization::text("Начат отсчёт времени эстафеты."));
                         break;
                     }
                 }
@@ -863,7 +864,7 @@ class Judge {
             if (m["relayPending"].toString() == holder && outside && !inside) {
                 setVariable("Баллы", variable("Баллы") + 1);
                 setVariable("Круги", variable("Круги") + 1);
-                log("Эстафета передана, следующий робот выехал на круг.");
+                log(studio::Localization::text("Эстафета передана, следующий робот выехал на круг."));
                 if (!variables().contains("Первая передача, с"))
                     setVariable("Первая передача, с", currentRules ? relayElapsed() : now);
                 m.remove("relayPending");
@@ -1294,7 +1295,7 @@ class Tennis {
             if (conceded >= 0) {
                 increment("goals", conceded);
                 scored[key] = QJsonObject{{"kind", "goal"}, {"side", conceded}};
-                log(QString("Мяч %1: гол в ворота %2.").arg(i + 1).arg(name(conceded)));
+                log(studio::Localization::text("Мяч %1: гол в ворота %2.").arg(i + 1).arg(name(conceded)));
             } else if (p.y() + radius < field.top() || p.y() - radius > field.bottom()) {
                 int team = -1;
                 const auto touch = o["lastTouch"];
@@ -1308,12 +1309,12 @@ class Tennis {
                 if (team < 0) {
                     unknown.append(i);
                     scored[key] = QJsonObject{{"kind", "unknown"}};
-                    log(QString("Мяч %1: боковой аут, нужен судья — неизвестен последний толчок.")
+                    log(studio::Localization::text("Мяч %1: боковой аут, нужен судья — неизвестен последний толчок.")
                             .arg(i + 1));
                 } else {
                     increment("outs", team);
                     scored[key] = QJsonObject{{"kind", "out"}, {"side", team}};
-                    log(QString("Мяч %1: аут у %2.").arg(i + 1).arg(name(team)));
+                    log(studio::Localization::text("Мяч %1: аут у %2.").arg(i + 1).arg(name(team)));
                 }
             }
             lastZones[i] = zone(p);
@@ -1343,7 +1344,7 @@ class Tennis {
                 std::abs(local.width() - at(d, 0).toDouble()) > .02 ||
                 std::abs(local.height() - at(d, 1).toDouble()) > .02) {
                 losers.insert(i);
-                log(name(i) + ": нарушены размеры конструкции.");
+                log(name(i) + studio::Localization::text(": нарушены размеры конструкции."));
             }
             const auto anchor = at(anchors, i).toArray();
             const double da = angle(r) - at(anchor, 2).toDouble();
@@ -1355,20 +1356,20 @@ class Tennis {
             }
             if (now + 1e-9 >= 5 && !moved[i].toBool()) {
                 losers.insert(i);
-                log(name(i) + ": нет движения в течение 5 с после старта.");
+                log(name(i) + studio::Localization::text(": нет движения в течение 5 с после старта."));
             }
             const double lineLeft = i == 0 ? neutralRight : left, lineRight = i == 0 ? right : neutralLeft;
             const bool onLine = b.right() >= lineLeft && b.left() <= lineRight && b.bottom() >= field.top() &&
                                 b.top() <= field.bottom();
             if (onLine && !lineInside[i].toBool()) {
                 increment("penalties", i);
-                log(name(i) + ": наезд на чужую ограничительную линию, 1 штрафной мяч.");
+                log(name(i) + studio::Localization::text(": наезд на чужую ограничительную линию, 1 штрафной мяч."));
             }
             lineInside[i] = onLine;
             const bool foreign = i == 0 ? b.left() > right : b.right() < left;
             if (foreign && b.top() >= field.top() && b.bottom() <= field.bottom()) {
                 losers.insert(i);
-                log(name(i) + ": робот полностью на поле соперника.");
+                log(name(i) + studio::Localization::text(": робот полностью на поле соперника."));
             }
             const double lo = i == 0 ? field.left() : neutralRight, hi = i == 0 ? neutralLeft : field.right();
             const bool outside = b.left() < lo - 1e-6 || b.right() > hi + 1e-6 ||
@@ -1379,7 +1380,7 @@ class Tennis {
                 outsideSince[i] = now;
             if (outside && now - outsideSince[i].toDouble() > 5 + 1e-9) {
                 losers.insert(i);
-                log(name(i) + ": более 5 с за границей своей игровой зоны.");
+                log(name(i) + studio::Localization::text(": более 5 с за границей своей игровой зоны."));
             }
         }
         m["anchors"] = anchors;

@@ -1,3 +1,4 @@
+#include "../app/Localization.h"
 #include "../app/ApplicationPaths.h"
 #include "FieldGeometry.h"
 #include "Canvas.h"
@@ -1551,14 +1552,14 @@ void Canvas::showProperties(bool defaults, const QPoint &position) {
     layout->setSpacing(6);
     auto *heading = new QHBoxLayout;
     auto *title =
-        new QLabel(defaults ? QStringLiteral("Параметры") : QStringLiteral("Свойства объекта"), panel);
+        new QLabel(defaults ? studio::Localization::text("Параметры") : studio::Localization::text("Свойства объекта"), panel);
     auto font = title->font();
     font.setBold(true);
     title->setFont(font);
     heading->addWidget(title);
     auto *close = new QToolButton(panel);
     close->setText(QStringLiteral("×"));
-    close->setToolTip(QStringLiteral("Закрыть свойства"));
+    close->setToolTip(studio::Localization::text("Закрыть свойства"));
     heading->addWidget(close);
     connect(close, &QToolButton::clicked, panel, &QWidget::hide);
     layout->addLayout(heading);
@@ -1590,7 +1591,7 @@ void Canvas::showProperties(bool defaults, const QPoint &position) {
         };
         updateColor(current);
         color->setEnabled(editable);
-        form->addRow(QStringLiteral("Цвет"), color);
+        form->addRow(studio::Localization::text("Цвет"), color);
         connect(color, &QPushButton::clicked, this, [this, defaults, index, color, updateColor] {
             const auto selected = QColorDialog::getColor(color->property("selectedColor").value<QColor>(),
                                                          this, QStringLiteral("Цвет"));
@@ -1646,7 +1647,7 @@ void Canvas::showProperties(bool defaults, const QPoint &position) {
             auto *name = new QLineEdit(item.value("name").toString(), panel);
             name->setObjectName("objectNameEditor");
             name->setEnabled(editable);
-            form->addRow(QStringLiteral("Название"), name);
+            form->addRow(studio::Localization::text("Название"), name);
             connect(name, &QLineEdit::editingFinished, this,
                     [this, index, name] { applyItemProperties(index, {{"name", name->text()}}); });
         }
@@ -2786,25 +2787,25 @@ void Canvas::changeSelectedSize() {
     bool ok = false;
     if (type == "can" || type == "ball") {
         const double r =
-            QInputDialog::getDouble(this, QStringLiteral("Размер предмета"), QStringLiteral("Диаметр, мм:"),
+            QInputDialog::getDouble(this, studio::Localization::text("Размер предмета"), studio::Localization::text("Диаметр, мм:"),
                                     item.value("radius").toDouble(34) * 2, 10, 1000, 1, &ok);
         if (ok)
             item["radius"] = r / 2;
     } else if (type == "line" || FieldGeometry::isCurve(type) || type == "wall") {
         const double width = QInputDialog::getDouble(
-            this, QStringLiteral("Толщина"), QStringLiteral("Толщина, мм:"), stroke(item), 1, 500, 1, &ok);
+            this, studio::Localization::text("Толщина"), studio::Localization::text("Толщина, мм:"), stroke(item), 1, 500, 1, &ok);
         if (ok) {
             item["strokeWidth"] = width;
             item["width"] = width;
         }
     } else if (type == "zone") {
-        const QString name = QInputDialog::getText(this, QStringLiteral("Зона"), QStringLiteral("Название:"),
+        const QString name = QInputDialog::getText(this, studio::Localization::text("Зона"), studio::Localization::text("Название:"),
                                                    QLineEdit::Normal, item.value("name").toString(), &ok);
         if (ok)
             item["name"] = name;
     } else {
         const double width =
-            QInputDialog::getDouble(this, QStringLiteral("Ширина области"), QStringLiteral("Ширина, мм:"),
+            QInputDialog::getDouble(this, studio::Localization::text("Ширина области"), studio::Localization::text("Ширина, мм:"),
                                     item.value("width").toDouble(100), 1, 20000, 1, &ok);
         if (ok)
             item["width"] = width;
@@ -2859,16 +2860,16 @@ void Canvas::showMenu(const QPoint &globalPosition) {
     QMenu menu(this);
     if (m_item >= 0) {
         auto *properties =
-            menu.addAction(QStringLiteral("Свойства…"), this, &Canvas::showSelectionProperties);
+            menu.addAction(studio::Localization::text("Свойства…"), this, &Canvas::showSelectionProperties);
         auto *copy =
-            menu.addAction(QStringLiteral("Дублировать · Ctrl+D"), this, &Canvas::duplicateSelection);
-        auto *del = menu.addAction(QStringLiteral("Удалить · Delete"), this, &Canvas::deleteSelection);
+            menu.addAction(studio::Localization::text("Дублировать · Ctrl+D"), this, &Canvas::duplicateSelection);
+        auto *del = menu.addAction(studio::Localization::text("Удалить · Delete"), this, &Canvas::deleteSelection);
         const auto items = m_world->scene().value("items").toArray();
         const bool editable = m_item < items.size() && movableItem(items[m_item].toObject());
         for (auto *action : {properties, copy, del})
             action->setEnabled(editable);
         if (m_item < items.size() && items[m_item].toObject().value("type").toString() == "ball") {
-            auto *profiles = menu.addMenu(QStringLiteral("Тип мяча"));
+            auto *profiles = menu.addMenu(studio::Localization::text("Тип мяча"));
             for (const auto &profile : {std::make_pair("tennis", "Теннисный · 67 мм"),
                                         std::make_pair("plastic", "Пластиковый · 50 мм"),
                                         std::make_pair("pingpong", "Пинг-понг · 40 мм")}) {
@@ -2898,17 +2899,17 @@ void Canvas::showMenu(const QPoint &globalPosition) {
         }
         menu.addSeparator();
     } else if (m_sensor == -2) {
-        menu.addAction(QStringLiteral("Удалить механизм · Delete"), this, &Canvas::deleteSelection)
+        menu.addAction(studio::Localization::text("Удалить механизм · Delete"), this, &Canvas::deleteSelection)
             ->setEnabled(!m_running);
         menu.addSeparator();
     } else if (m_sensor >= 0) {
         menu.addAction(
-                QStringLiteral("Настройки датчика…"), this,
+                studio::Localization::text("Настройки датчика…"), this,
                 [this, globalPosition] { emit sensorSettingsRequested(m_robot, m_sensor, globalPosition); })
             ->setEnabled(!m_running);
-        menu.addAction(QStringLiteral("Выровнять датчики симметрично"), this, &Canvas::alignSensors)
+        menu.addAction(studio::Localization::text("Выровнять датчики симметрично"), this, &Canvas::alignSensors)
             ->setEnabled(!m_running);
-        menu.addAction(QStringLiteral("Удалить датчик · Delete"), this, &Canvas::deleteSelection)
+        menu.addAction(studio::Localization::text("Удалить датчик · Delete"), this, &Canvas::deleteSelection)
             ->setEnabled(!m_running);
         menu.addSeparator();
     }
