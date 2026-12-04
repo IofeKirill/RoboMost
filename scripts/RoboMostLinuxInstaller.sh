@@ -1,6 +1,7 @@
 #!/bin/sh
 set -eu
 version='@VERSION@'
+app_name='@APP_NAME@'
 payload_line='@PAYLOAD_LINE@'
 payload_hash='@PAYLOAD_HASH@'
 all_components='@ALL_COMPONENTS@'
@@ -17,7 +18,7 @@ fail() {
 }
 
 usage() {
-    printf '%s\n' "RoboMost Alpha $version для Linux x86-64" \
+    printf '%s\n' "RoboMost $version для Linux x86-64" \
         'sh установщик.run [--prefix /путь/к/папке] [--components ev3,e7,3d]' \
         'sh установщик.run --uninstall [--prefix /путь/к/папке]' \
         'LEGO — ev3, nxt, spike. ZMROBO — e6, m6, e7. Arduino — uno, nano, mega.' \
@@ -101,6 +102,46 @@ split_file_manifest() {
     ' "$3"
 }
 
+preserve_existing_files() (
+    [ -d "$target" ] || return 0
+    cd -- "$target"
+    : >"$work/old-hashes"
+    if [ -e "$file_manifest" ] || [ -L "$file_manifest" ]; then
+        [ -f "$file_manifest" ] && [ ! -L "$file_manifest" ] || fail 'Повреждён список файлов RoboMost.'
+        split_file_manifest "$work/old-hashes" /dev/null "$file_manifest" || fail 'Повреждён список файлов RoboMost.'
+    fi
+    while IFS= read -r record; do
+        path=${record#*  }
+        if [ -f "$path" ] && safe_installed_path "$path"; then printf '%s\n' "$record"; fi
+    done <"$work/old-hashes" >"$work/old-regular"
+    LC_ALL=C sha256sum --check --ignore-missing --strict "$work/old-regular" >"$work/old-results" 2>/dev/null || :
+    {
+        sed -n 's/: OK$//p' "$work/old-results"
+        printf '%s\n' "./$file_manifest" ./.robomost-installation ./RoboMostAlpha.install.ini
+    } | tr '\n' '\000' | LC_ALL=C sort -zu >"$work/old-owned"
+    find . -mindepth 1 \( ! -type d -o -empty \) -print0 | LC_ALL=C sort -z >"$work/old-entries"
+    LC_ALL=C comm -z -23 "$work/old-entries" "$work/old-owned" >"$work/old-personal"
+    xargs -0 -r sh -c '
+        set -eu
+        stage=$1
+        backup=$2
+        shift 2
+        for path do
+            if [ -d "$path" ] && [ ! -L "$path" ] && [ -d "$stage/$path" ]; then
+                continue
+            fi
+            directory=${path%/*}
+            destination=$stage
+            if [ -e "$stage/$path" ] || [ -L "$stage/$path" ] ||
+                ! mkdir -p -- "$stage/$directory" 2>/dev/null; then
+                destination=$backup
+                mkdir -p -- "$destination/$directory"
+            fi
+            cp -a -- "$path" "$destination/$path"
+        done
+    ' preserve "$work/new" "$work/personal-backup" <"$work/old-personal"
+)
+
 uninstall_app() (
     [ -d "$target" ] || fail 'RoboMost не найден в указанной папке.'
     work=$(mktemp -d "$prefix/.robomost-uninstall.XXXXXXXX")
@@ -142,7 +183,7 @@ uninstall_app() (
         rm -f -- "$launcher"
     fi
     cd -- "$prefix"
-    printf '%s\n' 'RoboMost Alpha удалён.'
+    printf '%s\n' "$app_name удалён."
     if ! rmdir -- "$target" 2>/dev/null; then
         printf '%s\n' "Оставшиеся файлы сохранены в $target"
     fi
@@ -208,6 +249,7 @@ esac
 mkdir -p -- "$applications"
 work=$(mktemp -d "$prefix/.robomost-install.XXXXXXXX")
 desktop_tmp=
+retained_backup=
 swapped=false
 committed=false
 cleanup() {
@@ -218,6 +260,7 @@ cleanup() {
         if [ -d "$work/previous" ]; then
             mv -T -- "$work/previous" "$target" || return
         fi
+        [ -z "$retained_backup" ] || rm -rf -- "$retained_backup"
     fi
     [ -z "$desktop_tmp" ] || rm -f -- "$desktop_tmp"
     rm -rf -- "$work"
@@ -254,10 +297,19 @@ split_file_manifest /dev/null /dev/null "$work/manifest" || fail 'Не удал�
 mv -- "$work/manifest" "$work/new/$file_manifest"
 printf '%s\n' 'RoboMost Alpha linux-x86_64' >"$work/new/.robomost-installation"
 printf '[Components]\nSchema=2\nSelected=%s\n' "$selection" >"$work/new/RoboMostAlpha.install.ini"
+if [ -d "$target" ]; then
+    printf '%s\n' "Обновляем RoboMost в $target."
+    preserve_existing_files
+    if [ -d "$work/personal-backup" ]; then
+        retained_backup=$(mktemp -d "$prefix/robomost-update-backup.XXXXXXXX")
+        chmod 700 -- "$work/personal-backup"
+        mv -T -- "$work/personal-backup" "$retained_backup"
+    fi
+fi
 
 desktop_tmp=$(mktemp "$applications/.robomost-alpha.XXXXXXXX")
 icon_path=$(printf '%s' "$target/resources/icons/robomost-256.png" | sed 's/\\/\\\\/g')
-printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=RoboMost Alpha' \
+printf '%s\n' '[Desktop Entry]' 'Type=Application' "Name=$app_name" \
     'Comment=Среда программирования роботов' "Exec=\"$exec_path\" %f" "Icon=$icon_path" \
     'Terminal=false' 'Categories=Development;Education;' >"$desktop_tmp"
 chmod 644 "$desktop_tmp"
@@ -270,8 +322,11 @@ swapped=true
 mv -fT -- "$desktop_tmp" "$applications/robomost-alpha.desktop"
 committed=true
 
-printf '%s\n' "RoboMost Alpha $version установлен." "Открой RoboMost Alpha в меню приложений." \
+printf '%s\n' "RoboMost $version установлен." "Открой $app_name в меню приложений." \
     "Запуск из терминала: \"$target/robomost\""
+if [ -n "$retained_backup" ]; then
+    printf '%s\n' "Файлы, подменённые обновлением, сохранены в $retained_backup"
+fi
 if [ "$((selection & (zmrobo | spatial | 64)))" -ne 0 ] && ! command -v python3 >/dev/null; then
     printf '%s\n' 'Для программ на Python и подключения ZMROBO установи системный Python 3.'
 fi

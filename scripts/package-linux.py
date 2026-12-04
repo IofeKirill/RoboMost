@@ -173,7 +173,12 @@ def pack(args, installed, work):
         checksum = hashlib.file_digest(stream, "sha256").hexdigest()
     rules = runpy.run_path(str(SOURCE / "scripts/package-alpha.py"))
     header = (SOURCE / "scripts/RoboMostLinuxInstaller.sh").read_text(encoding="utf-8")
-    header = header.replace("@VERSION@", args.version).replace("@PAYLOAD_HASH@", checksum)
+    numeric_version, channel = args.version.split("-", 1)
+    beta = channel == "beta"
+    app_name = "RoboMost Beta" if beta else "RoboMost Alpha"
+    reported_version = f"{numeric_version} Beta" if beta else args.version
+    header = header.replace("@VERSION@", reported_version).replace("@PAYLOAD_HASH@", checksum)
+    header = header.replace("@APP_NAME@", app_name)
     header = header.replace("@ALL_COMPONENTS@", str(rules["SELECTION_ALL"]))
     paths = "".join(path + "\n" for path in component_paths(installed, rules))
     header = header.replace("@COMPONENT_FILES@\n", paths)
@@ -194,8 +199,8 @@ def main():
                         help="File ownership manifest for an earlier release")
     parser.add_argument("--version", required=True)
     args = parser.parse_args()
-    if not re.fullmatch(r"\d+\.\d+\.\d+-alpha(?:\.\d+)?", args.version):
-        parser.error("Expected an alpha version such as 0.3.0-alpha")
+    if not re.fullmatch(r"\d+\.\d+\.\d+-(?:alpha(?:\.\d+)?|beta)", args.version):
+        parser.error("Expected a version such as 0.4.5-alpha or 0.5.0-beta")
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".package-linux-", dir=args.output.parent) as work:
         directory = Path(work)
