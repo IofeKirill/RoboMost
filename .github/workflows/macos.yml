@@ -26,7 +26,7 @@ jobs:
   build:
     name: macOS ${{ matrix.arch }}
     runs-on: ${{ matrix.arch == 'arm64' && 'macos-15' || 'macos-15-intel' }}
-    timeout-minutes: ${{ inputs.timeout_minutes || 90 }}
+    timeout-minutes: ${{ fromJSON(format('{0}', inputs.timeout_minutes || 90)) }}
     strategy:
       fail-fast: false
       matrix:
