@@ -850,7 +850,7 @@ void MainWindow::connectZMROBO(bool usbOnly) {
 }
 
 void MainWindow::checkZMROBOFirmware() {
-    const QString title = QStringLiteral("Обновление прошивки ZMROBO");
+    const auto title = Localization::text("Обновление прошивки ZMROBO");
     const auto component = InstalledComponents::Component::Zmrobo;
     if (!InstalledComponents::available(component)) {
         QMessageBox::information(this, title, InstalledComponents::unavailableReason(component));
@@ -894,13 +894,21 @@ void MainWindow::checkZMROBOFirmware() {
     diskPicker->setAccessibleName(studio::Localization::text("USB-диск контроллера"));
     diskPicker->hide();
     layout->addWidget(diskPicker);
-    auto *status = new QLabel(&dialog);
-#else
-    auto *status = new QLabel(studio::Localization::text("Проверяем версию подключённого контроллера…"), &dialog);
 #endif
+    auto *status = new QLabel(&dialog);
+    status->setObjectName("zmFirmwareStatus");
     status->setTextFormat(Qt::PlainText);
     status->setWordWrap(true);
     layout->addWidget(status);
+    const auto setStatusText = [&](const QString &text) {
+        status->setText(text);
+        const auto margins = layout->contentsMargins();
+        const auto minimumTextWidth = dialog.minimumWidth() - margins.left() - margins.right();
+        status->setMinimumHeight(status->heightForWidth(minimumTextWidth));
+    };
+#ifndef Q_OS_WIN
+    setStatusText(Localization::text("Проверяем версию подключённого контроллера…"));
+#endif
     auto *progress = new QProgressBar(&dialog);
     progress->setRange(0, 0);
     progress->hide();
@@ -924,15 +932,16 @@ void MainWindow::checkZMROBOFirmware() {
         QStringList details;
         if (!versions.isEmpty()) {
             const auto model = versions["controller"].toString();
-            if (!model.isEmpty()) details << QStringLiteral("Контроллер %1-RCU").arg(model);
+            if (!model.isEmpty()) details << Localization::text("Контроллер %1-RCU").arg(model);
             const auto current = versions["currentVersion"].toString();
-            if (!current.isEmpty()) details << QStringLiteral("Установлена версия %1").arg(current);
+            if (!current.isEmpty()) details << Localization::text("Установлена версия %1").arg(current);
             const auto latest = versions["latestVersion"].toString();
-            if (!latest.isEmpty()) details << QStringLiteral("Версия на сервере %1").arg(latest);
+            if (!latest.isEmpty()) details << Localization::text("Версия на сервере %1").arg(latest);
             details << QString();
         }
-        details << message;
-        status->setText(details.join('\n'));
+        const auto lines = message.split('\n');
+        for (const auto &line : lines) details << Localization::displayText(line);
+        setStatusText(details.join('\n'));
     };
     const auto showProgress = [&](int percent = -1) {
         progress->setRange(0, percent < 0 ? 0 : 100);
@@ -958,18 +967,18 @@ void MainWindow::checkZMROBOFirmware() {
         if (disk.isEmpty()) {
             finish();
             showStatus(diskPicker->count() == 0
-                ? QStringLiteral("Подключи USB-диск E6-RCU, M6-RCU или E7-RCU и нажми «Обновить список».")
-                : QStringLiteral("Выбери USB-диск контроллера для записи прошивки."));
+                ? Localization::text("Подключи USB-диск E6-RCU, M6-RCU или E7-RCU и нажми «Обновить список».")
+                : Localization::text("Выбери USB-диск контроллера для записи прошивки."));
             return;
         }
         versions = {{"controller", disk.value("controller")}};
         diskPicker->setEnabled(false);
         retry->setEnabled(false);
-        showStatus(QStringLiteral("Проверяем выбранный USB-диск…"));
+        showStatus(Localization::text("Проверяем выбранный USB-диск…"));
 #else
         if (!usbConnected()) return;
         versions = {};
-        showStatus(QStringLiteral("Проверяем версию подключённого контроллера…"));
+        showStatus(Localization::text("Проверяем версию подключённого контроллера…"));
 #endif
         checking = true;
         install->setEnabled(false);
@@ -1011,7 +1020,7 @@ void MainWindow::checkZMROBOFirmware() {
     connect(firmware, &ZMROBOConnection::connectedChanged, &dialog, [&](bool connected) {
         if (!connected && !dialog.installing && (checking || install->isEnabled())) {
             finish();
-            showStatus(QStringLiteral("USB-подключение потеряно. Повтори проверку после подключения."));
+            showStatus(Localization::text("USB-подключение потеряно. Повтори проверку после подключения."));
         }
     });
 #endif
@@ -1020,14 +1029,14 @@ void MainWindow::checkZMROBOFirmware() {
         if (!nextVersions.isEmpty()) versions = nextVersions;
         const auto stage = update["stage"].toString();
         QString message;
-        if (stage == "server") message = QStringLiteral("Проверяем версию на сервере ZMROBO…");
-        else if (stage == "disk") message = QStringLiteral("Проверяем выбранный USB-диск…");
-        else if (stage == "download") message = QStringLiteral("Скачиваем прошивку…");
-        else if (stage == "verifyDisk") message = QStringLiteral("Проверяем USB-диск перед записью…");
-        else if (stage == "write") message = QStringLiteral("Записываем прошивку на USB-диск…");
-        else if (stage == "commit") message = QStringLiteral("Проверяем USB-диск и завершаем запись…");
+        if (stage == "server") message = Localization::text("Проверяем версию на сервере ZMROBO…");
+        else if (stage == "disk") message = Localization::text("Проверяем выбранный USB-диск…");
+        else if (stage == "download") message = Localization::text("Скачиваем прошивку…");
+        else if (stage == "verifyDisk") message = Localization::text("Проверяем USB-диск перед записью…");
+        else if (stage == "write") message = Localization::text("Записываем прошивку на USB-диск…");
+        else if (stage == "commit") message = Localization::text("Проверяем USB-диск и завершаем запись…");
         else return;
-        if (dialog.installing) message += QStringLiteral("\nОставь кабель подключённым.");
+        if (dialog.installing) message += Localization::text("\nОставь кабель подключённым.");
         showStatus(message);
         showProgress(update["percent"].toInt(-1));
     });
@@ -1037,16 +1046,16 @@ void MainWindow::checkZMROBOFirmware() {
         const bool available = update["updateAvailable"].toBool();
         finish();
         if (!available) {
-            showStatus(QStringLiteral("Обновление не требуется."));
+            showStatus(Localization::text("Обновление не требуется."));
         } else if (mount.isEmpty()) {
             showStatus(update["installError"].toString());
         } else {
 #ifdef Q_OS_WIN
-            showStatus(QStringLiteral("UPDATE.DAT будет записан в корень диска %1. После записи перезапусти контроллер вручную.")
+            showStatus(Localization::text("UPDATE.DAT будет записан в корень диска %1. После записи перезапусти контроллер вручную.")
                            .arg(mount));
             install->setEnabled(true);
 #else
-            showStatus(QStringLiteral("Файл будет записан на USB-диск %1. Оставь кабель подключённым до окончания записи.")
+            showStatus(Localization::text("Файл будет записан на USB-диск %1. Оставь кабель подключённым до окончания записи.")
                            .arg(mount));
             install->setEnabled(usbConnected());
 #endif
@@ -1059,9 +1068,9 @@ void MainWindow::checkZMROBOFirmware() {
 #ifdef Q_OS_WIN
         diskPicker->setEnabled(false);
         retry->setEnabled(false);
-        showStatus(QStringLiteral("Проверяем выбранный USB-диск перед скачиванием прошивки…"));
+        showStatus(Localization::text("Проверяем выбранный USB-диск перед скачиванием прошивки…"));
 #else
-        showStatus(QStringLiteral("Скачиваем и записываем прошивку. Оставь кабель подключённым."));
+        showStatus(Localization::text("Скачиваем и записываем прошивку. Оставь кабель подключённым."));
 #endif
         showProgress();
 #ifdef Q_OS_WIN
@@ -1072,7 +1081,7 @@ void MainWindow::checkZMROBOFirmware() {
     });
     connect(firmware, &ZMROBOConnection::firmwareInstalled, &dialog, [&](const QJsonObject &update) {
         finish();
-        status->setText(studio::Localization::text("Прошивка %1 для %2-RCU записана на %3. Извлеки USB-диск средствами "
+        setStatusText(studio::Localization::text("Прошивка %1 для %2-RCU записана на %3. Извлеки USB-диск средствами "
                                        "системы, затем выключи и снова включи контроллер. Дождись завершения обновления.")
                             .arg(update["version"].toString(), update["controller"].toString(),
                                  QDir::toNativeSeparators(update["mountpoint"].toString())));

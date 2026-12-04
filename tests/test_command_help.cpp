@@ -6,17 +6,21 @@
 #include <QApplication>
 #include <QCompleter>
 #include <QContextMenuEvent>
+#include <QDockWidget>
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QKeyEvent>
+#include <QMainWindow>
 #include <QMenu>
 #include <QRegularExpression>
+#include <QScrollBar>
 #include <QSet>
 #include <QSettings>
 #include <QSyntaxHighlighter>
 #include <QTextBlock>
+#include <QTextBrowser>
 #include <QTextCursor>
 #include <QTextDocument>
 #include <QTextLayout>
@@ -98,6 +102,74 @@ int main(int argc, char **argv) {
         const auto help = studio::CommandBrowser::helpHtml(sensor);
         check(help.contains("Sensor port") && help.contains(QStringLiteral("Число.")),
             "NXT help shows the documented inputs and return type");
+    }
+    {
+        using namespace studio::CommandBrowser;
+        QMainWindow window;
+        auto *editor = new studio::CodeEditor(&window);
+        editor->setPlainText((QString(160, QLatin1Char('a')) + '\n').repeated(200));
+        window.setCentralWidget(editor);
+        auto *commands = createCommandDock(&window, "Commands");
+        auto *catalogue = new QWidget(commands);
+        catalogue->setMinimumWidth(250);
+        commands->setWidget(catalogue);
+        window.addDockWidget(Qt::RightDockWidgetArea, commands);
+        auto *output = new QDockWidget("Output", &window);
+        output->setWidget(new QWidget(output));
+        window.addDockWidget(Qt::BottomDockWidgetArea, output);
+        window.resize(1280, 720);
+        window.show();
+        QApplication::processEvents();
+        window.resizeDocks({commands}, {300}, Qt::Horizontal);
+        window.resizeDocks({output}, {140}, Qt::Vertical);
+        QApplication::processEvents();
+        editor->setFocus();
+        auto cursor = editor->textCursor();
+        cursor.setPosition(14);
+        cursor.setPosition(5, QTextCursor::KeepAnchor);
+        editor->setTextCursor(cursor);
+        editor->verticalScrollBar()->setValue(12);
+        editor->horizontalScrollBar()->setValue(18);
+        const int editorWidth = editor->width();
+        const int commandWidth = commands->width();
+        const auto editorState = [&] {
+            const auto selection = editor->textCursor();
+            return selection.position() == 5 && selection.anchor() == 14 &&
+                editor->verticalScrollBar()->value() == 12 && editor->horizontalScrollBar()->value() == 18;
+        };
+
+        showHelp(&window, "First card", QStringLiteral("<h1>First example</h1>"));
+        QApplication::processEvents();
+        auto *dock = window.findChild<QDockWidget *>("commandHelpDock");
+        auto *browser = window.findChild<QTextBrowser *>("commandHelpBrowser");
+        check(dock && browser && isHelpVisible(&window), "command help opens one dock");
+        if (dock && browser) {
+            check(dock->geometry().left() > commands->geometry().right() &&
+                  dock->geometry().top() == commands->geometry().top() &&
+                  dock->geometry().bottom() >= output->geometry().bottom(),
+                  "help fills a column to the right of commands and extends to the bottom of the working area");
+            check(editorState() && editor->hasFocus(), "opening help preserves editor focus, selection and scroll");
+            const int openedWidth = dock->width();
+            window.resizeDocks({commands, dock}, {commandWidth, 340}, Qt::Horizontal);
+            QApplication::processEvents();
+            check(dock->width() < openedWidth && dock->width() >= 320,
+                  "the help column can be resized using the horizontal dock splitter");
+            showHelp(&window, "Next card", QStringLiteral("<h1>Next example</h1>"));
+            QApplication::processEvents();
+            check(window.findChildren<QDockWidget *>("commandHelpDock").size() == 1 &&
+                  dock->windowTitle() == "Next card" && browser->toPlainText() == "Next example" && editorState(),
+                  "the next command updates the same help dock without moving the editor");
+            const int adjustedWidth = dock->width();
+            dock->close();
+            QApplication::processEvents();
+            check(!isHelpVisible(&window) && !dock->property("helpRequested").toBool() && editorState() &&
+                  editor->width() >= editorWidth - 4,
+                  "closing help returns the column to the editor without losing selection or scroll");
+            showHelp(&window, "First card", QStringLiteral("<h1>First example</h1>"));
+            QApplication::processEvents();
+            check(qAbs(dock->width() - adjustedWidth) <= 4 && editorState(),
+                  "reopening a card restores the adjusted help width and keeps the editor state");
+        }
     }
     QSet<QString> ids, sensorSubtypes, sensorGroups;
     QJsonArray exported;

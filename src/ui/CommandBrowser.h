@@ -30,6 +30,8 @@ void applyAppearance(QTreeWidgetItem *item, const QString &path, const QColor &c
 QString helpHtml(const QJsonObject &command);
 void showHelp(QMainWindow *window, const QString &title, const QString &html);
 void showHelp(QMainWindow *window, const QString &title, std::function<QString()> renderHtml);
+bool isHelpVisible(const QMainWindow *window);
+void alignHelpWithCommands(QMainWindow *window);
 void refreshHelpTheme(QMainWindow *window);
 void clearHelp(QMainWindow *window);
 

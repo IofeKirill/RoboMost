@@ -72,6 +72,7 @@ int main(int argc, char **argv) {
         require(commandTabs && commandTabs->currentIndex() == 0 && commandTabs->tabText(0) == "Основное",
                 "Arduino opens the basics tab by default");
         QTreeWidgetItem *digitalWrite = nullptr;
+        QTreeWidgetItem *pinMode = nullptr;
         QSet<QString> libraries;
         int basicCommands = 0;
         for (QTreeWidgetItemIterator it(window.m_arduinoCommands); *it; ++it) {
@@ -79,6 +80,7 @@ int main(int argc, char **argv) {
             const auto *group = (*it)->parent();
             if (!command.isEmpty() && group && !group->isHidden()) ++basicCommands;
             if (command.value("name").toString() == "digitalWrite") digitalWrite = *it;
+            if (command.value("name").toString() == "pinMode") pinMode = *it;
             if (!command.value("library").toString().isEmpty()) libraries.insert(command.value("library").toString());
         }
         require(basicCommands == 28, "The first tab has 28 curated fundamentals");
@@ -106,7 +108,16 @@ int main(int argc, char **argv) {
         auto *helpDock = window.findChild<QDockWidget *>("commandHelpDock");
         auto *help = window.findChild<QTextBrowser *>("commandHelpBrowser");
         require(helpDock && helpDock->isVisible() && help && help->toPlainText().contains("digitalWrite"), "Command information opens in the common help dock");
-        require(window.dockWidgetArea(helpDock) == Qt::RightDockWidgetArea, "Arduino command help appears on the right");
+        require(window.dockWidgetArea(helpDock) == Qt::RightDockWidgetArea &&
+                helpDock->geometry().left() > window.m_arduinoCommandsDock->geometry().right(),
+                "Arduino command help appears to the right of its command list");
+        require(pinMode, "The command list contains a second command to inspect");
+        const auto beforeBrowse = workspace->document().toJson();
+        window.m_arduinoCommands->setCurrentItem(pinMode); settle();
+        require(help->toPlainText().contains("pinMode"), "Selecting another command updates the open help card");
+        emit window.m_arduinoCommands->itemClicked(digitalWrite, 0); settle();
+        require(help->toPlainText().contains("digitalWrite") && workspace->document().toJson() == beforeBrowse,
+                "A click while help is open changes the card without inserting code");
         emit workspace->componentHelpRequested("stepper-driver-a4988"); settle();
         require(window.findChild<QDockWidget *>("commandHelpDock") == helpDock && help->toPlainText().contains("A4988") && help->toPlainText().contains("VMOT"), "Component information reuses the right help pane with its real contacts");
         const auto darkHtml = help->toHtml();
@@ -130,6 +141,7 @@ int main(int argc, char **argv) {
         auto *sources = workspace->findChild<QTabWidget *>("arduinoSources");
         auto *editor = qobject_cast<studio::CodeEditor *>(sources->currentWidget());
         require(editor, "Menu insertion targets the current Arduino editor");
+        helpDock->close(); settle();
         const auto beforeInsert = editor->source();
         emit window.m_arduinoCommands->itemClicked(digitalWrite, 0); settle();
         require(editor->source() != beforeInsert && editor->source().contains("digitalWrite"), "One click inserts into the active Arduino source");

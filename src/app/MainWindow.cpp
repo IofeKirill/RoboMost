@@ -123,13 +123,72 @@ static QString sourcePathIdentity(const QString &path) {
 }
 
 static QStringList recentProjectPaths() {
+    static const QStringList supported{"robomost", "rmcircuit", "rmschematic"};
     QStringList projects;
     for (const auto &path : QSettings().value("projects/recent").toStringList()) {
-        if (!path.endsWith(".robomost", Qt::CaseInsensitive) || !QFileInfo(path).isFile()) continue;
+        const QFileInfo file(path);
+        if (!supported.contains(file.suffix().toLower()) || !file.isFile()) continue;
         projects.append(path);
         if (projects.size() == 6) break;
     }
     return projects;
+}
+
+struct RecentProjectPresentation {
+    QString icon;
+    QString type;
+};
+
+static RecentProjectPresentation recentProjectPresentation(const QFileInfo &info, const QVariantMap &cachedControllers) {
+    const auto suffix = info.suffix().toLower();
+    if (suffix == "rmschematic")
+        return {"schematic", Localization::text("Принципиальная электросхема")};
+    if (suffix == "rmcircuit")
+        return {"arduino", Localization::text("Схема Arduino")};
+
+    QStringList controllers;
+    // The welcome screen only reads plain manifests. Portable bundles already
+    // have controller metadata from their last successful open or save.
+    QFile file(info.absoluteFilePath());
+    if (file.open(QIODevice::ReadOnly) && file.size() <= 8 * 1024 * 1024 && !ProjectBundle::isBundle(file.fileName())) {
+        const auto manifest = QJsonDocument::fromJson(file.readAll()).object();
+        const auto format = manifest.value("format").toString();
+        if (format == "robomost-folder-project" || format == "ev3-studio-project") {
+            const auto scene = manifest.value("scene3D").toObject();
+            const auto options = scene.value("options").toObject();
+            if (options.value("aqua").toObject().value("active").toBool() ||
+                scene.value("aqua").toObject().value("active").toBool())
+                return {"water", Localization::text("Водный проект")};
+            controllers.append(manifest.value("controller").toString());
+            for (const auto &robot : manifest.value("scene").toObject().value("robots").toArray())
+                controllers.append(robot.toObject().value("controller").toString());
+            controllers.removeAll(QString());
+            if (controllers.isEmpty()) controllers.append(options.value("controller").toString());
+        }
+    }
+    controllers.removeAll(QString());
+    if (controllers.isEmpty())
+        controllers = cachedControllers.value(info.absoluteFilePath()).toString().split('/', Qt::SkipEmptyParts);
+
+    static const QStringList lego{"EV3", "NXT", "SPIKE"};
+    static const QStringList zmrobo{"E6", "M6", "E7"};
+    QString icon;
+    QStringList labels;
+    for (const auto &entry : controllers) {
+        const auto id = entry.trimmed().toUpper();
+        QString label;
+        auto iconName = id.toLower();
+        if (lego.contains(id)) label = "LEGO " + id;
+        else if (zmrobo.contains(id)) label = "ZMROBO " + id;
+        else if (id == "UNO" || id == "ARDUINO") {
+            label = id == "UNO" ? QStringLiteral("Arduino Uno") : QStringLiteral("Arduino");
+            iconName = "arduino";
+        }
+        if (label.isEmpty() || labels.contains(label)) continue;
+        if (icon.isEmpty()) icon = iconName;
+        labels.append(label);
+    }
+    return {icon, labels.join(" / ")};
 }
 
 static QMessageBox::StandardButton askSave(QWidget *parent, const QString &title, const QString &text) {
@@ -1341,9 +1400,8 @@ QWidget *MainWindow::welcomePage() {
         "QLabel[role=homeDetail] {font-size:13px;color:%1;}"
         "QLabel[role=homeVersion] {font-size:11px;color:%1;border:1px solid %3;"
         " border-radius:4px;padding:3px 7px;}"
-        "QLabel[role=homeController] {font-size:11px;color:%4;}"
         "QPushButton[homeAction=true],QPushButton[recentProject=true],QPushButton[homeCommand=true]"
-        " {background:%5;border:1px solid %3;border-radius:8px;padding:0;text-align:left;}"
+        " {background:%5;border:1px solid %3;border-radius:9px;padding:0;text-align:left;}"
         "QPushButton[homeAction=true]:hover,QPushButton[recentProject=true]:hover,"
         "QPushButton[homeCommand=true]:hover {background:%2;border-color:%4;}"
         "QPushButton[homeAction=true]:focus,QPushButton[recentProject=true]:focus,"
@@ -1351,6 +1409,7 @@ QWidget *MainWindow::welcomePage() {
         "QPushButton[homeAction=true] QLabel,QPushButton[recentProject=true] QLabel"
         " {background:transparent;border:0;}"
         "QPushButton[homeAction=true] QLabel[role=modeIcon] {background:%2;border-radius:8px;}"
+        "QPushButton[recentProject=true] QLabel[role=projectIcon] {background:%2;border-radius:7px;}"
         "QPushButton[homeAction=true]:disabled {background:%8;border-color:%3;}"
         "QPushButton[homeAction=true] QLabel:disabled {background:transparent;color:%9;}"
         "QPushButton[homeAction=true] QLabel[role=modeIcon]:disabled {background:%8;}"
@@ -1455,28 +1514,31 @@ QWidget *MainWindow::welcomePage() {
         return QIcon(pixels);
     };
     auto *outer = new QVBoxLayout(page);
-    outer->setContentsMargins(32, 32, 32, 24);
+    outer->setContentsMargins(0, 0, 0, 0);
     auto *scroll = new QScrollArea;
     scroll->setObjectName("homeScroll");
     scroll->setWidgetResizable(true);
     scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     scroll->setFrameShape(QFrame::NoFrame);
-    auto *content = new QWidget;
+    auto *content = new WelcomeSurface(light);
     content->setObjectName("homeSurface");
     auto *centre = new QVBoxLayout(content);
-    centre->setContentsMargins(0, 0, 0, 0);
-    auto *body = new QWidget;
+    centre->setContentsMargins(32, 32, 32, 24);
+    auto *body = new QWidget(content);
     body->setObjectName("homeContent");
     body->setMinimumWidth(0);
-    body->setMaximumWidth(1200);
+    body->setMaximumWidth(1364);
     body->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Maximum);
+    content->setContent(body);
     auto *layout = new QVBoxLayout(body);
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(22);
     auto *heading = new QHBoxLayout;
     heading->setSpacing(14);
     auto *mark = new QLabel;
-    mark->setPixmap(QPixmap(":/icons/robomost-mark.png").scaled(48, 48, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+    auto logo = QPixmap(QStringLiteral(":/home/logo.png")).scaled(96, 96, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+    logo.setDevicePixelRatio(2);
+    mark->setPixmap(logo);
     mark->setFixedSize(50, 50);
     heading->addWidget(mark);
     auto *brand = new QVBoxLayout;
@@ -1516,7 +1578,7 @@ QWidget *MainWindow::welcomePage() {
         choice->setProperty("homePrimary", primary);
         choice->setIcon(icon(symbol, primary ? QColor(primaryText) : accent));
         choice->setIconSize(QSize(22, 22));
-        choice->setMinimumHeight(50);
+        choice->setMinimumHeight(52);
         choice->setCursor(Qt::PointingHandCursor);
         choice->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
         connect(choice, &QPushButton::clicked, choice, std::move(callback));
@@ -1529,28 +1591,45 @@ QWidget *MainWindow::welcomePage() {
 
     auto *modes = new WelcomeCardGrid(3, 346);
     modes->setObjectName("homeModes");
+    const QHash<QString, QPair<QString, QColor>> artwork{
+        {"lego", {"lego-ev3", QColor("#66808e")}},
+        {"zmrobo", {"zmrobo-mecanum", {}}},
+        {"arduino", {"arduino-uno", QColor("#22676e")}},
+        {"2d", {light ? "model-2d-light" : "model-2d-dark", QColor("#52616a")}},
+        {"3d", {"model-3d-big-journey", QColor("#576c77")}},
+        {"water", {"aqua-pool", QColor("#286374")}},
+        {"schematic", {"schematic-editor", QColor("#245850")}}
+    };
     auto makeCard = [&](const QString &name, const QString &text, const QString &detail,
                         const QString &symbol, std::function<void()> callback) {
         const auto label = Localization::displayText(text);
         const auto summary = Localization::displayText(detail);
-        auto *choice = new QPushButton;
+        const auto layer = artwork.value(symbol);
+        const auto guide = (symbol == "lego" || symbol == "zmrobo")
+            ? QStringLiteral(":/home/card-guides/") + (light ? QStringLiteral("robot-light.svg")
+                                                            : layer.first + QStringLiteral("-dark.svg"))
+            : QString();
+        auto *choice = new WelcomeArtworkButton(layer.first, guide, layer.second, light);
         choice->setObjectName(name);
         choice->setProperty("homeAction", true);
         choice->setAccessibleName(label);
         choice->setAccessibleDescription(summary);
-        choice->setMinimumHeight(96);
+        choice->setMinimumHeight(117);
         choice->setCursor(Qt::PointingHandCursor);
         choice->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
         auto *row = new QHBoxLayout(choice);
         row->setContentsMargins(16, 14, 16, 14);
-        row->setSpacing(14);
+        row->setSpacing(16);
         auto *art = new QLabel;
         art->setProperty("role", "modeIcon");
         art->setPixmap(icon(symbol).pixmap(34, 34));
-        art->setFixedSize(48, 48);
+        art->setFixedSize(46, 46);
         art->setAlignment(Qt::AlignCenter);
         row->addWidget(art, 0, Qt::AlignVCenter);
-        auto *words = new QVBoxLayout;
+        auto *textArea = new QWidget(choice);
+        textArea->setAttribute(Qt::WA_TransparentForMouseEvents);
+        auto *words = new QVBoxLayout(textArea);
+        words->setContentsMargins(0, 0, 0, 0);
         words->setSpacing(4);
         words->setAlignment(Qt::AlignVCenter);
         auto *caption = new QLabel(label);
@@ -1561,7 +1640,9 @@ QWidget *MainWindow::welcomePage() {
         description->setProperty("role", "homeDetail");
         description->setWordWrap(true);
         words->addWidget(description);
-        row->addLayout(words, 1);
+        row->addWidget(textArea, 1);
+        row->addStretch();
+        choice->setTextArea(textArea);
         for (auto *label : choice->findChildren<QLabel *>()) label->setAttribute(Qt::WA_TransparentForMouseEvents);
         connect(choice, &QPushButton::clicked, choice, std::move(callback));
         return choice;
@@ -1604,36 +1685,48 @@ QWidget *MainWindow::welcomePage() {
     const auto projects = recentProjectPaths();
     for (const auto &path : projects) {
         const QFileInfo info(path);
+        const auto presentation = recentProjectPresentation(info, controllers);
+        const auto fullPath = QDir::toNativeSeparators(info.absoluteFilePath());
+        const auto description = presentation.type.isEmpty() ? fullPath : presentation.type + '\n' + fullPath;
         auto *choice = new QPushButton;
-        choice->setProperty("recentProject", true); choice->setProperty("projectPath", path);
-        choice->setMinimumWidth(0); choice->setMinimumHeight(66);
+        choice->setProperty("recentProject", true);
+        choice->setProperty("projectPath", path);
+        choice->setMinimumWidth(0);
+        choice->setMinimumHeight(58);
         choice->setCursor(Qt::PointingHandCursor);
         choice->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
-        choice->setAccessibleName(info.completeBaseName()); choice->setToolTip(QDir::toNativeSeparators(info.absoluteFilePath()));
-        auto *row = new QHBoxLayout(choice); row->setContentsMargins(10, 9, 10, 9); row->setSpacing(12);
-        auto *art = new QLabel; art->setPixmap(icon("file").pixmap(26, 26)); art->setFixedSize(28, 28);
+        choice->setAccessibleName(info.completeBaseName());
+        choice->setAccessibleDescription(description);
+        choice->setToolTip(description);
+        auto *row = new QHBoxLayout(choice);
+        row->setContentsMargins(14, 8, 14, 8);
+        row->setSpacing(12);
+        const auto projectIcon = presentation.icon.isEmpty() ? QIcon() :
+            QIcon(QStringLiteral(":/home/project-icons/%1.png").arg(presentation.icon));
+        auto *art = new QLabel;
+        art->setObjectName("homeRecentIcon");
+        art->setProperty("role", "projectIcon");
+        art->setPixmap((projectIcon.isNull() ? icon("file") : projectIcon).pixmap(32, 32));
+        art->setAlignment(Qt::AlignCenter);
+        art->setFixedSize(40, 40);
         row->addWidget(art);
-        auto *words = new QVBoxLayout; words->setSpacing(5);
-        auto *nameLine = new QHBoxLayout;
-        auto *name = new WelcomePathLabel(info.completeBaseName()); name->setProperty("role", "projectTitle");
-        nameLine->addWidget(name, 1);
-        const auto kind = controllers.value(info.absoluteFilePath()).toString();
-        if (!kind.isEmpty()) {
-            auto *type = new QLabel(kind);
-            type->setProperty("role", "homeController");
-            nameLine->addWidget(type);
-        }
-        words->addLayout(nameLine);
-        words->addWidget(new WelcomePathLabel(QDir::toNativeSeparators(info.absoluteFilePath())));
+        auto *words = new QVBoxLayout;
+        words->setSpacing(3);
+        auto *name = new WelcomePathLabel(info.completeBaseName());
+        name->setProperty("role", "projectTitle");
+        words->addWidget(name);
+        words->addWidget(new WelcomePathLabel(fullPath));
         row->addLayout(words, 1);
         for (auto *label : choice->findChildren<QLabel *>()) label->setAttribute(Qt::WA_TransparentForMouseEvents);
         connect(choice, &QPushButton::clicked, this, [this, path] { openProject(path); });
-        choice->setContextMenuPolicy(Qt::CustomContextMenu);
-        connect(choice, &QPushButton::customContextMenuRequested, this, [this, choice, path](const QPoint &position) {
-            QMenu menu(choice);
-            auto *remove = menu.addAction(studio::Localization::text("Удалить проект…"));
-            if (menu.exec(choice->mapToGlobal(position)) == remove) deleteRecentProject(path);
-        });
+        if (info.suffix().compare("robomost", Qt::CaseInsensitive) == 0) {
+            choice->setContextMenuPolicy(Qt::CustomContextMenu);
+            connect(choice, &QPushButton::customContextMenuRequested, this, [this, choice, path](const QPoint &position) {
+                QMenu menu(choice);
+                auto *remove = menu.addAction(studio::Localization::text("Удалить проект…"));
+                if (menu.exec(choice->mapToGlobal(position)) == remove) deleteRecentProject(path);
+            });
+        }
         recent->addCard(choice);
     }
     if (!projects.isEmpty()) {
@@ -2166,6 +2259,7 @@ void MainWindow::updateWorkspaceVisibility() {
                      (codePage &&
                       (!help || d->property("helpRequested").toBool())));
     }
+    CommandBrowser::alignHelpWithCommands(this);
     for (auto *t : findChildren<QToolBar *>()) {
         if (t->objectName() == "workspaceNavigation") {
             t->setVisible((work || circuits || schematic) && !full3D);
@@ -2690,10 +2784,32 @@ void MainWindow::createDocks() {
     m_commands->setIconSize(QSize(18, 18));
     m_commands->collapseAll();
     m_favorites = new CommandFavorites(m_commands, this);
-    connect(m_commands, &QTreeWidget::itemClicked, this, [this](QTreeWidgetItem *i, int column) {
+    const auto showCommandHelp = [this](const QString &id, const QJsonObject &entry) {
+        if (id.startsWith("zm:") || id.startsWith("ino:")) {
+            if (entry.isEmpty()) return;
+            CommandBrowser::showHelp(this, entry["title"].toString(), [entry, id] {
+                return id.startsWith("ino:") ? arduino::ArduinoReference::helpHtml(entry, Theme::isLight())
+                                             : CommandBrowser::helpHtml(entry);
+            });
+            return;
+        }
+        const auto cmd = CommandCatalog::find(id);
+        if (!cmd.id.isEmpty())
+            CommandBrowser::showHelp(this, cmd.title, [cmd] { return CommandCatalog::helpHtml(cmd); });
+    };
+    connect(m_commands, &QTreeWidget::currentItemChanged, this, [this, showCommandHelp](QTreeWidgetItem *item) {
+        if (item && m_commands->currentColumn() == 0 && CommandBrowser::isHelpVisible(this))
+            showCommandHelp(item->data(0, Qt::UserRole).toString(), item->data(0, Qt::UserRole + 2).toJsonObject());
+    });
+    connect(m_commands, &QTreeWidget::itemClicked, this, [this, showCommandHelp](QTreeWidgetItem *i, int column) {
         if (column != 0)
             return;
-        if (const auto id = i->data(0, Qt::UserRole).toString(); id.startsWith("zm:") || id.startsWith("ino:")) {
+        const auto id = i->data(0, Qt::UserRole).toString();
+        if (CommandBrowser::isHelpVisible(this)) {
+            showCommandHelp(id, i->data(0, Qt::UserRole + 2).toJsonObject());
+            return;
+        }
+        if (id.startsWith("zm:") || id.startsWith("ino:")) {
             if (editor()) {
                 const auto command = i->data(0, Qt::UserRole + 2).toJsonObject();
                 auto snippet = command.value("snippet").toString();
@@ -2724,14 +2840,14 @@ void MainWindow::createDocks() {
             }
             return;
         }
-        auto cmd = CommandCatalog::find(i->data(0, Qt::UserRole).toString());
+        const auto cmd = CommandCatalog::find(id);
         if (editor() && !cmd.id.isEmpty()) {
             editor()->insertPlainText(cmd.snippet);
             editor()->setFocus();
         }
     });
     m_commands->setContextMenuPolicy(Qt::CustomContextMenu);
-    connect(m_commands, &QTreeWidget::customContextMenuRequested, this, [this](QPoint pos) {
+    connect(m_commands, &QTreeWidget::customContextMenuRequested, this, [this, showCommandHelp](QPoint pos) {
         auto *i = m_commands->itemAt(pos);
         if (!i)
             return;
@@ -2743,11 +2859,7 @@ void MainWindow::createDocks() {
             auto *choice = menu.exec(m_commands->viewport()->mapToGlobal(pos));
             if (choice == favorite) m_favorites->toggle(id);
             if (choice == copy) QApplication::clipboard()->setText(CommandBrowser::example(cmd));
-            if (choice == info)
-                CommandBrowser::showHelp(this, cmd["title"].toString(), [cmd, id] {
-                    return id.startsWith("ino:") ? arduino::ArduinoReference::helpHtml(cmd, Theme::isLight())
-                                                 : CommandBrowser::helpHtml(cmd);
-                });
+            if (choice == info) showCommandHelp(id, cmd);
             return;
         }
         auto cmd = CommandCatalog::find(i->data(0, Qt::UserRole).toString());
@@ -2763,8 +2875,7 @@ void MainWindow::createDocks() {
             m_favorites->toggle(cmd.id);
         if (action == copy)
             QApplication::clipboard()->setText(cmd.example);
-        if (action == info)
-            CommandBrowser::showHelp(this, cmd.title, [cmd] { return CommandCatalog::helpHtml(cmd); });
+        if (action == info) showCommandHelp(cmd.id, {});
     });
     auto *output = new QDockWidget(studio::Localization::text("Вывод и сборка"), this);
     output->setObjectName("outputDock");

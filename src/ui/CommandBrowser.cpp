@@ -24,6 +24,7 @@
 #include <QTextCursor>
 #include <QTextDocumentFragment>
 #include <QTextOption>
+#include <QTimer>
 #include <QTreeWidget>
 #include <utility>
 
@@ -45,8 +46,29 @@ class CommandDock final : public QDockWidget {
 
 class HelpDock final : public QDockWidget {
   public:
-    explicit HelpDock(QMainWindow *window) : QDockWidget(window) {}
+    explicit HelpDock(QMainWindow *window) : QDockWidget(window) {
+        setObjectName(QStringLiteral("commandHelpDock"));
+        setAllowedAreas(Qt::RightDockWidgetArea);
+        setFeatures(QDockWidget::DockWidgetClosable);
+    }
+    QPointer<QDockWidget> commands;
+    int preferredWidth = 420;
     std::function<QString()> renderHtml;
+    void restoreEditorSpaceAfterHide() {
+        if (isHidden()) return;
+        preferredWidth = width();
+        const auto commandDock = commands;
+        const int commandWidth = commandDock && !commandDock->isHidden() ? commandDock->width() : 0;
+        QTimer::singleShot(0, this, [this, commandDock, commandWidth] {
+            if (!isHidden()) return;
+            auto *window = qobject_cast<QMainWindow *>(parentWidget());
+            if (!window) return;
+            window->setCorner(Qt::BottomRightCorner, Qt::BottomDockWidgetArea);
+            // Qt would otherwise give the closed column to the adjoining command dock.
+            if (commandWidth > 0 && commandDock && !commandDock->isHidden())
+                window->resizeDocks({commandDock}, {commandWidth}, Qt::Horizontal);
+        });
+    }
     void refreshHtml(bool resetPosition = false) {
         auto *browser = findChild<QTextBrowser *>(QStringLiteral("commandHelpBrowser"));
         if (!browser || !renderHtml) return;
@@ -77,9 +99,40 @@ class HelpDock final : public QDockWidget {
   protected:
     void closeEvent(QCloseEvent *event) override {
         setProperty("helpRequested", false);
+        restoreEditorSpaceAfterHide();
         QDockWidget::closeEvent(event);
     }
 };
+
+HelpDock *helpDock(const QMainWindow *window) {
+    return window ? dynamic_cast<HelpDock *>(window->findChild<QDockWidget *>(QStringLiteral("commandHelpDock"))) : nullptr;
+}
+
+void placeHelpDock(QMainWindow *window, HelpDock *dock) {
+    if (window->corner(Qt::BottomRightCorner) != Qt::RightDockWidgetArea)
+        window->setCorner(Qt::BottomRightCorner, Qt::RightDockWidgetArea);
+    QDockWidget *commands = nullptr;
+    for (auto *candidate : window->findChildren<QDockWidget *>(QString(), Qt::FindDirectChildrenOnly)) {
+        if (dynamic_cast<CommandDock *>(candidate) && !candidate->isHidden() && !candidate->isFloating() &&
+            window->dockWidgetArea(candidate) == Qt::RightDockWidgetArea) {
+            commands = candidate;
+            break;
+        }
+    }
+    const bool needsPlacement = dock->commands != commands || window->dockWidgetArea(dock) != Qt::RightDockWidgetArea;
+    if (!needsPlacement && !dock->isHidden()) return;
+
+    const int helpWidth = dock->isVisible() ? dock->width() : dock->preferredWidth;
+    const int commandWidth = commands ? commands->width() : 0;
+    if (needsPlacement) {
+        if (commands) window->splitDockWidget(commands, dock, Qt::Horizontal);
+        else window->addDockWidget(Qt::RightDockWidgetArea, dock);
+        dock->commands = commands;
+    }
+    dock->show();
+    if (commands) window->resizeDocks({commands, dock}, {commandWidth, helpWidth}, Qt::Horizontal);
+    else window->resizeDocks({dock}, {helpWidth}, Qt::Horizontal);
+}
 
 QString semanticCategory(const QString &path) {
     const auto name = path.toLower();
@@ -332,12 +385,9 @@ void showHelp(QMainWindow *window, const QString &title, const QString &html) {
 void showHelp(QMainWindow *window, const QString &title, std::function<QString()> renderHtml) {
     if (!window) return;
     QPointer<QWidget> focused = QApplication::focusWidget();
-    auto *dock = dynamic_cast<HelpDock *>(window->findChild<QDockWidget *>(QStringLiteral("commandHelpDock")));
-    const bool created = !dock;
+    auto *dock = helpDock(window);
     if (!dock) {
         dock = new HelpDock(window);
-        dock->setObjectName(QStringLiteral("commandHelpDock"));
-        dock->setAllowedAreas(Qt::AllDockWidgetAreas);
         auto *browser = new QTextBrowser(dock);
         browser->setObjectName(QStringLiteral("commandHelpBrowser"));
         browser->setOpenExternalLinks(true);
@@ -346,31 +396,39 @@ void showHelp(QMainWindow *window, const QString &title, std::function<QString()
         browser->setWordWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
         browser->setFocusPolicy(Qt::ClickFocus);
         dock->setWidget(browser);
-        window->addDockWidget(Qt::RightDockWidgetArea, dock);
     }
     dock->setProperty("helpRequested", true);
     dock->setWindowTitle(Localization::displayText(title));
     dock->renderHtml = std::move(renderHtml);
     dock->refreshHtml(true);
-    dock->show();
-    dock->raise();
-    if (created) window->resizeDocks({dock}, {420}, Qt::Horizontal);
-    if (focused) focused->setFocus(Qt::OtherFocusReason);
+    placeHelpDock(window, dock);
+    if (focused && focused != QApplication::focusWidget()) focused->setFocus(Qt::OtherFocusReason);
+}
+
+bool isHelpVisible(const QMainWindow *window) {
+    auto *dock = helpDock(window);
+    return dock && dock->isVisible();
+}
+
+void alignHelpWithCommands(QMainWindow *window) {
+    auto *dock = helpDock(window);
+    if (dock && !dock->isHidden()) placeHelpDock(window, dock);
+    else if (dock && window->corner(Qt::BottomRightCorner) != Qt::BottomDockWidgetArea)
+        window->setCorner(Qt::BottomRightCorner, Qt::BottomDockWidgetArea);
 }
 
 void refreshHelpTheme(QMainWindow *window) {
-    if (!window) return;
-    auto *dock = dynamic_cast<HelpDock *>(window->findChild<QDockWidget *>(QStringLiteral("commandHelpDock")));
+    auto *dock = helpDock(window);
     if (dock && dock->property("helpRequested").toBool()) dock->refreshHtml();
 }
 void clearHelp(QMainWindow *window) {
-    if (!window) return;
-    auto *dock = dynamic_cast<HelpDock *>(window->findChild<QDockWidget *>(QStringLiteral("commandHelpDock")));
+    auto *dock = helpDock(window);
     if (!dock) return;
     dock->renderHtml = {};
     dock->setProperty("helpRequested", false);
     dock->setWindowTitle(studio::Localization::text("Подсказка"));
     if (auto *browser = dock->findChild<QTextBrowser *>(QStringLiteral("commandHelpBrowser"))) browser->clear();
+    dock->restoreEditorSpaceAfterHide();
     dock->hide();
 }
 } // namespace studio::CommandBrowser

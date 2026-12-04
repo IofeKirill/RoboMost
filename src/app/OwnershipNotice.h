@@ -1,11 +1,9 @@
 #pragma once
 
 #include <QByteArray>
-#include <QElapsedTimer>
 #include <QEvent>
 #include <QObject>
 #include <QPointer>
-#include <array>
 
 class QDialog;
 class QWidget;
@@ -35,13 +33,21 @@ protected:
     bool eventFilter(QObject *target, QEvent *event) override;
 
 private:
-    bool key(quint32 scanCode, Qt::KeyboardModifiers modifiers, bool released, bool repeat, bool preview);
+    enum class InputSource { None, Event, Physical };
+
+    bool key(quint32 scanCode, Qt::KeyboardModifiers modifiers, bool released, bool repeat, bool preview,
+             bool modifierKey = false);
+    bool updateChord(Qt::KeyboardModifiers modifiers, bool keysHeld, InputSource source);
+    bool windowIsActive() const;
+#ifdef Q_OS_WIN
+    void samplePhysicalChord();
+#endif
     void openNotice();
 
     QWidget &m_window;
-    std::array<QByteArray, 3> m_prefixHashes;
-    QByteArray m_entry;
-    QElapsedTimer m_lastKey;
+    QByteArray m_scanCodes;
+    quint8 m_pressed = 0;
+    InputSource m_latchedBy = InputSource::None;
     QPointer<QDialog> m_notice;
     bool m_openQueued = false;
 };

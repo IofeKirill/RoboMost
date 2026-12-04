@@ -107,10 +107,13 @@ button.primary:hover:not(:disabled), .run-tools button.primary:hover:not(:disabl
 .robot-gallery::backdrop { background: #142131b3; }
 .robot-gallery > header { height: auto; min-height: 56px; padding: 12px 18px; justify-content: space-between; }
 .robot-gallery h2 { margin: 0; font-size: 18px; }
-.gallery-tabs { display: flex; gap: 8px; padding: 10px 16px; }
+.gallery-tabs { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 16px; }
 .gallery-tabs button.active { color: var(--accent); border-color: var(--accent); }
 .gallery-body { display: grid; grid-template-columns: minmax(240px, 2fr) minmax(190px, 1fr); height: min(57vh, 490px); }
-.gallery-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(118px,1fr)); align-content: start; gap: 9px; padding: 3px 14px 12px 16px; overflow: auto; }
+.gallery-grid { display: grid; align-content: start; gap: 16px; padding: 3px 14px 12px 16px; overflow: auto; }
+.gallery-group { min-width: 0; }
+.gallery-group h3 { margin: 0 0 7px; padding: 0 0 5px; border-bottom: 1px solid var(--line); font-size: 13px; }
+.gallery-group-cards { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,118px),1fr)); gap: 9px; }
 .robot-gallery-card { display: grid; align-content: start; gap: 5px; text-align: left; white-space: normal; min-width: 0; padding: 5px; }
 .robot-gallery-card[aria-pressed=true] { border-color: var(--accent); outline: 1px solid var(--accent); }
 .robot-gallery-card img { width: 100%; aspect-ratio: 1.5; object-fit: contain; background: var(--bg); border-radius: 4px; }

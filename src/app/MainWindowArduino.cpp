@@ -288,9 +288,16 @@ void MainWindow::installArduinoUi() {
     connect(m_arduinoCommands, &QTreeWidget::itemClicked, this, [this](QTreeWidgetItem *item, int column) {
         if (column != 0 || !item) return;
         const auto command = item->data(0, ArduinoCommandRole).toJsonObject();
-        if (!command.isEmpty()) m_arduino->insertCommand(commandInsertion(command));
+        if (command.isEmpty()) return;
+        if (CommandBrowser::isHelpVisible(this)) emit m_arduino->commandHelpRequested(command);
+        else m_arduino->insertCommand(commandInsertion(command));
     });
-    connect(m_arduinoCommands, &QTreeWidget::currentItemChanged, this, [this] { updateArduinoActionStates(); });
+    connect(m_arduinoCommands, &QTreeWidget::currentItemChanged, this, [this](QTreeWidgetItem *item) {
+        updateArduinoActionStates();
+        if (!item || !CommandBrowser::isHelpVisible(this)) return;
+        const auto command = item->data(0, ArduinoCommandRole).toJsonObject();
+        if (!command.isEmpty()) emit m_arduino->commandHelpRequested(command);
+    });
     connect(m_arduinoCommands, &QTreeWidget::customContextMenuRequested, this, [this](const QPoint &position) {
         auto *item = m_arduinoCommands->itemAt(position); if (!item) return;
         const auto command = item->data(0, ArduinoCommandRole).toJsonObject(); if (command.isEmpty()) return;

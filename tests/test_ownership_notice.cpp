@@ -7,6 +7,7 @@
 #include <QKeyEvent>
 #include <QLabel>
 #include <QPushButton>
+#include <algorithm>
 #include <cstdlib>
 
 int main(int argc, char **argv) {
@@ -26,11 +27,20 @@ int main(int argc, char **argv) {
     const auto first = hash(1), second = hash(2), third = hash(3);
     const char *const fingerprints[] = {first.constData(), second.constData(), third.constData()};
     studio::OwnershipNotice notice(window, fingerprints);
-    const auto press = [&](int i, Qt::KeyboardModifiers pressed, bool repeat = false) {
-        QKeyEvent key(QEvent::KeyPress, int(u'а'), pressed,
-                      quint8(input.at(i)), 0, 0, QString{}, repeat);
+    auto activeModifiers = Qt::KeyboardModifiers{};
+    const auto send = [&](int i, bool released = false, bool repeat = false, bool cyrillic = true) {
+        const auto modifier = i == 3 ? Qt::ControlModifier : i == 4 ? Qt::ShiftModifier : Qt::NoModifier;
+        // Pass the preceding modifier state on the modifier event itself.
+        // Qt versions and backends can differ on which state they report.
+        QKeyEvent key(released ? QEvent::KeyRelease : QEvent::KeyPress,
+                      i == 3 ? int(Qt::Key_Control) : i == 4 ? int(Qt::Key_Shift) : cyrillic ? int(u'а') : int(Qt::Key_A),
+                      activeModifiers, i < 3 ? quint8(input.at(i)) : 0, 0, 0, QString{}, repeat);
+        if (released) activeModifiers &= ~Qt::KeyboardModifiers(modifier);
+        else activeModifiers |= modifier;
+        key.ignore();
         app.sendEvent(&focus, &key);
         app.processEvents();
+        return key.isAccepted();
     };
     const auto hasNotice = [&] {
         const auto *dialog = window.findChild<QDialog *>();
@@ -42,40 +52,56 @@ int main(int argc, char **argv) {
         qCritical() << description;
         return EXIT_FAILURE;
     };
-    press(0, modifiers);
-    press(2, modifiers);
-    press(1, modifiers);
-    if (hasNotice()) return failed("An out-of-order input opened the notice.");
-    press(0, modifiers);
-    QKeyEvent release(QEvent::KeyRelease, Qt::Key_Shift, Qt::ControlModifier);
-    app.sendEvent(&focus, &release);
-    press(1, modifiers);
-    press(2, modifiers);
-    if (hasNotice()) return failed("Input continued after releasing a modifier.");
-    press(0, modifiers | Qt::AltModifier);
-    press(1, modifiers);
-    press(2, modifiers);
-    if (hasNotice()) return failed("Input with an extra modifier opened the notice.");
-    press(0, modifiers);
-    press(0, modifiers, true);
-    press(1, modifiers);
-    if (hasNotice()) return failed("An incomplete or repeated input opened the notice.");
-    press(2, modifiers);
-    if (!hasNotice()) return failed("The completed physical input did not open the notice.");
-    QKeyEvent escape(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
-    app.sendEvent(window.findChild<QDialog *>(), &escape);
-    app.processEvents();
-    app.sendPostedEvents(nullptr, QEvent::DeferredDelete);
-    if (hasNotice()) return failed("Escape did not close the notice.");
+    if (send(0)) return failed("An ordinary letter was intercepted before the chord.");
+    send(0, true);
+    send(3);
+    send(4);
+    for (const int index : {0, 1, 2}) {
+        send(index);
+        send(index, true);
+    }
+    if (hasNotice()) return failed("Pressing the letters separately triggered the chord.");
+    send(3, true);
+    send(4, true);
 
-    window.activateWindow();
-    app.processEvents();
-    for (const quint8 code : input) {
-        studio::EmbeddedKeyEvent key(code, modifiers, false, false);
+    const auto closeNotice = [&] {
+        QKeyEvent escape(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
+        app.sendEvent(window.findChild<QDialog *>(), &escape);
+        app.processEvents();
+        app.sendPostedEvents(nullptr, QEvent::DeferredDelete);
+        window.activateWindow();
+        app.processEvents();
+    };
+    int order[] = {0, 1, 2, 3, 4};
+    int permutation = 0;
+    do {
+        const bool cyrillic = permutation++ % 2 == 0;
+        for (int i = 0; i < 4; ++i) {
+            send(order[i], false, false, cyrillic);
+            if (hasNotice()) return failed("An incomplete chord opened the notice.");
+        }
+        send(order[4], false, false, cyrillic);
+        if (!hasNotice()) return failed("A complete chord failed in a different order or layout.");
+        closeNotice();
+        if (hasNotice()) return failed("Escape did not close the notice.");
+        send(0, false, true, cyrillic);
+        if (hasNotice()) return failed("The same held chord opened the notice again.");
+        for (const int index : order) send(index, true, false, cyrillic);
+    } while (std::next_permutation(std::begin(order), std::end(order)));
+
+    const auto embedded = [&](int index, Qt::KeyboardModifiers pressed, bool released = false) {
+        studio::EmbeddedKeyEvent key(index < 3 ? quint8(input.at(index)) : 0, pressed, released, false);
         key.ignore();
         app.sendEvent(&focus, &key);
-        if (!key.isAccepted()) return failed("An embedded-view accelerator was lost.");
-    }
+        return key.isAccepted();
+    };
+    if (embedded(2, Qt::NoModifier) || embedded(0, Qt::ControlModifier))
+        return failed("An embedded key was intercepted before the chord.");
+    embedded(1, modifiers | Qt::AltModifier);
+    app.processEvents();
+    if (hasNotice()) return failed("An extra modifier opened the notice.");
+    embedded(1, modifiers, true);
+    if (!embedded(1, modifiers)) return failed("A complete embedded accelerator was lost.");
     app.processEvents();
     return hasNotice() ? EXIT_SUCCESS : failed("The embedded-view input did not open the notice.");
 }

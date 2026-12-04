@@ -8,6 +8,7 @@
 #undef private
 #include "app/RussianTranslation.h"
 #include "sim/World.h"
+#include "ui/Theme.h"
 #include "ui/WelcomeWidgets.h"
 
 namespace {
@@ -20,6 +21,72 @@ void paint() {
     QApplication::processEvents(QEventLoop::AllEvents, 30);
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
     QApplication::processEvents(QEventLoop::AllEvents, 30);
+}
+
+QPixmap labelPixmap(const QLabel *label) {
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+    return label->pixmap();
+#else
+    return label->pixmap(Qt::ReturnByValue);
+#endif
+}
+
+QByteArray pngPixels(const QPixmap &pixmap) {
+    QByteArray pixels;
+    QBuffer buffer(&pixels);
+    buffer.open(QIODevice::WriteOnly);
+    check(pixmap.save(&buffer, "PNG"), "The mode icon has visible graphics");
+    return pixels;
+}
+
+const QLabel *modeIcon(const QPushButton *button) {
+    for (auto *label : button->findChildren<QLabel *>())
+        if (label->property("role").toString() == "modeIcon") return label;
+    return nullptr;
+}
+
+bool hasArtwork(QPushButton *button) {
+    const auto pixels = button->grab().toImage();
+    QSet<QRgb> tones;
+    for (int y = pixels.height() / 4; y < 3 * pixels.height() / 4; y += 3)
+        for (int x = 7 * pixels.width() / 10; x < 9 * pixels.width() / 10; x += 3)
+            tones.insert(pixels.pixel(x, y) & 0x00f0f0f0);
+    return tones.size() >= 8;
+}
+
+void chooseAppearance(studio::MainWindow &window, const char *property, int value) {
+    auto *appearance = window.findChild<QPushButton *>("homeTheme");
+    check(appearance && appearance->menu(), "The home Appearance menu exists");
+    for (auto *action : appearance->menu()->findChildren<QAction *>()) {
+        const auto choice = action->property(property);
+        if (!choice.isValid() || choice.toInt() != value) continue;
+        if (!action->isChecked()) action->trigger();
+        paint();
+        return;
+    }
+    check(false, "The requested setting exists in the Appearance menu");
+}
+
+QPushButton *recentCard(studio::MainWindow &window, const QString &path) {
+    for (auto *button : window.findChildren<QPushButton *>())
+        if (button->property("recentProject").toBool() && button->property("projectPath").toString() == path)
+            return button;
+    return nullptr;
+}
+
+void checkRecentCard(const QPushButton *button, const QString &path, const QString &type, const QString &icon) {
+    check(button && button->isVisible() && button->height() < 100,
+          "A recent project is visible in a compact row");
+    const auto fullPath = QDir::toNativeSeparators(QFileInfo(path).absoluteFilePath());
+    check(button->toolTip().contains(type) && button->toolTip().contains(fullPath) &&
+          button->accessibleDescription().contains(type) && button->accessibleDescription().contains(fullPath),
+          "Recent projects expose the exact type and full path");
+    check(button->findChildren<QLabel *>().size() == 3,
+          "The recent row contains a leading icon, name and path");
+    const auto *label = button->findChild<QLabel *>("homeRecentIcon");
+    const auto artwork = QIcon(QStringLiteral(":/home/project-icons/%1.png").arg(icon)).pixmap(32, 32);
+    check(label && !artwork.isNull() && labelPixmap(label).toImage() == artwork.toImage(),
+          "The displayed project icon matches the project type");
 }
 }
 
@@ -36,21 +103,26 @@ int main(int argc, char **argv) {
     QStandardPaths::setTestModeEnabled(true);
     studio::RussianTranslation::install();
     const auto path = temporary.filePath("Урок & пример с длинным названием.robomost");
-    QFile file(path); file.open(QIODevice::WriteOnly); file.write("{}"); file.close();
     const auto codePath = temporary.filePath("Программа.py");
-    QFile code(codePath); code.open(QIODevice::WriteOnly); code.write("pass\n"); code.close();
+    const auto write = [](const QString &path, const QByteArray &contents) {
+        QFile file(path);
+        return file.open(QIODevice::WriteOnly) && file.write(contents) == contents.size();
+    };
     const auto missingPath = temporary.filePath("Удалённый урок.robomost");
     QSettings().setValue("projects/recent", QStringList{missingPath, codePath, path});
     QSettings().setValue("projects/recentControllers", QVariantMap{{QFileInfo(path).absoluteFilePath(), "E6"}});
     QSettings().setValue("ui/theme", "dark");
     try {
+        check(write(path, R"({"format":"robomost-folder-project","version":1,"controller":"E6","field2D":"lesson.ev3field","files":["Программа.py"],"activeProgram":"Программа.py"})") &&
+              write(temporary.filePath("lesson.ev3field"), QJsonDocument(studio::World::defaultScene("empty")).toJson()) &&
+              write(codePath, "pass\n"), "Write a project that the home can reopen");
         studio::MainWindow window;
-        window.resize(1460, 900); window.show(); paint();
+        window.resize(1600, 930); window.show(); paint();
         auto *home = window.findChild<QWidget *>("welcomePage");
         auto *body = window.findChild<QWidget *>("homeContent");
         auto *modes = window.findChild<QWidget *>("homeModes");
         check(home && home->isVisible() && body && modes, "Home is the active page");
-        check(body->width() <= 1200 && body->width() >= 1062,
+        check(body->width() <= 1364 && body->width() >= 1250,
               "Wide home has a bounded content width for three mode cards");
         const auto horizontalCentre = body->mapTo(home, body->rect().center()).x();
         check(std::abs(horizontalCentre - home->rect().center().x()) <= 10,
@@ -66,7 +138,7 @@ int main(int argc, char **argv) {
                   "File actions have icons and appear above the modes");
         }
         const auto modeNames = {"homeCreateProject", "homeZMROBO", "homeArduinoCircuits",
-                                "homeCreateField", "homeOpen3D", "homeSchematicEditor"};
+                                "homeCreateField", "homeOpen3D", "homeWaterPolygons", "homeSchematicEditor"};
         QList<QPoint> positions;
         QSet<QByteArray> symbols;
         for (const auto &name : modeNames) {
@@ -74,42 +146,37 @@ int main(int argc, char **argv) {
             check(button && button->isVisible() && !button->accessibleName().isEmpty(),
                   "Every mode is visible and accessible");
             positions.append(button->pos());
-            QLabel *art = nullptr;
-            for (auto *label : button->findChildren<QLabel *>())
-                if (label->property("role").toString() == "modeIcon") art = label;
-            check(art, "Each mode card has a dedicated icon");
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
-            const auto pixmap = art->pixmap();
-#else
-            const auto pixmap = art->pixmap(Qt::ReturnByValue);
-#endif
-            QByteArray pixels;
-            QBuffer buffer(&pixels);
-            buffer.open(QIODevice::WriteOnly);
-            check(pixmap.save(&buffer, "PNG"), "Each mode icon has visible graphics");
-            symbols.insert(pixels);
+            const auto *art = modeIcon(button);
+            check(art && hasArtwork(button), "Each wide mode card has an icon and visible artwork");
+            symbols.insert(pngPixels(labelPixmap(art)));
         }
-        check(symbols.size() == 6, "The six mode icons have distinct shapes");
+        check(symbols.size() == 7, "The seven mode icons have distinct shapes");
         check(positions[0].y() == positions[2].y() && positions[3].y() > positions[0].y(),
               "The wide home arranges mode cards three per row");
-        bool recent = false, controller = false, fullPath = false;
-        for (auto *button : window.findChildren<QPushButton *>()) if (button->property("recentProject").toBool()) {
-            recent = true;
-            check(button->property("projectPath").toString() == path && button->height() < 100 &&
-                      button->contextMenuPolicy() == Qt::CustomContextMenu,
-                  "A recent project keeps its file identity and offers a context menu in a compact row");
-            for (auto *label : button->findChildren<QLabel *>()) {
-                controller |= label->text() == "E6";
-                fullPath |= label->toolTip() == QDir::toNativeSeparators(QFileInfo(path).absoluteFilePath());
-            }
+        check(QImage(":/home/logo.png").size() == QSize(512, 512), "The application bundles the new 512px home logo");
+        for (const auto &name : {"lego-ev3", "zmrobo-mecanum", "arduino-uno", "model-2d-dark", "model-2d-light",
+                                 "model-3d-big-journey", "aqua-pool", "schematic-editor"}) {
+            const QImage layer(QStringLiteral(":/home/card-layers-2x/%1.png").arg(name));
+            check(layer.size() == QSize(888, 234) && layer.hasAlphaChannel() &&
+                  qAlpha(layer.pixel(0, layer.height() / 2)) == 0,
+                  "Every handoff layer has a transparent lead-in at its intended density");
         }
-        check(recent && controller && fullPath, "Recent projects expose their controller and full path");
+        for (const auto &name : {"left-dark", "left-light", "right-dark", "right-light"})
+            check(QFile::exists(QStringLiteral(":/home/side-pattern/%1.svg").arg(name)),
+                  "Both side tracks are bundled for light and dark mode");
+        for (const auto &name : {"ev3", "nxt", "spike", "e6", "m6", "e7", "arduino", "schematic", "water"})
+            check(QImage(QStringLiteral(":/home/project-icons/%1.png").arg(name)).size() == QSize(128, 128),
+                  "All nine controller and project icons are bundled");
+        auto *recent = recentCard(window, path);
+        checkRecentCard(recent, path, "ZMROBO E6", "e6");
+        check(recent->contextMenuPolicy() == Qt::CustomContextMenu,
+              "A recent project keeps its context menu");
         auto *recentMenu = window.findChild<QMenu *>("recentProjectsMenu");
         check(recentMenu && QMetaObject::invokeMethod(recentMenu, "aboutToShow"),
               "The Projects menu opens the recent projects submenu");
         check(recentMenu->actions().size() == 1 && recentMenu->actions().first()->isEnabled() &&
                   recentMenu->actions().first()->text() == "Урок && пример с длинным названием" &&
-                  recentMenu->actions().first()->toolTip() == QDir::toNativeSeparators(QFileInfo(path).absoluteFilePath()),
+                  recentMenu->actions().first()->toolTip().contains(QDir::toNativeSeparators(QFileInfo(path).absoluteFilePath())),
               "The recent menu shares the home history, omits stale paths and shows the full project path");
         bool confirmedScope = false;
         QTimer::singleShot(0, &window, [&] {
@@ -161,16 +228,50 @@ int main(int argc, char **argv) {
             check(action->text() != "Добавить проект в общий 2D…", "The obsolete special-common-2D action is absent");
         }
         check(portActions == 1, "The program port-names action exists once in the robot program menu");
+        recentCard(window, path)->click(); paint();
+        check(window.m_projectPath == path && window.activeProgramPath() == codePath,
+              "Clicking the recent project reopens its saved code");
+        auto *workspaceHome = window.findChild<QPushButton *>("workspaceHomeButton");
+        check(workspaceHome && workspaceHome->isVisible(), "The opened project has a Home button");
+        workspaceHome->click(); paint();
+        check(window.m_stack->currentIndex() == 0, "Home is reachable from a reopened recent project");
+
+        const auto waterPath = temporary.filePath("Morning.robomost");
+        const auto schematicPath = temporary.filePath("Wiring.rmschematic");
+        const auto circuitPath = temporary.filePath("Blink.rmcircuit");
+        check(write(waterPath, R"({"format":"robomost-folder-project","version":1,"controller":"EV3","scene3D":{"options":{"aqua":{"active":true}}}})") &&
+              write(schematicPath, "{}") && write(circuitPath, "{}"), "Write recent type metadata fixtures");
+        QSettings().setValue("projects/recent", QStringList{path, waterPath, schematicPath, circuitPath});
+        window.refreshWelcome(); paint();
+        checkRecentCard(recentCard(window, waterPath), waterPath, "Водный проект", "water");
+        checkRecentCard(recentCard(window, schematicPath), schematicPath, "Принципиальная электросхема", "schematic");
+        checkRecentCard(recentCard(window, circuitPath), circuitPath, "Схема Arduino", "arduino");
+
         const auto screenshots = QString::fromLocal8Bit(qgetenv("STUDIO_TEST_SCREENSHOTS"));
-        if (!screenshots.isEmpty()) {
-            QDir().mkpath(screenshots);
-            check(window.grab().save(QDir(screenshots).filePath("welcome-dark-021.png")), "Actual dark welcome screenshot saves");
+        if (!screenshots.isEmpty()) QDir().mkpath(screenshots);
+        QSet<QByteArray> themeIcons;
+        using studio::Theme::Accent;
+        using studio::Theme::Mode;
+        for (const auto mode : {Mode::Dark, Mode::Light}) {
+            chooseAppearance(window, "appearanceMode", int(mode));
+            for (const auto accent : {Accent::Green, Accent::Blue}) {
+                chooseAppearance(window, "appearanceAccent", int(accent));
+                const bool light = mode == Mode::Light, blue = accent == Accent::Blue;
+                check(studio::Theme::isLight() == light && studio::Theme::isBlue() == blue,
+                      "The home Appearance menu applies the selected theme and accent");
+                auto *lego = window.findChild<QPushButton *>("homeCreateProject");
+                auto *field = window.findChild<QPushButton *>("homeCreateField");
+                check(lego && field && modeIcon(lego) && hasArtwork(lego) && hasArtwork(field),
+                      "LEGO and 2D illustrations are visible in every theme and accent");
+                themeIcons.insert(pngPixels(labelPixmap(modeIcon(lego))));
+                if (!screenshots.isEmpty()) {
+                    const auto name = QStringLiteral("welcome-%1-%2.png").arg(light ? "light" : "dark", blue ? "blue" : "green");
+                    check(window.grab().save(QDir(screenshots).filePath(name)), "The themed home screenshot saves");
+                }
+            }
         }
-        window.findChild<QPushButton *>("homeTheme")->click(); paint();
-        check(window.findChild<QPushButton *>("homeTheme")->text() == "Тёмная тема",
-              "Theme switching rebuilds the welcome page with its new palette");
-        if (!screenshots.isEmpty())
-            check(window.grab().save(QDir(screenshots).filePath("welcome-light-021.png")), "Actual light welcome screenshot saves");
+        check(themeIcons.size() == 4, "The four theme and accent combinations render their own icon colors");
+
         window.resize(1120, 900); paint();
         auto *compactModes = window.findChild<QWidget *>("homeModes");
         auto *firstMode = compactModes->findChild<QPushButton *>("homeCreateProject");
@@ -186,8 +287,16 @@ int main(int argc, char **argv) {
         check(scroll && scroll->horizontalScrollBar()->maximum() == 0,
               "The compact home fits horizontally without sideways scrolling");
         if (!screenshots.isEmpty())
-            check(window.grab().save(QDir(screenshots).filePath("welcome-compact-021.png")), "Actual compact welcome screenshot saves");
-        window.resize(1460, 900); paint();
+            check(window.grab().save(QDir(screenshots).filePath("welcome-compact.png")), "The compact home screenshot saves");
+        const auto scale = window.devicePixelRatioF();
+        window.resize(qRound(1366 / scale), qRound(768 / scale)); paint();
+        auto *projectButton = window.findChild<QPushButton *>("homeNewProject");
+        check(scroll && scroll->horizontalScrollBar()->maximum() == 0 && projectButton &&
+              scroll->viewport()->rect().contains(projectButton->mapTo(scroll->viewport(), QPoint())),
+              "The primary action fits at a laptop resolution with the active display scale");
+        if (!screenshots.isEmpty())
+            check(window.grab().save(QDir(screenshots).filePath("welcome-laptop.png")), "The laptop home screenshot saves");
+        window.resize(1600, 930); paint();
         check(firstMode->y() == thirdMode->y(),
               "Expanding the window restores three mode cards per row");
         QSettings().setValue("projects/recent", QStringList{missingPath, codePath});

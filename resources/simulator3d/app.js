@@ -72983,10 +72983,52 @@ void main() {
 
   // src/robot-picker.js
   var LEGO_CONTROLLERS = ["EV3", "NXT", "SPIKE"];
-  var ORDER = [...LEGO_CONTROLLERS, "UNO", "E6", "E7", "M6"];
+  var ORDER = [...LEGO_CONTROLLERS, "E6", "M6", "E7", "UNO"];
   var LABELS = { UNO: "Arduino Uno", EV3: "LEGO Mindstorms EV3", NXT: "LEGO Mindstorms NXT", SPIKE: "LEGO SPIKE Prime", E6: "ZMROBO E6", E7: "ZMROBO E7", M6: "ZMROBO M6" };
   var DEFAULTS = { EV3: "ev3-universal", E6: "robot1", E7: "e7", M6: "camera-m6-down" };
   var ROBOT_FAMILIES = { LEGO: "LEGO EV3, NXT и SPIKE", ZMROBO: "ZMROBO E6, M6 и E7", Arduino: "Arduino" };
+  const ROBOT_MODEL_TITLES = {
+    "ev3-universal": "Универсальная тележка EV3",
+    "ev3-five-minute": "Тележка EV3 «Пятиминутка»",
+    "ev3-line": "Минутка для движения по линии",
+    "ev3-kegelring": "Минутка для кегельринга",
+    "ev3-maze-education": "Лабиринт · EV3 Education",
+    "ev3-maze-big-travel": "Лабиринт · Большое путешествие",
+    "ev3-maze-cart": "Тележка EV3 для лабиринта",
+    "ev3-rally": "Раллийный автомобиль EV3",
+    "ev3-football": "Футбольный робот EV3",
+    "nxt-standard": "Базовая тележка NXT",
+    "spike-standard": "Базовая тележка SPIKE Prime",
+    robot1: "Базовая тележка E6",
+    robot2: "Спортивная тележка E6",
+    robotSonar: "Тележка E6 с ультразвуковым датчиком",
+    "e6-buttons": "Тележка E6 с кнопками",
+    mazeBumper: "Лабиринт · передний бампер",
+    mazeSonars: "Лабиринт · два ультразвуковых датчика",
+    mazeCentral: "Лабиринт · центральный привод",
+    slalomRobot: "Тележка E6 для слалома",
+    relayGripper: "Эстафета · захват с подъёмом",
+    car: "Автомобиль E6 с рулевым управлением",
+    mecanum: "Меканум E6",
+    "mecanum-camera": "Меканум E6 с камерой BE-1743",
+    walker: "Шестиногий шагающий робот E6",
+    "klann-e6": "Шагающий робот E6 с механизмом Кланна",
+    "camera-e6-forward": "E6 · камера BE-1743 вперёд",
+    "camera-e6-down": "E6 · камера BE-1743 вниз",
+    "camera-m6-forward": "M6 · камера BE-1743 вперёд",
+    "camera-m6-down": "M6 · камера BE-1743 вниз",
+    e7: "Базовая тележка E7",
+    "camera-e7-1743-forward": "E7 · камера BE-1743 вперёд",
+    "camera-e7-1743-down": "E7 · камера BE-1743 вниз",
+    "camera-e7-1756-forward": "E7 · камера BE-1756 вперёд",
+    "camera-e7-1756-down": "E7 · камера BE-1756 вниз",
+    "arduino-uno": "Робот Arduino Uno с захватом",
+    "aqua-ev3": "Катамаран EV3",
+    "aqua-zmrobo": "Лодка ZMROBO E6",
+    "aqua-uno": "Катамаран Arduino Uno"
+  };
+  const ROBOT_MODEL_ORDER = new Map(Object.keys(ROBOT_MODEL_TITLES).map((id, index) => [id, index]));
+  const robotModelTitle = (id) => Object.hasOwn(ROBOT_MODEL_TITLES, id) ? ROBOT_MODEL_TITLES[id] : PROFILES[id]?.title;
   const robotFamily = (controller) => LEGO_CONTROLLERS.includes(controller) ? "LEGO" : controller === "UNO" ? "Arduino" : ["E6", "E7", "M6"].includes(controller) ? "ZMROBO" : "";
   const installHint = (name) => "Установи компонент «" + name + "» через установщик RoboMost.";
   const waterInstalled = () => saved.desktopComponents?.aquarobots !== false;
@@ -73004,7 +73046,9 @@ void main() {
     return installed === true ? "" : familyError(robotFamily(controller), water);
   }
   function robotChoices(library, current, water = false) {
-    const builtIn = Object.entries(PROFILES).filter(([, def]) => !!def.water === water).filter(([id, def]) => !def.legacy || id === current).map(([id, def]) => ({ id, controller: def.controller, name: def.title, definition: def, options: { profile: id } }));
+    const builtIn = Object.entries(PROFILES)
+      .filter(([id, def]) => !!def.water === water && (!def.legacy || id === current))
+      .map(([id, def]) => ({ id, controller: def.controller, name: robotModelTitle(id), definition: def, options: { profile: id } }));
     if (water) return builtIn;
     const imported = library.map(({ id, name, options: options2 }) => ({
       id,
@@ -73021,10 +73065,11 @@ void main() {
     function updateModels(value, selected) {
       const models = modelsFor(value);
       const reason = controllerError(value);
-      model2.replaceChildren(...models.map(({ id, name }) => {
+      model2.replaceChildren(...models.map(({ id, name, options }) => {
         const option = new Option(name, id);
         option.disabled = !!reason;
         option.title = reason;
+        if (options?.robotLibraryId) option.dataset.locale = "literal";
         return option;
       }));
       const ids = models.map(({ id }) => id);
@@ -73468,7 +73513,8 @@ void main() {
         return;
       }
       const d = entry.definition, model2 = d.geometry || d.studio?.descriptor || d;
-      el("h3", entry.name, details);
+      const title2 = el("h3", entry.name, details);
+      if (entry.options.robotLibraryId) title2.dataset.locale = "literal";
       const reason = controllerError(entry.controller);
       if (reason) el("p", reason, details);
       const fields = el("dl", "", details);
@@ -73513,18 +73559,36 @@ void main() {
       }
       grid.replaceChildren();
       const visible = entries.filter((e) => belongs(e) === type);
+      const groups = new Map(ORDER.map((id) => [id, []]));
+      groups.set("imported", []);
       for (const entry of visible) {
-        const card = el("button", "", grid);
-        card.className = "robot-gallery-card";
-        card.dataset.id = entry.id;
-        card.title = controllerError(entry.controller);
-        card.disabled = !!card.title;
-        const img = el("img", "", card);
-        img.alt = "";
-        img.loading = "lazy";
-        if (!card.disabled) image(entry, img);
-        el("span", entry.name, card);
-        card.onclick = () => select(entry);
+        groups.get(entry.options.robotLibraryId ? "imported" : entry.controller).push(entry);
+      }
+      for (const [id, models] of groups) {
+        if (!models.length) continue;
+        const group = el("section", "", grid);
+        group.className = "gallery-group";
+        const heading = el("h3", LABELS[id] || "Импортированные роботы", group);
+        heading.id = "robotGalleryGroup-" + id;
+        group.setAttribute("aria-labelledby", heading.id);
+        const cards = el("div", "", group);
+        cards.className = "gallery-group-cards";
+        if (id !== "imported") models.sort((a, b) =>
+          (ROBOT_MODEL_ORDER.get(a.id) ?? ROBOT_MODEL_ORDER.size) - (ROBOT_MODEL_ORDER.get(b.id) ?? ROBOT_MODEL_ORDER.size));
+        for (const entry of models) {
+          const card = el("button", "", cards);
+          card.className = "robot-gallery-card";
+          card.dataset.id = entry.id;
+          card.title = controllerError(entry.controller);
+          card.disabled = !!card.title;
+          const img = el("img", "", card);
+          img.alt = "";
+          img.loading = "lazy";
+          if (!card.disabled) image(entry, img);
+          const caption = el("span", entry.name, card);
+          if (entry.options.robotLibraryId) caption.dataset.locale = "literal";
+          card.onclick = () => select(entry);
+        }
       }
       select(visible.find((e) => e.id === selected?.id && !controllerError(e.controller)) ||
              visible.find((e) => !controllerError(e.controller)) || visible[0]);
@@ -86430,7 +86494,9 @@ var CameraFeatures = (() => {
     return o;
   }
   function robotTitle(o) {
-    return PROFILES[o.profile]?.title || o.studio?.descriptor?.title || o.geometry?.title || "\u0420\u043E\u0431\u043E\u0442";
+    const builtIn = robotModelTitle(o.profile);
+    if (builtIn) return globalThis.RoboMostTranslations?.[document.documentElement.lang]?.[builtIn] || builtIn;
+    return o.studio?.descriptor?.title || o.geometry?.title || "\u0420\u043E\u0431\u043E\u0442";
   }
   function runnableSlots() {
     const assigned = slots.filter((slot, i) => slot.program?.assigned && !controllerError(robots[i]?.options.controller));

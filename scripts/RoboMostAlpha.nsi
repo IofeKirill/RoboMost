@@ -72,6 +72,7 @@ Var EstimatedSize
 !insertmacro MUI_LANGUAGE "Russian"
 !insertmacro MUI_LANGUAGE "English"
 !include "${__FILEDIR__}/installer-translations.nsh"
+!insertmacro MUI_RESERVEFILE_LANGDLL
 
 !ifdef WEBVIEW2_SETUP | WEBVIEW2_DOWNLOAD
 !define WEBVIEW2_KEY "Software\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
@@ -169,7 +170,28 @@ FunctionEnd
 !macroend
 
 Function .onInit
-    !insertmacro MUI_LANGDLL_DISPLAY
+    ${GetParameters} $0
+    ClearErrors
+    ${GetOptions} $0 "/ElevatedSetup=" $SetupAttempt
+    ${If} ${Errors}
+        StrCpy $SetupAttempt ""
+    ${EndIf}
+    ${If} $SetupAttempt == ""
+        ; A saved preference preselects the language in the interactive dialog.
+        !define MUI_LANGDLL_ALWAYSSHOW
+        !define MUI_LANGDLL_ALLLANGUAGES
+        !insertmacro MUI_LANGDLL_DISPLAY
+        !undef MUI_LANGDLL_ALLLANGUAGES
+        !undef MUI_LANGDLL_ALWAYSSHOW
+    ${Else}
+        ; Program Files continues the already localized wizard after elevation.
+        ClearErrors
+        ${GetOptions} $0 "/InstallerLanguage=" $1
+        ${If} $1 == ${LANG_RUSSIAN}
+        ${OrIf} $1 == ${LANG_ENGLISH}
+            StrCpy $LANGUAGE $1
+        ${EndIf}
+    ${EndIf}
     ${IfNot} ${AtLeastWin10}
         MessageBox MB_OK|MB_ICONSTOP "$(RML_113e8ab1f4f961)" /SD IDOK
         Abort
@@ -178,11 +200,8 @@ Function .onInit
     SetRegView 64
     System::Call 'shell32::IsUserAnAdmin() i .r0'
     StrCpy $IsAdmin $0
-    ${GetParameters} $0
-    ${GetOptions} $0 "/ElevatedSetup=" $SetupAttempt
-    ${If} ${Errors}
-        StrCpy $SetupAttempt ""
-    ${ElseIf} $IsAdmin == 0
+    ${If} $SetupAttempt != ""
+    ${AndIf} $IsAdmin == 0
         SetErrorLevel 5
         Abort
     ${EndIf}
@@ -528,7 +547,7 @@ Function ElevateForProgramFiles
     SetOutPath "$WINDIR"
     HideWindow
     ClearErrors
-    ExecShellWait "runas" "$EXEPATH" "/ElevatedSetup=$3 /ComponentsV2=$SelectedComponents /D=$INSTDIR" SW_SHOWNORMAL
+    ExecShellWait "runas" "$EXEPATH" "/ElevatedSetup=$3 /InstallerLanguage=$LANGUAGE /ComponentsV2=$SelectedComponents /D=$INSTDIR" SW_SHOWNORMAL
     ${If} ${Errors}
         BringToFront
         MessageBox MB_OK|MB_ICONINFORMATION "$(RML_e46d1618d1ceef)" /SD IDOK

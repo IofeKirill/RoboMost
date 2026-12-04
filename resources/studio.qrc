@@ -7,4 +7,31 @@
     <file alias="fonts/JetBrainsMonoNL-Regular.ttf">blocks/fonts/JetBrainsMonoNL-Regular.ttf</file>
     <file alias="translations/qtbase_ru.qm">translations/qtbase_ru.qm</file>
   </qresource>
+  <qresource prefix="/">
+    <file>home/logo.png</file>
+    <file>home/card-layers-2x/lego-ev3.png</file>
+    <file>home/card-layers-2x/zmrobo-mecanum.png</file>
+    <file>home/card-layers-2x/arduino-uno.png</file>
+    <file>home/card-layers-2x/model-2d-dark.png</file>
+    <file>home/card-layers-2x/model-2d-light.png</file>
+    <file>home/card-layers-2x/model-3d-big-journey.png</file>
+    <file>home/card-layers-2x/aqua-pool.png</file>
+    <file>home/card-layers-2x/schematic-editor.png</file>
+    <file>home/card-guides/lego-ev3-dark.svg</file>
+    <file>home/card-guides/robot-light.svg</file>
+    <file>home/card-guides/zmrobo-mecanum-dark.svg</file>
+    <file>home/side-pattern/left-dark.svg</file>
+    <file>home/side-pattern/left-light.svg</file>
+    <file>home/side-pattern/right-dark.svg</file>
+    <file>home/side-pattern/right-light.svg</file>
+    <file>home/project-icons/ev3.png</file>
+    <file>home/project-icons/nxt.png</file>
+    <file>home/project-icons/spike.png</file>
+    <file>home/project-icons/e6.png</file>
+    <file>home/project-icons/m6.png</file>
+    <file>home/project-icons/e7.png</file>
+    <file>home/project-icons/arduino.png</file>
+    <file>home/project-icons/schematic.png</file>
+    <file>home/project-icons/water.png</file>
+  </qresource>
 </RCC>

@@ -284,7 +284,7 @@
       ]
     },
     "ultrasonic-three-pin": {
-      "summary": "PING))) определяет расстояние по времени возвращения ультразвукового эха.",
+      "summary": "Датчик PING определяет расстояние по времени возвращения ультразвукового эха.",
       "connection": [
         "Подключи питание 5 В и GND. Единственный SIG сначала работает выходом Arduino для короткого запуска, затем входом для измерения длительности эха."
       ],
@@ -301,7 +301,7 @@
       },
       "sources": [
         {
-          "title": "Parallax PING)))",
+          "title": "Parallax PING",
           "url": "https://learn.parallax.com/kickstarts/ping-ultrasonic-distance-sensor/"
         }
       ]
