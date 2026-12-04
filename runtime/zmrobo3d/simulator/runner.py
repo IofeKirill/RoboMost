@@ -17,6 +17,8 @@ from command_compat import install as install_compatibility
 
 def run(request, send, world=None, remote_advance=None):
     world = world if world is not None else World(request['scene'])
+    controller_model = getattr(world, 'controller', getattr(world, 'model', 'E6'))
+    e7 = controller_model == 'E7'
     judge=None if remote_advance else Judge(dict(request['scene'],task=None) if request.get('training') else request['scene'],{request['scene'].get('id','robot1'):world})
     class TaskEnded(Exception):pass
     rate = number(request.get('rate',1),1,8)
@@ -49,6 +51,29 @@ def run(request, send, world=None, remote_advance=None):
     def read(p,kind,mode=None):
         advance(0.003)  # Polling loops also progress without an explicit wait.
         return world.read(p,kind,mode)
+
+    def read_laser(p, mode=None):
+        if not e7:
+            return read(p, 'laser', 1 if mode is None else mode)
+        if mode not in (None, 0, 1):
+            raise ValueError('Режим лазера E7 должен быть 0 или 1.')
+        # The world reads legacy range selectors 1 and 2, both longer than E7's ranges.
+        distance = read(p, 'laser', 2 if mode == 1 else 1)
+        return distance if distance <= (2000 if mode == 1 else 1200) else 8888
+
+    light_thresholds = {}
+
+    def get_light_threshold(p):
+        p = port(p, world.sensor_count)
+        if world.sensors.get(p, ('',))[0] != 'light':
+            raise ValueError(f'На S{p} не настроен датчик света.')
+        return light_thresholds[p] if p in light_thresholds else int(world.light_threshold(p))
+
+    def set_light_threshold(p, value):
+        get_light_threshold(p)
+        if type(value) is not int or not 0 <= value <= 4096:
+            raise ValueError('Порог датчика света должен быть целым числом от 0 до 4096.')
+        light_thresholds[p] = value
 
     def reset_timer():
         nonlocal timer_origin
@@ -100,7 +125,7 @@ def run(request, send, world=None, remote_advance=None):
             world.targets[p] -= world.encoders[p]
         world.encoders[p] = 0.0
 
-    display_state=DisplayState(send,filename,getattr(world,'controller',getattr(world,'model','E6')))
+    display_state=DisplayState(send,filename,controller_model)
     display_state.clear()
 
     def controller_button(key):
@@ -148,6 +173,14 @@ def run(request, send, world=None, remote_advance=None):
         number(freq,0,30000);seconds=number(seconds,0,3600)
         world.device('sound','tone',seconds if freq else 0)
         advance(seconds)
+
+    def e7_tone(freq, duration):
+        tone(freq, number(duration, 0, 3_600_000) / 1000)
+
+    def e7_mp3(filename):
+        if not isinstance(filename, str):
+            raise ValueError('Укажи имя файла MP3.')
+        world.device('sound', 'mp3', None)
 
     def sound_mp3(folder,file,seconds):
         port(folder,99);port(file,255);seconds=number(seconds,0,3600)
@@ -228,15 +261,18 @@ def run(request, send, world=None, remote_advance=None):
         SetMotorCode=reset_encoder,GetMotorCode=encoder,SetMotorConstSpeed=world.motor,
         SetMotorSecond=set_second,SetMotorAngle=set_angle,SetMotorAngleDelay=lambda p,s,a: set_angle(p,s,a,True))
     sensors = module('sensor',GetLightSensor=lambda p: read(p,'light'),
-        GetLightSensorData=lambda p: int(read(p,'light') < world.light_threshold(p)),
+        GetLightSensorData=lambda p: int(read(p,'light') < (get_light_threshold(p) if e7 else world.light_threshold(p))),
         Set3CLed=world.set_lamp,SetLightSensorLed=world.set_light_led,GetColorSensor=lambda p,mode: read(p,'color',mode),
-        GetLaserDist=lambda p,mode=1: read(p,'laser',mode),GetUltrasound=lambda p: read(p,'sonar'),
+        GetLaserDist=read_laser,GetUltrasound=lambda p: read(p,'sonar'),
         GetTouch=lambda p: read(p,'touch'),GetShortIRDist=lambda p: read(p,'ir'),
         SetAHRS=lambda p,mode: world.device('gyro_reset',p,mode),GetAHRS=lambda p,mode,axis=0: device_read('gyro',p,mode,axis),
         SetSmartEyeMode=lambda p,mode,color: world.device('eye_mode',p,mode,color),
         SetSmartEyeAllLed=lambda p,*colors: world.device('eye_colors',p,list(colors)),
         SetSmartEyeIRcode=lambda p,code: world.device('eye_send',p,code),
         GetSmartEyeIRcode=lambda p: device_read('eye_receive',p),GetSmartEyeDist=lambda p: device_read('eye_distance',p))
+    if e7:
+        sensors.GetLightSensorThreshold = get_light_threshold
+        sensors.SetLightSensorThreshold = set_light_threshold
     module('trace',GetTraceV2I2C=lambda p,index:device_read('line_read',p,index),
         GetTraceV2I2CState=lambda p,index:device_read('line_state',p,index),
         GetTraceV2I2CChxState=lambda p,mode:device_read('line_group',p,mode),
@@ -261,8 +297,8 @@ def run(request, send, world=None, remote_advance=None):
         WaitRightButtonReleased=lambda:wait_controller_button('right',0),
         GetTouchScreen=lambda:controller_touch('state'),GetTouchScreenX=lambda:controller_touch('x'),GetTouchScreenY=lambda:controller_touch('y'),
         SetInBeep=lambda state:world.device('sound','beep',None if state else 0),
-        SetInSound=tone,SoundStartBeep=sound_preset,SoundMp3=sound_mp3,
-        SetMp3Play=lambda folder,file:world.device('sound','mp3',None),
+        SetInSound=e7_tone if e7 else tone,SoundStartBeep=sound_preset,SoundMp3=sound_mp3,
+        SetMp3Play=e7_mp3 if e7 else lambda folder,file:world.device('sound','mp3',None),
         SetMp3Suspend=lambda:world.device('sound','mp3',0),SetMp3Sound=lambda volume:world.device('volume',volume))
     for mod in (motors,sensors):
         for key,value in vars(mod).items():
@@ -299,7 +335,7 @@ def run(request, send, world=None, remote_advance=None):
             GetAICam=get_camera, GetAICamStr=get_camera_text,
             GetAICamIDData=lambda port, target_id, field: device_read('vision', 'modern_read', port, target_id, field, True),
             GetAICamIDStr=lambda port, target_id: device_read('vision', 'modern_text', port, target_id, True))
-    install_compatibility(base_modules, getattr(world, 'controller', getattr(world, 'model', 'E6')))
+    install_compatibility(base_modules, controller_model)
 
     sys.modules.pop('gyro_lib',None)
 

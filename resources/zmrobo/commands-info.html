@@ -281,28 +281,18 @@ move.SetMoveStop()
     <!-- #region Команды контроллера E6 -->
 
     <div id="rcu.SetData" style="display: none;">
-        <h1>Запись данных</h1>
-        <p><strong>Параметры:</strong> адрес, данные<br>
-            Записать в указанную ячейку памяти указанное число.<br>
-            <br><strong>Пример:</strong><br>
-        <pre><code>
-rcu.SetData(10, 50)
-# записывает в 10 ячейку число 50<br>
-</code></pre>
-        </p>
-    </div>
+<h1>Записать данные по адресу</h1><p>Записывает число в выбранную ячейку памяти контроллера. Данные сохраняются при смене программы.</p><h2>Синтаксис</h2><pre><code>rcu.SetData(address, data)</code></pre><h2>Параметры</h2><ul><li>address — номер ячейки памяти от 1 до 156.</li><li>data — целое значение от 0 до 4095.</li></ul><h2>Пример</h2><pre><code>import rcu
+
+rcu.SetData(1, 50)
+print(rcu.GetData(1))</code></pre><p><a href="https://www.yuque.com/zmrobo-en/robocode/hg40u6gfgm1degz3">Справка производителя</a> · <a href="https://www.yuque.com/zmrobo-en/python/all4qfor325hr17i">Справка производителя</a></p>
+</div>
 
     <div id="rcu.GetData" style="display: none;">
-        <h1>Чтение данных</h1>
-        <p><strong>Параметры:</strong> адрес<br>
-            Прочитывает число из указанной ячейки.<br>
-            <br><strong>Пример:</strong><br>
-        <pre><code>
-rcu.GetData(10)
-# читает данные из 10 ячейки<br>
-</code></pre>
-        </p>
-    </div>
+<h1>Прочитать данные по адресу</h1><p>Читает число из памяти контроллера по номеру ячейки.</p><h2>Синтаксис</h2><pre><code>rcu.GetData(address)</code></pre><h2>Параметры</h2><ul><li>address — номер ячейки памяти от 1 до 156.</li></ul><h2>Результат</h2><p>Целое число от 0 до 4095.</p><h2>Пример</h2><pre><code>import rcu
+
+value = rcu.GetData(1)
+print(value)</code></pre><p><a href="https://www.yuque.com/zmrobo-en/robocode/hg40u6gfgm1degz3">Справка производителя</a> · <a href="https://www.yuque.com/zmrobo-en/python/all4qfor325hr17i">Справка производителя</a></p>
+</div>
 
     <div id="rcu.SetUartData" style="display: none;">
         <h1>Отправка Serial-данных</h1>
@@ -342,17 +332,11 @@ rcu.SetWaitForTime(5)
     </div>
 
     <div id="rcu.GetInVotage" style="display: none;">
-        <h1>Чтение данных с батареи</h1>
-        Чтение уровня заряда батареи в вольтах.<br>
-        <br><strong>Пример:</strong><br>
-        <pre><code>
-rcu.SetDisplayString(1,str(rcu.GetInVotage()),0xFFE0,0x0000) 
-# выводим показания заряда батареи на экран
-rcu.SetWaitForTime(5)
-# даем время для чтения
-</code></pre>
-        </p>
-    </div>
+<h1>Напряжение батареи</h1><p>Измеряет напряжение батареи в десятых долях вольта. У команды нет параметров.</p><h2>Синтаксис</h2><pre><code>rcu.GetInVotage()</code></pre><h2>Результат</h2><p>Целое число от 0 до 100. Например, 74 означает 7,4 В. Чтобы получить вольты, раздели значение на 10.</p><p>В имени функции прошивки пишется Votage.</p><h2>Пример</h2><pre><code>import rcu
+
+voltage = rcu.GetInVotage() / 10
+print(voltage)</code></pre><p><a href="https://www.yuque.com/zmrobo-en/robocode/hg40u6gfgm1degz3">Справка производителя</a> · <a href="https://www.yuque.com/zmrobo-en/python/all4qfor325hr17i">Справка производителя</a></p>
+</div>
 
     <div id="rcu.GetLeftButton" style="display: none;">
         <h1>Чтение данных с левой кнопки</h1>
@@ -1593,16 +1577,10 @@ rcu.SetDisplayString(1, "Speed = " + str(50), 0xFFE0, 0x0000)
     </div>
 
     <div id="rcu.SetDisplayPicture" style="display: none;">
-        <h1>Вывод картинки на экран</h1>
-        <p><strong>Параметры:</strong> x, y, картинка, масштаб<br>
-            Выводит картинку на экран от указанной координаты. Картинка должна быть загружена на робота.<br>
-            <br><strong>Пример:</strong><br>
-        <pre><code>
-rcu.SetDisplayPicture(10, 10, "dog.jpg", 0)
-# выводит от координаты 10, 10 картинку с пёсиком
-</code></pre>
-        </p>
-    </div>
+<h1>Показать изображение</h1><p>Показывает изображение из памяти контроллера. Поддерживаются обычные JPEG и 16-битные BMP. Сначала скопируй файл на контроллер.</p><h2>Синтаксис</h2><pre><code>rcu.SetDisplayPicture(x, y, filename, scale)</code></pre><h2>Параметры</h2><ul><li>x, y — координаты вывода в пикселях. В справочнике указаны X от 0 до 239 и Y от 0 до 319.</li><li>filename — имя файла с расширением .jpg или .bmp, например &quot;photo.jpg&quot;.</li><li>scale — код масштаба. 0 — исходный размер, 1 — 1/2, 2 — 1/4, 3 — 1/8.</li></ul><h2>Пример</h2><pre><code>import rcu
+
+rcu.SetDisplayPicture(10, 10, &quot;photo.jpg&quot;, 1)</code></pre><p><a href="https://www.yuque.com/zmrobo-en/robocode/hg40u6gfgm1degz3">Справка производителя</a> · <a href="https://www.yuque.com/zmrobo-en/python/bzzna5l6vtl37gy2">Справка производителя</a></p>
+</div>
 
     <div id="rcu.SetDisplayVarXY" style="display: none;">
         <h1>Вывод числа по координатам</h1>
@@ -1617,17 +1595,10 @@ rcu.SetDisplayVarXY(1, 1, 10, 0xFFE0, 0x0000)
     </div>
 
     <div id="rcu.SetDisplayStringXY" style="display: none;">
-        <h1>Вывод текста по координатам</h1>
-        <p><strong>Параметры:</strong> x, y, текст, цвет текста, цвет фона<br>
-            Выводит текст в указанных координатах. Цвет указывается в шестнадцатиричной системе.<br>
-            <br><strong>Пример:</strong><br>
-        <pre><code>
-rcu.SetDisplayStringXY(1, 1, "Hello", 0xFFE0, 0x0000, 1)
-# в координате 1, 1 выводит слово Hello. Цвет текста жёлтый, фон чёрный
+<h1>Показать текст по координатам</h1><p>Показывает строку на экране в заданных координатах. Если включена прозрачность, экран под буквами сохраняет прежний фон.</p><h2>Синтаксис</h2><pre><code>rcu.SetDisplayStringXY(x, y, text, text_color, background_color, lucency)</code></pre><h2>Параметры</h2><ul><li>x, y — координаты начала строки в пикселях. В справочнике указаны X от 0 до 239 и Y от 0 до 319.</li><li>text — строка для вывода.</li><li>text_color и background_color — цвета шрифта и фона в формате RGB565.</li><li>lucency — флаг прозрачности. 0 — закрасить фон, 1 — оставить фон без изменений.</li></ul><h2>Пример</h2><pre><code>import rcu
 
-</code></pre>
-        </p>
-    </div>
+rcu.SetDisplayStringXY(10, 20, &quot;Hello&quot;, 0xFFE0, 0x0000, 0)</code></pre><p><a href="https://www.yuque.com/zmrobo-en/robocode/hg40u6gfgm1degz3">Справка производителя</a> · <a href="https://www.yuque.com/zmrobo-en/python/bzzna5l6vtl37gy2">Справка производителя</a></p>
+</div>
 
     <div id="rcu.SetDisplayVarU32" style="display: none;">
         <h1>Вывод 10-значного числа</h1>
@@ -2460,6 +2431,54 @@ def task1():
     while True:
         LinePDCamera()
 task1()</code></pre></div>
+<div id="rcu.SetUartDataE7" style="display: none;">
+<h1>Отправить байт по UART</h1><p>Отправляет байт через выбранный последовательный порт E7.</p><h2>Синтаксис</h2><pre><code>rcu.SetUartData(port, data, baudrate)</code></pre><h2>Параметры</h2><table><tr><th>Параметр</th><th>Описание</th></tr><tr><td><code>port</code></td><td>Последовательный порт E7. Выбери P7 (7) или P8 (8).</td></tr><tr><td><code>data</code></td><td>Целое число от 0 до 255.</td></tr><tr><td><code>baudrate</code></td><td>Скорость в бодах. Должна совпадать у обоих устройств.</td></tr></table><h2>Пример</h2><pre><code>import rcu
+
+rcu.SetUartData(7, 255, 9600)</code></pre><p><a href="https://www.yuque.com/zmrobo-en/robocode/hg40u6gfgm1degz3">Справка E7-RCU производителя</a></p>
+</div>
+<div id="rcu.GetUartDataE7" style="display: none;">
+<h1>Получить данные по UART</h1><p>Читает данные с выбранного последовательного порта E7.</p><h2>Синтаксис</h2><pre><code>rcu.GetUartData(port, baudrate)</code></pre><h2>Параметры</h2><table><tr><th>Параметр</th><th>Описание</th></tr><tr><td><code>port</code></td><td>Последовательный порт E7. Выбери P7 (7) или P8 (8).</td></tr><tr><td><code>baudrate</code></td><td>Скорость в бодах. Должна совпадать у обоих устройств.</td></tr></table><h2>Результат</h2><p>Возвращает целое число, полученное по UART.</p><h2>Пример</h2><pre><code>import rcu
+
+data = rcu.GetUartData(7, 9600)</code></pre><p><a href="https://www.yuque.com/zmrobo-en/robocode/hg40u6gfgm1degz3">Справка E7-RCU производителя</a></p>
+</div>
+<div id="move.SetMotorPowerE7" style="display: none;">
+<h1>Ограничить мощность восьми моторов</h1><p>Задаёт верхний предел мощности каждого мотора E7 от M1 до M8.</p><h2>Синтаксис</h2><pre><code>move.SetMotorPower(power1, power2, power3, power4, power5, power6, power7, power8)</code></pre><h2>Параметры</h2><table><tr><th>Параметр</th><th>Описание</th></tr><tr><td><code>power1</code></td><td>Ограничение мощности M1 в процентах от 0 до 100.</td></tr><tr><td><code>power2</code></td><td>Ограничение мощности M2 в процентах от 0 до 100.</td></tr><tr><td><code>power3</code></td><td>Ограничение мощности M3 в процентах от 0 до 100.</td></tr><tr><td><code>power4</code></td><td>Ограничение мощности M4 в процентах от 0 до 100.</td></tr><tr><td><code>power5</code></td><td>Ограничение мощности M5 в процентах от 0 до 100.</td></tr><tr><td><code>power6</code></td><td>Ограничение мощности M6 в процентах от 0 до 100.</td></tr><tr><td><code>power7</code></td><td>Ограничение мощности M7 в процентах от 0 до 100.</td></tr><tr><td><code>power8</code></td><td>Ограничение мощности M8 в процентах от 0 до 100.</td></tr></table><h2>Пример</h2><pre><code>import move
+
+move.SetMotorPower(80, 80, 100, 100, 100, 100, 100, 100)</code></pre><p><a href="https://www.yuque.com/zmrobo-en/robocode/hg40u6gfgm1degz3">Справка E7-RCU производителя</a></p>
+</div>
+<div id="rcu.SetMp3PlayE7" style="display: none;">
+<h1>Воспроизвести файл MP3</h1><p>Запускает MP3-файл из корня памяти E7.</p><h2>Синтаксис</h2><pre><code>rcu.SetMp3Play(filename)</code></pre><h2>Параметры</h2><table><tr><th>Параметр</th><th>Описание</th></tr><tr><td><code>filename</code></td><td>Имя MP3-файла с расширением. Помести его в корень памяти контроллера.</td></tr></table><h2>Пример</h2><pre><code>import rcu
+
+rcu.SetMp3Play(&quot;start.mp3&quot;)</code></pre><p><a href="https://www.yuque.com/zmrobo-en/robocode/hg40u6gfgm1degz3">Справка E7-RCU производителя</a></p>
+</div>
+<div id="sensor.SetLightSensorThreshold" style="display: none;">
+<h1>Установить порог датчика света</h1><p>Задаёт порог, с которым датчик света сравнивает измеренное значение.</p><h2>Синтаксис</h2><pre><code>sensor.SetLightSensorThreshold(port, threshold)</code></pre><h2>Параметры</h2><table><tr><th>Параметр</th><th>Описание</th></tr><tr><td><code>port</code></td><td>Номер порта, к которому подключён датчик. От P1 до P8.</td></tr><tr><td><code>threshold</code></td><td>Порог по шкале аналогового показания датчика от 0 до 4096.</td></tr></table><p>Сними значения на светлой и тёмной поверхности. Выбери порог между ними и проверь результат через sensor.GetLightSensorData(port).</p><h2>Пример</h2><pre><code>import sensor
+
+sensor.SetLightSensorThreshold(1, 1000)</code></pre><p><a href="https://www.yuque.com/zmrobo-en/robocode/hg40u6gfgm1degz3">Справка E7-RCU производителя</a></p>
+</div>
+<div id="sensor.GetLightSensorThreshold" style="display: none;">
+<h1>Прочитать порог датчика света</h1><p>Читает значение порога, установленное для датчика света.</p><h2>Синтаксис</h2><pre><code>sensor.GetLightSensorThreshold(port)</code></pre><h2>Параметры</h2><table><tr><th>Параметр</th><th>Описание</th></tr><tr><td><code>port</code></td><td>Номер порта, к которому подключён датчик. От P1 до P8.</td></tr></table><h2>Результат</h2><p>Возвращает целый порог по шкале датчика.</p><h2>Пример</h2><pre><code>import sensor
+
+threshold = sensor.GetLightSensorThreshold(1)</code></pre><p><a href="https://www.yuque.com/zmrobo-en/robocode/hg40u6gfgm1degz3">Справка E7-RCU производителя</a></p>
+</div>
+<div id="motor.SetMotorConstSpeedValue" style="display: none;">
+<h1>Настроить регулятор скорости мотора</h1><p>Задаёт число отсчётов энкодера за оборот и коэффициенты PID для поддержания скорости.</p><h2>Синтаксис</h2><pre><code>motor.SetMotorConstSpeedValue(port, encoder_counts, kp, ki, kd)</code></pre><h2>Параметры</h2><table><tr><th>Параметр</th><th>Описание</th></tr><tr><td><code>port</code></td><td>Порт мотора. Штатные примеры настройки используют M1–M4.</td></tr><tr><td><code>encoder_counts</code></td><td>Число отсчётов энкодера за оборот. Выбери значение для своего мотора.</td></tr><tr><td><code>kp</code></td><td>Коэффициент P регулятора скорости.</td></tr><tr><td><code>ki</code></td><td>Коэффициент I регулятора скорости.</td></tr><tr><td><code>kd</code></td><td>Коэффициент D регулятора скорости.</td></tr></table><p>Сначала укажи тип энкодера и коэффициенты, затем запусти мотор через motor.SetMotorConstSpeed(port, speed).</p><h2>Пример</h2><pre><code>import motor
+
+motor.SetMotorConstSpeedValue(1, 360, 1.5, 1, 0.001)
+motor.SetMotorConstSpeed(1, 50)</code></pre><p><a href="https://www.yuque.com/zmrobo-en/robocode/hg40u6gfgm1degz3">Справка E7-RCU производителя</a></p>
+</div>
+<div id="rcu.SetInSoundE7" style="display: none;">
+<h1>Воспроизвести тон</h1><p>Воспроизводит тон заданной частоты и длительности.</p><h2>Синтаксис</h2><pre><code>rcu.SetInSound(frequency, duration_ms)</code></pre><h2>Параметры</h2><table><tr><th>Параметр</th><th>Описание</th></tr><tr><td><code>frequency</code></td><td>Частота тона в герцах. От 0 до 20 000.</td></tr><tr><td><code>duration_ms</code></td><td>Длительность в миллисекундах. 500 мс — половина секунды.</td></tr></table><h2>Пример</h2><pre><code>import rcu
+
+rcu.SetInSound(1047, 500)</code></pre><p><a href="https://www.yuque.com/zmrobo-en/robocode/hg40u6gfgm1degz3">Справка E7-RCU производителя</a></p>
+</div>
+<div id="sensor.GetLaserDistE7" style="display: none;">
+<h1>Расстояние лазерного датчика, мм</h1><p>Измеряет расстояние до препятствия в миллиметрах. Выбери обычный режим или режим увеличенной дальности.</p><h2>Синтаксис</h2><pre><code>sensor.GetLaserDist(port, mode)</code></pre><h2>Параметры</h2><table><tr><th>Параметр</th><th>Описание</th></tr><tr><td><code>port</code></td><td>Номер порта, к которому подключён датчик. От P1 до P8.</td></tr><tr><td><code>mode</code></td><td>mode — режим дальномера. 0 — обычный, до 1,2 м. 1 — увеличенная дальность, до 2 м.</td></tr></table><h2>Результат</h2><p>Целое расстояние в миллиметрах. Если объект за пределами дальности, датчик возвращает 8888.</p><h2>Пример</h2><pre><code>import sensor
+
+distance_mm = sensor.GetLaserDist(1, 1)
+if distance_mm != 8888:
+    print(distance_mm)</code></pre><p><a href="https://www.yuque.com/zmrobo-en/robocode/hg40u6gfgm1degz3">Справка E7-RCU производителя</a></p>
+</div>
 </body>
 
 </html>

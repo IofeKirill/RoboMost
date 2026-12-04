@@ -96,6 +96,8 @@ def install(world, module, advance, read, set_angle, set_second, encoder,
         finally: move_stop()
 
     def four_motors(*speeds):
+        if world.count == 8:
+            raise NotImplementedError('Настройка предельной мощности моторов E7 доступна на реальном контроллере.')
         if len(speeds) != 4:
             raise ValueError('SetMotorPower принимает четыре скорости.')
         for p, speed in enumerate(speeds, 1): motor(p, speed)

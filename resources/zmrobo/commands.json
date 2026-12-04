@@ -532,15 +532,13 @@
       "E6",
       "M6",
       "M5",
-      "C6",
-      "E7"
+      "C6"
     ],
     "categories": {
       "E6": "IoT",
       "M6": "IoT",
       "M5": "IoT",
-      "C6": "IoT",
-      "E7": "IoT"
+      "C6": "IoT"
     }
   },
   {
@@ -555,15 +553,13 @@
       "E6",
       "M6",
       "M5",
-      "C6",
-      "E7"
+      "C6"
     ],
     "categories": {
       "E6": "IoT",
       "M6": "IoT",
       "M5": "IoT",
-      "C6": "IoT",
-      "E7": "IoT"
+      "C6": "IoT"
     }
   },
   {
@@ -578,15 +574,13 @@
       "E6",
       "M6",
       "M5",
-      "C6",
-      "E7"
+      "C6"
     ],
     "categories": {
       "E6": "IoT",
       "M6": "IoT",
       "M5": "IoT",
-      "C6": "IoT",
-      "E7": "IoT"
+      "C6": "IoT"
     }
   },
   {
@@ -601,15 +595,13 @@
       "E6",
       "M6",
       "M5",
-      "C6",
-      "E7"
+      "C6"
     ],
     "categories": {
       "E6": "IoT",
       "M6": "IoT",
       "M5": "IoT",
-      "C6": "IoT",
-      "E7": "IoT"
+      "C6": "IoT"
     }
   },
   {
@@ -624,15 +616,13 @@
       "E6",
       "M6",
       "M5",
-      "C6",
-      "E7"
+      "C6"
     ],
     "categories": {
       "E6": "IoT",
       "M6": "IoT",
       "M5": "IoT",
-      "C6": "IoT",
-      "E7": "IoT"
+      "C6": "IoT"
     }
   },
   {
@@ -1128,15 +1118,13 @@
       "E6",
       "M6",
       "M5",
-      "C6",
-      "E7"
+      "C6"
     ],
     "categories": {
       "E6": "Колёсная база",
       "M6": "Колёсная база",
       "M5": "Колёсная база",
-      "C6": "Колёсная база",
-      "E7": "Колёсная база"
+      "C6": "Колёсная база"
     }
   },
   {
@@ -1879,9 +1867,9 @@
     "id": "rcu.SetData",
     "title": "Записать данные по адресу",
     "signature": "rcu.SetData(address, data)",
-    "description": "Запись данных по адресу. Параметры: адрес, данные. Пример: rcu.SetData(50, 50)",
+    "description": "Записывает число в выбранную ячейку памяти контроллера. Данные сохраняются при смене программы.",
     "snippet": "rcu.SetData(${1:address}, ${2:data})",
-    "example": "import rcu\n\nrcu.SetData(50, 50)",
+    "example": "import rcu\n\nrcu.SetData(1, 50)\nprint(rcu.GetData(1))",
     "category": "Контроллер",
     "controllers": [
       "E6",
@@ -1902,9 +1890,9 @@
     "id": "rcu.GetData",
     "title": "Прочитать данные по адресу",
     "signature": "rcu.GetData(address)",
-    "description": "Чтение данных по адресу. Параметр: адрес. Пример: rcu.GetData(50)",
+    "description": "Читает число из памяти контроллера по номеру ячейки.",
     "snippet": "rcu.GetData(${1:address})",
-    "example": "import rcu\n\nrcu.GetData(50)",
+    "example": "import rcu\n\nvalue = rcu.GetData(1)\nprint(value)",
     "category": "Контроллер",
     "controllers": [
       "E6",
@@ -1933,15 +1921,13 @@
       "E6",
       "M6",
       "M5",
-      "C6",
-      "E7"
+      "C6"
     ],
     "categories": {
       "E6": "Контроллер",
       "M6": "Контроллер",
       "M5": "Контроллер",
-      "C6": "Контроллер",
-      "E7": "Контроллер"
+      "C6": "Контроллер"
     }
   },
   {
@@ -1956,24 +1942,22 @@
       "E6",
       "M6",
       "M5",
-      "C6",
-      "E7"
+      "C6"
     ],
     "categories": {
       "E6": "Контроллер",
       "M6": "Контроллер",
       "M5": "Контроллер",
-      "C6": "Контроллер",
-      "E7": "Контроллер"
+      "C6": "Контроллер"
     }
   },
   {
     "id": "rcu.GetInVotage",
     "title": "Напряжение батареи",
     "signature": "rcu.GetInVotage()",
-    "description": "Чтение уровня напряжения батареи. Пример: rcu.GetInVotage()",
+    "description": "Измеряет напряжение батареи в десятых долях вольта. У команды нет параметров.",
     "snippet": "rcu.GetInVotage()",
-    "example": "import rcu\n\nrcu.GetInVotage()",
+    "example": "import rcu\n\nvoltage = rcu.GetInVotage() / 10\nprint(voltage)",
     "category": "Контроллер",
     "controllers": [
       "E6",
@@ -2002,15 +1986,13 @@
       "E6",
       "M6",
       "M5",
-      "C6",
-      "E7"
+      "C6"
     ],
     "categories": {
       "E6": "Звуки",
       "M6": "Звуки",
       "M5": "Звуки",
-      "C6": "Звуки",
-      "E7": "Звуки"
+      "C6": "Звуки"
     }
   },
   {
@@ -2071,15 +2053,13 @@
       "E6",
       "M6",
       "M5",
-      "C6",
-      "E7"
+      "C6"
     ],
     "categories": {
       "E6": "Звуки",
       "M6": "Звуки",
       "M5": "Звуки",
-      "C6": "Звуки",
-      "E7": "Звуки"
+      "C6": "Звуки"
     }
   },
   {
@@ -2094,15 +2074,13 @@
       "E6",
       "M6",
       "M5",
-      "C6",
-      "E7"
+      "C6"
     ],
     "categories": {
       "E6": "Звуки",
       "M6": "Звуки",
       "M5": "Звуки",
-      "C6": "Звуки",
-      "E7": "Звуки"
+      "C6": "Звуки"
     }
   },
   {
@@ -2370,15 +2348,13 @@
       "E6",
       "M6",
       "M5",
-      "C6",
-      "E7"
+      "C6"
     ],
     "categories": {
       "E6": "Датчики / Датчики расстояния",
       "M6": "Датчики / Датчики расстояния",
       "M5": "Датчики / Датчики расстояния",
-      "C6": "Датчики / Датчики расстояния",
-      "E7": "Датчики / Датчики расстояния"
+      "C6": "Датчики / Датчики расстояния"
     }
   },
   {
@@ -3235,10 +3211,10 @@
   {
     "id": "rcu.SetDisplayPicture",
     "title": "Показать изображение",
-    "signature": "rcu.SetDisplayPicture(x, y, \"image.jpg\", scale)",
-    "description": "Вывод картинки на экран в заданных координатах. Параметры: x, y, картинка, масштаб. Пример: rcu.SetDisplayPicture(10, 10, \"a.jpg\", 0)",
+    "signature": "rcu.SetDisplayPicture(x, y, filename, scale)",
+    "description": "Показывает изображение из памяти контроллера. Поддерживаются обычные JPEG и 16-битные BMP. Сначала скопируй файл на контроллер.",
     "snippet": "rcu.SetDisplayPicture(${1:x}, ${2:y}, ${3:\"image.jpg\"}, ${4:scale})",
-    "example": "import rcu\n\nrcu.SetDisplayPicture(10, 10, \"a.jpg\", 0)",
+    "example": "import rcu\n\nrcu.SetDisplayPicture(10, 10, \"photo.jpg\", 1)",
     "category": "Экран",
     "controllers": [
       "E6",
@@ -3281,10 +3257,10 @@
   {
     "id": "rcu.SetDisplayStringXY",
     "title": "Показать текст по координатам",
-    "signature": "rcu.SetDisplayStringXY(x, y, \"text\", textColor, bgColor, scale)",
-    "description": "Вывод текста на экран в заданных координатах. Параметры: x, y, \"текст\", цвет текста, цвет фона. Пример: rcu.SetDisplayStringXY(1, 1, \"Hello\", 0xFFE0, 0x0000, 1)",
-    "snippet": "rcu.SetDisplayStringXY(${1:x}, ${2:y}, ${3:\"text\"}, ${4:textColor}, ${5:bgColor}, ${6:scale})",
-    "example": "import rcu\n\nrcu.SetDisplayStringXY(1, 1, \"Hello\", 0xFFE0, 0x0000, 1)",
+    "signature": "rcu.SetDisplayStringXY(x, y, text, text_color, background_color, lucency)",
+    "description": "Показывает строку на экране в заданных координатах. Если включена прозрачность, экран под буквами сохраняет прежний фон.",
+    "snippet": "rcu.SetDisplayStringXY(${1:x}, ${2:y}, ${3:\"Hello\"}, ${4:0xFFE0}, ${5:0x0000}, ${6:0})",
+    "example": "import rcu\n\nrcu.SetDisplayStringXY(10, 20, \"Hello\", 0xFFE0, 0x0000, 0)",
     "category": "Экран",
     "controllers": [
       "E6",
@@ -3792,6 +3768,141 @@
       "M5": "Циклы, условия и функции",
       "C6": "Циклы, условия и функции",
       "E7": "Циклы, условия и функции"
+    }
+  },
+  {
+    "id": "rcu.SetUartDataE7",
+    "title": "Отправить байт по UART",
+    "signature": "rcu.SetUartData(port, data, baudrate)",
+    "description": "Отправляет байт через выбранный последовательный порт E7.",
+    "snippet": "rcu.SetUartData(${1:7}, ${2:255}, ${3:9600})",
+    "example": "import rcu\n\nrcu.SetUartData(7, 255, 9600)",
+    "category": "Контроллер",
+    "controllers": [
+      "E7"
+    ],
+    "categories": {
+      "E7": "Контроллер"
+    }
+  },
+  {
+    "id": "rcu.GetUartDataE7",
+    "title": "Получить данные по UART",
+    "signature": "rcu.GetUartData(port, baudrate)",
+    "description": "Читает данные с выбранного последовательного порта E7.",
+    "snippet": "rcu.GetUartData(${1:7}, ${2:9600})",
+    "example": "import rcu\n\ndata = rcu.GetUartData(7, 9600)",
+    "category": "Контроллер",
+    "controllers": [
+      "E7"
+    ],
+    "categories": {
+      "E7": "Контроллер"
+    }
+  },
+  {
+    "id": "move.SetMotorPowerE7",
+    "title": "Ограничить мощность восьми моторов",
+    "signature": "move.SetMotorPower(power1, power2, power3, power4, power5, power6, power7, power8)",
+    "description": "Задаёт верхний предел мощности каждого мотора E7 от M1 до M8.",
+    "snippet": "move.SetMotorPower(${1:100}, ${2:100}, ${3:100}, ${4:100}, ${5:100}, ${6:100}, ${7:100}, ${8:100})",
+    "example": "import move\n\nmove.SetMotorPower(80, 80, 100, 100, 100, 100, 100, 100)",
+    "category": "Колёсная база",
+    "controllers": [
+      "E7"
+    ],
+    "categories": {
+      "E7": "Колёсная база"
+    }
+  },
+  {
+    "id": "rcu.SetMp3PlayE7",
+    "title": "Воспроизвести файл MP3",
+    "signature": "rcu.SetMp3Play(filename)",
+    "description": "Запускает MP3-файл из корня памяти E7.",
+    "snippet": "rcu.SetMp3Play(${1:\"start.mp3\"})",
+    "example": "import rcu\n\nrcu.SetMp3Play(\"start.mp3\")",
+    "category": "Звуки",
+    "controllers": [
+      "E7"
+    ],
+    "categories": {
+      "E7": "Звуки"
+    }
+  },
+  {
+    "id": "sensor.SetLightSensorThreshold",
+    "title": "Установить порог датчика света",
+    "signature": "sensor.SetLightSensorThreshold(port, threshold)",
+    "description": "Задаёт порог, с которым датчик света сравнивает измеренное значение.",
+    "snippet": "sensor.SetLightSensorThreshold(${1:1}, ${2:1000})",
+    "example": "import sensor\n\nsensor.SetLightSensorThreshold(1, 1000)",
+    "category": "Датчики / Датчики света",
+    "controllers": [
+      "E7"
+    ],
+    "categories": {
+      "E7": "Датчики / Датчики света"
+    }
+  },
+  {
+    "id": "sensor.GetLightSensorThreshold",
+    "title": "Прочитать порог датчика света",
+    "signature": "sensor.GetLightSensorThreshold(port)",
+    "description": "Читает значение порога, установленное для датчика света.",
+    "snippet": "sensor.GetLightSensorThreshold(${1:1})",
+    "example": "import sensor\n\nthreshold = sensor.GetLightSensorThreshold(1)",
+    "category": "Датчики / Датчики света",
+    "controllers": [
+      "E7"
+    ],
+    "categories": {
+      "E7": "Датчики / Датчики света"
+    }
+  },
+  {
+    "id": "motor.SetMotorConstSpeedValue",
+    "title": "Настроить регулятор скорости мотора",
+    "signature": "motor.SetMotorConstSpeedValue(port, encoder_counts, kp, ki, kd)",
+    "description": "Задаёт число отсчётов энкодера за оборот и коэффициенты PID для поддержания скорости.",
+    "snippet": "motor.SetMotorConstSpeedValue(${1:1}, ${2:360}, ${3:1.5}, ${4:1}, ${5:0.001})",
+    "example": "import motor\n\nmotor.SetMotorConstSpeedValue(1, 360, 1.5, 1, 0.001)\nmotor.SetMotorConstSpeed(1, 50)",
+    "category": "Моторы",
+    "controllers": [
+      "E7"
+    ],
+    "categories": {
+      "E7": "Моторы"
+    }
+  },
+  {
+    "id": "rcu.SetInSoundE7",
+    "title": "Воспроизвести тон",
+    "signature": "rcu.SetInSound(frequency, duration_ms)",
+    "description": "Воспроизводит тон заданной частоты и длительности.",
+    "snippet": "rcu.SetInSound(${1:1047}, ${2:500})",
+    "example": "import rcu\n\nrcu.SetInSound(1047, 500)",
+    "category": "Звуки",
+    "controllers": [
+      "E7"
+    ],
+    "categories": {
+      "E7": "Звуки"
+    }
+  },
+  {
+    "id": "sensor.GetLaserDistE7",
+    "title": "Расстояние лазерного датчика, мм",
+    "signature": "sensor.GetLaserDist(port, mode)",
+    "description": "Измеряет расстояние до препятствия в миллиметрах. Выбери обычный режим или режим увеличенной дальности.",
+    "snippet": "sensor.GetLaserDist(${1:1}, ${2:0})",
+    "example": "import sensor\n\ndistance_mm = sensor.GetLaserDist(1, 1)\nif distance_mm != 8888:\n    print(distance_mm)",
+    "category": "Датчики / Датчики расстояния",
+    "controllers": [
+      "E7"
+    ],
+    "categories": {
+      "E7": "Датчики / Датчики расстояния"
     }
   }
 ]

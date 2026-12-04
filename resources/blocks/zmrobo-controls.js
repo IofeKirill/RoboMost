@@ -372,7 +372,8 @@ else
             for(const a of d.args.filter(isPort)) {
                 const value=args[a.name];if(value.type!=='literal')continue;
                 if(!Number.isInteger(value.value)||value.value<1||value.value>(isMotorPort(a)?motorPortCount():sensorPortCount()))fail(b,isMotorPort(a)?'Порт мотора должен быть целым числом от 1 до '+motorPortCount()+'.':controller==='M6'?'У M6 доступны порты P1–P5. Выбери другой порт.':'Порт датчика должен быть целым числом от 1 до '+sensorPortCount()+'.');
-                if(d.group==='cameraE7'&&![7,8].includes(value.value))fail(b,'Камера E7 подключается к P7 или P8.');
+                if (isSensorPort(a) && !a.options.some(([, port]) => port === value.value))
+                    fail(b, 'Для этой команды доступны порты ' + a.options.map(([label]) => label).join(', ') + '.');
             }
             if (d.special) {
                 if (d.special === 'encoderPulses')

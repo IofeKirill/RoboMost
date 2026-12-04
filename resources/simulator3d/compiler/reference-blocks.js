@@ -9,8 +9,13 @@ else
     const icons = { wheel: '<circle cx="12" cy="12" r="9" fill="none" stroke="white" stroke-width="2"/><circle cx="12" cy="12" r="3"/><circle cx="12" cy="5" r="2"/><circle cx="5" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="12" cy="19" r="2"/>', controller: '<rect x="5" y="2" width="14" height="20" rx="2" fill="none" stroke="white" stroke-width="2"/><path d="M9 18h6" stroke="white" stroke-width="2"/>', eye: '<path d="M2 12q10-13 20 0Q12 25 2 12" fill="none" stroke="white" stroke-width="2"/><circle cx="12" cy="12" r="3"/>', play: '<path d="M6 3v18l15-9z"/>', sensor: '<rect x="2" y="3" width="8" height="18" rx="2"/><path d="M14 7q6 5 0 10m4-14q10 9 0 18" fill="none" stroke="white" stroke-width="2"/>', wifi: '<path d="M2 8q10-10 20 0M6 12q6-6 12 0M9 16q3-3 6 0" stroke="white" stroke-width="3" fill="none"/><circle cx="12" cy="20" r="2"/>', line: '<path d="M1 6h22v10H1z"/><path d="M5 4v16m7-16v16m7-16v16" stroke="white" stroke-width="2"/>', radio: '<path d="M2 8q10-10 20 0M6 12q6-6 12 0" stroke="white" stroke-width="2" fill="none"/><text x="3" y="22" font-size="8">2.4G</text>', bolt: '<path d="M13 1L4 13h7l-1 10 10-15h-7z"/>', ai: '<path d="M6 3h12v18H6z" fill="none" stroke="white" stroke-width="2"/><text x="7" y="15" font-size="9">AI</text>', gear: '<circle cx="12" cy="12" r="8" fill="none" stroke="white" stroke-width="4"/><circle cx="12" cy="12" r="3"/>', control: '<path d="M4 3h16v5H9v8h11v5H4z"/>', operators: '<path d="M3 10h18v4H3zM10 3h4v18h-4z"/>', data: '<circle cx="12" cy="12" r="9"/>', blocks: '<path d="M3 4h18v16H3z"/>' };
     function icon(name) { return 'data:image/svg+xml;base64,' + (typeof btoa === 'function' ? btoa : s => Buffer.from(s).toString('base64'))('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="white">' + (icons[name] || icons.sensor) + '</svg>'); }
     function isSensorPort(a) { return a.kind==='dropdown' && a.options.length && a.options.every(([label,v])=>/^P[1-8]$/.test(label)&&Number.isInteger(v)); }
-    function isMotorPort(a) { return a.kind==='dropdown' && a.options.length && a.options.every(([label,v])=>/^M[1-4]$/.test(label)&&Number.isInteger(v)); }
+    function isMotorPort(a) { return a.kind==='dropdown' && a.options.length && a.options.every(([label,v])=>/^M[1-8]$/.test(label)&&Number.isInteger(v)); }
     function isPort(a) { return isSensorPort(a)||isMotorPort(a); }
+    function motorPortCount(controller) { return controller === 'E7' ? 8 : 4; }
+    function motorPortOptions() {
+        return Array.from({length: restoring ? 8 : motorPortCount(activeController)},
+            (_, i) => ['M' + (i + 1), String(i + 1)]);
+    }
     function shadow(a) { if(isPort(a)) return '<value name="'+a.name+'"><shadow type="'+(isMotorPort(a)?'rc_motor_port':'rc_sensor_port')+'"><field name="PORT">'+a.value+'</field></shadow></value>'; if (a.kind === 'dropdown' || a.kind === 'colour')
         return ''; return '<value name="' + a.name + '"><shadow type="' + (a.kind === 'text' ? 'text' : 'math_number') + '"><field name="' + (a.kind === 'text' ? 'TEXT' : 'NUM') + '">' + esc(a.value) + '</field></shadow></value>'; }
     function blockXml(d) { return '<block type="' + d.id + '" gap="16">' + d.args.map(shadow).join('') + '</block>'; }
@@ -84,7 +89,7 @@ else
             f.menuGenerator_ = [options.find(o=>o[1]==='abs'), ['sgn','sgn'], ...options.filter(o=>!['abs','sgn'].includes(o[1]))];
         };
         B.defineBlocksWithJsonArray([{type:'rc_sensor_port',message0:'%1',args0:[{type:'field_dropdown',name:'PORT',options:Array.from({length:8},(_,i)=>['P'+(i+1),String(i+1)])}],colour:'#0BB5D8',colourSecondary:'#0BB5D8',colourTertiary:'#0894B1',extensions:['output_number']}]);
-        B.defineBlocksWithJsonArray([{type:'rc_motor_port',message0:'%1',args0:[{type:'field_dropdown',name:'PORT',options:Array.from({length:4},(_,i)=>['M'+(i+1),String(i+1)])}],colour:'#4C97FF',colourSecondary:'#4C97FF',colourTertiary:'#3B77CA',extensions:['output_number']}]);
+        B.defineBlocksWithJsonArray([{type:'rc_motor_port',message0:'%1',args0:[{type:'field_dropdown',name:'PORT',options:motorPortOptions}],colour:'#4C97FF',colourSecondary:'#4C97FF',colourTertiary:'#3B77CA',extensions:['output_number']}]);
         B.defineBlocksWithJsonArray([{type:'rc_arithmetic',message0:'%1 %2 %3',args0:[{type:'input_value',name:'NUM1'},{type:'field_dropdown',name:'OP',options:[['+','+'],['−','-'],['×','*'],['÷','/']]},{type:'input_value',name:'NUM2'}],extensions:['colours_operators','output_number']}]);
         B.defineBlocksWithJsonArray([{type:'rc_negate',message0:'− %1',args0:[{type:'input_value',name:'NUM'}],tooltip:'Изменить знак числа.',extensions:['colours_operators','output_number']}]);
         const portInit=B.Blocks.rc_sensor_port.init;
@@ -165,15 +170,21 @@ else
         control: () => block('control_wait', val('math_positive_number', 'DURATION', 1), 36) + block('control_repeat', val('math_whole_number', 'TIMES', 10)) + block('control_forever', '', 36) + block('control_if') + block('control_if_else') + block('control_wait_until') + block('control_repeat_until', '', 36) + block('control_RunPython') + block('control_RunPythonMultiline'),
         operators: () => block('rc_arithmetic', val('math_number','NUM1',0)+val('math_number','NUM2',0),8) + block('rc_negate', val('math_number','NUM',1),36) + block('operator_random', val('math_number', 'FROM', 1) + val('math_number', 'TO', 10), 36) + ['operator_gt', 'operator_lt', 'operator_equals'].map(type => block(type, val('text', 'OPERAND1', '') + val('text', 'OPERAND2', 50))).join('') + ['operator_and', 'operator_or', 'operator_not'].map(type => block(type)).join('') + block('operator_join', val('text', 'STRING1', 'яблоко') + val('text', 'STRING2', 'банан')) + block('operator_letter_of', val('math_whole_number', 'LETTER', 1) + val('text', 'STRING', 'яблоко')) + block('operator_length', val('text', 'STRING', 'яблоко')) + block('operator_contains', val('text', 'STRING1', 'яблоко') + val('text', 'STRING2', 'я')) + block('operator_mod', val('math_number', 'NUM1', '') + val('math_number', 'NUM2', '')) + block('operator_round', val('math_number', 'NUM', '')) + block('operator_mathop', val('math_number', 'NUM', '')) + block('operator_strToNum', val('text', 'STRING', '')) + block('operator_numToStr', val('math_number', 'NUM', ''))
     };
+    function available(definition, controller) {
+        if (definition.controllers && !definition.controllers.includes(controller)) return false;
+        const command = definition.call && catalog.find(item => item.id === definition.call);
+        return !command || !!command.sets[controller];
+    }
     function toolbox(controller = 'E6') {
         activeController = controller;
         controllerLabel = controller + 'RCU';
-        return '<xml>' + reference.groups.filter(g => g.id !== 'cameraE7' || controller === 'E7').map(g => {
+        return '<xml>' + reference.groups.filter(g => (!g.controllers || g.controllers.includes(controller)) &&
+                (g.id !== 'cameraE7' || controller === 'E7')).map(g => {
             if (g.id === 'variables')
                 return '<category name="Переменные" id="variables" colour="' + g.color + '" secondaryColour="' + darken(g.color) + '" custom="RC_VARIABLES"/>';
             if (g.id === 'procedures')
                 return '<category name="Мои блоки" id="procedures" colour="' + g.color + '" secondaryColour="' + darken(g.color) + '" custom="RC_PROCEDURES"/>';
-            let contents = builtin[g.id] ? builtin[g.id]() : reference.blocks.filter(d => d.group === g.id && (!d.controllers || d.controllers.includes(controller))).map(d => d.separator ? (d.label ? '<label text="' + esc(d.label) + '"/>' : '<sep gap="36"/>') : blockXml(d)).join('');
+            let contents = builtin[g.id] ? builtin[g.id]() : reference.blocks.filter(d => d.group === g.id && available(d, controller)).map(d => d.separator ? (d.label ? '<label text="' + esc(d.label) + '"/>' : '<sep gap="36"/>') : blockXml(d)).join('');
             return '<category name="' + esc(g.id === 'rcu' ? controller + 'RCU' : g.name) + '" id="' + g.id + '" colour="' + g.color + '" secondaryColour="' + darken(g.color) + '">' + contents + '</category>';
         }).join('') + '</xml>';
     }
@@ -303,7 +314,7 @@ else
             return { type: 'literal', value: parseInt(b.getFieldValue(a.name).replace('#', ''), 16), hex: true }; return { type: 'literal', value: JSON.parse(b.getFieldValue(a.name)), hex: ['C', 'BG'].includes(a.name) && a.options.some(o => typeof o[1] === 'number' && o[1] > 255), digits: 4 }; }
         function native(b, ctx) {
             const d = defs.get(b.type);
-            if (d.controllers && !d.controllers.includes(controller)) fail(b, 'Этот блок доступен только для '+d.controllers.join(', '));
+            if (!available(d, controller)) fail(b, 'Команда недоступна для ' + controller + ': ' + (d.call || d.id));
             for (const a of d.args.filter(a => a.kind === 'dropdown'&&!isPort(a))) {
                 const label = a.options.find(o => JSON.stringify(o[1]) === b.getFieldValue(a.name))?.[0];
                 if (controller === 'M6' && /^P[6-8]$/.test(label || '')) fail(b, 'У M6 доступны порты P1–P5. Выбери другой порт.');
@@ -311,10 +322,19 @@ else
             if (d.requiresOriginalCode)
                 fail(b, d.requiresOriginalCode);
             const args = Object.fromEntries(d.args.map(a => [a.name, isPort(a)?numeric(input(b,a.name,ctx,a.value)):a.kind === 'dropdown' || a.kind === 'colour' ? fieldValue(b, a) : input(b, a.name, ctx, a.value)]));
-            for(const a of d.args.filter(isPort)) {
-                const value=args[a.name];if(value.type!=='literal')continue;
-                if(!Number.isInteger(value.value)||value.value<1||value.value>(isMotorPort(a)?4:controller==='M6'?5:8))fail(b,isMotorPort(a)?'Порт мотора должен быть целым числом от 1 до 4.':controller==='M6'?'У M6 доступны порты P1–P5. Выбери другой порт.':'Порт датчика должен быть целым числом от 1 до 8.');
-                if(d.group==='cameraE7'&&![7,8].includes(value.value))fail(b,'Камера E7 подключается к P7 или P8.');
+            for (const a of d.args.filter(isPort)) {
+                const value = args[a.name];
+                if (value.type !== 'literal') continue;
+                const motor = isMotorPort(a);
+                const limit = motor ? motorPortCount(controller) : controller === 'M6' ? 5 : 8;
+                if (!Number.isInteger(value.value) || value.value < 1 || value.value > limit) {
+                    const message = motor ? 'Порт мотора должен быть целым числом от 1 до ' + limit + '.' :
+                        controller === 'M6' ? 'У M6 доступны порты P1–P5. Выбери другой порт.' :
+                        'Порт датчика должен быть целым числом от 1 до 8.';
+                    fail(b, message);
+                }
+                if (!motor && !a.options.some(([, port]) => port === value.value))
+                    fail(b, 'Для этой команды доступны порты ' + a.options.map(([label]) => label).join(', ') + '.');
             }
             if (d.special) {
                 if (d.special === 'encoderPulses')

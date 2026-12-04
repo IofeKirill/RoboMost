@@ -122,6 +122,21 @@ test('all ZMROBO palette commands generate compilable Python on each available c
     python(`for name, source in ${JSON.stringify(all)}:\n    compile(source, name, 'exec')\n`);
 });
 
+test('diagram arguments honor the explicit accessory ports in the controller catalogue', () => {
+    const camera = catalog.forController('E7').byId['aicam.SetAICamCmd'];
+    assert.equal(camera.args[0].restrictPorts, true);
+    assert.deepEqual(camera.args[0].options, [['7', 'P7'], ['8', 'P8']]);
+    const main = graph([
+        ['start','start'], ['camera','command',{commandId:camera.id,args:['P8','"camera"']}], ['end','end']
+    ], [['start','camera'],['camera','end']]);
+    assert.match(compile(project(main, 'E7')).code, /aicam\.SetAICamCmd\(8, "camera"\)/);
+    main.nodes[1].fields.args[0] = '6';
+    assert.ok(generate(project(main, 'E7')).errors.some(error =>
+        error.nodeId === 'camera' && /порты P7, P8/.test(error.message)));
+    main.nodes[1] = {id:'camera',kind:'command',fields:{commandId:'sensor.GetLightSensor',args:['P5']}};
+    assert.match(compile(project(main, 'M6')).code, /sensor\.GetLightSensor\(5\)/);
+});
+
 test('ZMROBO diagram combines modules and global/local state with explicit wait units', () => {
     const functionGraph = graph([
         ['start','start'], ['calculate','text',{text:'local = correction + 1\nspeed += local'}], ['return','return',{value:'local'}]

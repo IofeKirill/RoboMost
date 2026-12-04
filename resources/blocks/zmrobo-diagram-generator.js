@@ -164,6 +164,7 @@
 
             const catalogue = catalog.forController(controller);
             const byId = new Map(catalogue.commands.map(command => [command.id, command]));
+            const byFunction = new Map(catalogue.commands.map(command => [command.function, command]));
             const shortCalls = new Map();
             for (const command of catalogue.commands) {
                 const short = command.function.split('.').at(-1);
@@ -253,6 +254,12 @@
                 const actual = command.args.map((arg, index) => {
                     const input = args[index];
                     let code = input ? lower(input) : python.literal(arg.default);
+                    if (arg.restrictPorts) {
+                        const port = !input ? arg.default : input.type === 'literal' ? input.value :
+                            aliases.get(input.name) ?? (/^[1-8]$/.test(code) ? Number(code) : undefined);
+                        if (port !== undefined && !arg.options.some(([option]) => Number(option) === port))
+                            fail('Для этой команды доступны порты ' + arg.options.map(([,label]) => label).join(', ') + '.', input ?? syntax);
+                    }
                     if (arg.unit === 'seconds' && milliseconds && input) {
                         code = input.type === 'literal' && typeof input.value === 'number'
                             ? String(input.value / 1000) : '(' + code + ') / 1000';
@@ -332,7 +339,7 @@
                         if (allowVoid && args.length === 1 && args[0].type === 'literal' && args[0].value === 0) return useTimer(true, node);
                         fail('Используй time() для чтения или time(0) для сброса таймера.', node);
                     }
-                    const command = byId.get(name) || shortCalls.get(name);
+                    const command = byId.get(name) || byFunction.get(name) || shortCalls.get(name);
                     if (command) {
                         if (command.returnType === 'Void' && !allowVoid) fail('Команда не возвращает значение.', node);
                         return useCommand(command, args, node);

@@ -67,14 +67,15 @@
             .map(([label,value])=>[String(typeof value === 'string' && !kind ? JSON.stringify(value) : value),label]);
         return { name:unit ? 'milliseconds' : (typeof referenceName === 'string' ? referenceName : 'arg'+(index+1)),
             label:argument.label, default:argument.value, type, unit,
-            ...(options?.length ? {options, restrictPorts:!!kind && module === 'aicam'} : {}) };
+            ...(options?.length ? {options, restrictPorts:!!portMatch && kind === 'sensor' &&
+                options.length < portLimit(controller, kind)} : {}) };
     }
 
     function forController(controller) {
         if (catalogues.has(controller)) return catalogues.get(controller);
         const commands = [];
         for (const command of raw.filter(command=>command.sets[controller])) {
-            const signatures = reference.blocks.filter(block => block.call === command.name &&
+            const signatures = reference.blocks.filter(block => block.call === command.id &&
                 !block.requiresOriginalCode && (!block.controllers || block.controllers.includes(controller)) &&
                 block.order?.length === command.args.length);
             const signature = signatures.find(block=>block.order.every(argument=>typeof argument==='string')) || signatures[0];

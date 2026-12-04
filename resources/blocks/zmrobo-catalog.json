@@ -539,7 +539,6 @@
     "output": false,
     "sets": {
       "E6": "IoT",
-      "E7": "IoT",
       "M6": "IoT"
     },
     "sim": false
@@ -562,7 +561,6 @@
     "output": false,
     "sets": {
       "E6": "IoT",
-      "E7": "IoT",
       "M6": "IoT"
     },
     "sim": false
@@ -589,7 +587,6 @@
     "output": false,
     "sets": {
       "E6": "IoT",
-      "E7": "IoT",
       "M6": "IoT"
     },
     "sim": false
@@ -616,7 +613,6 @@
     "output": false,
     "sets": {
       "E6": "IoT",
-      "E7": "IoT",
       "M6": "IoT"
     },
     "sim": false
@@ -643,7 +639,6 @@
     "output": true,
     "sets": {
       "E6": "IoT",
-      "E7": "IoT",
       "M6": "IoT"
     },
     "sim": false
@@ -1185,7 +1180,6 @@
     "output": false,
     "sets": {
       "E6": "Колёсная база",
-      "E7": "Колёсная база",
       "M6": "Колёсная база"
     },
     "sim": false
@@ -1825,7 +1819,7 @@
     "id": "rcu.SetData",
     "name": "rcu.SetData",
     "label": "Записать данные по адресу",
-    "description": "Запись данных по адресу. Параметры: адрес, данные. Пример: rcu.SetData(50, 50)",
+    "description": "Записывает число в выбранную ячейку памяти контроллера. Данные сохраняются при смене программы.",
     "args": [
       {
         "label": "адрес",
@@ -1848,7 +1842,7 @@
     "id": "rcu.GetData",
     "name": "rcu.GetData",
     "label": "Прочитать данные по адресу",
-    "description": "Чтение данных по адресу. Параметр: адрес. Пример: rcu.GetData(50)",
+    "description": "Читает число из памяти контроллера по номеру ячейки.",
     "args": [
       {
         "label": "адрес",
@@ -1881,7 +1875,6 @@
     "output": false,
     "sets": {
       "E6": "Контроллер",
-      "E7": "Контроллер",
       "M6": "Контроллер"
     },
     "sim": false
@@ -1900,7 +1893,6 @@
     "output": true,
     "sets": {
       "E6": "Контроллер",
-      "E7": "Контроллер",
       "M6": "Контроллер"
     },
     "sim": false
@@ -1909,7 +1901,7 @@
     "id": "rcu.GetInVotage",
     "name": "rcu.GetInVotage",
     "label": "Напряжение батареи",
-    "description": "Чтение уровня напряжения батареи. Пример: rcu.GetInVotage()",
+    "description": "Измеряет напряжение батареи в десятых долях вольта. У команды нет параметров.",
     "args": [],
     "output": true,
     "sets": {
@@ -1937,7 +1929,6 @@
     "output": false,
     "sets": {
       "E6": "Звуки",
-      "E7": "Звуки",
       "M6": "Звуки"
     },
     "sim": true
@@ -1998,7 +1989,6 @@
     "output": false,
     "sets": {
       "E6": "Звуки",
-      "E7": "Звуки",
       "M6": "Звуки"
     },
     "sim": true
@@ -2025,7 +2015,6 @@
     "output": false,
     "sets": {
       "E6": "Звуки",
-      "E7": "Звуки",
       "M6": "Звуки"
     },
     "sim": true
@@ -2245,7 +2234,6 @@
     "output": true,
     "sets": {
       "E6": "Датчики",
-      "E7": "Датчики",
       "M6": "Датчики"
     },
     "sim": true
@@ -3095,7 +3083,7 @@
     "id": "rcu.SetDisplayPicture",
     "name": "rcu.SetDisplayPicture",
     "label": "Показать изображение",
-    "description": "Вывод картинки на экран в заданных координатах. Параметры: x, y, картинка, масштаб. Пример: rcu.SetDisplayPicture(10, 10, \"a.jpg\", 0)",
+    "description": "Показывает изображение из памяти контроллера. Поддерживаются обычные JPEG и 16-битные BMP. Сначала скопируй файл на контроллер.",
     "args": [
       {
         "label": "X",
@@ -3161,7 +3149,7 @@
     "id": "rcu.SetDisplayStringXY",
     "name": "rcu.SetDisplayStringXY",
     "label": "Показать текст по координатам",
-    "description": "Вывод текста на экран в заданных координатах. Параметры: x, y, \"текст\", цвет текста, цвет фона. Пример: rcu.SetDisplayStringXY(1, 1, \"Hello\", 0xFFE0, 0x0000, 1)",
+    "description": "Показывает строку на экране в заданных координатах. Если включена прозрачность, экран под буквами сохраняет прежний фон.",
     "args": [
       {
         "label": "X",
@@ -3184,7 +3172,7 @@
         "value": 0
       },
       {
-        "label": "масштаб",
+        "label": "прозрачность фона",
         "value": 0
       }
     ],
@@ -3691,5 +3679,226 @@
       "M6": "Дополнительные датчики"
     },
     "sim": false
+  },
+  {
+    "id": "rcu.SetUartDataE7",
+    "name": "rcu.SetUartData",
+    "label": "Отправить байт по UART",
+    "description": "Отправляет байт через выбранный последовательный порт E7.",
+    "args": [
+      {
+        "label": "порт",
+        "value": 7
+      },
+      {
+        "label": "байт",
+        "value": 255
+      },
+      {
+        "label": "скорость, бод",
+        "value": 9600
+      }
+    ],
+    "output": false,
+    "sets": {
+      "E7": "Контроллер"
+    },
+    "sim": false
+  },
+  {
+    "id": "rcu.GetUartDataE7",
+    "name": "rcu.GetUartData",
+    "label": "Получить данные по UART",
+    "description": "Читает данные с выбранного последовательного порта E7.",
+    "args": [
+      {
+        "label": "порт",
+        "value": 7
+      },
+      {
+        "label": "скорость, бод",
+        "value": 9600
+      }
+    ],
+    "output": true,
+    "sets": {
+      "E7": "Контроллер"
+    },
+    "sim": false
+  },
+  {
+    "id": "move.SetMotorPowerE7",
+    "name": "move.SetMotorPower",
+    "label": "Ограничить мощность восьми моторов",
+    "description": "Задаёт верхний предел мощности каждого мотора E7 от M1 до M8.",
+    "args": [
+      {
+        "label": "мощность M1",
+        "value": 100
+      },
+      {
+        "label": "мощность M2",
+        "value": 100
+      },
+      {
+        "label": "мощность M3",
+        "value": 100
+      },
+      {
+        "label": "мощность M4",
+        "value": 100
+      },
+      {
+        "label": "мощность M5",
+        "value": 100
+      },
+      {
+        "label": "мощность M6",
+        "value": 100
+      },
+      {
+        "label": "мощность M7",
+        "value": 100
+      },
+      {
+        "label": "мощность M8",
+        "value": 100
+      }
+    ],
+    "output": false,
+    "sets": {
+      "E7": "Колёсная база"
+    },
+    "sim": false
+  },
+  {
+    "id": "rcu.SetMp3PlayE7",
+    "name": "rcu.SetMp3Play",
+    "label": "Воспроизвести файл MP3",
+    "description": "Запускает MP3-файл из корня памяти E7.",
+    "args": [
+      {
+        "label": "имя файла",
+        "value": "start.mp3"
+      }
+    ],
+    "output": false,
+    "sets": {
+      "E7": "Звуки"
+    },
+    "sim": true
+  },
+  {
+    "id": "sensor.SetLightSensorThreshold",
+    "name": "sensor.SetLightSensorThreshold",
+    "label": "Установить порог датчика света",
+    "description": "Задаёт порог, с которым датчик света сравнивает измеренное значение.",
+    "args": [
+      {
+        "label": "порт",
+        "value": 1
+      },
+      {
+        "label": "порог",
+        "value": 1000
+      }
+    ],
+    "output": false,
+    "sets": {
+      "E7": "Датчики"
+    },
+    "sim": true
+  },
+  {
+    "id": "sensor.GetLightSensorThreshold",
+    "name": "sensor.GetLightSensorThreshold",
+    "label": "Прочитать порог датчика света",
+    "description": "Читает значение порога, установленное для датчика света.",
+    "args": [
+      {
+        "label": "порт",
+        "value": 1
+      }
+    ],
+    "output": true,
+    "sets": {
+      "E7": "Датчики"
+    },
+    "sim": true
+  },
+  {
+    "id": "motor.SetMotorConstSpeedValue",
+    "name": "motor.SetMotorConstSpeedValue",
+    "label": "Настроить регулятор скорости мотора",
+    "description": "Задаёт число отсчётов энкодера за оборот и коэффициенты PID для поддержания скорости.",
+    "args": [
+      {
+        "label": "порт мотора",
+        "value": 1
+      },
+      {
+        "label": "отсчётов за оборот",
+        "value": 360
+      },
+      {
+        "label": "P",
+        "value": 1.5
+      },
+      {
+        "label": "I",
+        "value": 1
+      },
+      {
+        "label": "D",
+        "value": 0.001
+      }
+    ],
+    "output": false,
+    "sets": {
+      "E7": "Моторы"
+    },
+    "sim": false
+  },
+  {
+    "id": "rcu.SetInSoundE7",
+    "name": "rcu.SetInSound",
+    "label": "Воспроизвести тон",
+    "description": "Воспроизводит тон заданной частоты и длительности.",
+    "args": [
+      {
+        "label": "частота, Гц",
+        "value": 1047
+      },
+      {
+        "label": "длительность, мс",
+        "value": 500
+      }
+    ],
+    "output": false,
+    "sets": {
+      "E7": "Звуки"
+    },
+    "sim": true
+  },
+  {
+    "id": "sensor.GetLaserDistE7",
+    "name": "sensor.GetLaserDist",
+    "label": "Расстояние лазерного датчика, мм",
+    "description": "Измеряет расстояние до препятствия в миллиметрах. Выбери обычный режим или режим увеличенной дальности.",
+    "args": [
+      {
+        "label": "порт",
+        "value": 1
+      },
+      {
+        "label": "режим",
+        "value": 0
+      }
+    ],
+    "output": true,
+    "sets": {
+      "E7": "Датчики"
+    },
+    "sim": true
   }
 ]

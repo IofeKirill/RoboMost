@@ -29,6 +29,57 @@ test('removed H projects fail before migration, palette creation or code generat
         path.join(__dirname, '../runtime/zmrobo/simulator')], {encoding:'utf8', timeout:5000});
     assert.equal(r.status, 0, r.stderr);
 });
+test('3D Blockly validates saved E7 commands and preserves all eight motor ports', () => {
+    const controls = require('../resources/simulator3d/compiler/reference-blocks.js');
+    const reference = require('../resources/simulator3d/compiler/robocode-reference.json');
+    const compiler = require('../resources/simulator3d/compiler/core.js');
+    const bluetooth = catalog.find(command => command.id === 'rcu.SetBluetoothData');
+    const uartCommand = {id:'fixture.SetUartDataE7', name:'rcu.SetUartData', label:'Отправить данные',
+        sets:{E7:'Контроллер'}, args:[{label:'порт',value:7}, {label:'данные',value:255}, {label:'скорость',value:9600}]};
+    const uartBlock = {id:'rc_fixture_uart', group:'rcu', controllers:['E7'], call:uartCommand.id,
+        text:'Отправить по UART {P} данные {D} со скоростью {B}', order:['P','D','B'], output:null,
+        args:[{name:'P',kind:'dropdown',value:7, options:[['P7',7],['P8',8]]},
+            {name:'D', kind:'number', value:255}, {name:'B', kind:'number', value:9600}]};
+    const fixtureCatalog = [...catalog.map(command => command === bluetooth ? {...command, sets:{E6:'Bluetooth'}} : command), uartCommand];
+    const fixtureReference = {...reference, blocks:[...reference.blocks, uartBlock]};
+    const noop = () => {};
+    const definitions = new Map();
+    const Blockly = {
+        Blocks: new Proxy({}, {get: (blocks, type) => blocks[type] ||= {init:noop}}),
+        Colours: {}, Css: {CONTENT: []}, Procedures: {}, FieldVariable: function () {}, FieldVariableGetter: function () {},
+        defineBlocksWithJsonArray(rows) { for (const row of rows) definitions.set(row.type, row); },
+        Xml: {domToWorkspace() { return definitions.get('rc_motor_port').args0[0].options(); }}
+    };
+    controls.register(Blockly, fixtureReference, fixtureCatalog);
+    assert.match(controls.toolbox('E6'), /type="rc_bluetooth_send"/);
+    assert.equal(definitions.get('rc_motor_port').args0[0].options().length, 4);
+    assert.deepEqual(controls.loadXml({querySelectorAll: () => []}, {}).at(-1), ['M8', '8']);
+    assert.doesNotMatch(controls.toolbox('E7'), /type="rc_bluetooth_send"/);
+    const block = (type, inputs = {}, field = '') => ({id:type, type, getInputTargetBlock: name => inputs[name],
+        getFieldValue: () => field, getNextBlock: () => null});
+    const workspace = command => ({getAllVariables: () => [], getTopBlocks: () => [command]});
+    assert.throws(() => controls.workspaceToProgram(workspace(block('rc_bluetooth_send')), 'E7'),
+        error => error.blockId === 'rc_bluetooth_send' && /Команда недоступна для E7/.test(error.message));
+    const motor = workspace(block('rc_motor_run', {M: block('rc_motor_port', {}, '8')}));
+    assert.match(compiler.generate(controls.workspaceToProgram(motor, 'E7'), fixtureCatalog).source, /motor\.SetMotor\(8, 50\)/);
+    assert.throws(() => controls.workspaceToProgram(motor, 'E6'), /Порт мотора.*от 1 до 4/);
+    const alias = workspace(block('rc_electromagnet_power'));
+    assert.match(compiler.generate(controls.workspaceToProgram(alias, 'E6'), fixtureCatalog).source,
+        /actuator\.SetElectromagnet\(1, 100\)/);
+
+    const controls2D = require('../resources/blocks/zmrobo-controls.js');
+    const Field = function () {};
+    Field.register = noop;
+    controls2D.register({...Blockly, Field, FieldTextInput: Field}, fixtureReference, fixtureCatalog);
+    const uart = port => workspace(block(uartBlock.id, {P:block('rc_sensor_port', {}, String(port))}));
+    for (const [editor, generateCode] of [[controls2D, generate], [controls, compiler.generate]]) {
+        editor.toolbox('E7');
+        assert.match(generateCode(editor.workspaceToProgram(uart(8), 'E7'), fixtureCatalog).source,
+            /rcu\.SetUartData\(8, 255, 9600\)/);
+        assert.throws(() => editor.workspaceToProgram(uart(6), 'E7'),
+            error => error.blockId === uartBlock.id && /порты P7, P8/.test(error.message));
+    }
+});
 test('native bridge stamps queued and immediate messages with this document session', () => {
     const sent = [], events = [], handlers = {};
     const context = {URLSearchParams, location:{search:'?robomostSession=new-page'},
@@ -149,4 +200,38 @@ test('task1 shares assigned variables with custom functions and supports early r
     assert.throws(()=>generate({...p([{type:'returnValue',value:l(0)}]),entry:'task1'},catalog),/внутри/);
     const sign=generate({...p([{type:'print',value:{type:'builtin',name:'sgn',args:[l(0)]}},{type:'print',value:{type:'builtin',name:'sgn',args:[l(4)]}}]),entry:'task1'},catalog);
     assert.equal(py(sign.source),'0\n1\n');
+});
+
+test('E7 command cards and blocks expose the verified controller signatures', () => {
+    const zmSource = require('../resources/zmrobo/commands.json');
+    const e7Variants = {
+        'rcu.SetUartDataE7': ['rcu.SetUartData', 3],
+        'rcu.GetUartDataE7': ['rcu.GetUartData', 2],
+        'move.SetMotorPowerE7': ['move.SetMotorPower', 8],
+        'rcu.SetMp3PlayE7': ['rcu.SetMp3Play', 1],
+        'rcu.SetInSoundE7': ['rcu.SetInSound', 2],
+        'sensor.GetLaserDistE7': ['sensor.GetLaserDist', 2],
+    };
+    const zmHelp = fs.readFileSync(path.join(__dirname, '..', 'resources/zmrobo/commands-info.html'), 'utf8');
+    for (const [id, [name, arity]] of Object.entries(e7Variants)) {
+        const text = zmSource.find(card => card.id === id);
+        const legacy = zmSource.find(card => card.id === name);
+        const block = catalog.find(card => card.id === id);
+        assert.deepEqual(text.controllers, ['E7'], id);
+        assert.ok(text.signature.startsWith(name + '('), id);
+        assert.ok(zmHelp.includes(`id="${id}"`), id);
+        assert.ok(legacy.controllers.includes('E6') && !legacy.controllers.includes('E7'), name);
+        assert.equal(block.name, name);
+        assert.equal(block.args.length, arity);
+        const call = { type: 'command', id, args: block.args.map(arg => l(arg.value)) };
+        const generated = generate({ ...p([call]), controller: 'E7' }, catalog).source;
+        assert.ok(generated.includes(`${name}(${block.args.map(arg => JSON.stringify(arg.value)).join(', ')})`), id);
+        assert.throws(() => generate({ ...p([{ ...call, id: name }]), controller: 'E7' }, catalog), /недоступна/);
+    }
+    for (const id of ['sensor.SetLightSensorThreshold', 'sensor.GetLightSensorThreshold', 'motor.SetMotorConstSpeedValue']) {
+        assert.deepEqual(zmSource.find(card => card.id === id)?.controllers, ['E7']);
+        assert.ok(catalog.some(card => card.id === id && card.sets.E7));
+        assert.ok(zmHelp.includes(`id="${id}"`));
+    }
+    assert.ok(catalog.filter(card => card.id.startsWith('iot.')).every(card => card.sets.E6 && !card.sets.E7));
 });

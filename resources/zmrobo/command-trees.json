@@ -848,20 +848,8 @@
           "commandId": "rcu.GetSysTime"
         },
         {
-          "label": "GetInVoltage()",
+          "label": "GetInVotage()",
           "commandId": "rcu.GetInVotage"
-        },
-        {
-          "label": "SetInSound()",
-          "commandId": "rcu.SetInSound"
-        },
-        {
-          "label": "SetUartData()",
-          "commandId": "rcu.SetUartData"
-        },
-        {
-          "label": "GetUartData()",
-          "commandId": "rcu.GetUartData"
         },
         {
           "label": "GetInMic()",
@@ -972,10 +960,6 @@
             {
               "label": "GetShortIRDist()",
               "commandId": "sensor.GetShortIRDist"
-            },
-            {
-              "label": "GetLaserDist()",
-              "commandId": "sensor.GetLaserDist"
             }
           ]
         },
@@ -1404,20 +1388,8 @@
           "commandId": "rcu.SoundStartBeep"
         },
         {
-          "label": "SetInSound()",
-          "commandId": "rcu.SetInSound"
-        },
-        {
           "label": "SetInBeep()",
           "commandId": "rcu.SetInBeep"
-        },
-        {
-          "label": "SoundMp3()",
-          "commandId": "rcu.SoundMp3"
-        },
-        {
-          "label": "SetMp3Play()",
-          "commandId": "rcu.SetMp3Play"
         },
         {
           "label": "SetMp3Suspend()",
@@ -1517,31 +1489,6 @@
       ]
     },
     {
-      "label": "IoT",
-      "children": [
-        {
-          "label": "SetIOTConfig()",
-          "commandId": "iot.SetIOTConfig"
-        },
-        {
-          "label": "SetIOTTopic()",
-          "commandId": "iot.SetIOTTopic"
-        },
-        {
-          "label": "SetIOTData()",
-          "commandId": "iot.SetIOTData"
-        },
-        {
-          "label": "SetIOTDataStr()",
-          "commandId": "iot.SetIOTDataStr"
-        },
-        {
-          "label": "GetIOTData()",
-          "commandId": "iot.GetIOTData"
-        }
-      ]
-    },
-    {
       "label": "Колёсная база",
       "children": [
         {
@@ -1575,10 +1522,6 @@
         {
           "label": "SetMovePower()",
           "commandId": "move.SetMovePower"
-        },
-        {
-          "label": "SetMotorPower()",
-          "commandId": "move.SetMotorPower"
         }
       ]
     },
