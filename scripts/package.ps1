@@ -61,7 +61,7 @@ try {
         if (-not (Test-Path $from -PathType Container)) { throw "Missing application folder: $from" }
         Copy-Item -LiteralPath $from -Destination $stage -Recurse -Force
     }
-    foreach ($name in @('README.md','LICENSE','LICENSE.md','LICENSE.txt','COPYING','THIRD_PARTY_NOTICES.md')) {
+    foreach ($name in @('README.md','LICENSE','LICENSE.md','LICENSE.txt','COPYING','RoboMost-LICENSE.txt','THIRD_PARTY_NOTICES.md')) {
         $from=Join-Path $projectRoot $name
         if(Test-Path $from -PathType Leaf){Copy-Item -LiteralPath $from -Destination $stage -Force}
     }

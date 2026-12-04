@@ -15,7 +15,7 @@ import tempfile
 SOURCE_FOLDERS = {"src", "runtime", "resources", "docs", "scripts", "tests"}
 SOURCE_TOP_FILES = {
     ".clang-format", ".gitignore", "CMakeLists.txt", "README.md", "SOURCE_MANIFEST.json",
-    "THIRD_PARTY_NOTICES.md", "LICENSE", "LICENSE.md", "LICENSE.txt", "COPYING",
+    "THIRD_PARTY_NOTICES.md", "RoboMost-LICENSE.txt", "LICENSE", "LICENSE.md", "LICENSE.txt", "COPYING",
     "blocks-zmrobo-dark.png",
 }
 

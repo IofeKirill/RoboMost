@@ -128,6 +128,7 @@ def stage(args, application, arch):
         copy_file(original / "MacOS" / name, contents / "MacOS" / name)
     for directory in ("resources", "runtime", "docs", "licenses", "third_party/simavr"):
         shutil.copytree(SOURCE / directory, resources / directory, ignore=shared_assets)
+    copy_file(SOURCE / "RoboMost-LICENSE.txt", resources / "RoboMost-LICENSE.txt")
     copy_file(SOURCE / "THIRD_PARTY_NOTICES.md", resources / "THIRD_PARTY_NOTICES.md")
     shutil.copytree(args.qt_licenses, resources / "licenses/qt")
     copy_file(args.node / "LICENSE", resources / "licenses/node/LICENSE.txt")
@@ -244,6 +245,7 @@ def main():
         application = volume / "RoboMost.app"
         binaries = stage(args, application, arch)
         sign_and_verify(args, application, binaries, manifest, work)
+        copy_file(SOURCE / "RoboMost-LICENSE.txt", volume / "RoboMost-LICENSE.txt")
         (volume / "Applications").symlink_to("/Applications")
         image = work / args.output.name
         command("hdiutil", "create", "-srcfolder", volume, "-volname", "RoboMost", "-format", "UDZO", image)

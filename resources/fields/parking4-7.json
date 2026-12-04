@@ -133,40 +133,44 @@
       "color": "#b5bac7"
     },
     {
-      "type": "wall",
+      "type": "line",
       "x": 3224,
       "y": 2790,
       "x2": 3224,
       "y2": 3432,
       "strokeWidth": 84,
-      "color": "#b5bac7"
+      "color": "#111111",
+      "lineCap": "butt"
     },
     {
-      "type": "wall",
+      "type": "line",
       "x": 4166,
       "y": 1632,
       "x2": 4166,
       "y2": 2274,
       "strokeWidth": 84,
-      "color": "#b5bac7"
+      "color": "#111111",
+      "lineCap": "butt"
     },
     {
-      "type": "wall",
+      "type": "line",
       "x": 5006,
       "y": 1038,
       "x2": 5006,
       "y2": 1673.9999999999998,
       "strokeWidth": 84,
-      "color": "#b5bac7"
+      "color": "#111111",
+      "lineCap": "butt"
     },
     {
-      "type": "wall",
+      "type": "line",
       "x": 5036,
       "y": 2832,
       "x2": 5036,
       "y2": 3432,
       "strokeWidth": 84,
-      "color": "#b5bac7"
+      "color": "#111111",
+      "lineCap": "butt"
     },
     {
       "type": "wall",

@@ -23,7 +23,9 @@ namespace studio {
 namespace {
 QString spikeName(const QJsonObject &state) {
     const auto firmware = state["firmware"] == "pybricks" ? "Pybricks" : "LEGO";
-    return QStringLiteral("SPIKE %1 · %2").arg(state["model"].toString(), QString::fromLatin1(firmware));
+    const auto productName = state["productName"].toString();
+    const auto model = productName.isEmpty() ? QStringLiteral("SPIKE %1").arg(state["model"].toString()) : productName;
+    return QStringLiteral("%1 · %2").arg(model, QString::fromLatin1(firmware));
 }
 }
 
@@ -65,9 +67,24 @@ bool MainWindow::connectSpike() {
     dialog.setWindowTitle(studio::Localization::text("Подключение SPIKE"));
     dialog.setMinimumWidth(440);
     auto *layout = new QVBoxLayout(&dialog);
-    auto *guide = new QLabel(studio::Localization::text("Включи хаб и коротко нажми кнопку Bluetooth на нём."));
+    auto *transportForm = new QFormLayout;
+    auto *transport = new QComboBox;
+    transport->setObjectName("spikeConnectionTransport");
+    transport->addItem(QStringLiteral("Bluetooth"), QStringLiteral("ble"));
+    transport->addItem(QStringLiteral("USB"), QStringLiteral("usb"));
+    const auto previousTransport = m_spikeDevice->connected() ? m_spikeDevice->state()["transport"].toString()
+        : QSettings().value("spike/transport", QStringLiteral("ble")).toString();
+    transport->setCurrentIndex(previousTransport == "usb" ? 1 : 0);
+    transportForm->addRow(Localization::text("Способ подключения"), transport);
+    layout->addLayout(transportForm);
+    const auto isUsb = [transport] { return transport->currentData().toString() == "usb"; };
+    auto *guide = new QLabel;
     guide->setWordWrap(true);
     layout->addWidget(guide);
+    const auto updateGuide = [guide, isUsb] {
+        guide->setText(isUsb() ? Localization::text("Включи хаб и подключи его USB-кабелем для передачи данных.")
+                               : Localization::text("Включи хаб и коротко нажми кнопку Bluetooth на нём."));
+    };
     auto *found = new QComboBox;
     found->setObjectName("spikeDevicePicker");
     layout->addWidget(found);
@@ -89,9 +106,10 @@ bool MainWindow::connectSpike() {
     auto *disconnect = buttons->addButton(studio::Localization::text("Отключить"), QDialogButtonBox::ActionRole);
     auto *accept = buttons->addButton(studio::Localization::text("Подключить"), QDialogButtonBox::AcceptRole);
     layout->addWidget(buttons);
-    const auto update = [this, found, accept, scan, disconnect, slotForm, slot, status] {
+    const auto update = [this, transport, found, accept, scan, disconnect, slotForm, slot, status] {
         const bool connected = m_spikeDevice->connected();
         const bool busy = m_spikeDevice->busy();
+        transport->setEnabled(!busy && !connected);
         scan->setEnabled(!busy && !connected);
         found->setEnabled(!busy && !connected);
         disconnect->setEnabled(!busy && connected);
@@ -101,48 +119,69 @@ bool MainWindow::connectSpike() {
         const bool showSlot = state["firmware"] == "lego";
         slot->setVisible(showSlot);
         if (auto *label = slotForm->labelForField(slot)) label->setVisible(showSlot);
-        if (connected) status->setText(QStringLiteral("%1 · %2\n%3")
-            .arg(spikeName(state), state["version"].toString(), state["name"].toString()));
+        if (connected) {
+            const auto link = state["transport"] == "usb" ? QStringLiteral("USB") : QStringLiteral("Bluetooth");
+            status->setText(QStringLiteral("%1 · %2 · %3\n%4")
+                .arg(spikeName(state), state["version"].toString(), link, state["name"].toString()));
+        }
     };
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
-    connect(scan, &QPushButton::clicked, &dialog, [this, found, status] {
+    connect(scan, &QPushButton::clicked, &dialog, [this, transport, found, status, isUsb] {
         found->clear();
-        status->setText(studio::Localization::text("Ищем хабы по Bluetooth…"));
-        m_spikeDevice->request("scan");
+        status->setText(isUsb() ? Localization::text("Ищем хабы по USB…")
+                               : Localization::text("Ищем хабы по Bluetooth…"));
+        m_spikeDevice->request("scan", {{"transport", transport->currentData().toString()}});
     });
-    connect(disconnect, &QPushButton::clicked, &dialog, [this, status] {
-        status->setText(studio::Localization::text("Хаб отключён."));
+    connect(transport, qOverload<int>(&QComboBox::currentIndexChanged), &dialog, [updateGuide, scan] {
+        updateGuide();
+        scan->click();
+    });
+    connect(disconnect, &QPushButton::clicked, &dialog, [this] {
         m_spikeDevice->request("disconnect");
     });
-    connect(accept, &QPushButton::clicked, &dialog, [this, &dialog, found, status] {
+    connect(accept, &QPushButton::clicked, &dialog, [this, &dialog, transport, found, status] {
         if (m_spikeDevice->connected()) dialog.accept();
         else if (found->currentIndex() >= 0) {
             status->setText(studio::Localization::text("Подключаем хаб…"));
-            m_spikeDevice->request("connect", {{"address", found->currentData().toString()}});
+            m_spikeDevice->request("connect", {{"address", found->currentData().toString()},
+                                              {"transport", transport->currentData().toString()}});
         }
     });
     connect(found, qOverload<int>(&QComboBox::currentIndexChanged), &dialog, update);
     connect(m_spikeDevice, &SpikeConnection::changed, &dialog, update);
-    connect(m_spikeDevice, &SpikeConnection::devicesFound, &dialog, [found, status](const QJsonArray &devices) {
+    connect(m_spikeDevice, &SpikeConnection::devicesFound, &dialog, [transport, found, status, isUsb](const QJsonArray &devices) {
         for (const auto &value : devices) {
             const auto device = value.toObject();
-            const QString firmware = device["firmware"] == "pybricks" ? "Pybricks" : "LEGO";
-            found->addItem(device["name"].toString() + " · " + firmware, device["address"].toString());
+            if (device["transport"].toString(QStringLiteral("ble")) != transport->currentData().toString()) continue;
+            const auto address = device["address"].toString(device["id"].toString());
+            if (address.isEmpty()) continue;
+            auto name = device["name"].toString(address);
+            const auto firmware = device["firmware"].toString();
+            if (firmware == "pybricks") name += QStringLiteral(" · Pybricks");
+            if (firmware == "lego") name += QStringLiteral(" · LEGO");
+            found->addItem(name, address);
         }
-        status->setText(devices.isEmpty() ? studio::Localization::text("Хабы не найдены. Проверь Bluetooth и попробуй снова.") :
-                                            studio::Localization::text("Выбери свой хаб."));
+        if (found->count())
+            status->setText(Localization::text("Выбери свой хаб."));
+        else
+            status->setText(isUsb() ? Localization::text("Хабы не найдены по USB. Проверь кабель и попробуй снова.")
+                                   : Localization::text("Хабы не найдены. Проверь Bluetooth и попробуй снова."));
     });
     connect(m_spikeDevice, &SpikeConnection::finished, &dialog,
-            [status](const QString &, const QString &error) {
+            [status](const QString &action, const QString &error) {
                 if (!error.isEmpty()) status->setText(Localization::displayText(error));
+                else if (action == "disconnect") status->setText(Localization::text("Хаб отключён."));
             });
+    updateGuide();
     update();
     if (!m_spikeDevice->connected()) QTimer::singleShot(0, scan, &QPushButton::click);
     const auto result = dialog.exec();
     m_spikeDevice->cancelConnectionAttempt();
-    if (result == QDialog::Accepted && m_spikeDevice->state()["firmware"] == "lego")
-        QSettings().setValue("spike/primeSlot", slot->value());
-    return result == QDialog::Accepted && m_spikeDevice->connected();
+    if (result != QDialog::Accepted || !m_spikeDevice->connected()) return false;
+    QSettings settings;
+    settings.setValue("spike/transport", transport->currentData());
+    if (m_spikeDevice->state()["firmware"] == "lego") settings.setValue("spike/primeSlot", slot->value());
+    return true;
 }
 
 void MainWindow::sendSpikeProgram(const QString &file, const QString &source, bool play) {

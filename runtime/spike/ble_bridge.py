@@ -1,4 +1,4 @@
-"""Run SPIKE Bluetooth operations outside the Qt GUI process."""
+"""Run SPIKE Bluetooth and USB operations outside the Qt GUI process."""
 import asyncio
 import json
 from pathlib import Path
@@ -9,10 +9,12 @@ sys.path.insert(0, str(root))
 bundled = root.parent / 'zmrobo' / 'python' / 'site-packages'
 sys.path.append(str(bundled))
 
+from bridge_text import tr
 from prime_ble import SERVICE as LEGO_SERVICE, Prime
 from pybricks_ble import SERVICE as PYBRICKS_SERVICE, Pybricks
 
 from source_profile import profile
+from usb_transport import SerialConnection, identify_usb_hub, serial_devices
 
 
 def emit(event=None, **fields):
@@ -24,7 +26,8 @@ def emit(event=None, **fields):
 def reply_error(request, message):
     action = request.get('action')
     if action == 'scan':
-        message = 'Не удалось выполнить поиск SPIKE по Bluetooth.\n' + message
+        transport = 'USB' if request.get('transport') == 'usb' else 'Bluetooth'
+        message = tr('Не удалось выполнить поиск SPIKE по %1.', transport) + '\n' + message
     logged = action in ('scan', 'connect')
     if logged:
         emit('log', text=message + '\n')
@@ -37,13 +40,15 @@ class Bridge:
         self.client = None
         self.hub = None
         self.label = ''
+        self.transport = 'ble'
 
     def state(self):
         if self.client is None or self.hub is None or not self.client.is_connected or not self.hub.version:
             return {}
         hub = self.hub
         return dict(name=self.label, model=hub.model, firmware=hub.firmware, version=hub.version,
-                    running=hub.running, slot=hub.slot, slots=hub.slots)
+                    running=hub.running, slot=hub.slot, slots=hub.slots, transport=self.transport,
+                    productName=getattr(hub, 'product_name', ''))
 
     def state_changed(self):
         emit('state', state=self.state())
@@ -54,7 +59,8 @@ class Bridge:
             self.client = None
             self.state_changed()
             if hub is not None:
-                emit('log', text=f'Прервалась связь по Bluetooth с хабом «{self.label}».\n')
+                transport = 'USB' if self.transport == 'usb' else 'Bluetooth'
+                emit('log', text=tr('Прервалась связь по %1 с хабом «%2».', transport, self.label) + '\n')
 
     async def close(self):
         client, self.client = self.client, None
@@ -70,10 +76,15 @@ class Bridge:
         try:
             from bleak import BleakClient, BleakScanner
         except ImportError as error:
-            raise ValueError('Не найден компонент Bluetooth LE. Проверь установку RoboMost или выбранный Python.') from error
+            raise ValueError(tr('Не найден компонент Bluetooth LE. Проверь установку RoboMost или выбранный Python.')) from error
         return BleakClient, BleakScanner
 
-    async def scan(self):
+    async def scan(self, transport='ble'):
+        if transport == 'usb':
+            candidates = await asyncio.to_thread(serial_devices)
+            self.devices = {f'usb:{port}': (port, f'{model} ({port})', None) for port, model in candidates}
+            return [dict(address=address, name=name, firmware='', transport='usb')
+                    for address, (_, name, _) in self.devices.items()]
         _, scanner = self.bleak()
         discovered = await scanner.discover(timeout=6, return_adv=True)
         candidates = {}
@@ -84,29 +95,38 @@ class Bridge:
                 name = advertisement.local_name or device.name or 'LEGO Hub'
                 candidates[address] = (device, name, driver)
         self.devices = candidates
-        return [dict(address=address, name=name, firmware=driver.firmware)
+        return [dict(address=address, name=name, firmware=driver.firmware, transport='ble')
                 for address, (_, name, driver) in candidates.items()]
 
     async def connect(self, address):
         device, label, driver = self.devices[address]
-        protocol = 'Pybricks' if driver is Pybricks else 'SPIKE App 3'
-        phase = 'подготовке Bluetooth'
+        is_usb = address.startswith('usb:')
+        transport = 'USB' if is_usb else 'Bluetooth'
+        protocol = 'USB' if is_usb else 'Pybricks' if driver is Pybricks else 'SPIKE App 3'
+        phase = tr('подготовке %1', transport)
         hub = None
         try:
             await self.close()
             self.label = label
-            client_class, _ = self.bleak()
-            client = client_class(device, disconnected_callback=self.disconnected, timeout=12)
+            self.transport = 'usb' if is_usb else 'ble'
+            if is_usb:
+                client = SerialConnection(device, disconnected_callback=self.disconnected)
+            else:
+                client_class, _ = self.bleak()
+                client = client_class(device, disconnected_callback=self.disconnected, timeout=12)
             self.client = client
-            phase = 'установлении связи Bluetooth'
+            phase = tr('установлении связи %1', transport)
             await asyncio.wait_for(client.connect(), 15)
             if self.client is not client or not client.is_connected:
-                raise ConnectionError('Соединение с хабом прервалось.')
-            phase = 'обмене данными с хабом'
-            hub = driver(client, emit, self.state_changed)
-            await asyncio.wait_for(hub.initialize(), 25)
+                raise ConnectionError(tr('Соединение с хабом прервалось.'))
+            phase = tr('обмене данными с хабом')
+            if is_usb:
+                hub = await asyncio.wait_for(identify_usb_hub(client, emit, self.state_changed), 25)
+            else:
+                hub = driver(client, emit, self.state_changed)
+                await asyncio.wait_for(hub.initialize(), 25)
             if self.client is not client or not client.is_connected:
-                raise ConnectionError('Соединение с хабом прервалось.')
+                raise ConnectionError(tr('Соединение с хабом прервалось.'))
             self.hub = hub
             self.state_changed()
         except Exception as error:
@@ -115,11 +135,11 @@ class Bridge:
             if model := getattr(hub, 'model', ''):
                 hub_info.append(f'SPIKE {model}')
             if version := getattr(hub, 'version', ''):
-                hub_info.append(f'прошивка {version}')
-            detail = ('Истекло время ожидания ответа.' if isinstance(error, (TimeoutError, asyncio.TimeoutError))
+                hub_info.append(tr('прошивка %1', version))
+            detail = (tr('Истекло время ожидания ответа.') if isinstance(error, (TimeoutError, asyncio.TimeoutError))
                       else str(error).strip() or type(error).__name__)
-            message = (f'Не удалось подключить «{label}» ({", ".join(hub_info)}).\n'
-                       f'Сбой при {phase}.\n{detail}')
+            message = (tr('Не удалось подключить «%1» (%2).', label, ', '.join(hub_info)) + '\n'
+                       + tr('Сбой при %1.', phase) + '\n' + detail)
             try:
                 await self.close()
             except Exception:
@@ -129,16 +149,20 @@ class Bridge:
     async def dispatch(self, request):
         action = request['action']
         if action == 'scan':
-            return await self.scan()
+            transport = request.get('transport', 'ble')
+            if transport not in ('usb', 'ble'):
+                raise ValueError(tr('Неизвестный способ подключения SPIKE.'))
+            return await self.scan(transport)
         if action == 'connect':
             address = request['address']
-            if address not in self.devices:
-                raise ValueError('Найди хаб и выбери его в списке.')
+            transport = 'usb' if address.startswith('usb:') else 'ble'
+            if address not in self.devices or request.get('transport', transport) != transport:
+                raise ValueError(tr('Найди хаб и выбери его в списке.'))
             return await self.connect(address)
         if action == 'disconnect':
             return await self.close()
         if not self.state():
-            raise ValueError('Сначала подключи хаб SPIKE.')
+            raise ValueError(tr('Сначала подключи хаб SPIKE.'))
         hub = self.hub
         if action == 'stop':
             return await hub.stop()
@@ -146,27 +170,30 @@ class Bridge:
             path = Path(request['file'])
             source = request['source'].lstrip('\ufeff')
             if not source.strip():
-                raise ValueError('Открой непустую программу Python.')
-            firmware, model = profile(source)
+                raise ValueError(tr('Открой непустую программу Python.'))
+            try:
+                firmware, model = profile(source)
+            except ValueError as error:
+                raise ValueError(tr(str(error))) from error
             if hub.firmware == 'lego' and firmware == 'pybricks':
-                raise ValueError('Эта программа использует Pybricks. Подключи хаб с Pybricks.')
+                raise ValueError(tr('Эта программа использует Pybricks. Подключи хаб с Pybricks.'))
             if hub.firmware == 'pybricks' and firmware == 'lego':
-                raise ValueError('Эта программа использует библиотеки SPIKE App 3. Подключи штатный SPIKE Prime.')
+                raise ValueError(tr('Эта программа использует библиотеки SPIKE App 3. Подключи штатный SPIKE Prime.'))
             if model and hub.model != model:
-                raise ValueError(f'Эта программа рассчитана на SPIKE {model}.')
+                raise ValueError(tr('Эта программа рассчитана на SPIKE %1.', model))
             slot = request['slot']
             if type(slot) is not int or not 0 <= slot < max(1, hub.slots):
-                raise ValueError('Недопустимая ячейка программы на SPIKE.')
-            destination = f'ячейка {slot}' if hub.slots else 'память хаба'
-            emit('log', text=f'SPIKE: передача «{path.name}» ({destination}).\n')
+                raise ValueError(tr('Недопустимая ячейка программы на SPIKE.'))
+            destination = tr('ячейка %1', slot) if hub.slots else tr('память хаба')
+            emit('log', text=tr('SPIKE: передача «%1» (%2).', path.name, destination) + '\n')
             await hub.upload(path, source, slot)
-            emit('log', text=f'SPIKE: передача подтверждена ({destination}).\n')
+            emit('log', text=tr('SPIKE: передача подтверждена (%1).', destination) + '\n')
             if action == 'play':
-                emit('log', text=f'SPIKE: запрос запуска ({destination}).\n')
+                emit('log', text=tr('SPIKE: запрос запуска (%1).', destination) + '\n')
                 await hub.start(slot)
-                emit('log', text=f'SPIKE: команда запуска принята ({destination}).\n')
+                emit('log', text=tr('SPIKE: команда запуска принята (%1).', destination) + '\n')
             return {'slot': slot if hub.slots else None, 'name': path.name}
-        raise ValueError('Неизвестная команда подключения SPIKE.')
+        raise ValueError(tr('Неизвестная команда подключения SPIKE.'))
 
 
 async def main():
@@ -184,7 +211,8 @@ async def main():
                     await bridge.close()
                 except Exception:
                     pass
-                reply_error(request, 'Истекло время ожидания ответа по Bluetooth.')
+                transport = 'USB' if bridge.transport == 'usb' else 'Bluetooth'
+                reply_error(request, tr('Истекло время ожидания ответа по %1.', transport))
             except Exception as error:
                 reply_error(request, str(error) or type(error).__name__)
     finally:

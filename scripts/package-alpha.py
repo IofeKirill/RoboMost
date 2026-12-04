@@ -235,9 +235,11 @@ def stage_installation(args):
 
 
 def prepare_installer(args, stage):
-    files = sorted(path.relative_to(stage).as_posix() for path in stage.rglob("*") if path.is_file())
+    sources = {path.relative_to(stage).as_posix(): path for path in stage.rglob("*") if path.is_file()}
+    license_file = ROOT / "RoboMost-LICENSE.txt"
+    sources[license_file.name] = license_file
     reset = {"distribution-manifest.json", "robomostalpha.install.ini", "uninstall.exe"}
-    files = [name for name in files if name.casefold() not in reset and not name.startswith("$PLUGINSDIR/")]
+    files = sorted(name for name in sources if name.casefold() not in reset and not name.startswith("$PLUGINSDIR/"))
     if any(any(c in name for c in '\\:"$') for name in files):
         raise ValueError("A payload name cannot be written as a literal Windows installer path")
     if len({name.casefold() for name in files}) != len(files):
@@ -253,7 +255,7 @@ def prepare_installer(args, stage):
     groups = {"core": []}
     groups.update({module: [] for module in MODULES})
     for name in files:
-        source = stage / name
+        source = sources[name]
         module = module_for(name)
         groups[module].append({"path": name, "size": source.stat().st_size,
                                "sha256": digest(source), "module": module})
@@ -286,7 +288,7 @@ def prepare_installer(args, stage):
             archive = package_dir / f"robomost-{VERSION}-{module}.zip"
             with ZipFile(archive, "w", compression=ZIP_DEFLATED, compresslevel=5) as output:
                 for file in records:
-                    output.write(stage / file["path"], file["path"])
+                    output.write(sources[file["path"]], file["path"])
             packages[module] = {"url": base_url + quote(archive.name), "sha256": digest(archive)}
             print(f"{archive} ({archive.stat().st_size} bytes)", flush=True)
     definitions.write_text("\n".join(includes) + "\n", encoding="utf-8")

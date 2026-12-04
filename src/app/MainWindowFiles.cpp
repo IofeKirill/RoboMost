@@ -515,18 +515,16 @@ void MainWindow::newPlatformProject(const QString &platform) {
     kind->setObjectName("projectProgramKind");
     form->addRow(studio::Localization::text("Программа"), kind);
     layout->addLayout(form);
-    auto *hardwareNotice = new QLabel(studio::Localization::text("Тесты на реальном роботе пока не проводились"));
-    hardwareNotice->setObjectName(QStringLiteral("projectHardwareTestNotice"));
-    hardwareNotice->setWordWrap(true);
-    layout->addWidget(hardwareNotice);
-    const auto fillKinds = [controller, kind, spikeProfile, form, hardwareNotice] {
+    auto *platformNotice = new QLabel(studio::Localization::text("Установи нужную платформу через установщик RoboMost."));
+    platformNotice->setObjectName(QStringLiteral("projectPlatformNotice"));
+    platformNotice->setWordWrap(true);
+    layout->addWidget(platformNotice);
+    const auto fillKinds = [controller, kind, spikeProfile, form, platformNotice] {
         const auto id = controller->currentData().toString();
         const bool spike = id == "SPIKE";
         spikeProfile->setVisible(spike);
         if (auto *label = form->labelForField(spikeProfile)) label->setVisible(spike);
-        hardwareNotice->setText(id.isEmpty() ? tr("Установи нужную платформу через установщик RoboMost.")
-                                           : tr("Тесты на реальном роботе пока не проводились"));
-        hardwareNotice->setVisible(id.isEmpty() || id == "NXT" || id == "SPIKE");
+        platformNotice->setVisible(id.isEmpty());
         const auto language = ControllerProfile::language(controllerProfile(id));
         kind->clear();
         if (id.isEmpty()) return;
@@ -543,6 +541,24 @@ void MainWindow::newPlatformProject(const QString &platform) {
     buttons->button(QDialogButtonBox::Ok)->setText(studio::Localization::text("Продолжить…"));
     buttons->button(QDialogButtonBox::Ok)->setEnabled(selected >= 0);
     buttons->button(QDialogButtonBox::Cancel)->setText(studio::Localization::text("Отмена"));
+    auto *presentation = buttons->addButton(QString(), QDialogButtonBox::ActionRole);
+    presentation->setObjectName("projectPresentationButton");
+    const auto selectedPresentation = [platform, controller] {
+        if (!platform.isEmpty()) return presentationForPlatform(platform);
+        const auto id = controller->currentData().toString();
+        return id.isEmpty() ? PresentationDeck::None
+                            : presentationForPlatform(controllerProfile(id).value("platform").toString());
+    };
+    const auto updatePresentation = [presentation, selectedPresentation] {
+        const auto deck = selectedPresentation();
+        presentation->setText(presentationTitle(deck));
+        presentation->setVisible(deck != PresentationDeck::None);
+    };
+    connect(controller, &QComboBox::currentIndexChanged, &dialog, updatePresentation);
+    connect(presentation, &QPushButton::clicked, &dialog, [this, &dialog, selectedPresentation] {
+        showPresentation(selectedPresentation(), &dialog);
+    });
+    updatePresentation();
     layout->addWidget(buttons);
     connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);

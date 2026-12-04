@@ -1,4 +1,5 @@
 #include "SpikeConnection.h"
+#include "../app/Localization.h"
 #include "../app/PythonRunner.h"
 #include <QFileInfo>
 #include <QJsonDocument>
@@ -81,7 +82,14 @@ void SpikeConnection::request(const QString &action, QJsonObject data) {
             complete(executable.isEmpty() ? error : QStringLiteral("В комплекте отсутствует клиент подключения SPIKE."));
             return;
         }
-        m_process.setProcessEnvironment(PythonRunner::environment());
+        auto environment = PythonRunner::environment();
+        const auto language = Localization::language();
+        if (language == "ru") {
+            environment.remove("ROBOMOST_SPIKE_MESSAGES");
+        } else {
+            environment.insert("ROBOMOST_SPIKE_MESSAGES", Localization::directory().filePath(language + ".json"));
+        }
+        m_process.setProcessEnvironment(environment);
         m_process.start(executable, {"-I", "-B", "-u", bridge});
     }
     m_timer.start(action == "upload" || action == "play" ? 180000 : 50000);

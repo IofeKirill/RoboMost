@@ -261,6 +261,9 @@ void MainWindow::installArduinoUi() {
     });
     commandHelp->setProperty("arduinoRequiresCommand", true);
     plain(help, QStringLiteral("Справка RoboMost"), QStringLiteral("arduinoRoboMostHelpMenu"), [this] { showHelp(); });
+    plain(help, presentationTitle(PresentationDeck::Arduino), QStringLiteral("arduinoPresentationAction"), [this] {
+        showPresentation(PresentationDeck::Arduino);
+    });
     plain(help, QStringLiteral("Сообщить об ошибке…"), QStringLiteral("arduinoReportFeedbackMenu"), [this] { reportFeedback(); });
 
     m_arduinoCommandsDock = CommandBrowser::createCommandDock(this, QStringLiteral("Команды Arduino"));

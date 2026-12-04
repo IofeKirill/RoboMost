@@ -65,6 +65,59 @@ QJsonObject physicsScene(bool car = false, QJsonObject mechanism = {}) {
     return s;
 }
 
+void parkingMarkingChecks(const QDir &directory) {
+    struct Crossing {
+        const char *field;
+        int x;
+        int y;
+        int angle;
+        const char *axis;
+        int finish;
+    };
+    const Crossing crossings[] = {
+        {"parking3.json", 2000, 700, 90, "y", 1050},
+        {"parking4.json", 3024, 3111, 0, "x", 3374},
+    };
+    for (const auto &crossing : crossings) {
+        QFile file(directory.filePath(crossing.field));
+        const bool opened = file.open(QIODevice::ReadOnly);
+        check(opened, qPrintable(QString("Parking field opens: %1").arg(crossing.field)));
+        if (!opened)
+            continue;
+
+        auto scene = QJsonDocument::fromJson(file.readAll()).object();
+        auto robot = physicsScene()["robots"].toArray()[0].toObject();
+        robot["x"] = crossing.x;
+        robot["y"] = crossing.y;
+        robot["angle"] = crossing.angle;
+        robot["sensors"] = QJsonArray{QJsonObject{{"port", 1}, {"type", "color"}, {"x", 0}, {"y", 0}}};
+        scene["robots"] = QJsonArray{robot};
+        scene["training"] = true;
+        scene["realistic"] = false;
+
+        World world;
+        QString error;
+        const bool loaded = world.loadScene(scene, &error);
+        check(loaded, qPrintable(error));
+        if (!loaded)
+            continue;
+
+        check(call(world, "color_reflected", {"1"}).toDouble() > 90, "Robot starts on the light parking floor");
+        call(world, "motor", {"B", "70"});
+        call(world, "motor", {"C", "70"});
+        bool detectedMarking = false;
+        for (int step = 0; step < 400 && world.snapshot()[crossing.axis].toDouble() < crossing.finish; ++step) {
+            world.step(.01);
+            if (world.command(0, "color_reflected", {"1"}, &error).toDouble() < 15)
+                detectedMarking = true;
+        }
+        check(error.isEmpty(), qPrintable(error));
+        check(detectedMarking, qPrintable(QString("Color sensor detects parking marking in %1").arg(crossing.field)));
+        check(world.snapshot()[crossing.axis].toDouble() >= crossing.finish,
+              qPrintable(QString("Robot drives across parking marking in %1").arg(crossing.field)));
+    }
+}
+
 void lineFollowingChecks() {
     using namespace studio::PlanarSimulationTiming;
     check(wallIntervalMs(1) == 10 && wallIntervalMs(2) == 5 && wallIntervalMs(4) == 2 &&
@@ -876,6 +929,7 @@ int main(int argc, char **argv) {
             check(!w.state()["robots"].toArray().isEmpty(), "Preset has at least one EV3");
             advance(w, .01);
         }
+        parkingMarkingChecks(dir);
     }
     robotPhysicsChecks();
     movingCourseObstacleChecks();

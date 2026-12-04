@@ -37,6 +37,7 @@
 #include "../ui/PortsDialog.h"
 #include "../ui/BrickWidget.h"
 #include "../ui/Theme.h"
+#include "../ui/PresentationViewer.h"
 #include "../ui/WelcomeWidgets.h"
 #include "../ui/SensorProperties.h"
 #include "../ui/CommandFavorites.h"
@@ -1559,6 +1560,11 @@ QWidget *MainWindow::welcomePage() {
     subtitle->setProperty("role", "homeSubtitle"); subtitle->setWordWrap(true);
     brand->addWidget(subtitle);
     heading->addLayout(brand, 1);
+    auto *overview = new QPushButton(presentationTitle(PresentationDeck::Overview));
+    overview->setObjectName("homeRoboMostOverview");
+    overview->setAccessibleName(overview->text());
+    connect(overview, &QPushButton::clicked, this, [this] { showPresentation(PresentationDeck::Overview); });
+    heading->addWidget(overview, 0, Qt::AlignTop);
     auto *appearance = new QPushButton(studio::Localization::text("Оформление"));
     appearance->setObjectName("homeTheme");
     auto *appearanceMenu = new QMenu(appearance);
@@ -3221,6 +3227,14 @@ void MainWindow::createMenus() {
     auto *help = menuBar()->addMenu(studio::Localization::text("Справка"));
     addDiagramAction(help, studio::Localization::text("Команды блок-схемы"), "textHelp");
     help->addAction(studio::Localization::text("Команды и первый запуск"), this, &MainWindow::showHelp);
+    auto *presentation = help->addAction(QString(), this, [this] { showPresentation(workspacePresentation()); });
+    presentation->setObjectName("workspacePresentationAction");
+    presentation->setVisible(false);
+    connect(help, &QMenu::aboutToShow, this, [this, presentation] {
+        const auto deck = workspacePresentation();
+        presentation->setText(presentationTitle(deck));
+        presentation->setVisible(deck != PresentationDeck::None);
+    });
     help->addAction(tr("Сообщить об ошибке или предложить улучшение…"), this, &MainWindow::reportFeedback)
         ->setObjectName("reportFeedbackAction");
     help->addAction(studio::Localization::text("О программе"), this, [this] {
@@ -3249,6 +3263,71 @@ void MainWindow::createMenus() {
     if (auto *layout = m_workspace->widget(1)->findChild<QHBoxLayout *>("simulationHeader")) layout->insertWidget(0, fieldButton);
 
 
+}
+
+MainWindow::PresentationDeck MainWindow::presentationForPlatform(const QString &platform) {
+    if (platform == "ev3") return PresentationDeck::Lego;
+    if (platform == "zmrobo") return PresentationDeck::Zmrobo;
+    if (platform == "arduino") return PresentationDeck::Arduino;
+    return PresentationDeck::None;
+}
+
+QString MainWindow::presentationTitle(PresentationDeck deck) {
+    switch (deck) {
+    case PresentationDeck::Overview: return Localization::text("Обзор RoboMost");
+    case PresentationDeck::Lego: return Localization::text("Презентация LEGO");
+    case PresentationDeck::Zmrobo: return Localization::text("Презентация ZMROBO");
+    case PresentationDeck::Arduino: return Localization::text("Презентация Arduino");
+    case PresentationDeck::Aquarobots: return Localization::text("Презентация «Аквароботы»");
+    case PresentationDeck::None: return {};
+    }
+    return {};
+}
+
+MainWindow::PresentationDeck MainWindow::workspacePresentation() const {
+    if (m_stack->currentWidget() != m_workspace) return PresentationDeck::None;
+    if (waterWorkspaceActive()) return PresentationDeck::Aquarobots;
+    if (m_workspace->currentWidget() == m_simulation3D) {
+        const auto controller = m_simulation3D->activeController();
+        if (ZMRobotData::supportedController(controller)) return PresentationDeck::Zmrobo;
+        if (controller == "UNO") return PresentationDeck::Arduino;
+        if (controller == "EV3" || controller == "NXT" || controller == "SPIKE") return PresentationDeck::Lego;
+        return PresentationDeck::None;
+    }
+    return presentationForPlatform(activePlatform());
+}
+
+void MainWindow::showPresentation(PresentationDeck deck, QWidget *owner) {
+    QString folder;
+    switch (deck) {
+    case PresentationDeck::Overview: folder = QStringLiteral("overview"); break;
+    case PresentationDeck::Lego: folder = QStringLiteral("lego"); break;
+    case PresentationDeck::Zmrobo: folder = QStringLiteral("zmrobo"); break;
+    case PresentationDeck::Arduino: folder = QStringLiteral("arduino"); break;
+    case PresentationDeck::Aquarobots: folder = QStringLiteral("water"); break;
+    case PresentationDeck::None: return;
+    }
+    auto *parent = owner ? owner : this;
+    for (auto *existing : parent->findChildren<QDialog *>(QStringLiteral("presentationViewer"), Qt::FindDirectChildrenOnly)) {
+        if (existing->property("deck").toString() != folder) continue;
+        existing->showNormal();
+        existing->raise();
+        existing->activateWindow();
+        return;
+    }
+    const QDir directory(QDir(dataDirectory(QStringLiteral("presentations"))).filePath(folder));
+    const auto slides = directory.entryList({QStringLiteral("slide-*.jpg")}, QDir::Files, QDir::Name);
+    const auto title = presentationTitle(deck);
+    if (slides.isEmpty()) {
+        QMessageBox::warning(parent, title, Localization::text("Не удалось открыть презентацию."));
+        return;
+    }
+    auto *viewer = new PresentationViewer(title, directory, slides, parent);
+    viewer->setProperty("deck", folder);
+    if (owner)
+        viewer->open();
+    else
+        viewer->show();
 }
 
 void MainWindow::reportFeedback() {

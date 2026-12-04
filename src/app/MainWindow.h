@@ -221,6 +221,11 @@ class MainWindow : public QMainWindow {
     QAction *m_runAction = nullptr, *m_stopAction = nullptr, *m_uploadAction = nullptr,
             *m_compileAction = nullptr;
     QWidget *welcomePage();
+    enum class PresentationDeck { None, Overview, Lego, Zmrobo, Arduino, Aquarobots };
+    static PresentationDeck presentationForPlatform(const QString &platform);
+    static QString presentationTitle(PresentationDeck deck);
+    PresentationDeck workspacePresentation() const;
+    void showPresentation(PresentationDeck deck, QWidget *owner = nullptr);
     void refreshWelcome();
     void deleteRecentProject(const QString &path);
     QWidget *simulationPage();

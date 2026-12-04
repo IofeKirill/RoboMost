@@ -1,7 +1,9 @@
-"""LEGO Education's published SPIKE App 3 Prime Bluetooth protocol."""
+"""LEGO SPIKE App 3 Prime program transfer and Bluetooth transport."""
 import asyncio
 from binascii import crc32
 from struct import error as StructError, pack, unpack
+
+from bridge_text import tr
 
 SERVICE = '0000fd02-0000-1000-8000-00805f9b34fb'
 WRITE = '0000fd02-0001-1000-8000-00805f9b34fb'
@@ -38,11 +40,11 @@ def unframe(encoded):
     while offset < len(data):
         code = data[offset]
         if code <= 2:
-            raise ValueError('Некорректный кадр от SPIKE.')
+            raise ValueError(tr('Некорректный кадр от SPIKE.'))
         delimiter, count = divmod(code - 3, _BLOCK) if code != 255 else (None, _BLOCK)
         end = offset + 1 + count
         if end > len(data):
-            raise ValueError('Неполный кадр от SPIKE.')
+            raise ValueError(tr('Неполный кадр от SPIKE.'))
         decoded.extend(data[offset + 1:end])
         if delimiter is not None and end < len(data):
             decoded.append(delimiter)
@@ -72,29 +74,36 @@ class Prime:
         self.urgent = bytearray()
         self.high_priority = False
 
-    async def initialize(self):
+    async def open_channel(self):
         service = self.client.services.get_service(SERVICE)
         if service is None:
-            raise ValueError('На хабе не найден сервис SPIKE App 3.')
+            raise ValueError(tr('На хабе не найден сервис SPIKE App 3.'))
         self.write_char = service.get_characteristic(WRITE)
         notify_char = service.get_characteristic(NOTIFY)
         if self.write_char is None or notify_char is None:
-            raise ValueError('Хаб не предоставляет канал SPIKE App 3.')
+            raise ValueError(tr('Хаб не предоставляет канал SPIKE App 3.'))
         await self.client.start_notify(notify_char, self.received)
-        response = await self.request(b'\x00', 0x01)
+
+    def packet_limit(self):
+        return self.write_char.max_write_without_response_size
+
+    async def initialize(self, timeout=_TIMEOUT):
+        await self.open_channel()
+        response = await self.request(b'\x00', 0x01, timeout)
         try:
             _, _, _, _, major, minor, build, packet, message, chunk, model = unpack('<BBBHBBHHHHH', response)
         except StructError as error:
-            raise ValueError('Хаб вернул неизвестный формат версии SPIKE App 3.') from error
+            raise ValueError(tr('Хаб вернул неизвестный формат версии SPIKE App 3.')) from error
         if model != 0:
-            raise ValueError('Для загрузки через SPIKE App 3 нужен хаб SPIKE Prime.')
+            raise ValueError(tr('Для загрузки через SPIKE App 3 нужен хаб SPIKE Prime.'))
         self.version = f'{major}.{minor}.{build}'
-        self.packet_size = min(packet, self.write_char.max_write_without_response_size)
+        packet_limit = self.packet_limit()
+        self.packet_size = min(packet, packet_limit) if packet_limit is not None else packet
         self.message_size = message
         # Only the final partial word may be padded when calculating a running CRC.
         self.chunk_size = min(chunk, message - 7) // 4 * 4
         if self.packet_size < 1 or self.message_size < 20 or self.chunk_size < 4:
-            raise ValueError('Хаб сообщил несовместимые размеры пакетов SPIKE.')
+            raise ValueError(tr('Хаб сообщил несовместимые размеры пакетов SPIKE.'))
 
     def received(self, _, data):
         for value in data:
@@ -130,18 +139,21 @@ class Prime:
         elif kind == 0x21:
             self.emit('log', text=message[1:].rstrip(b'\0').decode('utf-8', 'replace'))
 
-    async def request(self, payload, response_id):
+    async def write_packet(self, data):
+        await self.client.write_gatt_char(self.write_char, data, response=False)
+
+    async def request(self, payload, response_id, timeout=_TIMEOUT):
         response = asyncio.get_running_loop().create_future()
         self.pending = response_id, response
         encoded = frame(payload)
+
         async def exchange():
             for start in range(0, len(encoded), self.packet_size):
-                await self.client.write_gatt_char(
-                    self.write_char, encoded[start:start + self.packet_size], response=False)
+                await self.write_packet(encoded[start:start + self.packet_size])
             return await response
 
         try:
-            return await asyncio.wait_for(exchange(), _TIMEOUT)
+            return await asyncio.wait_for(exchange(), timeout)
         finally:
             self.pending = None
             response.cancel()
@@ -149,13 +161,13 @@ class Prime:
     async def acknowledged(self, payload, response_id, action, allow_empty=False):
         response = await self.request(payload, response_id)
         if response != bytes((response_id, 0)) and not (allow_empty and response == bytes((response_id, 1))):
-            raise ValueError(f'SPIKE Prime отклонил команду «{action}».')
+            raise ValueError(tr('SPIKE Prime отклонил команду «%1».', tr(action)))
 
     async def upload(self, path, source, slot):
         if not 0 <= slot < self.slots:
-            raise ValueError('Выбери ячейку SPIKE Prime от 0 до 19.')
+            raise ValueError(tr('Выбери ячейку SPIKE Prime от 0 до 19.'))
         if self.running:
-            raise ValueError('Останови программу на SPIKE Prime перед загрузкой.')
+            raise ValueError(tr('Останови программу на SPIKE Prime перед загрузкой.'))
         program = source.encode('utf-8')
         # SPIKE App 3 loads this entry point from the selected slot.
         name = b'program.py'

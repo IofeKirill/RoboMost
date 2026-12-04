@@ -55,6 +55,8 @@ Var EstimatedSize
 !define MUI_PAGE_CUSTOMFUNCTION_PRE SkipPagesAfterElevation
 !insertmacro MUI_PAGE_WELCOME
 !define MUI_PAGE_CUSTOMFUNCTION_PRE SkipPagesAfterElevation
+!insertmacro MUI_PAGE_LICENSE "${__FILEDIR__}/../RoboMost-LICENSE.txt"
+!define MUI_PAGE_CUSTOMFUNCTION_PRE SkipPagesAfterElevation
 !define MUI_COMPONENTSPAGE_TEXT_TOP "$(RML_b2ecec5dba4a04)"
 !insertmacro MUI_PAGE_COMPONENTS
 !ifdef WEBVIEW2_DOWNLOAD

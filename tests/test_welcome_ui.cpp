@@ -129,6 +129,37 @@ int main(int argc, char **argv) {
               "Home content is horizontally balanced in a wide window");
         auto *version = window.findChild<QLabel *>("homeVersion");
         check(version && version->text() == "0.2.1", "Home version follows the application version");
+        auto *overview = window.findChild<QPushButton *>("homeRoboMostOverview");
+        check(overview && overview->isVisible() && !overview->accessibleName().isEmpty(),
+              "Home exposes the RoboMost overview");
+        overview->click(); paint();
+        auto *viewer = window.findChild<QDialog *>("presentationViewer");
+        check(viewer && viewer->isVisible() && viewer->property("deck") == "overview",
+              "The overview opens in the built-in viewer");
+        auto *number = viewer->findChild<QLabel *>("presentationPageNumber");
+        auto *previous = viewer->findChild<QPushButton *>("presentationPrevious");
+        auto *next = viewer->findChild<QPushButton *>("presentationNext");
+        check(number && previous && next && number->text() == "1 / 6" && !previous->isEnabled(),
+              "The overview starts on its first page and omits the original last slide");
+        for (int page = 2; page <= 6; ++page) {
+            next->click();
+            check(number->text() == QStringLiteral("%1 / 6").arg(page), "The next slide advances one page");
+        }
+        check(!next->isEnabled(), "Next is disabled on the last page");
+        previous->click();
+        check(number->text() == "5 / 6" && next->isEnabled(), "Previous restores the preceding slide");
+        viewer->close(); paint();
+        check(!window.findChild<QDialog *>("presentationViewer"), "Closing the viewer leaves the home active");
+        const QDir decks(window.dataDirectory("presentations"));
+        for (const auto &[name, count] : {qMakePair("overview", 6), qMakePair("lego", 9),
+                                         qMakePair("zmrobo", 8), qMakePair("arduino", 8), qMakePair("water", 7)}) {
+            const QDir deck(decks.filePath(name));
+            const auto slides = deck.entryList({"slide-*.jpg"}, QDir::Files, QDir::Name);
+            check(slides.size() == count, "The correct number of slides is bundled for every deck");
+            for (const auto &slide : slides)
+                check(QImage(deck.filePath(slide)).size() == QSize(1920, 1080),
+                      "Every bundled slide opens as a full-size image");
+        }
         for (const auto &name : {"homeNewProject", "homeOpenProject", "homeOpenProgram"}) {
             auto *button = window.findChild<QPushButton *>(name);
             check(button && button->isVisible() && !button->accessibleName().isEmpty(),
@@ -231,6 +262,14 @@ int main(int argc, char **argv) {
         recentCard(window, path)->click(); paint();
         check(window.m_projectPath == path && window.activeProgramPath() == codePath,
               "Clicking the recent project reopens its saved code");
+        auto *projectPresentation = window.findChild<QAction *>("workspacePresentationAction");
+        check(projectPresentation && QMetaObject::invokeMethod(projectPresentation->parent(), "aboutToShow") &&
+                  projectPresentation->isVisible() && projectPresentation->text() == "Презентация ZMROBO",
+              "The ZMROBO workspace exposes its presentation in Help");
+        projectPresentation->trigger(); paint();
+        viewer = window.findChild<QDialog *>("presentationViewer");
+        check(viewer && viewer->property("deck") == "zmrobo", "Help opens the corresponding project presentation");
+        viewer->close(); paint();
         auto *workspaceHome = window.findChild<QPushButton *>("workspaceHomeButton");
         check(workspaceHome && workspaceHome->isVisible(), "The opened project has a Home button");
         workspaceHome->click(); paint();
@@ -307,29 +346,65 @@ int main(int argc, char **argv) {
         check(recentMenu->actions().size() == 1 && !recentMenu->actions().first()->isEnabled() &&
                   recentMenu->actions().first()->text() == "Нет недавних проектов",
               "The recent menu refreshes when opened after the history changes");
-        bool hardwareNoticeWorks = false;
+        bool platformNoticeWorks = false;
         QTimer::singleShot(0, &window, [&] {
             auto *dialog = window.findChild<QDialog *>("projectLanguageDialog");
             if (!dialog) return;
-            const auto *notice = dialog->findChild<QLabel *>("projectHardwareTestNotice");
+            const auto *notice = dialog->findChild<QLabel *>("projectPlatformNotice");
             auto *controllerChoice = dialog->findChild<QComboBox *>("projectController");
             if (notice && controllerChoice) {
-                hardwareNoticeWorks = notice->isHidden();
+                platformNoticeWorks = notice->isHidden();
                 for (const auto &id : QStringList{"NXT", "SPIKE", "EV3", "E6"}) {
                     controllerChoice->setCurrentIndex(controllerChoice->findData(id));
-                    const bool requiresNotice = id == "NXT" || id == "SPIKE";
-                    hardwareNoticeWorks &= notice->isVisible() == requiresNotice;
+                    platformNoticeWorks &= notice->isHidden();
                 }
+                controllerChoice->setCurrentIndex(-1);
+                platformNoticeWorks &= notice->isVisible();
             }
             dialog->reject();
         });
         window.findChild<QPushButton *>("homeNewProject")->click();
-        check(hardwareNoticeWorks, "Real robot test status is visible when choosing NXT or SPIKE");
+        check(platformNoticeWorks, "The installation hint is shown only when there is no available selected controller");
+        for (const auto &[card, deck] : {qMakePair("homeCreateProject", "lego"), qMakePair("homeZMROBO", "zmrobo")}) {
+            bool opensDeck = false;
+            QTimer::singleShot(0, &window, [&] {
+                auto *dialog = window.findChild<QDialog *>("projectLanguageDialog");
+                if (!dialog) return;
+                if (auto *button = dialog->findChild<QPushButton *>("projectPresentationButton")) {
+                    button->click(); paint();
+                    if (auto *deckViewer = dialog->findChild<QDialog *>("presentationViewer")) {
+                        opensDeck = deckViewer->isVisible() && deckViewer->property("deck") == QString::fromLatin1(deck);
+                        deckViewer->close(); paint();
+                    }
+                }
+                dialog->reject();
+            });
+            window.findChild<QPushButton *>(card)->click();
+            check(opensDeck, "Each platform section offers a presentation before project creation");
+        }
         auto *openProgram = window.findChild<QPushButton *>("workspaceOpenProgram");
         auto *homeButton = window.findChild<QPushButton *>("workspaceHomeButton");
         auto *newProject = window.findChild<QPushButton *>("workspaceNewProject");
         auto *openProject = window.findChild<QPushButton *>("workspaceOpenProject");
         check(openProgram && homeButton && newProject && openProject, "Workspace navigation actions exist");
+        window.findChild<QPushButton *>("homeArduinoCircuits")->click(); paint();
+        auto *arduinoPresentation = window.findChild<QAction *>("arduinoPresentationAction");
+        check(arduinoPresentation && arduinoPresentation->isVisible() && arduinoPresentation->isEnabled(),
+              "Arduino exposes its presentation in its own Help menu");
+        arduinoPresentation->trigger(); paint();
+        viewer = window.findChild<QDialog *>("presentationViewer");
+        check(viewer && viewer->property("deck") == "arduino", "Arduino Help opens its own deck");
+        viewer->close(); paint();
+        homeButton->click(); paint();
+        window.findChild<QPushButton *>("homeWaterPolygons")->click(); paint();
+        check(QMetaObject::invokeMethod(projectPresentation->parent(), "aboutToShow") &&
+                  projectPresentation->isVisible() && projectPresentation->text() == "Презентация «Аквароботы»",
+              "Aquarobots exposes the water presentation in Help");
+        projectPresentation->trigger(); paint();
+        viewer = window.findChild<QDialog *>("presentationViewer");
+        check(viewer && viewer->property("deck") == "water", "Aquarobots Help opens the water deck");
+        viewer->close(); paint();
+        homeButton->click(); paint();
         for (const auto &[card, index] : {qMakePair("homeOpen3D", 2), qMakePair("homeCreateField", 1)}) {
             window.findChild<QPushButton *>(card)->click(); paint();
             check(window.m_stack->currentIndex() == 1 && window.m_workspace->currentIndex() == index,
