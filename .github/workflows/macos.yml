@@ -100,5 +100,5 @@ jobs:
           name: RoboMost-macOS-${{ matrix.arch }}
           path: dist/*.dmg
           if-no-files-found: error
-          retention-days: 90
+          retention-days: 1
           compression-level: 0
