@@ -151,7 +151,7 @@ public:
         auto *bar = new QHBoxLayout;
         layout->addLayout(bar);
         const auto button = [&](const QString &text, const QString &name, const std::function<void()> &run) {
-            auto *b = new QPushButton(text, q);
+            auto *b = new QPushButton(Localization::text(text), q);
             b->setObjectName(name);
             QObject::connect(b, &QPushButton::clicked, q, run);
             bar->addWidget(b);
@@ -163,7 +163,7 @@ public:
             button("Новая", "schematicNew", [this] { q->startCopy(SchematicDocument{}); });
             button("Открыть…", "schematicOpen", [this] {
                 const auto file = QFileDialog::getOpenFileName(q, studio::Localization::text("Открыть принципиальную схему"), path,
-                                                                "Схема RoboMost (*.rmschematic)");
+                                                                Localization::text("Схема RoboMost (*.rmschematic)"));
                 if (!file.isEmpty()) q->openPath(file);
             });
             button("Сохранить", "schematicSave", [this] { save(false); });
@@ -198,7 +198,7 @@ public:
             QSet<QString> known;
             for (const auto &d : ComponentCatalog::all()) if (d.catalogVisible && !known.contains(d.category)) {
                 known.insert(d.category);
-                categories->addItem(d.category, d.category);
+                categories->addItem(Localization::text(d.category), d.category);
             }
             paletteLayout->addWidget(categories);
             list = new ComponentCards(palette);
@@ -328,8 +328,8 @@ public:
 
     void caption() {
         if (!status) return;
-        const auto summary = QString("Компоненты: %1 · Цепи: %2").arg(document.parts.size()).arg(document.nets.size());
-        const auto modified = !readOnly && !undo.isClean() ? QString(" · Есть изменения") : QString();
+        const auto summary = Localization::text("Компоненты: %1 · Цепи: %2").arg(document.parts.size()).arg(document.nets.size());
+        const auto modified = !readOnly && !undo.isClean() ? Localization::text(" · Есть изменения") : QString();
         status->setText(summary + modified + studio::Localization::text(" · Колесо — масштаб, средняя кнопка — перемещение"));
     }
 
@@ -383,12 +383,13 @@ public:
     void fillList() {
         list->clear();
         const auto term = search->text().trimmed();
+        const auto category = categories->currentData().toString();
         for (const auto &def : ComponentCatalog::all()) {
-            const auto category = categories->currentData().toString();
-            if (!def.catalogVisible || (!category.isEmpty() && category != def.category) ||
-                (!def.name.contains(term, Qt::CaseInsensitive) && !def.id.contains(term, Qt::CaseInsensitive))) continue;
-            if (def.pins.isEmpty()) continue;
-            auto *item = new QListWidgetItem(def.name, list);
+            if (!def.catalogVisible || def.pins.isEmpty() || (!category.isEmpty() && category != def.category)) continue;
+            const auto name = Localization::text(def.name);
+            if (!term.isEmpty() && !name.contains(term, Qt::CaseInsensitive) &&
+                !def.name.contains(term, Qt::CaseInsensitive) && !def.id.contains(term, Qt::CaseInsensitive)) continue;
+            auto *item = new QListWidgetItem(name, list);
             item->setData(Qt::UserRole, def.id);
         }
     }
@@ -622,8 +623,8 @@ public:
     }
 
     bool save(bool saveAs) {
-        const auto destination = saveAs || path.isEmpty() ? chooseSave(q, "Сохранить принципиальную схему",
-            path.isEmpty() ? QString("Схема.rmschematic") : path, "Схема RoboMost (*.rmschematic)", "rmschematic") : path;
+        const auto destination = saveAs || path.isEmpty() ? chooseSave(q, Localization::text("Сохранить принципиальную схему"),
+            path.isEmpty() ? QString("Схема.rmschematic") : path, Localization::text("Схема RoboMost (*.rmschematic)"), "rmschematic") : path;
         if (destination.isEmpty()) return false;
         QString error;
         if (!document.save(destination, &error)) { QMessageBox::warning(q, studio::Localization::text("Сохранение схемы"), error); return false; }
@@ -634,8 +635,8 @@ public:
 
     void exportDrawing(bool pdf) {
         const auto suffix = pdf ? QString("pdf") : QString("svg");
-        const auto name = chooseSave(q, "Скачать принципиальную схему", "Схема." + suffix,
-            pdf ? "PDF (*.pdf)" : "Векторное изображение SVG (*.svg)", suffix);
+        const auto name = chooseSave(q, Localization::text("Скачать принципиальную схему"), "Схема." + suffix,
+            pdf ? QStringLiteral("PDF (*.pdf)") : Localization::text("Векторное изображение SVG (*.svg)"), suffix);
         if (name.isEmpty()) return;
         QString error;
         const bool ok = pdf ? drawing->exportPdf(name, &error) : drawing->exportSvg(name, &error);

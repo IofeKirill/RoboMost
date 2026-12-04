@@ -418,7 +418,7 @@ MainWindow::MainWindow(QWidget *p)
     homeButton->setObjectName("workspaceHomeButton");
     navigation->addWidget(homeButton);
     const auto projectButton = [this, navigation](const QString &label, const char *name, void (MainWindow::*action)()) {
-        auto *control = new QPushButton(label, navigation);
+        auto *control = new QPushButton(Localization::displayText(label), navigation);
         control->setObjectName(name);
         control->setMinimumHeight(32);
         connect(control, &QPushButton::clicked, this, action);
@@ -502,8 +502,9 @@ MainWindow::MainWindow(QWidget *p)
     const auto tool = [assignment, assignmentLayout](const QString &name, const QString &hint, const QString &icon) {
         auto *control = new QToolButton(assignment);
         control->setObjectName(name);
-        control->setToolTip(hint);
-        control->setAccessibleName(hint);
+        const auto label = Localization::displayText(hint);
+        control->setToolTip(label);
+        control->setAccessibleName(label);
         control->setProperty("tool", icon);
         control->setIcon(drawingIcon(icon));
         control->setIconSize(QSize(24, 24));
@@ -1143,10 +1144,10 @@ void MainWindow::refreshHardwareControls() {
     m_connectRobotButton->setVisible(hasProgram && activeLanguage() != "ino");
     m_connectRobotButton->setEnabled(ready);
     const auto deviceName = zm ? m_zmDevice->name() : spike ? m_spikeDevice->state()["name"].toString() : m_device->name();
-    QString connectionLabel = connected ? deviceName : QStringLiteral("Подключить");
+    QString connectionLabel = connected ? deviceName : Localization::text("Подключить");
     if (zm && connected) {
-        if (m_zmDevice->transport() == ZMROBOConnection::USBStorage) connectionLabel = QStringLiteral("Загрузка программы");
-        else if (m_zmDevice->transport() == ZMROBOConnection::USBSerial) connectionLabel = QStringLiteral("Отладка по USB");
+        if (m_zmDevice->transport() == ZMROBOConnection::USBStorage) connectionLabel = Localization::text("Загрузка программы");
+        else if (m_zmDevice->transport() == ZMROBOConnection::USBSerial) connectionLabel = Localization::text("Отладка по USB");
     }
     m_connectRobotButton->setText(connectionLabel);
     if (m_blocks) m_blocks->setDeviceConnected(connected, deviceName);
@@ -1168,8 +1169,8 @@ void MainWindow::refreshHardwareControls() {
     m_stopRobotButton->setEnabled(ready && connected &&
                                  (!zm || m_zmDevice->transport() != ZMROBOConnection::USBStorage));
     m_uploadRobotButton->setEnabled(hasProgram && ready && m_uploadAction && m_uploadAction->isEnabled());
-    const auto uploadLabel = hasProgram ? QStringLiteral("Загрузить «%1»").arg(filename)
-                                        : QStringLiteral("Загрузить на робота");
+    const auto uploadLabel = hasProgram ? Localization::text("Загрузить «%1»").arg(filename)
+                                        : Localization::text("Загрузить на робота");
     m_uploadRobotButton->setAccessibleName(uploadLabel);
     m_uploadRobotButton->setToolTip(uploadLabel + QStringLiteral(" · F6"));
 }
@@ -1248,7 +1249,8 @@ void MainWindow::syncWorkspaceLanguage() {
     if (m_compileAction) {
         m_compileAction->setText(sceneDiagram ? studio::Localization::text("Проверить блок-схему") :
             language == "python" ? studio::Localization::text("Проверить программу") : studio::Localization::text("Скомпилировать программу"));
-        m_compileAction->setIconText(sceneDiagram || language == "python" ? "Проверить" : "Компилировать");
+        m_compileAction->setIconText(sceneDiagram || language == "python"
+            ? Localization::text("Проверить") : Localization::text("Компилировать"));
     }
     for (auto *action : findChildren<QAction *>()) {
         if (action->property("zmOnly").toBool()) action->setVisible(zm);
@@ -1261,8 +1263,12 @@ void MainWindow::syncWorkspaceLanguage() {
         }
         if (action->property("toolSettings").toBool()) action->setText(language == "python" ? studio::Localization::text("Средства Python…") : studio::Localization::text("Компиляторы и пути…"));
         if (action->property("connectRobot").toBool()) {
-            const bool nxt = QStringList{"NXT", "SPIKE"}.contains(m_world->robotConfig(m_contextRobot)["controller"].toString());
-            action->setText(zm ? studio::Localization::text("Подключить ZMROBO…") : nxt ? studio::Localization::text("Подключить ") + m_world->robotConfig(m_contextRobot)["controller"].toString() + "…" : studio::Localization::text("Подключить EV3…")); action->setEnabled(language != "ino" && !m_ev3Connecting);
+            const auto controller = m_world->robotConfig(m_contextRobot)["controller"].toString();
+            const bool useControllerName = controller == "NXT" || controller == "SPIKE";
+            const auto label = zm ? Localization::text("Подключить ZMROBO…") : useControllerName
+                ? Localization::text("Подключить %1…").arg(controller) : Localization::text("Подключить EV3…");
+            action->setText(label);
+            action->setEnabled(language != "ino" && !m_ev3Connecting);
         }
     }
     const bool compatible = programCompatible(m_contextRobot);
@@ -1287,16 +1293,16 @@ void MainWindow::syncWorkspaceLanguage() {
         const auto active = activeProgramPath();
         const auto file = hardwareDiagram ? zmroboDiagramProgramName(active) : QFileInfo(active).fileName();
         const auto label = file.isEmpty()
-            ? (zm ? QStringLiteral("Загрузка программы") : QStringLiteral("Загрузить на робота"))
-            : QStringLiteral("Загрузить «%1»").arg(file);
+            ? (zm ? Localization::text("Загрузка программы") : Localization::text("Загрузить на робота"))
+            : Localization::text("Загрузить «%1»").arg(file);
         m_uploadAction->setToolTip(label);
         m_uploadAction->setText(QString(label).replace('&', "&&"));
         m_uploadAction->setEnabled(executable && (zm || editingSpike() || QStringList{"EV3","NXT"}.contains(m_world->robotConfig(m_contextRobot)["controller"].toString("EV3"))));
     }
     refreshHardwareControls();
     refreshSimulationControls();
-    const auto busyText = m_ev3Connecting ? QStringLiteral("Подключение EV3…") :
-        buildBusy() ? QStringLiteral("Компиляция…") : m_running ? QStringLiteral("Выполнение в 2D") : QString();
+    const auto busyText = m_ev3Connecting ? Localization::text("Подключение EV3…") :
+        buildBusy() ? Localization::text("Компиляция…") : m_running ? Localization::text("Выполнение в 2D") : QString();
     if (m_blocks) m_blocks->setBusy(!busyText.isEmpty(), busyText);
     if (diagramOpen) diagram->setBusy(!busyText.isEmpty(), busyText);
     if (m_robotSettings) m_robotSettings->setEditingEnabled(!buildBusy() && !m_running);
@@ -2926,13 +2932,13 @@ void MainWindow::createMenus() {
     run->addAction(studio::Localization::text("Подключить EV3…"), this, [this] { openRobotConnection(true); })->setProperty("connectRobot", true);
     auto *firmwareAction = run->addAction(studio::Localization::text("Обновление прошивки ZMROBO…"), this, &MainWindow::checkZMROBOFirmware);
     firmwareAction->setObjectName("zmFirmwareAction");
-    firmwareAction->setIconText("Прошивка…");
+    firmwareAction->setIconText(Localization::text("Прошивка…"));
     const auto zmComponent = InstalledComponents::Component::Zmrobo;
     firmwareAction->setEnabled(InstalledComponents::available(zmComponent));
 #ifdef Q_OS_WIN
-    const auto firmwareHint = QStringLiteral("Скачать прошивку на USB-диск контроллера.");
+    const auto firmwareHint = Localization::text("Скачать прошивку на USB-диск контроллера.");
 #else
-    const auto firmwareHint = QStringLiteral("Проверить версию и обновить ZMROBO по USB");
+    const auto firmwareHint = Localization::text("Проверить версию и обновить ZMROBO по USB");
 #endif
     firmwareAction->setToolTip(firmwareAction->isEnabled() ? firmwareHint
                                                           : InstalledComponents::unavailableReason(zmComponent));
@@ -2949,7 +2955,7 @@ void MainWindow::createMenus() {
     m_uploadAction =
         run->addAction(studio::Localization::text("Загрузить на робота"), this, &MainWindow::upload, QKeySequence(Qt::Key_F6));
     m_uploadAction->setObjectName("uploadProgramAction");
-    m_uploadAction->setIconText("Загрузить");
+    m_uploadAction->setIconText(Localization::text("Загрузить"));
     run->addAction(studio::Localization::text("Запустить на ZMROBO"), this, &MainWindow::runOnZMROBO)->setProperty("zmOnly", true);
     run->addAction(studio::Localization::text("Остановить ZMROBO"), this, &MainWindow::stopOnZMROBO)->setProperty("zmOnly", true);
     run->addAction(studio::Localization::text("Запустить на SPIKE"), this, &MainWindow::runOnSpike)->setProperty("spikeOnly", true);

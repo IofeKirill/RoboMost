@@ -1,5 +1,6 @@
 #include "MainWindow.h"
 #include "ControllerProfile.h"
+#include "Localization.h"
 #include "NXCCompiler.h"
 #include "PortDeclarations.h"
 #include "ProgramPortNames.h"
@@ -67,7 +68,7 @@ QList<PortRow> rowsForController(const QString &controller, const QJsonObject &p
     const int sensors = zm ? ZMRobotData::sensorCount(profile) : spike ? 6 : 4;
     for (int port = 0; port < motors; ++port) {
         const auto key = ZMRobotData::portName(port);
-        rows.append({"motorNames", key, zm ? "M" + QString::number(port + 1) : "Мотор " + key});
+        rows.append({"motorNames", key, zm ? "M" + QString::number(port + 1) : Localization::text("Мотор %1").arg(key)});
     }
     for (int port = 1; port <= sensors; ++port) {
         const auto key = QString::number(port);
@@ -271,7 +272,7 @@ void MainWindow::configureProgramPorts(bool namesOnly) {
     if (blocks && blocks->isReady()) {
         QString error;
         if (!blocks->flush(&error)) {
-            QMessageBox::warning(this, tr("Настроить порты"), error);
+            QMessageBox::warning(this, tr("Настроить порты"), Localization::displayText(error));
             return;
         }
     }
@@ -335,14 +336,14 @@ void MainWindow::configureProgramPorts(bool namesOnly) {
             for (const auto &row : rows)
                 if (names.value(row.group).toObject().value(row.key).toString().contains(','))
                     error = tr("Для блоков укажи одно имя на порт.");
-            if (!error.isEmpty()) { status->setText(error); return; }
+            if (!error.isEmpty()) { status->setText(Localization::displayText(error)); return; }
             blocks->setProgramPortNames(names);
         } else {
             const auto update = language == "python" ? PythonPortDeclarations::synchronize(original, config, true)
                                : language == "nxc" ? NXCCompiler::synchronizeAliases(original, config, true)
                                : language == "ino" ? updateArduino(original, names)
                                : PortDeclarations::synchronize(original, config, true);
-            if (!update.error.isEmpty()) { status->setText(update.error); return; }
+            if (!update.error.isEmpty()) { status->setText(Localization::displayText(update.error)); return; }
             if (update.changed) replaceManagedText(code, original, update.text);
             if (auto *nativeEditor = qobject_cast<CodeEditor *>(code)) {
                 QStringList aliases;

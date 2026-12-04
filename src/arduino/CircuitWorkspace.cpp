@@ -159,7 +159,7 @@ QString pinDescription(const ComponentDefinition *definition,const PinDefinition
         else if(pin.id.startsWith("IN"))label+=QStringLiteral(" — вход управления обмоткой");
         else if(pin.id.startsWith("MS")||pin.id.startsWith("MODE"))label+=QStringLiteral(" — выбор микрошага");
     }
-    return definition->name+"\n"+label;
+    return Localization::text(definition->name) + "\n" + Localization::text(label);
 }
 class DiagramView final : public QGraphicsView {
 public:
@@ -379,7 +379,7 @@ public:
         for(const auto &control:controls)if(control.overlay){bounds_=bounds_.united(control.rect);QPainterPath hit;hit.addRect(QRectF(control.rect.left(),control.rect.bottom()-14,control.rect.width(),14));controlShape_=controlShape_.united(hit);}
         bounds_=bounds_.united(body_.boundingRect()).adjusted(-3,-3,3,3);
         if(definition&&definition->model=="led"){const double glow=ComponentAppearance::bounds(type).width()*.55;bounds_=bounds_.adjusted(-glow,-glow,glow,glow);}
-        setToolTip(definition?definition->name+"\n"+definition->status:type);
+        setToolTip(definition ? Localization::text(definition->name) + "\n" + Localization::text(definition->status) : type);
         if(definition)for(const auto &pin:definition->pins)new PinItem({id,pin.id},pinDescription(definition,pin),pin.position,this,pinClicked);
     }
     QRectF boundingRect() const override{return runtimeValues.value("_failed").toBool()?bounds_.united(componentFailureBounds(type)):bounds_;}
@@ -1059,7 +1059,7 @@ public:
         auto *close=new QToolButton(head);close->setText(QStringLiteral("×"));close->setToolTip(studio::Localization::text("Скрыть параметры"));headLayout->addWidget(close);form->addRow(head);
         QObject::connect(close,&QToolButton::clicked,q,[this]{properties->hide();});
         if(auto *c=doc.component(id)){
-            const auto *def=ComponentCatalog::find(c->typeId);title->setText(def?def->name:c->typeId);
+            const auto *def=ComponentCatalog::find(c->typeId);title->setText(def ? Localization::text(def->name) : c->typeId);
             for(auto it=c->parameters.begin();it!=c->parameters.end();++it){
                 const auto key=it.key();const auto value=it.value();
                 const bool motor=QStringList{"dc-motor","gearmotor","encoder-motor","vibration-motor"}.contains(c->typeId);
@@ -1133,8 +1133,16 @@ public:
         for(const auto &definition:ComponentCatalog::all()){
             if(!definition.implemented||!definition.catalogVisible)continue;
             if(!group.isEmpty()&&definition.category!=group)continue;
-            if(!filter.isEmpty()&&!definition.name.contains(filter,Qt::CaseInsensitive)&&!definition.id.contains(filter,Qt::CaseInsensitive)&&!definition.category.contains(filter,Qt::CaseInsensitive))continue;
-            auto *item=new QListWidgetItem(catalogueIcon(definition),definition.name,catalog);item->setData(Qt::UserRole,definition.id);item->setToolTip(definition.name+"\n"+definition.status);item->setTextAlignment(Qt::AlignHCenter);item->setSizeHint(QSize(116,116));
+            const auto name = Localization::text(definition.name);
+            const auto categoryName = Localization::text(definition.category);
+            if (!filter.isEmpty() && !name.contains(filter, Qt::CaseInsensitive) &&
+                !definition.name.contains(filter, Qt::CaseInsensitive) && !definition.id.contains(filter, Qt::CaseInsensitive) &&
+                !categoryName.contains(filter, Qt::CaseInsensitive) && !definition.category.contains(filter, Qt::CaseInsensitive)) continue;
+            auto *item = new QListWidgetItem(catalogueIcon(definition), name, catalog);
+            item->setData(Qt::UserRole, definition.id);
+            item->setToolTip(name + "\n" + Localization::text(definition.status));
+            item->setTextAlignment(Qt::AlignHCenter);
+            item->setSizeHint(QSize(116, 116));
             const auto board = boardForPart(definition);
             if (!board.isEmpty() && !boardAvailable(board)) {
                 item->setFlags(item->flags() & ~(Qt::ItemIsEnabled | Qt::ItemIsDragEnabled));
@@ -1254,7 +1262,12 @@ public:
             auto *part=it.value();part->brightness=r.states.value(it.key());QJsonObject runtime;
             const bool failed=r.states.value(it.key()+":failed")>0;anyFailed|=failed;const auto reason=r.texts.value(it.key()+":failure");runtime.insert("_failed",failed);runtime.insert("_failureReason",reason);
             if(failed)runtime.insert("_failureAnimationTime",effectClock.isValid()?effectClock.elapsed()/1000.0:0.);
-            part->setData(4,failed);const QString ordinaryTip=(part->definition?part->definition->name+"\n"+part->definition->status:part->type)+(r.texts.value(it.key()).isEmpty()?QString():"\n"+r.texts.value(it.key()));part->setToolTip(failed?(part->definition?part->definition->name:part->type)+"\n"+reason:ordinaryTip);
+            part->setData(4,failed);
+            const auto name = part->definition ? Localization::text(part->definition->name) : part->type;
+            const auto status = part->definition ? "\n" + Localization::text(part->definition->status) : QString();
+            const auto reading = r.texts.value(it.key());
+            const auto readingTip = reading.isEmpty() ? QString() : "\n" + Localization::text(reading);
+            part->setToolTip(failed ? name + "\n" + Localization::text(reason) : name + status + readingTip);
             if(r.texts.contains(it.key()))runtime.insert("_displayText",r.texts.value(it.key()));
             const QString prefix=it.key()+'/';
             for(auto state=r.states.lowerBound(prefix);state!=r.states.end()&&state.key().startsWith(prefix);++state)runtime.insert('_'+state.key().mid(prefix.size()),state.value());
@@ -1349,7 +1362,7 @@ public:
     void buildUi() {
         auto *layout=new QVBoxLayout(q);layout->setContentsMargins(6,4,6,4);layout->setSpacing(4);
         auto *toolbar=new QToolBar(q);toolbar->setObjectName("circuitToolbar");toolbar->setMovable(false);layout->addWidget(toolbar);
-        auto action=[toolbar,this](const QString &text,const QString &tip,std::function<void()> call){auto *a=toolbar->addAction(text);a->setToolTip(tip);
+        auto action=[toolbar,this](const QString &text,const QString &tip,std::function<void()> call){auto *a=toolbar->addAction(Localization::text(text));a->setToolTip(Localization::text(tip));
             const QMap<QString,QString> names{{QStringLiteral("← Начало"),"circuitHome"},{QStringLiteral("Тема"),"circuitTheme"},{QStringLiteral("Новая"),"circuitNew"},{QStringLiteral("↶"),"circuitUndo"},{QStringLiteral("↷"),"circuitRedo"},{QStringLiteral("Повернуть"),"circuitRotate"},{QStringLiteral("Копия"),"circuitCopy"},{QStringLiteral("Удалить"),"circuitDelete"}};
             if(names.contains(text))a->setObjectName(names.value(text));QObject::connect(a,&QAction::triggered,q,std::move(call));return a;};
         action(QStringLiteral("← Начало"),QStringLiteral("Вернуться на начальный экран"),[this]{cancelWire(false);emit q->closeRequested();});
@@ -1431,7 +1444,12 @@ public:
         auto *left=new QWidget(splitter);auto *leftLayout=new QVBoxLayout(left);leftLayout->setContentsMargins(0,4,4,0);leftLayout->setSpacing(5);
         leftLayout->addWidget(new QLabel(studio::Localization::text("Компоненты"),left));search=new QLineEdit(left);search->setObjectName("componentSearch");search->setPlaceholderText(studio::Localization::text("Найти компонент…"));leftLayout->addWidget(search);
         category=new QComboBox(left);category->setObjectName("componentCategory");category->addItem(studio::Localization::text("Все компоненты"),QString());QSet<QString> categories;
-        for(const auto &definition:ComponentCatalog::all())if(definition.implemented&&definition.catalogVisible&&!categories.contains(definition.category)){categories.insert(definition.category);category->addItem(definition.category,definition.category);}const int boardsIndex=category->findData(QStringLiteral("Платы"));
+        for (const auto &definition : ComponentCatalog::all()) {
+            if (!definition.implemented || !definition.catalogVisible || categories.contains(definition.category)) continue;
+            categories.insert(definition.category);
+            category->addItem(Localization::text(definition.category), definition.category);
+        }
+        const int boardsIndex=category->findData(QStringLiteral("Платы"));
         if(boardsIndex>1){const QString label=category->itemText(boardsIndex);const QVariant data=category->itemData(boardsIndex);category->removeItem(boardsIndex);category->insertItem(1,label,data);}
         leftLayout->addWidget(category);
         catalog=new ComponentCards(left);catalog->setObjectName("componentCards");catalog->setViewMode(QListView::IconMode);catalog->setIconSize(QSize(104,76));catalog->setGridSize(QSize(120,120));catalog->setResizeMode(QListView::Adjust);catalog->setMovement(QListView::Static);catalog->setDragEnabled(true);catalog->setDragDropMode(QAbstractItemView::DragOnly);catalog->setDefaultDropAction(Qt::CopyAction);catalog->setWordWrap(true);catalog->setSpacing(2);catalog->setMinimumWidth(264);catalog->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);leftLayout->addWidget(catalog,1);

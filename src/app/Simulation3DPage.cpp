@@ -4,6 +4,7 @@
 
 #include "BuildManager.h"
 #include "InstalledComponents.h"
+#include "Localization.h"
 #include "PythonPortDeclarations.h"
 #include "ProgramPortNames.h"
 #include "ProgramDevices.h"
@@ -299,8 +300,18 @@ QString Simulation3DPage::boundRobotName(const QString &path) const {
         const auto robot = slot.toObject();
         const auto binding = robot.value("program").toObject();
         const auto assigned = binding.value("reference").toObject().value("path").toString();
-        if (binding.value("assigned").toBool() && !assigned.isEmpty() && QFileInfo(assigned) == QFileInfo(path))
-            return robot.value("name").toString();
+        if (binding.value("assigned").toBool() && !assigned.isEmpty() && QFileInfo(assigned) == QFileInfo(path)) {
+            const auto name = robot.value("name").toString();
+            const auto id = robot.value("id").toString();
+            const auto prefix = QStringLiteral("robot-");
+            if (id.startsWith(prefix)) {
+                bool numeric = false;
+                const int number = id.mid(prefix.size()).toInt(&numeric);
+                if (numeric && number > 0 && name == QStringLiteral("Робот %1").arg(number))
+                    return Localization::text("Робот %1").arg(number);
+            }
+            return name;
+        }
     }
     return {};
 }

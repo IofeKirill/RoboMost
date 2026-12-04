@@ -200,14 +200,19 @@ PortsDialog::PortsDialog(const QJsonObject &robot, QWidget *parent, Scope scope,
             if (m_robot.value("simulation3D").toBool() &&
                 !QStringList{"none", "color", "gyro", "ultrasonic", "touch", "ir", "compass", "irseeker",
                              "nxt_light", "nxt_color", "nxt_touch", "nxt_ultrasonic"}.contains(entry.id)) continue;
-            type->addItem(entry.title, entry.id);
+            type->addItem(Localization::displayText(entry.title), entry.id);
             if (!m_availableSensorTypes.contains(entry.id)) m_availableSensorTypes.append(entry.id);
         }
         const auto initialType = connected.isEmpty()
                                      ? QString("none")
                                      : SensorCatalog::normaliseType(existing.value("type").toString("none"));
-        if (type->findData(initialType) < 0)
-            type->addItem(m_nxt || m_spike ? studio::Localization::text("Недоступен для ") + m_robot["controller"].toString() + ": " + SensorCatalog::find(initialType).title : initialType, initialType);
+        if (type->findData(initialType) < 0) {
+            const auto title = Localization::displayText(SensorCatalog::find(initialType).title);
+            const auto label = m_nxt || m_spike
+                ? Localization::text("Недоступен для %1: %2").arg(m_robot["controller"].toString(), title)
+                : initialType;
+            type->addItem(label, initialType);
+        }
         selectData(type, initialType);
         auto *mode = m_sensorModes[i] = new QComboBox;
         mode->setObjectName("sensorMode" + port);
@@ -309,15 +314,15 @@ void PortsDialog::updateSensorType(int i, const QString &requestedMode) {
             const auto inherited = std::find_if(entry.modes.cbegin(), entry.modes.cend(),
                 [&](const SensorModeInfo &mode) { return mode.id == defaultMode; });
             m_sensorModes[i]->addItem(inherited == entry.modes.cend() ? tr("Как у робота")
-                : tr("Как у робота · %1").arg(inherited->title), QString());
+                : tr("Как у робота · %1").arg(Localization::displayText(inherited->title)), QString());
         }
         for (const auto &mode : entry.modes)
-            m_sensorModes[i]->addItem(mode.title, mode.id);
+            m_sensorModes[i]->addItem(Localization::displayText(mode.title), mode.id);
     }
     if (editsDeviceModes()) selectData(m_sensorModes[i], defaultMode);
     else if (initial) selectData(m_sensorModes[i], m_initialSensorModes.value(QString::number(i + 1)).toString());
     m_sensorModes[i]->setEnabled(!entry.modes.isEmpty() && type != "none");
-    m_sensorModes[i]->setToolTip(entry.settingsHint);
+    m_sensorModes[i]->setToolTip(Localization::displayText(entry.settingsHint));
     m_currentSensorTypes[i] = type;
 }
 
@@ -336,11 +341,12 @@ QString PortsDialog::validationError() const {
     if (m_nxt || m_spike) {
         for (int i = 0; i < m_motorCount; ++i) {
             const auto type = m_motorTypes[i]->currentData().toString();
-            if (type != "none" && type != "large" && (!m_spike || type != "medium")) return "Выбери совместимый мотор " + m_robot["controller"].toString() + " на порту " + portName(i) + ".";
+            if (type != "none" && type != "large" && (!m_spike || type != "medium"))
+                return tr("Выбери совместимый мотор %1 на порту %2.").arg(m_robot["controller"].toString(), portName(i));
         }
         for (int i = 0; i < m_sensorCount; ++i)
             if (!m_availableSensorTypes.contains(m_sensorTypes[i]->currentData().toString()))
-                return QString("Датчик на %1 недоступен для %2. Выбери совместимый датчик.").arg(m_spike ? portName(i) : "S" + QString::number(i + 1), m_robot["controller"].toString());
+                return tr("Датчик на %1 недоступен для %2. Выбери совместимый датчик.").arg(m_spike ? portName(i) : "S" + QString::number(i + 1), m_robot["controller"].toString());
     }
     if (m_spike) {
         const auto mechanism = m_robot["mechanism"].toObject();
@@ -348,7 +354,7 @@ QString PortsDialog::validationError() const {
             const bool mechanismMotor = mechanism["type"].toString("fixed") != "fixed" && mechanism["port"].toString("A") == portName(i);
             if (m_sensorTypes[i]->currentData().toString() != "none" &&
                 (m_motorTypes[i]->currentData().toString() != "none" || mechanismMotor))
-                return "Общий порт " + portName(i) + " уже занят мотором. Выбери один тип устройства для этого порта.";
+                return tr("Общий порт %1 уже занят мотором. Выбери один тип устройства для этого порта.").arg(portName(i));
         }
     }
     const auto aliasError = SensorCatalog::aliasError(names);
@@ -371,8 +377,8 @@ QString PortsDialog::validationError() const {
     if (left != 1 || right != 1) {
         const QString range = m_spike ? (m_motorCount == 2 ? QStringLiteral("A–B") : QStringLiteral("A–F")) : m_nxt ? QStringLiteral("A–C") : QStringLiteral("A–D");
         return m_robot.value("drive").toObject().value("type").toString() == "car"
-            ? QString("Назначь один мотор тяги и один мотор руля на разных портах %1.").arg(range)
-            : QString("Назначь ровно одно левое и одно правое колесо на разных портах %1.").arg(range);
+            ? tr("Назначь один мотор тяги и один мотор руля на разных портах %1.").arg(range)
+            : tr("Назначь ровно одно левое и одно правое колесо на разных портах %1.").arg(range);
     }
     return m_portValidator ? m_portValidator(configuration(), programPortNames()) : QString();
 }
@@ -386,7 +392,7 @@ void PortsDialog::updateValidation() {
     if (!m_validation || !m_apply)
         return;
     const auto error = validationError();
-    m_validation->setText(error);
+    m_validation->setText(Localization::displayText(error));
     m_validation->setVisible(!error.isEmpty());
     m_apply->setEnabled(error.isEmpty());
 }

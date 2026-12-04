@@ -1224,8 +1224,8 @@ void MainWindow::configureZMPorts(const QJsonObject &robot, BlocksEditor *diagra
     auto *sensorGroup = new QGroupBox(studio::Localization::text("Датчики"), body);
     auto *sensorLayout = new QGridLayout(sensorGroup);
     sensorLayout->setColumnStretch(1, 1);
-    QStringList sensorHeaders{"Порт", "Устройство", "Высота, см", "Направление"};
-    if (programAliases) sensorHeaders.append("Имя в программе");
+    QStringList sensorHeaders{tr("Порт"), tr("Устройство"), tr("Высота, см"), tr("Направление")};
+    if (programAliases) sensorHeaders.append(tr("Имя в программе"));
     sensorHeaders.append(tr("Режим"));
     for (int col = 0; col < sensorHeaders.size(); ++col)
         sensorLayout->addWidget(new QLabel(sensorHeaders.at(col)), 0, col);
@@ -1247,13 +1247,13 @@ void MainWindow::configureZMPorts(const QJsonObject &robot, BlocksEditor *diagra
                          [toggle](bool open) { toggle->setArrowType(open ? Qt::DownArrow : Qt::RightArrow); });
         return qMakePair(toggle, panel);
     };
-    const auto lighting = section(QStringLiteral("Подсветка датчика"));
+    const auto lighting = section(tr("Подсветка датчика"));
     auto *lightingLayout = new QVBoxLayout(lighting.second);
     auto *lightingPort = new QComboBox(lighting.second);
     lightingLayout->addWidget(lightingPort);
     SensorPropertiesEditor *lightingEditor = nullptr;
 
-    const auto details = section(QStringLiteral("Подробности портов"));
+    const auto details = section(tr("Подробности портов"));
     auto *detailsLayout = new QVBoxLayout(details.second);
     auto *selectedPort = new QComboBox(details.second);
     auto *placements = new QStackedWidget(details.second);
@@ -1283,7 +1283,7 @@ void MainWindow::configureZMPorts(const QJsonObject &robot, BlocksEditor *diagra
             if (threeD && QStringList{"sound", "nfc", "rf", "iot"}.contains(info.id)) continue;
             const auto controller = robot.value("controller").toString();
             if (threeD && info.id == "ai_camera" && !(controller == "E7" ? port >= 7 : port == sensorCount)) continue;
-            type->addItem(info.title, info.id);
+            type->addItem(Localization::displayText(info.title), info.id);
         }
         type->setCurrentIndex(qMax(0, type->findData(sensor.value("type").toString())));
         type->setAccessibleName(label + studio::Localization::text(" · устройство"));
@@ -1305,7 +1305,8 @@ void MainWindow::configureZMPorts(const QJsonObject &robot, BlocksEditor *diagra
             const auto kind = type->currentData().toString();
             const auto info = SensorCatalog::find(kind, robot);
             mode->clear();
-            for (const auto &option : info.modes) mode->addItem(option.title, option.id);
+            for (const auto &option : info.modes)
+                mode->addItem(Localization::displayText(option.title), option.id);
             if (sensor.value("type").toString() == kind) {
                 const int initial = mode->findData(sensor.value("mode").toString());
                 if (initial >= 0) mode->setCurrentIndex(initial);
@@ -1480,14 +1481,14 @@ void MainWindow::configureZMPorts(const QJsonObject &robot, BlocksEditor *diagra
                         error = tr("Для блоков укажи одно имя на порт.");
         }
         if (!error.isEmpty()) {
-            status->setText(error);
+            status->setText(Localization::displayText(error));
             return;
         }
         const auto codeUpdate = code
             ? ProgramPortNames::prepareDevices(code, next, programNames, programNames != initialNames)
             : PortDeclarationUpdate{};
         if (!codeUpdate.error.isEmpty()) {
-            status->setText(codeUpdate.error);
+            status->setText(Localization::displayText(codeUpdate.error));
             return;
         }
         if (applyRobot(next)) {
