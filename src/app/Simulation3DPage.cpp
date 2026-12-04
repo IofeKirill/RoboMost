@@ -396,7 +396,19 @@ QJsonObject Simulation3DPage::portsRobotConfiguration(const QString &robotId) co
             sensors.append(sensor);
         }
         robot["sensors"] = sensors;
-        return ProgramDevices::apply(robot, options.value("pendingPortDevices").toObject());
+        robot = ProgramDevices::apply(robot, options.value("pendingPortDevices").toObject());
+        if (m_waterOnly && controller == "EV3") {
+            auto connected = robot.value("motorTypes").toObject();
+            for (const auto &port : {"A", "B", "C", "D"}) {
+                const auto type = connected.value(port).toString();
+                if (type.isEmpty() || type == "none") {
+                    const bool drive = robot.value("leftPort") == port || robot.value("rightPort") == port;
+                    connected[port] = drive ? "large" : "medium";
+                }
+            }
+            robot["motorTypes"] = connected;
+        }
+        return robot;
     }
     return {};
 }
@@ -929,9 +941,9 @@ void Simulation3DPage::buildEv3ForScene(const QJsonValue &id, const QJsonObject 
         seen.insert(p);
         motors.append(QJsonObject{{"port", QString(QChar('A' + p - 1))}});
     }
-    if (!data.value("ports").isArray() || ports.size() != motors.size() || (m_waterOnly && motors.size() != 2)) {
-        respond(id, QJsonObject{{"error", m_waterOnly ? tr("Назначь два разных моторных порта EV3.")
-                                                      : tr("Проверь моторные порты EV3 (A–D).")}});
+    if (!data.value("ports").isArray() || ports.size() != motors.size() ||
+        (m_waterOnly && motors.size() != 2 && motors.size() != 4)) {
+        respond(id, QJsonObject{{"error", tr("Проверь моторные порты EV3 (A–D).")}});
         return;
     }
     const auto devices = data.value("devices").toObject();

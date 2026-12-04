@@ -1218,6 +1218,27 @@ void MainWindow::configureZMPorts(const QJsonObject &robot, BlocksEditor *diagra
         motorPorts.append(port);
         motorReversals.append(reverse);
     }
+    if (water) {
+        auto *cargo = new QLabel(motorGroup);
+        cargo->setWordWrap(true);
+        const auto updateCargo = [cargo, motorPorts, motorCount] {
+            QStringList freePorts;
+            for (int i = 0; i < motorCount; ++i) {
+                const auto name = ZMRobotData::portName(i);
+                if (std::none_of(motorPorts.cbegin(), motorPorts.cend(), [&name](const auto *selector) {
+                    return selector->currentData().toString() == name;
+                })) freePorts.append(QStringLiteral("M%1").arg(i + 1));
+            }
+            cargo->setVisible(freePorts.size() == 2);
+            if (freePorts.size() == 2)
+                cargo->setText(Localization::text("В водной модели выдвижение манипулятора — %1, захват — %2. Свободные от гребных колёс порты назначаются автоматически.")
+                    .arg(freePorts.at(0), freePorts.at(1)));
+        };
+        for (auto *port : motorPorts)
+            connect(port, qOverload<int>(&QComboBox::currentIndexChanged), &dialog, updateCargo);
+        updateCargo();
+        motorLayout->addRow(cargo);
+    }
     content->addWidget(motorGroup);
 
     QMap<int, QJsonObject> sensors;

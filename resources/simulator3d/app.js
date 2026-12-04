@@ -1501,15 +1501,29 @@
     }
     return pins;
   }
+  function waterUnoPins(values = {}) {
+    const pins = unoPins({ ...values, line3: "", line4: "", grip: values.grip || "", lift: values.lift || "" });
+    const used = new Set(Object.values(pins).filter(Boolean));
+    for (const [id, preferred] of [["grip", "D9"], ["lift", "D10"]]) {
+      if (pins[id]) continue;
+      const available = [preferred, "D3", "D13", ...digital, ...analog].find((pin) => !used.has(pin));
+      pins[id] = available;
+      used.add(available);
+    }
+    return pins;
+  }
   function unoPinGroups(water = false) {
     if (!water) return groups;
-    const omitted = /* @__PURE__ */ new Set(["grip", "lift", "line3", "line4"]);
+    const omitted = /* @__PURE__ */ new Set(["line3", "line4"]);
     const labels = { line0: "\u041A\u0440\u0430\u0441\u043D\u044B\u0439", line1: "\u0417\u0435\u043B\u0451\u043D\u044B\u0439", line2: "\u0421\u0438\u043D\u0438\u0439" };
     return groups.map(([id, title, rows]) => [
       id,
-      rows.some(([key]) => key === "line0") ? "\u0414\u0430\u0442\u0447\u0438\u043A \u0446\u0432\u0435\u0442\u0430 RGB" : title,
+      rows.some(([key]) => key === "line0") ? "\u0414\u0430\u0442\u0447\u0438\u043A \u0446\u0432\u0435\u0442\u0430 RGB" : id === "joint:lift" ? "Сервопривод выдвижения манипулятора" : title,
       rows.filter(([key]) => !omitted.has(key)).map(([key, label, ...rest]) => [key, labels[key] || label, ...rest])
     ]).filter(([, , rows]) => rows.length);
+  }
+  function unoOptionalPin(signal, water) {
+    return !water || (signal !== "grip" && signal !== "lift");
   }
   function createArduinoPins(card, onChange, water = false) {
     const controls2 = /* @__PURE__ */ new Map(), hiddenPins = {};
@@ -1525,7 +1539,7 @@
         const label = document.createElement("label"), select = document.createElement("select");
         label.textContent = caption;
         select.dataset.signal = key2;
-        select.replaceChildren(new Option("\u041D\u0435 \u043F\u043E\u0434\u043A\u043B\u044E\u0447\u0451\u043D", ""), ...choices.map((pin) => new Option(pin, pin)));
+        select.replaceChildren(...(unoOptionalPin(key2, water) ? [new Option("Не подключён", "")] : []), ...choices.map((pin) => new Option(pin, pin)));
         label.append(select);
         group.append(label);
         controls2.set(key2, select);
@@ -1537,8 +1551,8 @@
     }
     return {
       load(values) {
-        const pins = unoPins(values);
-        if (water) for (const key of ["grip", "lift", "line3", "line4"]) hiddenPins[key] = "";
+        const pins = water ? waterUnoPins(values) : unoPins(values);
+        if (water) for (const key of ["line3", "line4"]) hiddenPins[key] = "";
         for (const [id, select] of controls2) select.value = pins[id];
         refreshChoices();
       },
@@ -3163,12 +3177,12 @@
   function scenePortRows(options2, devices, water) {
     const { controller } = options2;
     if (controller === UNO) {
-      const pins = unoPins(options2.arduinoPins);
+      const pins = water ? waterUnoPins(options2.arduinoPins) : unoPins(options2.arduinoPins);
       return unoPinGroups(water).flatMap(([, title, signals]) => signals.map(([id, label, choices2]) => ({
         key: id,
         label: title + " \xB7 " + label,
         value: pins[id],
-        choices: [{ id: "", label: "\u041D\u0435 \u043F\u043E\u0434\u043A\u043B\u044E\u0447\u0451\u043D" }, ...choices2.map((id2) => ({ id: id2, label: id2 }))]
+        choices: [...(unoOptionalPin(id, water) ? [{ id: "", label: "Не подключён" }] : []), ...choices2.map((id2) => ({ id: id2, label: id2 }))]
       })));
     }
     const motorName = (value) => ["EV3", "NXT", "SPIKE"].includes(controller) ? String.fromCharCode(64 + Number(value)) : "M" + value;
@@ -3196,6 +3210,11 @@
       rows.push(row("reverse:" + index, (driveNames[index] || "Мотор " + (index + 1)) + " · направление",
         options2.reversed?.[index] === true, direction,
         [false, true].map((reversed) => ({ id: String(reversed), label: direction(reversed) }))));
+    }
+    if (water) {
+      const ports = waterManipulatorPorts(options2.ports);
+      rows.push(row("joint:extension", "Мотор выдвижения манипулятора", ports.extension, motorName, motorChoices));
+      rows.push(row("joint:grip", "Мотор захвата", ports.grip, motorName, motorChoices));
     }
     for (const joint of descriptor.articulation?.joints || []) {
       if (joint.motor) rows.push(row(
@@ -72465,6 +72484,10 @@ void main() {
   };
 
   // src/aqua-robot-profiles.js
+  function waterManipulatorPorts(drivePorts) {
+    const [extension, grip] = [1, 2, 3, 4].filter((port) => !drivePorts.includes(port));
+    return { extension, grip };
+  }
   var BELT_REDUCTION = 2;
   var BELT_EFFICIENCY = 0.85;
   var COLOR_DOWN_ANGLE = 8 * Math.PI / 180;
@@ -72662,7 +72685,7 @@ void main() {
       box([-0.023, 0.063, 0], [0.194, 0.067, 0.132])
     ],
     paddles: { x: -0.055, y: 0.031, z: 0.148, radius: 0.068, bladeWidth: 0.039, bladeDepth: 0.022, bladeCount: 5 },
-    drag: [0.41, 1.01, 1.11],
+    drag: [0.29, 1.01, 1.11],
     ingress: [vent([0.102, 0.033, -0.087], 23e-5, 0), vent([0.102, 0.033, 0.087], 23e-5, 1)],
     electronics: [
       electronics("controller", "Arduino Uno Rev3", [-0.022, 0.054, -0.031], 0.61, 2),
@@ -72674,7 +72697,7 @@ void main() {
       1: sonar("HC-SR04 \xB7 \u043F\u0440\u044F\u043C\u043E", 0.144, 0.079),
       4: color("\u0410\u043D\u0430\u043B\u043E\u0433\u043E\u0432\u044B\u0439 \u0434\u0430\u0442\u0447\u0438\u043A RGB", 0.181, 0.035)
     },
-    arduinoPins: unoPins({ line3: "", line4: "", grip: "", lift: "" }),
+    arduinoPins: waterUnoPins(),
     analogChannels: { red: "line0", green: "line1", blue: "line2" }
   });
   var WATER_ROBOT_PROFILES = Object.freeze(Object.fromEntries([ev3, zmrobo, uno].map((profile) => [profile.id, profile])));
@@ -80449,6 +80472,7 @@ void main() {
         freeboard = Math.max(freeboard, point2.y - this.environment.surface(point2.x, point2.z, this.time));
       };
       for (const corner of this.colliderCorners) addPoint(body.pointToWorldFrame(corner));
+      for (const point of this.extraFootprintPoints?.() ?? []) addPoint(point);
       const paddles = this.paddles.map((wheel) => {
         const spec = wheel.spec;
         for (let i = 0; i < spec.bladeCount; i++) {
@@ -80576,9 +80600,10 @@ void main() {
       finishIndex: 1 - startIndex
     };
     const gateX = between(random, -0.44, 0.44), gateZ = between(random, -0.99, -0.72);
+    const gateHalfWidth = between(seededRandom2(eventSeed ^ 259624837), 0.30, 0.40);
     const gate = {
       z: gateZ,
-      buoys: [-0.5, 0.5].map((offset) => ({
+      buoys: [-gateHalfWidth, gateHalfWidth].map((offset) => ({
         x: gateX + offset,
         z: gateZ,
         radius: 0.025,
@@ -80594,7 +80619,7 @@ void main() {
       return {
         id: index + 1,
         side,
-        x: side * (pool.width / 2 - size / 2 - 4e-3),
+        x: side * (pool.width / 2 - size / 2 - 0.045),
         z: between(random, low, high),
         size,
         thickness,
@@ -80664,15 +80689,17 @@ void main() {
         Math.PI / 2
       ));
     }
-    for (const { x, z, radius, height: height2, draft } of arena.gate.buoys) {
-      bodies.push(createStatic(
+    for (const [index, { x, z, radius, height: height2, draft }] of arena.gate.buoys.entries()) {
+      const buoy = createStatic(
         world2,
         new Cylinder(radius, radius, height2 + draft, 16),
         x,
         (height2 - draft) / 2,
         z,
         "#ff8927"
-      ));
+      );
+      buoy.userData.aquaBuoy = index;
+      bodies.push(buoy);
     }
     return bodies;
   }
@@ -80747,15 +80774,30 @@ void main() {
       elapsed: 0,
       exit: false,
       visited: {},
+      portOutcomes: {},
+      cargoDelivered: false,
       returned: false,
       docked: null,
       afloat: true
     };
+    const sideContacts = new Set();
+    const downTowers = new Set();
+    const exitBuoys = new Set();
+    const returnBuoys = new Set();
     let previous = null, crossingFrom = null, validCrossing = false;
+    let returnClear = false;
     const active = () => state.status === "armed" || state.status === "running";
     function getState() {
-      const score = state.exit && state.status !== "disqualified" ? 10 + Object.values(state.visited).reduce((sum, visit) => sum + (visit === "clean" ? 20 : 5), 0) + (state.returned ? 15 : 0) + (state.docked ? state.docked === finishCell.id ? 15 : 5 : 0) : 0;
-      return { ...state, visited: { ...state.visited }, score };
+      const penalties = { portSides: sideContacts.size, buoys: exitBuoys.size + returnBuoys.size };
+      let score = 0;
+      if (state.exit && state.status !== "disqualified") {
+        const ports = Object.values(state.visited).reduce((sum, visit) => sum + (visit === "clean" ? 15 : 5), 0);
+        const cargo = state.status === "finished" && state.cargoDelivered ? 15 : 0;
+        const dock = state.docked === finishCell.id ? 15 : state.docked ? 5 : 0;
+        score = 10 + ports + cargo + (state.returned ? 15 : 0) + dock - 2 * (penalties.portSides + penalties.buoys);
+      }
+      const portOutcomes = Object.fromEntries(Object.entries(state.portOutcomes).map(([id, outcome]) => [id, { ...outcome }]));
+      return { ...state, visited: { ...state.visited }, portOutcomes, penalties, score };
     }
     function start(corners, dimensions) {
       if (state.status !== "ready") return false;
@@ -80809,7 +80851,33 @@ void main() {
       }
       return crossed;
     }
-    function update2(dt, { corners, portContacts = [], afloat = true }) {
+    function updatePorts(portContacts) {
+      for (const { id, front, sides = [], towerDown, spilled, cupMoved, fallen } of portContacts) {
+        if (!knownPorts.has(id)) continue;
+        const alreadyDown = downTowers.has(id);
+        if (towerDown) downTowers.add(id);
+        if (!state.exit) continue;
+        if (state.afloat) {
+          for (const side of sides) {
+            if (side === "near" || side === "far") sideContacts.add(`${id}:${side}`);
+          }
+        }
+        if (!(id in state.portOutcomes)) {
+          if (!front || !state.afloat) continue;
+          state.portOutcomes[id] = {
+            towerDown: false, towerDownBeforeContact: alreadyDown, spilled: false, cupMoved: false, fallen: false
+          };
+        }
+        const outcome = state.portOutcomes[id];
+        outcome.towerDown ||= towerDown === true;
+        outcome.spilled ||= spilled === true;
+        outcome.cupMoved ||= cupMoved === true;
+        outcome.fallen ||= fallen === true;
+        if (outcome.spilled || outcome.fallen) state.visited[id] = "spilled";
+        else state.visited[id] = outcome.towerDown && !outcome.towerDownBeforeContact && !outcome.cupMoved ? "clean" : "failed";
+      }
+    }
+    function update2(dt, { corners, portContacts = [], buoyContacts = [], cargoDelivered = false, afloat = true }) {
       if (!active() || !Array.isArray(corners) || corners.length < 3 || !Number.isFinite(dt) || dt < 0) return getState();
       state.afloat = state.afloat && afloat;
       if (state.status === "armed") {
@@ -80822,20 +80890,27 @@ void main() {
       }
       if (state.elapsed + dt > AQUA_ATTEMPT_SECONDS + EPS) return stop("timeout");
       state.elapsed = Math.min(AQUA_ATTEMPT_SECONDS, state.elapsed + dt);
+      state.cargoDelivered = cargoDelivered === true;
+      const hasVisited = Object.keys(state.visited).length > 0;
+      if (state.afloat && !returnClear) {
+        const touches = state.exit && hasVisited ? returnBuoys : exitBuoys;
+        for (const index of buoyContacts) {
+          if (index === 0 || index === 1) touches.add(index);
+        }
+      }
       const crossed = gatePass(corners);
       if (crossed === 1 && state.afloat) state.exit = true;
-      if (crossed === -1 && state.afloat && Object.keys(state.visited).length > 0) state.returned = true;
-      if (state.exit) {
-        for (const { id, spilled, contact = true } of portContacts) {
-          if (!knownPorts.has(id) || (!contact || !state.afloat) && !state.visited[id]) continue;
-          state.visited[id] = spilled || state.visited[id] === "spilled" ? "spilled" : "clean";
-        }
-        if (Object.keys(state.visited).length > 0 && state.afloat) {
-          const cell2 = arena.dock.cells.find((item) => contains(item, corners));
-          if (cell2) {
-            state.docked = cell2.id;
-            finish("docked");
-          }
+      if (crossed === -1 && state.afloat && hasVisited) state.returned = true;
+      if (state.returned && !returnClear) {
+        const lastBuoyEdge = arena.gate.z - Math.max(...arena.gate.buoys.map(({ radius }) => radius));
+        returnClear = bounds(corners)[3] < lastBuoyEdge;
+      }
+      updatePorts(portContacts);
+      if (state.exit && Object.keys(state.visited).length > 0 && state.afloat) {
+        const cell2 = arena.dock.cells.find((item) => contains(item, corners));
+        if (cell2) {
+          state.docked = cell2.id;
+          finish("docked");
         }
       }
       previous = corners.map((point2) => [...point2]);
@@ -80844,129 +80919,128 @@ void main() {
     }
     return { start, update: update2, stop, disqualify, getState };
   }
-  var DRY_PORT_MASS = 0.16;
-  var PORT_INERTIA = DRY_PORT_MASS * 0.3 ** 2 / 12;
-  var MAX_TETHER = 0.08;
-  var CUP_FRICTION = 0.37;
-  function floatingPortMass(port) {
-    return DRY_PORT_MASS + (port.fallen ? 0 : port.water);
-  }
-  function portCentreY(port) {
-    const draft = floatingPortMass(port) / (998 * port.size ** 2);
-    return port.thickness / 2 - draft;
-  }
-  function initPort(port) {
-    const copy2 = {
-      ...port,
-      homeX: port.x,
-      homeZ: port.z,
-      vx: 0,
-      vz: 0,
-      y: 0,
-      heave: 0,
-      vy: 0,
-      pitch: 0,
-      roll: 0,
-      pitchVelocity: 0,
-      rollVelocity: 0,
-      water: AQUA_CUP.initialWater,
-      spillRate: 0,
-      spilled: false,
-      fallen: false,
-      cupOffsetX: 0,
-      cupOffsetZ: 0,
-      cupVx: 0,
-      cupVy: 0,
-      cupVz: 0,
-      cupX: port.x,
-      cupY: 0,
-      cupZ: port.z,
-      cupPitch: 0,
-      cupRoll: 0,
-      waterPitch: 0,
-      waterRoll: 0,
-      sloshX: 0,
-      sloshZ: 0,
-      sloshVX: 0,
-      sloshVZ: 0
-    };
-    copy2.y = portCentreY(copy2);
-    copy2.cupY = copy2.y + copy2.thickness / 2;
-    return copy2;
-  }
-  function portOverlap(port, corners) {
-    const axes = [[1, 0], [0, 1]];
-    for (let i = 0; i < corners.length; ++i) {
-      const [x, z] = corners[i], [nx, nz] = corners[(i + 1) % corners.length];
-      const len = Math.hypot(nx - x, nz - z);
-      if (len > EPS) axes.push([(nz - z) / len, (x - nx) / len]);
-    }
-    let best = null;
-    for (const [ax, az] of axes) {
-      const radius = (Math.abs(ax) + Math.abs(az)) * port.size / 2;
-      const centre = port.x * ax + port.z * az;
-      let low = Infinity, high = -Infinity;
-      for (const [x, z] of corners) {
-        const projection = x * ax + z * az - centre;
-        low = Math.min(low, projection);
-        high = Math.max(high, projection);
-      }
-      if (low > radius + EPS || high < -radius - EPS) return null;
-      const positiveDistance = radius - low, negativeDistance = high + radius;
-      const sign2 = positiveDistance <= negativeDistance ? 1 : -1;
-      const overlap = Math.max(0, Math.min(positiveDistance, negativeDistance));
-      if (!best || overlap < best.overlap) best = { nx: sign2 * ax, nz: sign2 * az, overlap };
-    }
-    return best;
-  }
-  function contactPoint(port, boat2, nx, nz) {
-    const half = port.size / 2;
-    let x = 0, z = 0, support = Infinity, count = 0;
-    for (const [px2, pz2] of boat2.corners) {
-      const projection = px2 * nx + pz2 * nz;
-      if (projection < support - 1e-3) {
-        x = px2;
-        z = pz2;
-        support = projection;
-        count = 1;
-      } else if (projection <= support + 1e-3) {
-        x += px2;
-        z += pz2;
-        ++count;
-      }
-    }
+  // src/aqua-objects.js
+  const AQUA_BRICK = Object.freeze({ size: 0.0158, height: 0.0096, count: 5, z: 0.079, mass: 0.0024 });
+  const PORT_DRY_MASS = 0.16;
+  const CUP_DRY_MASS = 0.006;
+  const AQUA_WATER_DENSITY = 998.2;
+  const PORT_TETHER_TRAVEL = 0.08;
+  const PORT_TETHER_STIFFNESS = 45;
+  const CUP_POSITION_TOLERANCE = 0.006;
+  const CUP_COM_HEIGHT = AQUA_CUP.height * 0.42;
+  const AQUA_UP = new Vec3(0, 1, 0);
+  const PORT_COLUMN_COUNT = 5;
+  const brickStackHeight = AQUA_BRICK.height * AQUA_BRICK.count;
+  function createFloatingPort(world2, specification, surface2) {
+    const { x, z, side, size, thickness, color, colorHex, id } = specification;
+    const half = size / 2;
+    const cupMass = CUP_DRY_MASS + AQUA_CUP.initialWater;
+    const towerMass = AQUA_BRICK.mass * AQUA_BRICK.count;
+    const draft = (PORT_DRY_MASS + cupMass + towerMass) / (AQUA_WATER_DENSITY * size ** 2);
+    const y = surface2(x, z, 0) + thickness / 2 - draft;
+    const body = new Body({
+      mass: PORT_DRY_MASS,
+      material: new Material2({ friction: 0.65, restitution: 0.02 }),
+      position: new Vec3(x, y, z),
+      angularDamping: 0.18,
+      allowSleep: false
+    });
+    body.addShape(new Box(new Vec3(half, thickness / 2, half)));
+    body.userData = { aquaColor: colorHex, aquaPortId: id, aquaPortColor: color };
+
+    const cup = new Body({
+      mass: cupMass,
+      material: new Material2({ friction: 0.55, restitution: 0.01 }),
+      position: new Vec3(x, y + thickness / 2 + CUP_COM_HEIGHT, z),
+      angularDamping: 0.18,
+      allowSleep: false
+    });
+    cup.addShape(
+      new Cylinder(AQUA_CUP.topRadius, AQUA_CUP.bottomRadius, AQUA_CUP.height, 16),
+      new Vec3(0, AQUA_CUP.height / 2 - CUP_COM_HEIGHT, 0)
+    );
+    cup.userData = { aquaColor: 15070973 };
+
+    // The five bricks interlock. Their assembled tower is free to slide and tip as one body.
+    const tower = new Body({
+      mass: towerMass,
+      material: new Material2({ friction: 0.62, restitution: 0.025 }),
+      position: new Vec3(x, y + thickness / 2 + brickStackHeight / 2, z + AQUA_BRICK.z),
+      angularDamping: 0.135,
+      allowSleep: false
+    });
+    tower.addShape(new Box(new Vec3(AQUA_BRICK.size / 2, brickStackHeight / 2, AQUA_BRICK.size / 2)));
+    tower.userData = { aquaColor: 13851945 };
+
+    world2.addBody(body);
+    world2.addBody(cup);
+    world2.addBody(tower);
     return {
-      x: port.x + clamp10(x / count - port.x, -half, half),
-      z: port.z + clamp10(z / count - port.z, -half, half),
-      y: clamp10((Math.max(port.y - port.thickness / 2, boat2.minY ?? -1) + Math.min(port.y + port.thickness / 2, boat2.maxY ?? 1)) / 2, port.y - 0.024, port.y + 0.024)
+      ...specification, x, y, z, body, cup, tower, homeX: x, homeZ: z,
+      water: AQUA_CUP.initialWater,
+      waterSlopeX: 0, waterSlopeZ: 0, sloshVX: 0, sloshVZ: 0,
+      cupMoved: false, spilled: false, fallen: false, towerDown: false,
+      cupBase: new Vec3(x, y + thickness / 2, z),
+      previousCupVelocity: new Vec3(),
+      tethers: [-1, 1].map((sign) => new Vec3(side * half * 0.87, 0, sign * half * 0.65)),
+      status: { id, contact: false, front: false, sides: [], towerDown: false, spilled: false, cupMoved: false, fallen: false }
     };
   }
-  function collidePort(port, boat2, dt) {
-    if (!Array.isArray(boat2?.corners) || boat2.corners.length < 3 || !Number.isFinite(boat2.mass) || boat2.mass <= 0 || boat2.minY > port.y + port.thickness / 2 || boat2.maxY < port.y - port.thickness / 2) return null;
-    const collision = portOverlap(port, boat2.corners);
-    if (!collision) return null;
-    const { nx, nz, overlap } = collision;
-    const point2 = contactPoint(port, boat2, nx, nz);
-    const approach = ((boat2.vx ?? 0) - port.vx) * nx + ((boat2.vz ?? 0) - port.vz) * nz;
-    const upAgainstWall = nx * port.side < -0.35 && port.side * (port.x - port.homeX) > -5e-3;
-    const axisCompliance = upAgainstWall ? 0.24 : 1;
-    const portMass = floatingPortMass(port);
-    const arm = (point2.x - boat2.x) * nz - (point2.z - boat2.z) * nx;
-    const rotorInertia = boat2.mass * 0.043;
-    const inverseMass = 1 / boat2.mass + arm ** 2 / rotorInertia + (nx ** 2 * axisCompliance + nz ** 2) / portMass;
-    const separation = clamp10((overlap - 15e-4) * 0.16 / dt, 0, 0.1);
-    const strength = Math.max(0, (separation - 1.08 * approach) / inverseMass);
-    port.vx -= nx * strength / portMass * axisCompliance;
-    port.vz -= nz * strength / portMass;
-    const heightFromCentre = point2.y - (port.y + 0.021);
-    port.pitchVelocity -= Math.cos(port.pitch) * heightFromCentre * nz * strength / PORT_INERTIA;
-    port.rollVelocity += Math.cos(port.roll) * heightFromCentre * nx * strength / PORT_INERTIA;
-    port.vy -= Math.min(0.08, strength * 0.14);
-    return { ...point2, ix: nx * strength, iy: 0, iz: nz * strength };
+  function floatPort(port, surface2, waterVelocity, time, scratch) {
+    const { body, size, thickness } = port;
+    const { arm, point: point2, velocity, force, up } = scratch;
+    const area = (size / PORT_COLUMN_COUNT) ** 2;
+    body.vectorToWorldFrame(AQUA_UP, up);
+    const halfY = thickness / 2;
+    for (let i = 0; i < PORT_COLUMN_COUNT; ++i) {
+      for (let j = 0; j < PORT_COLUMN_COUNT; ++j) {
+        arm.set(size * ((i + 0.5) / PORT_COLUMN_COUNT - 0.5), 0, size * ((j + 0.5) / PORT_COLUMN_COUNT - 0.5));
+        body.vectorToWorldFrame(arm, arm);
+        body.position.vadd(arm, point2);
+        const dx = up.x * halfY, dy = up.y * halfY, dz = up.z * halfY;
+        const low = surface2(point2.x - dx, point2.z - dz, time) - (point2.y - dy);
+        const high = surface2(point2.x + dx, point2.z + dz, time) - (point2.y + dy);
+        const [fraction, center] = cutColumn(high, low);
+        if (!fraction) continue;
+        arm.addScaledVector((center * 2 - 1) * halfY, up, arm);
+        body.position.vadd(arm, point2);
+        body.getVelocityAtWorldPoint(point2, velocity);
+        const water = waterVelocity?.(point2.x, point2.y, point2.z, time);
+        const restoring = AQUA_WATER_DENSITY * GRAVITY * area * thickness * fraction;
+        // The near-surface water adds heave and pitch damping before the small float settles.
+        const damping = 0.38 * clamp10(fraction * 12, 0, 1);
+        force.set(0, Math.max(0, restoring - damping * (velocity.y - (water?.y ?? 0))), 0);
+        body.applyForce(force, arm);
+      }
+    }
+    const current = waterVelocity?.(body.position.x, body.position.y - halfY, body.position.z, time);
+    body.force.x += 1.65 * ((current?.x ?? 0) - body.velocity.x);
+    body.force.z += 1.65 * ((current?.z ?? 0) - body.velocity.z);
+    body.torque.x -= 0.006 * body.angularVelocity.x;
+    body.torque.z -= 0.006 * body.angularVelocity.z;
+    for (const tether of port.tethers) {
+      body.vectorToWorldFrame(tether, arm);
+      body.position.vadd(arm, point2);
+      body.getVelocityAtWorldPoint(point2, velocity);
+      const dx = point2.x - port.homeX - tether.x;
+      const dz = point2.z - port.homeZ - tether.z;
+      const stretch = Math.hypot(dx, dz);
+      const atLimit = stretch > PORT_TETHER_TRAVEL ? 650 / stretch * (stretch - PORT_TETHER_TRAVEL) : 0;
+      const stiffness = PORT_TETHER_STIFFNESS + atLimit;
+      force.set(-stiffness * dx - 0.36 * velocity.x, 0, -stiffness * dz - 0.36 * velocity.z);
+      body.applyForce(force, arm);
+    }
   }
-  function limitAnchor(value, speed, home, low, high) {
-    const next = clamp10(value, home + low, home + high);
-    return [next, next === value ? speed : 0];
+  function wetObject(body, displacedVolume, verticalSpan, surface2, waterVelocity, time) {
+    const { x, y, z } = body.position;
+    const wet = clamp10((surface2(x, z, time) - y) / verticalSpan + 0.5, 0, 1);
+    if (!wet) return;
+    const current = waterVelocity?.(x, y, z, time);
+    const drag = Math.max(body.mass * 8, 0.15) * wet;
+    body.force.x += ((current?.x ?? 0) - body.velocity.x) * drag;
+    body.force.y += wet * AQUA_WATER_DENSITY * displacedVolume * GRAVITY + ((current?.y ?? 0) - body.velocity.y) * drag;
+    body.force.z += ((current?.z ?? 0) - body.velocity.z) * drag;
+    body.torque.addScaledVector(-0.02 * body.mass * wet, body.angularVelocity, body.torque);
   }
   function cupVolume(depth) {
     const bottom = AQUA_CUP.bottomRadius;
@@ -81007,123 +81081,110 @@ void main() {
     }
     return (low + high) / 2;
   }
-  function releaseCup(port) {
-    const dx = port.cupOffsetX - Math.sin(port.roll) * AQUA_CUP.height;
-    const dz = port.cupOffsetZ + Math.sin(port.pitch) * AQUA_CUP.height;
-    const length = Math.hypot(dx, dz) || 1;
-    port.fallen = true;
-    port.cupVx += port.vx;
-    port.cupVy = port.vy;
-    port.cupVz += port.vz;
-    port.fallPitch = 1.45 * dz / length;
-    port.fallRoll = -1.45 * dx / length;
-  }
-  function updateFallenCup(port, dt, surface2, time, pool) {
-    const waterline = surface2(port.cupX, port.cupZ, time);
-    const immersed = port.cupY <= waterline + AQUA_CUP.topRadius * 0.35;
-    port.cupVy += (immersed
-      ? (waterline - 0.021 - port.cupY) * 105 - port.cupVy * 12
-      : -GRAVITY) * dt;
-    const drag = Math.exp(-(immersed ? 4.6 : 0.12) * dt);
-    port.cupVx *= drag;
-    port.cupVz *= drag;
-    port.cupX += port.cupVx * dt;
-    port.cupY += port.cupVy * dt;
-    port.cupZ += port.cupVz * dt;
-    if (pool) {
-      const maxX = pool.width / 2 - AQUA_CUP.bottomRadius;
-      const maxZ = pool.length / 2 - AQUA_CUP.bottomRadius;
-      const x = clamp10(port.cupX, -maxX, maxX), z = clamp10(port.cupZ, -maxZ, maxZ);
-      if (x !== port.cupX) port.cupVx *= -0.2;
-      if (z !== port.cupZ) port.cupVz *= -0.2;
-      port.cupX = x;
-      port.cupZ = z;
+  function updatePortObjects(port, dt, surface2, time, scratch) {
+    const { body, cup, tower } = port;
+    const { point: point2, local, up, plateUp, accel } = scratch;
+    body.vectorToWorldFrame(AQUA_UP, plateUp);
+    cup.vectorToWorldFrame(AQUA_UP, up);
+    port.cupBase.copy(cup.position).addScaledVector(-CUP_COM_HEIGHT, up, port.cupBase);
+    body.pointToLocalFrame(port.cupBase, local);
+    port.cupMoved ||= Math.hypot(local.x, local.z) >= CUP_POSITION_TOLERANCE;
+    port.fallen ||= Math.max(Math.abs(local.x), Math.abs(local.z)) > port.size / 2 ||
+      local.y < port.thickness / 2 - 0.022 || up.dot(plateUp) < 0.5;
+
+    const { velocity } = cup;
+    const previous = port.previousCupVelocity;
+    accel.set(
+      clamp10((previous.x - velocity.x) / dt, -30, 30),
+      -GRAVITY + clamp10((previous.y - velocity.y) / dt, -6, 6),
+      clamp10((previous.z - velocity.z) / dt, -30, 30)
+    );
+    previous.copy(velocity);
+    cup.vectorToLocalFrame(accel, local);
+    const support = Math.max(GRAVITY * 0.3, -local.y);
+    const settling = 17;
+    const damping = 11;
+    port.sloshVX += (settling ** 2 * (local.x / support - port.waterSlopeX) - damping * port.sloshVX) * dt;
+    port.sloshVZ += (settling ** 2 * (local.z / support - port.waterSlopeZ) - damping * port.sloshVZ) * dt;
+    port.waterSlopeX = clamp10(port.waterSlopeX + port.sloshVX * dt, -2.5, 2.5);
+    port.waterSlopeZ = clamp10(port.waterSlopeZ + port.sloshVZ * dt, -2.5, 2.5);
+    const slope = Math.hypot(port.waterSlopeX, port.waterSlopeZ);
+    const cap = cupVolumeUnderSurface(AQUA_CUP.height - AQUA_CUP.topRadius * slope, slope);
+    const tiltedRimY = port.cupBase.y + AQUA_CUP.height * up.y - AQUA_CUP.topRadius * Math.hypot(up.x, up.z);
+    const draining = up.y < 0.08 || tiltedRimY < surface2(cup.position.x, cup.position.z, time);
+    const excess = draining ? port.water : Math.max(0, port.water - cap);
+    const loss = excess * (1 - Math.exp(-16 * dt));
+    port.water = Math.max(0, port.water - loss);
+    port.spilled ||= AQUA_CUP.initialWater - port.water >= 1e-5;
+    if (cup.mass - (CUP_DRY_MASS + port.water) >= 1e-5) {
+      cup.mass = CUP_DRY_MASS + port.water;
+      cup.updateMassProperties();
     }
-    const turn = 1 - Math.exp(-10 * dt);
-    port.cupPitch += (port.fallPitch - port.cupPitch) * turn;
-    port.cupRoll += (port.fallRoll - port.cupRoll) * turn;
-    port.waterPitch = -port.cupPitch;
-    port.waterRoll = Math.atan(-Math.tan(port.cupRoll) / Math.cos(port.cupPitch));
+
+    tower.vectorToWorldFrame(AQUA_UP, up);
+    point2.copy(tower.position).addScaledVector(-brickStackHeight / 2, up, point2);
+    body.pointToLocalFrame(point2, local);
+    port.towerDown ||= up.dot(plateUp) < 0.62 ||
+      local.y < port.thickness / 2 - 0.016 ||
+      Math.max(Math.abs(local.x), Math.abs(local.z)) > port.size / 2;
+
+    port.x = body.position.x;
+    port.y = body.position.y;
+    port.z = body.position.z;
+    const contact = port.status;
+    contact.contact = contact.front || contact.sides.length > 0;
+    contact.towerDown = port.towerDown;
+    contact.cupMoved = port.cupMoved;
+    contact.fallen = port.fallen;
+    contact.spilled = port.spilled;
   }
-  function updateCupWater(port, dt, immersed) {
-    const previousWater = port.water;
-    const slope = Math.hypot(Math.tan(port.waterRoll), Math.tan(port.waterPitch));
-    const limit = cupVolumeUnderSurface(AQUA_CUP.height - AQUA_CUP.topRadius * slope, slope);
-    const overfill = Math.max(0, previousWater - limit);
-    const spill = immersed ? previousWater * (1 - Math.exp(-12 * dt)) : overfill * (1 - Math.exp(-16 * dt));
-    port.water = Math.max(0, previousWater - spill);
-    port.spillRate = spill / dt;
-    port.spilled ||= port.fallen || AQUA_CUP.initialWater - port.water >= 1e-5;
-  }
-  function updateCup(port, ax, az, dt, surface2 = () => 0, time = 0, pool) {
-    if (port.fallen) {
-      updateFallenCup(port, dt, surface2, time, pool);
-      const rollCos = Math.cos(port.cupRoll), pitchCos = Math.cos(port.cupPitch);
-      const rimY = port.cupY + AQUA_CUP.height * rollCos * pitchCos
-        - AQUA_CUP.topRadius * Math.hypot(Math.sin(port.cupRoll), rollCos * Math.sin(port.cupPitch));
-      updateCupWater(port, dt, rimY <= surface2(port.cupX, port.cupZ, time));
-      return;
-    }
-    const driveX = -ax - GRAVITY * Math.sin(port.roll);
-    const driveZ = -az + GRAVITY * Math.sin(port.pitch);
-    const restoring = 21;
-    const damping = 9;
-    port.sloshVX += ((driveX / GRAVITY - port.sloshX) * restoring ** 2 - port.sloshVX * damping) * dt;
-    port.sloshVZ += ((driveZ / GRAVITY - port.sloshZ) * restoring ** 2 - port.sloshVZ * damping) * dt;
-    port.sloshX = clamp10(port.sloshX + port.sloshVX * dt, -2, 2);
-    port.sloshZ = clamp10(port.sloshZ + port.sloshVZ * dt, -2, 2);
-    port.waterPitch = -Math.atan(port.sloshZ);
-    port.waterRoll = Math.atan(port.sloshX);
-    port.cupVx += driveX * dt;
-    port.cupVz += driveZ * dt;
-    const speed = Math.hypot(port.cupVx, port.cupVz);
-    const friction = Math.max(0, speed - CUP_FRICTION * GRAVITY * dt) / (speed || 1);
-    port.cupVx *= friction;
-    port.cupVz *= friction;
-    port.cupOffsetX += port.cupVx * dt;
-    port.cupOffsetZ += port.cupVz * dt;
-    port.cupPitch = port.pitch;
-    port.cupRoll = port.roll;
-    port.cupX = port.x + port.cupOffsetX;
-    port.cupZ = port.z + port.cupOffsetZ;
-    port.cupY = port.y + port.thickness / 2 + Math.sin(port.roll) * port.cupOffsetX - Math.sin(port.pitch) * port.cupOffsetZ;
-    if (Math.max(Math.abs(port.cupOffsetX), Math.abs(port.cupOffsetZ)) > port.size / 2 || Math.hypot(port.pitch, port.roll) > 1.05) releaseCup(port);
-    updateCupWater(port, dt, false);
-  }
-  function createAquaObjects(arena, { surface: surface2 = () => 0, waterVelocity = null } = {}) {
-    const ports = arena.ports.map(initPort);
-    function update2(dt, boat2 = null, time = 0) {
-      if (!Number.isFinite(dt) || dt <= 0) return { contacts: [], impulses: [] };
-      dt = Math.min(dt, 0.033);
-      const contacts = [], impulses = [];
+  function createAquaObjects(arena, { world: world2, surface: surface2 = () => 0, waterVelocity = null } = {}) {
+    const ports = arena.ports.map((port) => createFloatingPort(world2, port, surface2));
+    const portsByBody = new Map(ports.map((port) => [port.body, port]));
+    const scratch = {
+      arm: new Vec3(), point: new Vec3(), velocity: new Vec3(), force: new Vec3(), up: new Vec3(),
+      plateUp: new Vec3(), local: new Vec3(), accel: new Vec3()
+    };
+    const contacts = ports.map((port) => port.status);
+    const buoyContacts = [];
+    function prepareStep(_dt, time) {
       for (const port of ports) {
-        const { vx, vz, spilled } = port;
-        const impulse = collidePort(port, boat2, dt);
-        if (impulse) impulses.push(impulse);
-        const current = waterVelocity?.(port.x, port.y - port.thickness / 2, port.z, time);
-        port.vx += (-30 * (port.x - port.homeX) + 4.5 * ((current?.x ?? 0) - port.vx)) * dt;
-        port.vz += (-23 * (port.z - port.homeZ) + 4.5 * ((current?.z ?? 0) - port.vz)) * dt;
-        const limitIn = port.side > 0 ? -MAX_TETHER : -4e-3;
-        const limitOut = port.side > 0 ? 4e-3 : MAX_TETHER;
-        [port.x, port.vx] = limitAnchor(port.x + port.vx * dt, port.vx, port.homeX, limitIn, limitOut);
-        [port.z, port.vz] = limitAnchor(port.z + port.vz * dt, port.vz, port.homeZ, -MAX_TETHER, MAX_TETHER);
-        const { x, z, size } = port;
-        const half = size / 2;
-        const pitch = Math.atan2(surface2(x, z - half, time) - surface2(x, z + half, time), size);
-        const roll = Math.atan2(surface2(x + half, z, time) - surface2(x - half, z, time), size);
-        port.pitchVelocity += (120 * (pitch - port.pitch) - 9 * port.pitchVelocity) * dt;
-        port.rollVelocity += (120 * (roll - port.roll) - 9 * port.rollVelocity) * dt;
-        port.pitch += port.pitchVelocity * dt;
-        port.roll += port.rollVelocity * dt;
-        port.vy += (360 * (surface2(x, z, time) - port.heave) - 21 * port.vy) * dt;
-        port.heave += port.vy * dt;
-        port.y = portCentreY(port) + port.heave;
-        updateCup(port, (port.vx - vx) / dt, (port.vz - vz) / dt, dt, surface2, time, arena.pool);
-        if (impulse || port.spilled !== spilled) contacts.push({ id: port.id, contact: !!impulse, spilled: port.spilled });
+        floatPort(port, surface2, waterVelocity, time, scratch);
+        wetObject(port.cup, (port.fallen ? 0.015 : 0.75) * 2e-4, AQUA_CUP.height, surface2, waterVelocity, time);
+        wetObject(port.tower, 0.000011, brickStackHeight, surface2, waterVelocity, time);
       }
-      return { contacts, impulses };
     }
-    return { ports, update: update2 };
+    function update2(dt, _boat, time) {
+      buoyContacts.length = 0;
+      for (const status of contacts) {
+        status.front = false;
+        status.sides.length = 0;
+      }
+      const robot = (body) => body.userData?.watercraft || body.userData?.aquaRobotPart;
+      for (const collision of world2.contacts) {
+        if (!collision.enabled) continue;
+        const { bi, bj, ni } = collision;
+        const robotOnLeft = robot(bi);
+        if (!robotOnLeft && !robot(bj)) continue;
+        const other = robotOnLeft ? bj : bi;
+        const buoy = other.userData?.aquaBuoy;
+        if (Number.isInteger(buoy) && !buoyContacts.includes(buoy)) buoyContacts.push(buoy);
+        const port = portsByBody.get(other);
+        if (!port) continue;
+        const normal = port.body.vectorToLocalFrame(ni, scratch.local);
+        if (robotOnLeft) normal.negate(normal);
+        if (Math.abs(normal.y) > Math.max(Math.abs(normal.x), Math.abs(normal.z))) continue;
+        if (Math.abs(normal.x) >= Math.abs(normal.z)) {
+          if (normal.x * port.side < 0) port.status.front = true;
+        } else {
+          const side = normal.z < 0 ? "near" : "far";
+          if (!port.status.sides.includes(side)) port.status.sides.push(side);
+        }
+      }
+      for (const port of ports) updatePortObjects(port, dt, surface2, time, scratch);
+      return { contacts, buoyContacts, impulses: [] };
+    }
+    return { ports, prepareStep, update: update2 };
   }
 
   // src/aqua-visual.js
@@ -81515,38 +81576,74 @@ ${shader.vertexShader}`.replace("#include <project_vertex>", `
     fill.frustumCulled = false;
     return { body, fill };
   }
+  function makeBrickTower(group) {
+    const tower = new Group();
+    tower.name = "aqua-lego-tower";
+    group.add(tower);
+    const { size, height, count } = AQUA_BRICK;
+    const palettes = [13851945, 15439394, 14329169, 15439394, 13851945];
+    const studGeometry = new CylinderGeometry(0.0024, 0.0024, 0.00155, 10);
+    for (let i = 0; i < count; ++i) {
+      const brickMaterial = std(palettes[i], 0.37);
+      const bottom = i * height - brickStackHeight / 2;
+      box2(tower, size, height - 0.00028, size, brickMaterial, 0, bottom + height / 2, 0);
+      for (const x of [-0.004, 0.004]) for (const z of [-0.004, 0.004]) {
+        mesh(tower, studGeometry, brickMaterial, x, bottom + height + 0.00055, z);
+      }
+    }
+    return tower;
+  }
   function addPort(group, port) {
     const body = new Group();
     const size = port.size, color2 = new Color(port.colorHex);
     const side = std(color2.clone().multiplyScalar(0.74)), top = std(color2, 0.58);
     box2(body, size, port.thickness, size, [side, side, top, side, side, side], 0, 0, 0);
     const mountMaterial = std(8165534, 0.44);
-    for (const x of [-1, 1]) {
-      const knot = mesh(body, new TorusGeometry(0.012, 27e-4, 6, 12), mountMaterial, x * size * 0.36, 0.025, 0);
+    for (const side of [-1, 1]) {
+      const knot = mesh(body, new TorusGeometry(0.010, 25e-4, 6, 12), mountMaterial,
+        port.side * size * 0.435, port.thickness / 2, side * size * 0.325);
       knot.rotation.x = -Math.PI / 2;
     }
-    const hinge = new Line(new BufferGeometry().setFromPoints([new Vector3(), new Vector3()]), new LineBasicMaterial({ color: 12834768 }));
+    const hinge = new LineSegments(
+      new BufferGeometry().setFromPoints(Array.from({ length: 4 }, () => new Vector3())),
+      new LineBasicMaterial({ color: 12834768 })
+    );
     hinge.frustumCulled = false;
     group.add(body, hinge);
-    return { body, hinge, cup: makeCup(group), static: port, lastWater: AQUA_CUP.initialWater };
+    return {
+      body, hinge, cup: makeCup(group), tower: makeBrickTower(group), static: port,
+      tetherPoint: new Vector3(), lastWater: AQUA_CUP.initialWater
+    };
   }
   function updatePort(view, state, sample, pool, time) {
     const port = state || view.static;
     const { x, z } = port;
     const y = port.y ?? sample(x, z, time) + port.thickness * 0.17;
     view.body.position.set(x, y, z);
-    view.body.rotation.set(port.pitch ?? 0, 0, port.roll ?? 0, "ZXY");
-    view.cup.body.position.set(port.cupX ?? x, port.cupY ?? y + port.thickness / 2, port.cupZ ?? z);
-    view.cup.body.rotation.set(port.cupPitch ?? 0, 0, port.cupRoll ?? 0, "ZXY");
+    const deck = y + port.thickness / 2;
+    view.cup.body.position.set(x, deck, z);
+    view.tower.position.set(x, deck + brickStackHeight / 2, z + AQUA_BRICK.z);
+    if (state) {
+      view.body.quaternion.copy(state.body.quaternion);
+      view.cup.body.position.copy(state.cupBase);
+      view.cup.body.quaternion.copy(state.cup.quaternion);
+      view.tower.position.copy(state.tower.position);
+      view.tower.quaternion.copy(state.tower.quaternion);
+    }
     const water = port.water ?? AQUA_CUP.initialWater;
     const slope = view.cup.fill.material.uniforms.slope.value;
-    slope.set(Math.tan(port.waterRoll ?? 0), -Math.tan(port.waterPitch ?? 0));
+    slope.set(port.waterSlopeX ?? 0, port.waterSlopeZ ?? 0);
     view.cup.fill.visible = water > 1e-4;
     view.cup.fill.material.uniforms.level.value = cupDepth(water, slope.length());
     const pos = view.hinge.geometry.getAttribute("position");
     const toward = view.static.x < 0 ? -1 : 1;
-    pos.setXYZ(0, x + toward * (port.size / 2 - 0.02), y + port.thickness / 2, z);
-    pos.setXYZ(1, toward * (pool.width / 2 - 3e-3), sample(x, z, time) + 0.031, view.static.z);
+    for (const [index, side] of [-1, 1].entries()) {
+      const offsetZ = side * port.size * 0.325;
+      const point = view.tetherPoint.set(toward * port.size * 0.435, port.thickness / 2, offsetZ)
+        .applyQuaternion(view.body.quaternion).add(view.body.position);
+      pos.setXYZ(2 * index, point.x, point.y, point.z);
+      pos.setXYZ(2 * index + 1, toward * (pool.width / 2 - 3e-3), sample(x, z, time) + 0.031, view.static.z + offsetZ);
+    }
     pos.needsUpdate = true;
   }
   function makeEffects(group) {
@@ -81724,6 +81821,7 @@ ${shader.vertexShader}`.replace("#include <project_vertex>", `
     for (const port of ports) {
       applyWaterColor(port.body);
       applyWaterColor(port.cup.body);
+      applyWaterColor(port.tower);
     }
     const fx = makeEffects(group), memories = [];
     const update2 = (delta, { boats = [], ports: portStates = [], time: worldTime } = {}) => {
@@ -81747,8 +81845,8 @@ ${shader.vertexShader}`.replace("#include <project_vertex>", `
               mouth.applyQuaternion(view.cup.body.quaternion).add(view.cup.body.position);
               if (mouth.y > sample(mouth.x, mouth.z, now)) {
                 direction.applyQuaternion(view.cup.body.quaternion);
-                const vx = state.cupVx + (state.fallen ? 0 : state.vx) + direction.x * 0.13;
-                const vz = state.cupVz + (state.fallen ? 0 : state.vz) + direction.z * 0.13;
+                const vx = state.cup.velocity.x + direction.x * 0.13;
+                const vz = state.cup.velocity.z + direction.z * 0.13;
                 for (let j = 0; j < 1 + Math.min(4, Math.floor(spilled * 640)); j++) {
                   fx.emit(mouth.x, mouth.y, mouth.z, vx, vz, amount, false, true);
                 }
@@ -82353,8 +82451,327 @@ ${shader.vertexShader}`.replace("#include <project_vertex>", `
     };
   }
 
+  function createAquaCargoVisual(boatGroup, controller) {
+    const palette = PALETTES[controller];
+    const painted = standard(palette.frame);
+    const steel = standard(0xb9c3cf, 0.47, 0.46);
+    const housing = standard(0x26323b, 0.59);
+    const pads = standard(0x171f25, 0.83);
+    const cargoMaterial = standard(0x899198, 0.63);
+    const arm = groupAt(boatGroup, "Манипулятор груза");
+    const carriage = groupAt(arm, "Опора груза");
+    box3(carriage, "Площадка для муфты", [0, 0, 0], [0.061, 0.012, 0.064], painted, 0.0025);
+    for (const z of [-0.027, 0.027]) {
+      box3(carriage, "Накладка площадки", [0, 0.005, z], [0.047, 0.002, 0.006], pads, 0.0007);
+    }
+
+    const mount = groupAt(arm, "Опора манипулятора");
+    const support = box3(mount, "Стойка привода", [-0.012, 0, 0], [0.026, 0.1, 0.035], painted, 0.0025);
+    box3(mount, "Корпус привода", [-0.014, 0.001, 0], [0.032, 0.029, 0.038], housing, 0.0027);
+    cylinder2(mount, "Ось манипулятора", [0, 0, 0], 0.009, 0.045, steel, "z");
+    const slide = groupAt(mount, "Телескопическая тяга");
+    const sleeve = box3(slide, "Направляющая тяги", [0, 0, 0], [0.03, 0.014, 0.018], painted, 0.0018);
+    const rod = box3(slide, "Подвижная секция тяги", [0, 0, 0], [0.1, 0.009, 0.01], steel, 0.001);
+    const claw = groupAt(arm, "Захват муфты");
+    box3(claw, "Поперечина захвата", [-0.032, 0, 0], [0.01, 0.018, 0.108], housing, 0.0015);
+    cylinder2(claw, "Ползун захвата", [-0.026, 0, 0], 0.0022, 0.101, steel, "z");
+    const jaws = [-1, 1].map((side) => {
+      const jaw = groupAt(claw, "Подвижная губка");
+      box3(jaw, "Кронштейн губки", [-0.025, 0, 0], [0.018, 0.017, 0.009], painted, 0.0015);
+      box3(jaw, "Губка захвата", [0, 0, side * 0.0005], [0.046, 0.014, 0.005], painted, 0.0012);
+      box3(jaw, "Нескользящая накладка", [0.004, 0, -side * 0.002], [0.032, 0.012, 0.002], pads, 0.0006);
+      return jaw;
+    });
+
+    const group = new Group();
+    group.name = "Серая двухраструбная муфта";
+    const couplingProfile = [
+      [0.0215, -0.05], [0.024, -0.05], [0.025, -0.048], [0.025, -0.041],
+      [0.024, -0.038], [0.024, -0.012], [0.023, -0.008], [0.023, 0.008],
+      [0.024, 0.012], [0.024, 0.038], [0.025, 0.041], [0.025, 0.048],
+      [0.024, 0.05], [0.0215, 0.05], [0.021, 0.047], [0.021, 0.012],
+      [0.0195, 0.009], [0.0195, -0.009], [0.021, -0.012], [0.021, -0.047],
+      [0.0215, -0.05]
+    ].map(([radius, height]) => new Vector2(radius, height));
+    meshAt(group, group.name, new LatheGeometry(couplingProfile, 32), cargoMaterial);
+    const along = new Vector3(), xAxis = new Vector3(1, 0, 0);
+
+    return {
+      group,
+      update(state) {
+        mount.position.fromArray(state.mount);
+        carriage.position.fromArray(state.cradle);
+        claw.position.fromArray(state.claw);
+        jaws[0].position.z = -state.jawOffset;
+        jaws[1].position.z = state.jawOffset;
+        const deckHeight = 0.034;
+        const standHeight = mount.position.y - deckHeight;
+        support.position.y = -standHeight / 2;
+        support.scale.y = standHeight / 0.1;
+        along.subVectors(claw.position, mount.position);
+        along.x -= 0.032;
+        const length = along.length();
+        if (length > 0) slide.quaternion.setFromUnitVectors(xAxis, along.divideScalar(length));
+        const sleeveLength = Math.min(0.038, length);
+        sleeve.position.x = sleeveLength / 2;
+        sleeve.scale.x = sleeveLength / 0.03;
+        rod.visible = length > sleeveLength;
+        rod.position.x = (length + sleeveLength) / 2;
+        rod.scale.x = (length - sleeveLength) / 0.1;
+        group.position.fromArray(state.position);
+        group.quaternion.fromArray(state.quaternion);
+      },
+      dispose() {
+        for (const root of [arm, group]) {
+          root.removeFromParent();
+          root.traverse((child) => child.geometry?.dispose());
+        }
+        for (const material of [painted, steel, housing, pads, cargoMaterial]) material.dispose();
+      }
+    };
+  }
+
+  // src/aqua-cargo.js
+  var AQUA_CARGO_RADIUS = 0.025;
+  var AQUA_CARGO_HEIGHT = 0.1;
+  var AQUA_CARGO_MASS = 0.067;
+  var AQUA_ARM_MASS = 0.078;
+  var AQUA_ARM_GROUP = 64;
+
+  function aquaCargoCorners(center, half) {
+    const corners = [];
+    for (const x of [-half[0], half[0]]) {
+      for (const y of [-half[1], half[1]]) {
+        for (const z of [-half[2], half[2]]) corners.push(new Vec3(center[0] + x, center[1] + y, center[2] + z));
+      }
+    }
+    return corners;
+  }
+
+  function createAquaCargo({ world: world2, craft, environment }) {
+    const chassis = craft.chassis;
+    const mount = [0.09, 0.1, -0.072];
+    const cradle = [0.13, 0.049, mount[2]];
+    const cradleTop = cradle[1] + 0.006;
+    const stowed = new Vec3(cradle[0], cradleTop + AQUA_CARGO_HEIGHT / 2 + 6e-4, cradle[2]);
+    const longitudinal = craft.colliderCorners.map((corner) => corner.x + craft.centerOfMass.x);
+    const nose = Math.max(...longitudinal);
+    const stern = Math.min(...longitudinal);
+    const maximumReach = Math.min(nose + 0.098, stern + 0.595 - AQUA_CARGO_RADIUS);
+
+    // The cradle supports the loose load before it is gripped. The rim keeps it
+    // on board in normal motion and still lets it fall out when the boat tips.
+    const cradleLocal = new Vec3(...cradle).vsub(craft.centerOfMass);
+    chassis.addShape(new Box(new Vec3(0.037, 0.006, 0.037)), cradleLocal);
+    for (const side of [-1, 1]) {
+      chassis.addShape(new Box(new Vec3(0.004, 0.005, 0.034)), cradleLocal.vadd(new Vec3(side * 0.033, 0.011, 0)));
+      chassis.addShape(new Box(new Vec3(0.029, 0.005, 0.004)), cradleLocal.vadd(new Vec3(0, 0.011, side * 0.033)));
+    }
+    craft.dryInertia.copy(chassis.inertia);
+    craft.updateInertia();
+
+    const cargo = new Body({
+      mass: AQUA_CARGO_MASS,
+      position: chassis.pointToWorldFrame(stowed.vsub(craft.centerOfMass)),
+      quaternion: chassis.quaternion,
+      collisionFilterGroup: 32,
+      linearDamping: 0.03,
+      angularDamping: 0.08,
+      allowSleep: false,
+      material: new Material2({ friction: 0.48, restitution: 0.035 })
+    });
+    cargo.userData = { aquaCargo: true };
+    cargo.addShape(new Cylinder(AQUA_CARGO_RADIUS, AQUA_CARGO_RADIUS, AQUA_CARGO_HEIGHT, 16));
+    world2.addBody(cargo);
+
+    const tool = new Body({
+      mass: AQUA_ARM_MASS,
+      position: cargo.position,
+      quaternion: chassis.quaternion,
+      collisionFilterGroup: AQUA_ARM_GROUP,
+      collisionFilterMask: ~chassis.collisionFilterGroup,
+      allowSleep: false,
+      material: new Material2({ friction: 0.65, restitution: 0.02 })
+    });
+    tool.userData = { aquaRobotPart: true };
+    const jaws = [-1, 1];
+    const jawOffsetOpen = 0.046, jawOffsetClosed = 0.028;
+    tool.addShape(new Box(new Vec3(0.0105, 0.011, 0.048)), new Vec3(-0.04, 0, 0));
+    for (const side of jaws)
+      tool.addShape(new Box(new Vec3(0.023, 0.008, 0.003)), new Vec3(0, 0, side * jawOffsetOpen));
+    world2.addBody(tool);
+    const lift = new LockConstraint(chassis, tool, { maxForce: 14 });
+    lift.pivotA.copy(stowed.vsub(craft.centerOfMass));
+    lift.pivotB.setZero();
+    lift.collideConnected = false;
+    world2.addConstraint(lift);
+
+    const shellThickness = 0.0032;
+    const solidVolume = Math.PI * AQUA_CARGO_HEIGHT *
+      (AQUA_CARGO_RADIUS ** 2 - (AQUA_CARGO_RADIUS - shellThickness) ** 2);
+    const buoyancySamples = [];
+    for (const y of [-AQUA_CARGO_HEIGHT / 3, 0, AQUA_CARGO_HEIGHT / 3]) {
+      for (const [x, z] of [[0.021, 0], [-0.021, 0], [0, 0.021], [0, -0.021]]) buoyancySamples.push(new Vec3(x, y, z));
+    }
+    const cargoCorners = [];
+    for (const y of [-AQUA_CARGO_HEIGHT / 2, AQUA_CARGO_HEIGHT / 2]) {
+      for (let i = 0; i < 16; i++) {
+        const angle = TAU2 * i / 16;
+        cargoCorners.push(new Vec3(AQUA_CARGO_RADIUS * Math.cos(angle), y, AQUA_CARGO_RADIUS * Math.sin(angle)));
+      }
+    }
+    const toolCorners = aquaCargoCorners([0, 0, 0], [0.0505, 0.011, jawOffsetOpen + 0.003]);
+    const craftPoints = craft.colliderCorners.map((corner) => corner.vadd(craft.centerOfMass));
+    for (const wheel of craft.paddles) {
+      const { center, radius, bladeWidth } = wheel.spec;
+      craftPoints.push(...aquaCargoCorners(center, [radius, radius, bladeWidth / 2]));
+    }
+    const highestGrip = 0.115 + 0.04;
+    craftPoints.push(
+      ...aquaCargoCorners(cradle, [0.037, 0.016, 0.037]),
+      ...aquaCargoCorners([stowed.x, highestGrip, stowed.z], [AQUA_CARGO_RADIUS, AQUA_CARGO_HEIGHT / 2, AQUA_CARGO_RADIUS]),
+      ...aquaCargoCorners([maximumReach, highestGrip, stowed.z], [AQUA_CARGO_RADIUS, AQUA_CARGO_HEIGHT / 2, AQUA_CARGO_RADIUS])
+    );
+    const range = (axis) => Math.max(...craftPoints.map((point) => point[axis])) - Math.min(...craftPoints.map((point) => point[axis]));
+    const dimensions = { length: range("x"), height: range("y"), width: range("z") };
+
+    let grasp = null, extension = 0, grip = 0, jawOffset = jawOffsetOpen;
+    let time = 0, lastPort = null, stableSince = -Infinity, lastTopContact = -Infinity;
+    const point = new Vec3(), offset = new Vec3(), relative = new Vec3(), otherVelocity = new Vec3();
+    const force = new Vec3(), waterVelocity = new Vec3(), cargoUp = new Vec3(), platformUp = new Vec3();
+    const isOnCradle = () => {
+      chassis.pointToLocalFrame(cargo.position, point);
+      point.vadd(craft.centerOfMass, point);
+      return Math.hypot(point.x - stowed.x, point.z - stowed.z) <= 0.028 && Math.abs(point.y - stowed.y) < 0.036;
+    };
+    craft.extraFootprintPoints = () => {
+      const points = toolCorners.map((corner) => tool.pointToWorldFrame(corner));
+      if (grasp || isOnCradle()) points.push(...cargoCorners.map((corner) => cargo.pointToWorldFrame(corner)));
+      return points;
+    };
+
+    function release() {
+      world2.removeConstraint(grasp);
+      cargo.collisionFilterMask = -1;
+      grasp = null;
+    }
+    function tryGrasp() {
+      tool.pointToLocalFrame(cargo.position, point);
+      tool.vectorToLocalFrame(cargo.vectorToWorldFrame(Vec3.UNIT_Y, cargoUp), cargoUp);
+      if (Math.hypot(point.x, point.z) > 0.012 || Math.abs(point.y) > 0.019 || cargoUp.y < 0.85) return;
+      tool.getVelocityAtWorldPoint(cargo.position, otherVelocity);
+      if (cargo.velocity.distanceTo(otherVelocity) > 0.2) return;
+      grasp = new LockConstraint(tool, cargo, { maxForce: 8 });
+      grasp.collideConnected = false;
+      cargo.collisionFilterMask = ~AQUA_ARM_GROUP;
+      world2.addConstraint(grasp);
+    }
+    function applyCargoWater(at) {
+      // The bore floods freely, so displacement is from the PVC shell.
+      // Distributed buoyancy and drag act on the body even while it is held.
+      const sampleCount = buoyancySamples.length;
+      for (const sample of buoyancySamples) {
+        cargo.vectorToWorldFrame(sample, offset);
+        cargo.position.vadd(offset, point);
+        const wet = clamp9((environment.surface(point.x, point.z, at) - point.y) / 0.034 + 0.5, 0, 1);
+        if (!wet) continue;
+        cargo.getVelocityAtWorldPoint(point, relative);
+        environment.velocity(point.x, point.y, point.z, at, waterVelocity);
+        relative.vsub(waterVelocity, relative);
+        const drag = 0.5 * environment.density * (AQUA_CARGO_RADIUS * 2 * AQUA_CARGO_HEIGHT) / sampleCount;
+        relative.scale(-drag * wet * relative.length(), force);
+        force.y += environment.density * G * solidVolume * wet / sampleCount;
+        cargo.applyForce(force, offset);
+      }
+    }
+    function prepareStep(dt, at, command) {
+      if (command) {
+        const target = clamp9(Number(command.extension) || 0, 0, 1);
+        const gripTarget = clamp9(Number(command.grip) || 0, 0, 1);
+        extension += clamp9(target - extension, -1.7 * dt, 1.7 * dt);
+        grip += clamp9(gripTarget - grip, -4 * dt, 4 * dt);
+      }
+      const height = stowed.y + (0.115 - stowed.y) * extension + 0.04 * Math.sin(Math.PI * extension);
+      lift.pivotA.set(stowed.x + (maximumReach - stowed.x) * extension, height, stowed.z);
+      lift.pivotA.vsub(craft.centerOfMass, lift.pivotA);
+      const jaw = jawOffsetOpen + (jawOffsetClosed - jawOffsetOpen) * grip;
+      if (jaw !== jawOffset) {
+        jawOffset = jaw;
+        jaws.forEach((side, index) => { tool.shapeOffsets[index + 1].z = side * jawOffset; });
+        tool.aabbNeedsUpdate = true;
+      }
+      if (grasp && grip <= 0.36) release();
+      if (!grasp && grip >= 0.72) tryGrasp();
+      applyCargoWater(at);
+    }
+    function isDelivered(ports) {
+      const port = ports.find((entry) => entry.color === "red");
+      if (port !== lastPort || !port?.body || grasp) {
+        lastPort = port;
+        stableSince = lastTopContact = -Infinity;
+        if (!port?.body || grasp) return false;
+      }
+      const platform = port.body;
+      const half = port.size / 2, top = port.thickness / 2;
+      platform.vectorToWorldFrame(Vec3.UNIT_Y, platformUp);
+      let bottom = Infinity, onTop = true;
+      for (const corner of cargoCorners) {
+        cargo.pointToWorldFrame(corner, point);
+        platform.pointToLocalFrame(point, point);
+        bottom = Math.min(bottom, point.y);
+        if (Math.abs(point.x) > half + 0.001 || Math.abs(point.z) > half + 0.001) onTop = false;
+      }
+      platform.getVelocityAtWorldPoint(cargo.position, otherVelocity);
+      if (!onTop || bottom < top - 0.012 || bottom > top + 0.008 || cargo.velocity.distanceTo(otherVelocity) > 0.14 ||
+          cargo.angularVelocity.distanceTo(platform.angularVelocity) > 2.8) {
+        stableSince = lastTopContact = -Infinity;
+        return false;
+      }
+      if (world2.contacts.some((contact) => contact.enabled && (
+        contact.bi === platform && contact.bj === cargo && contact.ni.dot(platformUp) > 0.75 ||
+        contact.bj === platform && contact.bi === cargo && contact.ni.dot(platformUp) < -0.75
+      ))) lastTopContact = time;
+      if (time - lastTopContact > 0.08) {
+        stableSince = -Infinity;
+        return false;
+      }
+      if (!Number.isFinite(stableSince)) stableSince = time;
+      return time - stableSince >= 0.16;
+    }
+    return {
+      dimensions,
+      prepareStep,
+      afterStep(dt, at) { time = at; },
+      isDelivered,
+      snapshot() {
+        chassis.pointToLocalFrame(tool.position, point);
+        point.vadd(craft.centerOfMass, point);
+        return {
+          mount,
+          cradle,
+          claw: point.toArray(),
+          position: cargo.position.toArray(),
+          quaternion: cargo.quaternion.toArray(),
+          extension,
+          grip,
+          jawOffset,
+          holding: Boolean(grasp)
+        };
+      },
+      dispose() {
+        if (grasp) release();
+        world2.removeConstraint(lift);
+        world2.removeBody(tool);
+        world2.removeBody(cargo);
+        craft.extraFootprintPoints = null;
+      }
+    };
+  }
+
   // src/water-runtime.js
   var DEGREES = 180 / Math.PI;
+  const waterManipulatorTravel = { extension: 0.75, grip: 0.4 };
+  const waterManipulatorDegrees = 180;
   var clamp11 = (n, min, max) => Math.min(max, Math.max(min, n));
   var finite2 = (n) => {
     const value = Number(n);
@@ -82389,24 +82806,6 @@ ${shader.vertexShader}`.replace("#include <project_vertex>", `
     const n = typeof color2 === "number" ? color2 : Number.parseInt((color2 || "#000000").slice(1), 16);
     return [16, 8, 0].map((shift) => (n >>> shift & 255) / 255);
   }
-  function rayFloat(origin, direction, limit, port) {
-    const inverse = new Quaternion2().setFromEuler(port.pitch, 0, port.roll).conjugate();
-    const start = inverse.vmult(origin.vsub(new Vec3(port.x, port.y, port.z)));
-    const ray = inverse.vmult(direction);
-    let entry = 0, exit = limit;
-    for (const [axis, half] of [["x", port.size / 2], ["y", port.thickness / 2], ["z", port.size / 2]]) {
-      const a2 = start[axis], b2 = ray[axis];
-      if (Math.abs(b2) < 1e-8) {
-        if (Math.abs(a2) > half) return Infinity;
-        continue;
-      }
-      const near2 = (-half - a2) / b2, far = (half - a2) / b2;
-      entry = Math.max(entry, Math.min(near2, far));
-      exit = Math.min(exit, Math.max(near2, far));
-      if (entry > exit) return Infinity;
-    }
-    return entry;
-  }
   var WaterRobotRuntime = class {
     constructor({ craft, world: world2, profile, options: options2 = {}, cells = {}, objects }) {
       this.craft = craft;
@@ -82419,18 +82818,30 @@ ${shader.vertexShader}`.replace("#include <project_vertex>", `
       this.cells = { ...cells };
       this.driveCount = 2;
       this.count = 4;
-      this.motors = this.options.ports.map((port, i) => ({
+      const motorState = (port, reversed) => ({
         port,
-        reversed: !!this.options.reversed?.[i],
+        reversed,
         power: 0,
         offset: 0,
         brake: false,
         defaultBrake: true,
         regulated: false,
         target: null,
-        stopAt: Infinity,
+        stopAt: Infinity
+      });
+      this.motors = this.options.ports.map((port, i) => ({
+        ...motorState(port, !!this.options.reversed?.[i]), paddle: i,
         gear: profile.water.paddleWheels[i].gearRatio || 1
       }));
+      this.manipulator = Object.fromEntries(Object.keys(waterManipulatorTravel).map((axis) => [axis, { position: 0, speed: 0, servo: null }]));
+      if (this.options.controller !== UNO) {
+        const auxiliaryPorts = waterManipulatorPorts(this.options.ports);
+        for (const [axis, port] of Object.entries(auxiliaryPorts)) {
+          const letter = String.fromCharCode(64 + port);
+          this.motors.push({ ...motorState(port, this.options.nativeMotorReverse?.[letter] === true), axis });
+        }
+        this.options.motorPorts = this.motors.map((motor) => motor.port);
+      }
       this.targets = {};
       this.sensorModes = Object.fromEntries(Object.entries(this.devices).map(([p, d]) => [p, { color: "color", gyro: "angle", sonar: "distanceCm" }[d.kind]]));
       this.gyroOffsets = {};
@@ -82461,7 +82872,7 @@ ${shader.vertexShader}`.replace("#include <project_vertex>", `
     drive(p, required = true) {
       const port = typeof p === "string" && /^[A-D]$/.test(p) ? p.charCodeAt(0) - 64 : Number(p);
       const motor = this.motors.find((entry) => entry.port === port);
-      if (!motor && required) throw Error("\u041D\u0430 \u043C\u043E\u0442\u043E\u0440\u043D\u043E\u043C \u043F\u043E\u0440\u0442\u0443 " + p + " \u0433\u0440\u0435\u0431\u043D\u043E\u0435 \u043A\u043E\u043B\u0435\u0441\u043E \u043D\u0435 \u043F\u043E\u0434\u043A\u043B\u044E\u0447\u0435\u043D\u043E.");
+      if (!motor && required) throw Error("На моторном порту " + p + " нет подключённого мотора.");
       return motor;
     }
     motor(p, power, { regulated = false, brake = false } = {}) {
@@ -82477,20 +82888,53 @@ ${shader.vertexShader}`.replace("#include <project_vertex>", `
       motor.stopAt = Infinity;
     }
     motorReading(motor, speed = false) {
-      const wheel = this.craft.paddles[this.motors.indexOf(motor)];
+      if (motor.axis) {
+        const joint = this.manipulator[motor.axis];
+        return (speed ? joint.speed : joint.position) * waterManipulatorDegrees - (speed ? 0 : motor.offset);
+      }
+      const wheel = this.craft.paddles[motor.paddle];
       return (speed ? wheel.omega : wheel.rotation) * motor.gear * DEGREES - (speed ? 0 : motor.offset);
     }
-    prepareStep() {
+    setCargoServo(index, value) {
+      if (!Number.isFinite(value)) return;
+      this.manipulator[index ? "extension" : "grip"].servo = clamp11(value, 0, 1);
+    }
+    cargoCommand() {
+      const { extension, grip } = this.manipulator;
+      return { extension: extension.position, grip: grip.position };
+    }
+    prepareManipulator(dt) {
+      for (const [axis, joint] of Object.entries(this.manipulator)) {
+        const motor = this.motors.find((entry) => entry.axis === axis);
+        const travel = dt / waterManipulatorTravel[axis];
+        let next = joint.position;
+        if (this.operational && joint.servo !== null) {
+          next += clamp11(joint.servo - next, -travel, travel);
+        } else if (this.operational && motor?.power) {
+          const command = motor.power * (motor.reversed ? -0.01 : 0.01);
+          const encoderTarget = motor.target ?? this.targets[motor.port];
+          const limit = encoderTarget == null ? Number(command > 0) :
+            clamp11((encoderTarget + motor.offset) / waterManipulatorDegrees, 0, 1);
+          next = command > 0 ? Math.max(next, Math.min(next + travel * command, limit)) :
+            Math.min(next, Math.max(next + travel * command, limit));
+        }
+        joint.speed = (next - joint.position) / dt;
+        joint.position = next;
+      }
+    }
+    prepareStep(dt) {
       this.previousVelocity = this.chassis.velocity.clone();
+      this.prepareManipulator(dt);
       const operational = this.operational;
-      const [left, right] = this.motors.map((m, i) => {
+      const paddles = this.motors.slice(0, this.driveCount);
+      const [left, right] = paddles.map((m, i) => {
         if (!operational) return 0;
         const drive = m.power * (m.reversed ? -0.01 : 0.01);
         const wheel = this.craft.paddles[i];
         const speed = wheel.omega * 30 / (Math.PI * wheel.spec.rpm);
         return m.regulated && drive ? clamp11(drive + 0.65 * (drive - speed), -1, 1) : drive;
       });
-      this.craft.setDrive(left, right, this.motors.map((m) => operational && m.brake));
+      this.craft.setDrive(left, right, paddles.map((m) => operational && m.brake));
     }
     afterStep(dt) {
       this.time += dt;
@@ -82502,10 +82946,13 @@ ${shader.vertexShader}`.replace("#include <project_vertex>", `
         const a2 = this.chassis.velocity.vsub(this.previousVelocity).scale(1 / dt).vadd(new Vec3(0, 9.81, 0));
         this.acceleration = this.chassis.vectorToLocalFrame(a2);
       }
-      for (const [index, m] of this.motors.entries()) {
+      for (const m of this.motors) {
         const target = m.target ?? this.targets[m.port], sign2 = Math.sign(m.power) * (m.reversed ? -1 : 1);
-        const stalled = this.craft.paddles[index].power <= 0;
-        if (stalled || this.time >= m.stopAt || target != null && (!sign2 || (this.motorReading(m) - target) * sign2 >= 0)) {
+        const joint = this.manipulator[m.axis];
+        const stalled = joint ? !this.operational || sign2 !== 0 && joint.position === Number(sign2 > 0) :
+          this.craft.paddles[m.paddle].power <= 0;
+        const reached = target != null && (!sign2 || (this.motorReading(m) - target) * sign2 >= (joint ? -1e-7 : 0));
+        if (stalled || this.time >= m.stopAt || reached) {
           m.stopAt = Infinity;
           m.target = null;
           m.power = 0;
@@ -82518,6 +82965,7 @@ ${shader.vertexShader}`.replace("#include <project_vertex>", `
         this.motor(m.port, 0);
         delete this.targets[m.port];
       }
+      for (const joint of Object.values(this.manipulator)) joint.servo = null;
       this.craft.setDrive(0, 0);
     }
     sensor(p, kind) {
@@ -82534,14 +82982,10 @@ ${shader.vertexShader}`.replace("#include <project_vertex>", `
     ray(origin, direction, limit) {
       let result = { distance: limit, color: null };
       this.world.raycastAll(origin, origin.vadd(direction.scale(limit)), { skipBackfaces: true }, (hit) => {
-        if (hit.body !== this.chassis && hit.distance < result.distance && this.inAir(hit.hitPointWorld))
+        if (hit.body !== this.chassis && !hit.body.userData?.aquaRobotPart &&
+            !hit.body.userData?.aquaCargo && hit.distance < result.distance && this.inAir(hit.hitPointWorld))
           result = { distance: hit.distance, color: hit.body.userData?.aquaColor };
       });
-      for (const port of this.objects?.ports || []) {
-        const distance2 = rayFloat(origin, direction, result.distance, port);
-        if (distance2 < result.distance && this.inAir(origin.vadd(direction.scale(distance2))))
-          result = { distance: distance2, color: port.colorHex };
-      }
       return result;
     }
     inAir(point2) {
@@ -82832,8 +83276,9 @@ ${shader.vertexShader}`.replace("#include <project_vertex>", `
           this.motor(m.port, finite2(a2), { regulated: true });
           return true;
         case "motor_speed": {
-          const wheel = this.craft.paddles[this.motors.indexOf(m)];
-          this.motor(m.port, finite2(a2) * 100 / (wheel.spec.rpm * m.gear * 6), { regulated: true });
+          const speed = m.axis ? waterManipulatorDegrees / waterManipulatorTravel[m.axis] :
+            this.craft.paddles[m.paddle].spec.rpm * m.gear * 6;
+          this.motor(m.port, finite2(a2) * 100 / speed, { regulated: true });
           return true;
         }
         case "motor_stop":
@@ -82915,6 +83360,7 @@ ${shader.vertexShader}`.replace("#include <project_vertex>", `
 
   // src/aqua-session.js
   var STEP4 = 1 / 240;
+  var AQUA_REGULATION = 3;
   var seed = (n) => Number.isInteger(n) && n >= 0 && n <= 4294967295 ? n : null;
   function randomAquaSeed() {
     return crypto.getRandomValues(new Uint32Array(1))[0];
@@ -82929,6 +83375,18 @@ ${shader.vertexShader}`.replace("#include <project_vertex>", `
       conditions: ["waves", "currents"].includes(value.conditions) ? value.conditions : "calm",
       ballast: Math.max(0, Math.min(5, Number(value.ballast) || 0))
     };
+  }
+  function aquaSeries(value = {}) {
+    const validResults = (entries) => (Array.isArray(entries) ? entries : []).filter((entry) => entry &&
+      ["finished", "disqualified"].includes(entry.status) && Number.isInteger(entry.attempt) &&
+      entry.attempt >= 0 && entry.attempt < 5 && Number.isFinite(entry.score) && Number.isFinite(entry.elapsed));
+    const results = validResults(value.results).slice(0, 5);
+    const previousResults = validResults(value.previousResults);
+    if (value.regulation !== AQUA_REGULATION) {
+      previousResults.push(...results.map((result) => ({ ...result, regulation: value.regulation ?? 2 })));
+      return { attemptIndex: 0, results: [], previousResults };
+    }
+    return { attemptIndex: Math.max(0, Math.min(4, Math.floor(Number(value.attemptIndex)) || 0)), results, previousResults };
   }
   function aquaWaterProfile(profile, settings) {
     const result = structuredClone(profile);
@@ -82973,6 +83431,7 @@ ${shader.vertexShader}`.replace("#include <project_vertex>", `
     createAquaColliders(world2, arena);
     const floatWaterVelocity = new Vec3();
     const objects = createAquaObjects(arena, {
+      world: world2,
       surface: (x, z, time2) => environment.surface(x, z, time2),
       waterVelocity: circulation ? (x, y, z, time2) => environment.velocity(x, y, z, time2, floatWaterVelocity) : null
     });
@@ -82987,14 +83446,19 @@ ${shader.vertexShader}`.replace("#include <project_vertex>", `
       position: [arena.start.x, null, arena.start.z],
       heading: arena.start.yaw
     });
+    const cargo = craft && createAquaCargo({ world: world2, craft, environment });
     const robot = craft && new WaterRobotRuntime({ craft, world: world2, profile: boatSpec, options: options2, objects, cells: slot.cells || {} });
     if (robot) robot.robotId = slot.id;
     const boatVisual = craft && createAquaRobotVisual(boatSpec);
+    const cargoVisual = boatVisual && createAquaCargoVisual(boatVisual.group, boatSpec.controller);
     let time = 0, accumulated = 0, boat2 = craft?.snapshot(), active = false, started = false;
+    let cargoOnRed = false;
     scene2.add(visual.group);
     if (boatVisual) {
       scene2.add(boatVisual.group);
+      scene2.add(cargoVisual.group);
       visual.applyWaterColor(boatVisual.group);
+      visual.applyWaterColor(cargoVisual.group);
     }
     function settleStopped(reason) {
       if (!active) return;
@@ -83007,24 +83471,34 @@ ${shader.vertexShader}`.replace("#include <project_vertex>", `
       while (accumulated >= STEP4 - 1e-9) {
         accumulated -= STEP4;
         time += STEP4;
+        objects.prepareStep(STEP4, time - STEP4);
         if (craft) {
           robot.prepareStep(STEP4);
+          cargo.prepareStep(STEP4, time - STEP4, robot.cargoCommand());
           craft.prepareStep(STEP4, time - STEP4);
         }
         world2.step(STEP4);
-        if (!craft) objects.update(STEP4, null, time);
-        if (craft) {
-          robot.afterStep(STEP4);
-          boat2 = craft.snapshot();
-          const impact = objects.update(STEP4, boat2, time);
-          for (const hit of impact.impulses) craft.applyImpulse(hit);
-          if (active && referee) {
-            referee.update(STEP4, { corners: boat2.corners, portContacts: impact.contacts, afloat: !boat2.sunk });
-            if (["finished", "disqualified"].includes(referee.getState().status)) {
-              active = false;
-              robot.stop();
-              onFinish?.(referee.getState());
-            }
+        if (!craft) {
+          objects.update(STEP4, null, time);
+          continue;
+        }
+        cargo.afterStep(STEP4, time);
+        robot.afterStep(STEP4);
+        boat2 = craft.snapshot();
+        const impact = objects.update(STEP4, boat2, time);
+        cargoOnRed = cargo.isDelivered(objects.ports);
+        if (active && referee) {
+          const result = referee.update(STEP4, {
+            corners: boat2.corners,
+            portContacts: impact.contacts,
+            buoyContacts: impact.buoyContacts,
+            cargoDelivered: cargoOnRed,
+            afloat: !boat2.sunk
+          });
+          if (result.status === "finished" || result.status === "disqualified") {
+            active = false;
+            robot.stop();
+            onFinish?.(result);
           }
         }
       }
@@ -83034,6 +83508,7 @@ ${shader.vertexShader}`.replace("#include <project_vertex>", `
         boatVisual.group.position.fromArray(boat2.position);
         boatVisual.group.quaternion.fromArray(boat2.quaternion);
         boatVisual.update(boat2, robot?.led, robot?.time);
+        cargoVisual.update(cargo.snapshot());
       }
       visual.update(dt, { boats: boat2 ? [boat2] : [], ports: objects.ports, time, camera: camera2 });
     }
@@ -83045,6 +83520,9 @@ ${shader.vertexShader}`.replace("#include <project_vertex>", `
       },
       get boat() {
         return boat2;
+      },
+      get cargoOnRed() {
+        return cargoOnRed;
       },
       surface: visual.surface,
       group: visual.group,
@@ -83065,14 +83543,18 @@ ${shader.vertexShader}`.replace("#include <project_vertex>", `
       finish: settleStopped,
       start() {
         if (!craft) throw Error("\u0414\u043E\u0431\u0430\u0432\u044C \u0432\u043E\u0434\u043D\u043E\u0433\u043E \u0440\u043E\u0431\u043E\u0442\u0430.");
-        const [length, height, width] = profile.dimensions;
-        if (referee && !referee.start(boat2.corners, { length, width, height }))
+        if (referee && !referee.start(boat2.corners, cargo.dimensions)) {
+          if (referee.getState().reason === "oversized")
+            throw Error("Робот с манипулятором превышает допустимые размеры 600 × 400 × 400 мм.");
           throw Error("\u0420\u043E\u0431\u043E\u0442 \u0434\u043E\u043B\u0436\u0435\u043D \u0446\u0435\u043B\u0438\u043A\u043E\u043C \u043D\u0430\u0445\u043E\u0434\u0438\u0442\u044C\u0441\u044F \u0432 \u0441\u0442\u0430\u0440\u0442\u043E\u0432\u043E\u0439 \u044F\u0447\u0435\u0439\u043A\u0435.");
+        }
         active = started = true;
       },
       dispose() {
         active = false;
         robot?.stop();
+        cargo?.dispose();
+        cargoVisual?.dispose();
         scene2.remove(visual.group);
         visual.dispose();
         if (boatVisual) {
@@ -83092,6 +83574,15 @@ ${shader.vertexShader}`.replace("#include <project_vertex>", `
     return Math.floor(total / 60) + ":" + String(total % 60).padStart(2, "0") + (precise ? "," + String(fractions).padStart(2, "0") : "");
   };
   var complete = (status2) => status2 === "finished" || status2 === "disqualified";
+  function aquaPortResult(visit, outcome) {
+    if (visit === "clean") return "15 · башня сбита";
+    if (visit !== "failed" && visit !== "spilled") return "—";
+    if (outcome?.fallen) return "5 · стакан упал";
+    if (visit === "spilled" || outcome?.spilled) return "5 · вода пролилась";
+    if (outcome?.cupMoved) return "5 · стакан сдвинулся";
+    if (outcome?.towerDownBeforeContact) return "5 · башня упала до касания";
+    return outcome ? "5 · башня стоит" : "5 · порт посещён неудачно";
+  }
   function installAquaPanel({ configure, changeAttempt, underwater, demonstrate }) {
     const $2 = (id) => document.getElementById(id);
     $2("aquaBelow").onclick = underwater;
@@ -83119,6 +83610,23 @@ ${shader.vertexShader}`.replace("#include <project_vertex>", `
       if (values.get(id) === text) return;
       $2(id).textContent = text;
       values.set(id, text);
+    }
+    function showPorts(ports, state) {
+      const outcomes = ports.map((port) => [colorLabels[port.color] || port.color,
+        aquaPortResult(state.visited?.[port.id], state.portOutcomes?.[port.id])]);
+      const summary = JSON.stringify(outcomes);
+      if (values.get("aquaPorts") === summary) return;
+      $2("aquaPorts").replaceChildren(...outcomes.map(([name, result]) => {
+        const row = document.createElement("p");
+        row.className = "aqua-port";
+        for (const text of [name, result]) {
+          const label = document.createElement("span");
+          label.textContent = text;
+          row.append(label);
+        }
+        return row;
+      }));
+      values.set("aquaPorts", summary);
     }
     return {
       lock({ on, busy, competition, canAdvance, hasRobot }) {
@@ -83165,6 +83673,8 @@ ${shader.vertexShader}`.replace("#include <project_vertex>", `
         }
         put("aquaConditionText", parts.join(" \xB7 "));
         if (training) {
+          put("aquaCargo", session.cargoOnRed ? "Груз на красном порту" : "");
+          put("aquaPenalty", "");
           put("aquaBest", "");
           put("aquaStatus", "");
           return;
@@ -83175,8 +83685,13 @@ ${shader.vertexShader}`.replace("#include <project_vertex>", `
         put("aquaPoints", state.score + " / 100");
         put("aquaTimer", timeText(state.elapsed, complete(status2)) + " / 5:00");
         put("aquaStages", (state.exit ? "\u2713 " : "\u25CB ") + "\u0412\u044B\u0445\u043E\u0434 \u0438\u0437 \u0437\u0430\u043B\u0438\u0432\u0430  \xB7  " + (state.returned ? "\u2713 " : "\u25CB ") + "\u0412\u043E\u0437\u0432\u0440\u0430\u0442  \xB7  " + (state.docked ? "\u2713 " : "\u25CB ") + "\u0428\u0432\u0430\u0440\u0442\u043E\u0432\u043A\u0430");
-        const portKeys = session.arena.ports.map((port) => (colorLabels[port.color] || port.color) + " " + (state.visited?.[port.id] === "clean" ? "20" : state.visited?.[port.id] === "spilled" ? "5" : "\u2014"));
-        put("aquaPorts", portKeys.join("  \xB7  "));
+        showPorts(session.arena.ports, state);
+        const cargoDelivered = state.exit && state.cargoDelivered;
+        put("aquaCargo", status2 === "disqualified" ? "" : status2 === "finished"
+          ? cargoDelivered ? "Груз доставлен · +15" : "Груз не доставлен"
+          : cargoDelivered ? "Груз на красном порту · зачёт в конце попытки" : "Доставь груз на красный порт");
+        const penalties = 2 * ((state.penalties?.portSides ?? 0) + (state.penalties?.buoys ?? 0));
+        put("aquaPenalty", penalties > 0 ? "Штрафные баллы −" + penalties : "");
         const best = results.filter((result) => result.status !== "disqualified" && result.attempt < settings.attemptLimit).sort((a2, b2) => b2.score - a2.score || a2.elapsed - b2.elapsed)[0];
         put("aquaBest", !best ? "" : "\u041B\u0443\u0447\u0448\u0438\u0439 \u0440\u0435\u0437\u0443\u043B\u044C\u0442\u0430\u0442 " + best.score + " / 100 \xB7 " + timeText(best.elapsed, true));
         const exhausted = attemptIndex >= settings.attemptLimit || attemptIndex + 1 === settings.attemptLimit && complete(status2);
@@ -86322,6 +86837,7 @@ var CameraFeatures = (() => {
   var landSlots = [];
   var landIndex = 0;
   var aquaResults = [];
+  var aquaPreviousResults = [];
   var aquaAttemptIndex = 0;
   var aquaPanel = typeof document !== "undefined" && $("aquaSettings") ? installAquaPanel({
     configure: configureAqua,
@@ -86407,7 +86923,7 @@ var CameraFeatures = (() => {
     const o = slots.length ? collectOptions() : { ...baseOptions, profile: "robot1", controller: "E6", fieldData };
     saveActive();
     const land = aquaMode ? landSlots : slots;
-    return { ...o, robotBanks: robotBanks.snapshot(aquaMode ? land[landIndex]?.options : o), participants: structuredClone(slots), participantBanks: participantState?.snapshot(land), activeRobotId: slots[activeIndex]?.id, aqua: { ...waterSettings, active: aquaMode, slots: aquaMode ? void 0 : structuredClone(waterSlots), attemptIndex: aquaAttemptIndex, results: structuredClone(aquaResults) }, ...aquaMode ? { landParticipants: structuredClone(landSlots), landIndex } : {} };
+    return { ...o, robotBanks: robotBanks.snapshot(aquaMode ? land[landIndex]?.options : o), participants: structuredClone(slots), participantBanks: participantState?.snapshot(land), activeRobotId: slots[activeIndex]?.id, aqua: { ...waterSettings, active: aquaMode, slots: aquaMode ? void 0 : structuredClone(waterSlots), regulation: AQUA_REGULATION, attemptIndex: aquaAttemptIndex, results: structuredClone(aquaResults), previousResults: structuredClone(aquaPreviousResults) }, ...aquaMode ? { landParticipants: structuredClone(landSlots), landIndex } : {} };
   }
   function persist() {
     const o = options();
@@ -86526,11 +87042,15 @@ var CameraFeatures = (() => {
     $("memory").hidden = !hasMemory;
     if (!hasMemory && memoryTab.classList.contains("active")) activateTab("robot");
     $("arduinoManual").hidden = !uno2 || !manual;
-    $("programHint").textContent = aquaMode && lego ? "\u041E\u0442\u043A\u0440\u043E\u0439 \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u0443 EV3 \u043D\u0430 C++. \u041B\u0435\u0432\u043E\u0435 \u0433\u0440\u0435\u0431\u043D\u043E\u0435 \u043A\u043E\u043B\u0435\u0441\u043E \u2014 B, \u043F\u0440\u0430\u0432\u043E\u0435 \u2014 C." : uno2 ? "\u041E\u0442\u043A\u0440\u043E\u0439 \u0441\u043A\u0435\u0442\u0447 .ino \u0438\u043B\u0438 \u043F\u0440\u043E\u0435\u043A\u0442 .rmcircuit. RoboMostPins.h \u043F\u043E\u043B\u0443\u0447\u0430\u0435\u0442 \u043F\u0438\u043D\u044B \u0438\u0437 \u043D\u0430\u0441\u0442\u0440\u043E\u0435\u043A \u0440\u043E\u0431\u043E\u0442\u0430." : lego ? "\u041C\u043E\u0436\u043D\u043E \u043F\u043E\u0434\u0433\u043E\u0442\u043E\u0432\u0438\u0442\u044C \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u0443 \u0434\u043B\u044F \u044D\u0442\u043E\u0433\u043E \u0440\u043E\u0431\u043E\u0442\u0430. \u0412 3D \u0434\u043E\u0441\u0442\u0443\u043F\u043D\u043E \u0440\u0443\u0447\u043D\u043E\u0435 \u0443\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u0438\u0435." : "\u041C\u043E\u0436\u043D\u043E \u0441\u043E\u0437\u0434\u0430\u0442\u044C \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u0443 Python \u0438\u043B\u0438 \u043E\u0442\u043A\u0440\u044B\u0442\u044C .py \u0438\u043B\u0438 .zmblocks.";
+    $("programHint").textContent = uno2 ? "\u041E\u0442\u043A\u0440\u043E\u0439 \u0441\u043A\u0435\u0442\u0447 .ino \u0438\u043B\u0438 \u043F\u0440\u043E\u0435\u043A\u0442 .rmcircuit. RoboMostPins.h \u043F\u043E\u043B\u0443\u0447\u0430\u0435\u0442 \u043F\u0438\u043D\u044B \u0438\u0437 \u043D\u0430\u0441\u0442\u0440\u043E\u0435\u043A \u0440\u043E\u0431\u043E\u0442\u0430." : lego ? "\u041C\u043E\u0436\u043D\u043E \u043F\u043E\u0434\u0433\u043E\u0442\u043E\u0432\u0438\u0442\u044C \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u0443 \u0434\u043B\u044F \u044D\u0442\u043E\u0433\u043E \u0440\u043E\u0431\u043E\u0442\u0430. \u0412 3D \u0434\u043E\u0441\u0442\u0443\u043F\u043D\u043E \u0440\u0443\u0447\u043D\u043E\u0435 \u0443\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u0438\u0435." : "\u041C\u043E\u0436\u043D\u043E \u0441\u043E\u0437\u0434\u0430\u0442\u044C \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u0443 Python \u0438\u043B\u0438 \u043E\u0442\u043A\u0440\u044B\u0442\u044C .py \u0438\u043B\u0438 .zmblocks.";
     const landEv3 = desktopProject && !aquaMode && world?.options.controller === "EV3";
     if (landEv3) $("programHint").textContent = programAssigned ? "" : "Открой блок-схему EV3 или программу на C++.";
     if (desktopProject && hasMemory)
       $("programHint").textContent = programAssigned ? "" : "Открой блок-схему, программу на Python или проект .zmblocks.";
+    if (aquaMode && hasRobot)
+      $("programHint").textContent = lego ? "EV3 · порты по умолчанию. Гребные колёса B и C, вылет A, захват D."
+        : uno2 ? "Arduino Uno · серво вылета LIFT, серво захвата GRIP. Распиновка в RoboMostPins.h."
+        : "ZMROBO E6 · порты по умолчанию. Гребные колёса M1 и M3, вылет M2, захват M4.";
     $("programHint").hidden = !$("programHint").textContent;
     const competition = waterSettings.mode === "competition", programs = runnableSlots().length;
     const canAdvance = aquaAttemptIndex + 1 < waterSettings.attemptLimit;
@@ -86602,7 +87122,7 @@ var CameraFeatures = (() => {
       devices: value.nativePortSetup ? value.devices : def.devices,
       sensorPorts: [1, 2],
       reversed: value.nativePortSetup ? value.reversed : [false, false],
-      ...def.controller === UNO ? { arduinoPins: unoPins(value.arduinoPins || def.arduinoPins) } : {}
+      ...def.controller === UNO ? { arduinoPins: waterUnoPins(value.arduinoPins || def.arduinoPins) } : {}
     };
     return value.pendingPortDevices ? nativeScenePortOptions(options2, value.pendingPortDevices, true) : options2;
   }
@@ -86613,8 +87133,7 @@ var CameraFeatures = (() => {
   }
   function readAquaEvent(value) {
     waterSettings = aquaSettings(value);
-    aquaAttemptIndex = Math.max(0, Math.min(4, Math.floor(Number(value?.attemptIndex) || 0)));
-    aquaResults = (Array.isArray(value?.results) ? value.results : []).filter((r) => r && ["finished", "disqualified"].includes(r.status) && Number.isInteger(r.attempt) && r.attempt >= 0 && r.attempt < 5 && Number.isFinite(r.score) && Number.isFinite(r.elapsed)).slice(0, 5);
+    ({ attemptIndex: aquaAttemptIndex, results: aquaResults, previousResults: aquaPreviousResults } = aquaSeries(value));
     aquaPanel?.settings(waterSettings);
   }
   function updateAqua() {
@@ -86743,6 +87262,7 @@ var CameraFeatures = (() => {
     waterSettings = { ...waterSettings, eventSeed: seed2 === waterSettings.eventSeed ? seed2 + 1 >>> 0 : seed2, attemptSeed: null };
     aquaAttemptIndex = 0;
     aquaResults = [];
+    aquaPreviousResults = [];
     try {
       rebuild();
       ui();
@@ -88342,7 +88862,10 @@ var CameraFeatures = (() => {
       if (!arduinoRun || !running || !robot || robot.options.controller !== UNO) return;
       const dt = Math.min(0.016, m.cycles / 16e6);
       for (const [i, power] of m.motors.entries()) robot.motor(robot.options.ports[i], power);
-      if (!aquaMode) for (const [i, value] of m.servos.entries()) setArduinoServo(robot, i, value);
+      for (const [i, value] of m.servos.entries()) {
+        if (aquaMode) robot.setCargoServo(i, value);
+        else setArduinoServo(robot, i, value);
+      }
       stepProgram(dt);
       update();
       vscode.postMessage({ kind: "arduinoFrameReply", robotId: m.robotId, id: m.id, ...robot.arduinoSensors() });

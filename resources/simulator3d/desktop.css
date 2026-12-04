@@ -153,6 +153,8 @@ button.primary:hover:not(:disabled), .run-tools button.primary:hover:not(:disabl
 .aqua-values strong { font-size: 23px; color: var(--accent); }
 .aqua-score p { margin: 4px 0; line-height: 1.4; }
 .aqua-score p:empty { display: none; }
+.aqua-ports { display: grid; margin: 4px 0; }
+.aqua-score .aqua-port { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; margin: 1px 0; }
 .aqua-score :is(#aquaStatus, #aquaBest) { color: var(--text); }
 #aquaDemo { margin-top: 8px; }
 .aqua-settings {

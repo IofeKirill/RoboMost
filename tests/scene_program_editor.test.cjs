@@ -284,6 +284,18 @@ test('3D keeps reflected-light defaults on land and passes EV3 program sensor mo
     assert.match(overridden.data.code,/GetColorAmbient\(S1\)/);
 });
 
+test('3D passes both water EV3 paddle motors and both manipulator motors to the native builder', {timeout: 15000}, async t => {
+    const h = await createHost(t);
+    const file = h.entries.openFile = path.join(h.storage, 'cargo.cpp');
+    await writeFile(file, 'int main() { SetMotorPower(A, 50); return 0; }\n');
+    const open = h.scene({kind: 'chooseProgram', controller: 'EV3', robotId: 'robot-1', water: true, devices: {}});
+    await h.waitFor(event => event.action === 'openEditor', open);
+    const run = h.scene({kind: 'run', options: {controller: 'EV3', water: true, ports: [2, 3], motorPorts: [2, 3, 1, 4], devices: {}}});
+    const request = await h.waitFor(event => event.action === 'buildEv3ForScene', run);
+    assert.equal(request.data.water, true);
+    assert.deepEqual(request.data.ports, [2, 3, 1, 4]);
+});
+
 test('3D runs the adopted project path with fresh editor and disk contents', {timeout: 15000}, async t => {
     const h = await createHost(t);
     const picked = h.entries.openFile = path.join(h.storage, 'external.py');

@@ -290,7 +290,7 @@ require('./simulator3d/extension.js').activate(context, vscode, {fullscreen, pyt
     ev3:{async build(file,options,signal) {
         const water=options.water===true;
         const robot=sceneRobot('EV3',options.devices,water);
-        const data={path:file,water,ports:water?options.ports:options.motorPorts??options.ports,devices:options.devices,sensors:robot.sensors};
+        const data={path:file,water,ports:options.motorPorts??options.ports,devices:options.devices,sensors:robot.sensors};
         if(path.extname(file).toLowerCase()==='.rmdiagram'){
             const project=await diagramBuffer(file,'EV3',signal);
             data.code=generateDiagram(project,robot);

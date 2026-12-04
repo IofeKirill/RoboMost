@@ -82,6 +82,7 @@ PortsDialog::PortsDialog(const QJsonObject &robot, QWidget *parent, Scope scope,
       m_portValidator(std::move(portValidator)) {
     m_nxt = robot.value("controller").toString() == "NXT";
     m_spike = robot.value("controller").toString() == "SPIKE";
+    const bool water = robot.value("aqua3D").toBool();
     const bool essential = m_spike && robot["spikeModel"] == "Essential";
     const bool readOnlyRobot = m_scope == Scope::DiagramReadOnlyRobot;
     const QString spikePorts = essential ? QStringLiteral("A–B") : QStringLiteral("A–F");
@@ -128,7 +129,7 @@ PortsDialog::PortsDialog(const QJsonObject &robot, QWidget *parent, Scope scope,
         name->setToolTip(studio::Localization::text("Имя порта в программе: буквы, цифры и _. Например, MOTOR_LEFT."));
         auto *type = m_motorTypes[i] = new QComboBox(motorGroup);
         type->setObjectName("motorType" + port);
-        type->addItem(studio::Localization::text("Не подключён"), "none");
+        if (!water) type->addItem(studio::Localization::text("Не подключён"), "none");
         type->addItem(m_spike ? studio::Localization::text("Большой угловой мотор") : m_nxt ? studio::Localization::text("Мотор NXT") : studio::Localization::text("Большой мотор"), "large");
         if (!m_nxt) type->addItem(m_spike ? studio::Localization::text("Средний угловой мотор") : studio::Localization::text("Средний мотор"), "medium");
         const QString defaultType = (port == leftPort || port == rightPort) ? "large" : "none";
@@ -172,6 +173,23 @@ PortsDialog::PortsDialog(const QJsonObject &robot, QWidget *parent, Scope scope,
         motors->setColumnStretch(3, 1);
     }
     layout->addWidget(motorGroup);
+    if (water) {
+        auto *cargo = new QLabel(this);
+        cargo->setWordWrap(true);
+        const auto updateCargo = [this, cargo] {
+            QStringList freePorts;
+            for (int i = 0; i < m_motorCount; ++i)
+                if (m_motorRoles[i]->currentData().toString() == "aux") freePorts.append(portName(i));
+            cargo->setVisible(freePorts.size() == 2);
+            if (freePorts.size() == 2)
+                cargo->setText(Localization::text("В водной модели выдвижение манипулятора — %1, захват — %2. Свободные от гребных колёс порты назначаются автоматически.")
+                    .arg(freePorts.at(0), freePorts.at(1)));
+        };
+        for (int i = 0; i < m_motorCount; ++i)
+            connect(m_motorRoles[i], qOverload<int>(&QComboBox::currentIndexChanged), this, updateCargo);
+        updateCargo();
+        layout->addWidget(cargo);
+    }
 
     auto *sensorGroup = new QGroupBox(m_spike ? studio::Localization::text("Порты %1 · датчики").arg(spikePorts) : studio::Localization::text("Входы S1–S4 · датчики"));
     auto *sensors = new QGridLayout(sensorGroup);
