@@ -3,7 +3,9 @@
 #include <QBuffer>
 #include <QClipboard>
 #include <QCoreApplication>
+#include <QDateTime>
 #include <QDialogButtonBox>
+#include <QDir>
 #include <QFile>
 #include <QFileDialog>
 #include <QGuiApplication>
@@ -14,6 +16,7 @@
 #include <QKeyEvent>
 #include <QLabel>
 #include <QListWidget>
+#include <QLockFile>
 #include <QMetaEnum>
 #include <QMimeData>
 #include <QNetworkAccessManager>
@@ -21,8 +24,10 @@
 #include <QPlainTextEdit>
 #include <QPixmap>
 #include <QPushButton>
+#include <QSettings>
 #include <QSslError>
 #include <QSslSocket>
+#include <QStandardPaths>
 #include <QTimer>
 #include <QVBoxLayout>
 
@@ -32,6 +37,18 @@ constexpr int maxAttachments = 3;
 constexpr int maxAttachmentBytes = 10 * 1024 * 1024;
 constexpr int maxDescriptionLength = 4000;
 constexpr int replyTimeoutMs = 45000;
+constexpr qint64 sendIntervalMs = 5 * 60 * 1000;
+const auto nextSendKey = QStringLiteral("feedback/nextSendUtcMs");
+
+bool wasDefinitelyRejected(int status, QNetworkReply::NetworkError error, const QString &serverError) {
+    if (status > 0) {
+        return (status >= 400 && status < 500 && status != 429) ||
+               (status >= 500 && serverError == QStringLiteral("mail_unavailable"));
+    }
+    return error == QNetworkReply::HostNotFoundError || error == QNetworkReply::ConnectionRefusedError ||
+           error == QNetworkReply::SslHandshakeFailedError || error == QNetworkReply::ProxyNotFoundError ||
+           error == QNetworkReply::ProxyConnectionRefusedError || error == QNetworkReply::ProxyAuthenticationRequiredError;
+}
 
 bool supportedImageSize(const QSize &size) {
     return size.isValid() && qint64(size.width()) * size.height() <= 24'000'000;
@@ -121,6 +138,8 @@ FeedbackDialog::FeedbackDialog(const QUrl &endpoint, const QString &mode, const 
     m_description->setFocus();
 }
 
+FeedbackDialog::~FeedbackDialog() = default;
+
 bool FeedbackDialog::eventFilter(QObject *object, QEvent *event) {
     if ((event->type() == QEvent::KeyPress || event->type() == QEvent::ShortcutOverride) &&
         static_cast<QKeyEvent *>(event)->matches(QKeySequence::Paste) &&
@@ -202,6 +221,44 @@ void FeedbackDialog::addScreenshot(const QByteArray &bytes, const QString &mime,
     updateAttachmentControls();
 }
 
+bool FeedbackDialog::reserveSend() {
+    const auto unavailable = tr("Не удалось проверить время последней отправки. Попробуйте ещё раз.");
+    const auto directory = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
+    if (directory.isEmpty() || !QDir().mkpath(directory)) {
+        m_status->setText(unavailable);
+        return false;
+    }
+    auto lock = std::make_unique<QLockFile>(QDir(directory).filePath(QStringLiteral("feedback-send.lock")));
+    lock->setStaleLockTime(0);
+    if (!lock->tryLock()) {
+        m_status->setText(lock->error() == QLockFile::LockFailedError
+            ? tr("Другое сообщение уже отправляется. Дождитесь ответа сайта.")
+            : unavailable);
+        return false;
+    }
+
+    QSettings settings;
+    settings.sync();
+    const auto now = QDateTime::currentMSecsSinceEpoch();
+    const auto nextSend = settings.value(nextSendKey).toLongLong();
+    if (nextSend > now) {
+        const auto seconds = (nextSend - now + 999) / 1000;
+        m_status->setText(tr("Следующее сообщение можно отправить через %1:%2.")
+            .arg(seconds / 60).arg(seconds % 60, 2, 10, QLatin1Char('0')));
+        return false;
+    }
+
+    // Reserve the interval before the request so closing the dialog cannot duplicate an accepted report.
+    settings.setValue(nextSendKey, now + sendIntervalMs);
+    settings.sync();
+    if (settings.status() != QSettings::NoError) {
+        m_status->setText(unavailable);
+        return false;
+    }
+    m_sendLock = std::move(lock);
+    return true;
+}
+
 void FeedbackDialog::send() {
     if (!m_send->isEnabled()) return;
     const auto description = m_description->toPlainText().trimmed();
@@ -235,6 +292,7 @@ void FeedbackDialog::send() {
         const auto host = QUrl::toAce(m_endpoint.host());
         if (!host.isEmpty()) request.setPeerVerifyName(QString::fromLatin1(host));
     }
+    if (!reserveSend()) return;
     m_send->setEnabled(false);
     m_contents->setEnabled(false);
     m_status->setText(tr("Отправляю сообщение…"));
@@ -263,7 +321,19 @@ void FeedbackDialog::finishReply(QNetworkReply *reply) {
     const auto response = QJsonDocument::fromJson(bytes).object();
     const auto serverError = response.value("error").toString().simplified().left(120);
     const auto networkError = reply->error();
-    if (networkError == QNetworkReply::NoError && status == 200 && response.value("ok").toBool()) {
+    const bool sent = networkError == QNetworkReply::NoError && status == 200 && response.value("ok").toBool();
+    if (sent) {
+        QSettings settings;
+        settings.setValue(nextSendKey, QDateTime::currentMSecsSinceEpoch() + sendIntervalMs);
+        settings.sync();
+    }
+    if (wasDefinitelyRejected(status, networkError, serverError)) {
+        QSettings settings;
+        settings.remove(nextSendKey);
+        settings.sync();
+    }
+    m_sendLock.reset();
+    if (sent) {
         m_status->setText(tr("Сообщение отправлено."));
         return;
     }
