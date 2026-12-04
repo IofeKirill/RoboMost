@@ -1181,6 +1181,13 @@ void MainWindow::refreshRobotMemory() {
 
 void MainWindow::configureZMPorts(const QJsonObject &robot, BlocksEditor *diagram, CodeEditor *code,
                                   const ApplyPortDevices &applyRobot) {
+    for (auto *existing : findChildren<QDialog *>(QStringLiteral("zmPortsDialog"))) {
+        if (!existing->isVisible()) continue;
+        existing->showNormal();
+        existing->raise();
+        existing->activateWindow();
+        return;
+    }
     const bool programAliases = diagram || code;
     const auto storedNames = code ? QJsonValue(ProgramPortNames::read(code, robot))
         : diagram ? diagram->project().value("portNames") : QJsonValue();
@@ -1192,12 +1199,12 @@ void MainWindow::configureZMPorts(const QJsonObject &robot, BlocksEditor *diagra
     const auto driveReversals = robot.value("driveMotorReverse").toArray();
     const bool threeD = robot.value("simulation3D").toBool();
     const bool water = robot.value("aqua3D").toBool();
-    QDialog dialog(this);
-    dialog.setObjectName("zmPortsDialog");
-    dialog.setWindowTitle(studio::Localization::text("Устройства и порты · ") + robot.value("controller").toString());
-    dialog.resize(programAliases ? 750 : 600, 620);
-    auto *layout = new QVBoxLayout(&dialog);
-    auto *scroll = new QScrollArea(&dialog);
+    auto *dialog = new QDialog(this);
+    dialog->setObjectName("zmPortsDialog");
+    dialog->setWindowTitle(studio::Localization::text("Устройства и порты · ") + robot.value("controller").toString());
+    dialog->resize(programAliases ? 750 : 600, 620);
+    auto *layout = new QVBoxLayout(dialog);
+    auto *scroll = new QScrollArea(dialog);
     scroll->setWidgetResizable(true);
     scroll->setFrameShape(QFrame::NoFrame);
     auto *body = new QWidget(scroll);
@@ -1250,16 +1257,16 @@ void MainWindow::configureZMPorts(const QJsonObject &robot, BlocksEditor *diagra
                     .arg(freePorts.at(0), freePorts.at(1)));
         };
         for (auto *port : motorPorts)
-            connect(port, qOverload<int>(&QComboBox::currentIndexChanged), &dialog, updateCargo);
+            connect(port, qOverload<int>(&QComboBox::currentIndexChanged), dialog, updateCargo);
         updateCargo();
         motorLayout->addRow(cargo);
     }
     content->addWidget(motorGroup);
 
-    QMap<int, QJsonObject> sensors;
+    auto sensors = std::make_shared<QMap<int, QJsonObject>>();
     for (const auto &value : robot.value("sensors").toArray()) {
         const auto sensor = value.toObject();
-        sensors[sensor.value("port").toInt()] = sensor;
+        (*sensors)[sensor.value("port").toInt()] = sensor;
     }
     const auto definitions = SensorCatalog::forRobot(robot);
     const auto hasAngle = [](const QString &kind) { return kind == "light" || kind == "color"; };
@@ -1296,7 +1303,6 @@ void MainWindow::configureZMPorts(const QJsonObject &robot, BlocksEditor *diagra
     auto *lightingLayout = new QVBoxLayout(lighting.second);
     auto *lightingPort = new QComboBox(lighting.second);
     lightingLayout->addWidget(lightingPort);
-    SensorPropertiesEditor *lightingEditor = nullptr;
 
     const auto details = section(tr("Подробности портов"));
     auto *detailsLayout = new QVBoxLayout(details.second);
@@ -1320,7 +1326,7 @@ void MainWindow::configureZMPorts(const QJsonObject &robot, BlocksEditor *diagra
     connect(selectedPort, qOverload<int>(&QComboBox::currentIndexChanged), placements, &QStackedWidget::setCurrentIndex);
 
     for (int port = 1; port <= sensorCount; ++port) {
-        const auto sensor = sensors.value(port);
+        const auto sensor = sensors->value(port);
         const auto label = QString("P%1").arg(port);
         auto *type = new QComboBox(sensorGroup);
         for (const auto &info : definitions) {
@@ -1328,11 +1334,12 @@ void MainWindow::configureZMPorts(const QJsonObject &robot, BlocksEditor *diagra
             if (threeD && QStringList{"sound", "nfc", "rf", "iot"}.contains(info.id)) continue;
             const auto controller = robot.value("controller").toString();
             if (threeD && info.id == "ai_camera" && !(controller == "E7" ? port >= 7 : port == sensorCount)) continue;
-            type->addItem(Localization::displayText(info.title), info.id);
+            if (type->findData(info.id) < 0)
+                type->addItem(Localization::displayText(info.title), info.id);
         }
         type->setCurrentIndex(qMax(0, type->findData(sensor.value("type").toString())));
         type->setAccessibleName(label + studio::Localization::text(" · устройство"));
-        auto *height = new ScrollSafeSpinBox<QSpinBox>(sensorGroup);
+        auto *height = new SensorHeightSpinBox(sensorGroup);
         height->setRange(1, 5);
         auto optical = sensor;
         optical["platform"] = "zmrobo";
@@ -1358,7 +1365,7 @@ void MainWindow::configureZMPorts(const QJsonObject &robot, BlocksEditor *diagra
             }
             mode->setVisible(mode->count() > 1);
         };
-        connect(type, qOverload<int>(&QComboBox::currentIndexChanged), &dialog, refreshMode);
+        connect(type, qOverload<int>(&QComboBox::currentIndexChanged), dialog, refreshMode);
         refreshMode();
 
         auto *page = new QWidget(placements);
@@ -1390,28 +1397,27 @@ void MainWindow::configureZMPorts(const QJsonObject &robot, BlocksEditor *diagra
             direction->setVisible(hasAngle(kind));
             height->setVisible(kind == "line" || (hasAngle(kind) && direction->currentData() == "down"));
         };
-        connect(type, qOverload<int>(&QComboBox::currentIndexChanged), &dialog, refreshGeometry);
-        connect(direction, qOverload<int>(&QComboBox::currentIndexChanged), &dialog, refreshGeometry);
+        connect(type, qOverload<int>(&QComboBox::currentIndexChanged), dialog, refreshGeometry);
+        connect(direction, qOverload<int>(&QComboBox::currentIndexChanged), dialog, refreshGeometry);
         refreshGeometry();
     }
 
-    const auto showLightingEditor = [&] {
-        delete lightingEditor;
-        lightingEditor = nullptr;
+    const auto showLightingEditor = [=] {
+        delete lighting.second->findChild<SensorPropertiesEditor *>();
         const int port = lightingPort->currentData().toInt();
         if (port < 1 || port > rows.size()) return;
-        auto sensor = sensors.value(port);
+        auto sensor = sensors->value(port);
         sensor["port"] = port;
         sensor["type"] = rows.at(port - 1).type->currentData().toString();
         sensor["platform"] = "zmrobo";
-        lightingEditor = new SensorPropertiesEditor(sensor, lighting.second, true, false);
+        auto *lightingEditor = new SensorPropertiesEditor(sensor, lighting.second, true, false);
         lightingLayout->addWidget(lightingEditor);
-        connect(lightingEditor, &SensorPropertiesEditor::changed, &dialog, [&, port] {
+        connect(lightingEditor, &SensorPropertiesEditor::changed, dialog, [sensors, lightingEditor, port] {
             QJsonObject updated;
-            if (lightingEditor->configuration(&updated)) sensors[port]["settings"] = updated.value("settings");
+            if (lightingEditor->configuration(&updated)) (*sensors)[port]["settings"] = updated.value("settings");
         });
     };
-    const auto refreshLighting = [&] {
+    const auto refreshLighting = [=] {
         const int previous = lightingPort->currentData().toInt();
         const QSignalBlocker guard(lightingPort);
         lightingPort->clear();
@@ -1426,19 +1432,19 @@ void MainWindow::configureZMPorts(const QJsonObject &robot, BlocksEditor *diagra
         lighting.second->setVisible(lightingPort->count() > 0 && lighting.first->isChecked());
         showLightingEditor();
     };
-    connect(lightingPort, qOverload<int>(&QComboBox::currentIndexChanged), &dialog, showLightingEditor);
+    connect(lightingPort, qOverload<int>(&QComboBox::currentIndexChanged), dialog, showLightingEditor);
     for (const auto &row : rows)
-        connect(row.type, qOverload<int>(&QComboBox::currentIndexChanged), &dialog, refreshLighting);
+        connect(row.type, qOverload<int>(&QComboBox::currentIndexChanged), dialog, refreshLighting);
     refreshLighting();
     if (programAliases) {
         auto *hint = new QLabel(diagram ? tr("Имена портов сохраняются в блок-схеме.")
-                                        : tr("Имена портов сохраняются в программе."), &dialog);
+                                        : tr("Имена портов сохраняются в программе."), dialog);
         hint->setWordWrap(true);
         content->addWidget(hint);
     }
     content->addStretch();
 
-    const auto readProgramNames = [&] {
+    const auto readProgramNames = [motorNames, rows] {
         QJsonObject motors, sensorAliases;
         for (int i = 0; i < motorNames.size(); ++i)
             motors[ZMRobotData::portName(i)] = motorNames.at(i)->text().trimmed();
@@ -1448,15 +1454,30 @@ void MainWindow::configureZMPorts(const QJsonObject &robot, BlocksEditor *diagra
     };
     const auto initialNames = programAliases ? readProgramNames() : QJsonObject{};
 
-    auto *status = new QLabel(&dialog);
+    auto *status = new QLabel(dialog);
     status->setWordWrap(true);
     layout->addWidget(status);
-    auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, dialog);
     buttons->button(QDialogButtonBox::Ok)->setText(studio::Localization::text("Применить"));
     buttons->button(QDialogButtonBox::Cancel)->setText(studio::Localization::text("Отмена"));
     layout->addWidget(buttons);
-    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
-    connect(buttons, &QDialogButtonBox::accepted, &dialog, [&] {
+    const QPointer<CodeEditor> targetCode(code);
+    const QPointer<BlocksEditor> targetDiagram(diagram);
+    const bool modeless = code != nullptr;
+    const auto path = code ? code->property("path").toString() : QString();
+    const auto staleSettings = Localization::text("Настройки изменились. Закрой окно и открой «Устройства и порты» снова.");
+    connect(buttons, &QDialogButtonBox::rejected, dialog, &QDialog::reject);
+    connect(buttons, &QDialogButtonBox::accepted, dialog,
+            [this, dialog, status, targetCode, targetDiagram, modeless, path, staleSettings, motorPorts, motorReversals,
+             motorNames, robot, car, drive, rows, sensors, hasAngle, programAliases, readProgramNames, initialNames, applyRobot] {
+        if (modeless && (!targetCode || m_editors->indexOf(targetCode) < 0 || targetCode->property("path").toString() != path)) {
+            status->setText(staleSettings);
+            return;
+        }
+        if (modeless && (m_running || !m_processes.isEmpty())) {
+            status->setText(tr("Останови программу перед изменением подключений."));
+            return;
+        }
         const auto left = motorPorts.at(0)->currentData().toString();
         const auto right = motorPorts.at(1)->currentData().toString();
         QSet<QString> assigned;
@@ -1496,7 +1517,7 @@ void MainWindow::configureZMPorts(const QJsonObject &robot, BlocksEditor *diagra
             const auto &row = rows.at(i);
             const auto type = row.type->currentData().toString();
             if (type == "none") continue;
-            auto sensor = sensors.value(i + 1);
+            auto sensor = sensors->value(i + 1);
             sensor["port"] = i + 1;
             sensor["type"] = type;
             sensor["mode"] = row.mode->currentData().toString();
@@ -1512,14 +1533,27 @@ void MainWindow::configureZMPorts(const QJsonObject &robot, BlocksEditor *diagra
             connected.append(sensor);
         }
         next["sensors"] = connected;
-        const auto programNames = programAliases ? readProgramNames() : QJsonObject{};
+        auto programNames = programAliases ? readProgramNames() : QJsonObject{};
+        const bool changedNames = programNames != initialNames;
+        if (targetCode) {
+            const auto namesInEditor = ProgramPortNames::read(targetCode, robot);
+            for (const auto *group : {"motorNames", "sensorNames"}) {
+                auto aliases = programNames.value(group).toObject();
+                const auto initialAliases = initialNames.value(group).toObject();
+                const auto currentAliases = namesInEditor.value(group).toObject();
+                for (auto entry = aliases.begin(); entry != aliases.end(); ++entry)
+                    if (entry.value() == initialAliases.value(entry.key()))
+                        entry.value() = currentAliases.value(entry.key()).toString();
+                programNames[group] = aliases;
+            }
+        }
         auto aliasConfiguration = next;
         if (programAliases) {
             aliasConfiguration["motorNames"] = programNames.value("motorNames");
             aliasConfiguration["sensorNames"] = programNames.value("sensorNames");
         }
         auto error = PythonPortDeclarations::validatePortNames(aliasConfiguration);
-        if (diagram && programNames != initialNames && error.isEmpty()) {
+        if (targetDiagram && changedNames && error.isEmpty()) {
             for (const auto &group : programNames)
                 for (const auto &name : group.toObject())
                     if (name.toString().contains(','))
@@ -1529,24 +1563,41 @@ void MainWindow::configureZMPorts(const QJsonObject &robot, BlocksEditor *diagra
             status->setText(Localization::displayText(error));
             return;
         }
-        const auto codeUpdate = code
-            ? ProgramPortNames::prepareDevices(code, next, programNames, programNames != initialNames)
+        const auto codeUpdate = targetCode
+            ? ProgramPortNames::prepareDevices(targetCode, next, programNames, changedNames)
             : PortDeclarationUpdate{};
         if (!codeUpdate.error.isEmpty()) {
             status->setText(Localization::displayText(codeUpdate.error));
             return;
         }
-        if (applyRobot(next)) {
-            if (diagram && programNames != initialNames) diagram->setProgramPortNames(programNames);
-            if (diagram) diagram->setDeviceConfiguration(next);
-            if (diagram) diagram->setRobotConfiguration(next);
-            if (code) ProgramPortNames::apply(code,
-                ProgramPortNames::prepareDevices(code, next, programNames, programNames != initialNames), programNames, next);
-            synchronizePortDeclarations();
-            dialog.accept();
+        const QPointer<QDialog> dialogGuard(dialog);
+        const bool applied = applyRobot(next);
+        if (!dialogGuard) return;
+        if (!applied) {
+            if (modeless) status->setText(staleSettings);
+            return;
         }
+        if (targetDiagram) {
+            if (changedNames) targetDiagram->setProgramPortNames(programNames);
+            targetDiagram->setDeviceConfiguration(next);
+            targetDiagram->setRobotConfiguration(next);
+        }
+        if (targetCode) ProgramPortNames::apply(targetCode,
+            ProgramPortNames::prepareDevices(targetCode, next, programNames, changedNames), programNames, next);
+        synchronizePortDeclarations();
+        dialog->accept();
     });
-    dialog.exec();
+    if (modeless) {
+        dialog->setAttribute(Qt::WA_DeleteOnClose);
+        connect(code, &QObject::destroyed, dialog, &QDialog::reject);
+        connect(m_stack, &QStackedWidget::currentChanged, dialog, [this, dialog] {
+            if (m_stack->currentWidget() != m_workspace) dialog->reject();
+        });
+        dialog->show();
+    } else {
+        dialog->exec();
+        delete dialog;
+    }
 }
 
 QJsonArray MainWindow::textCommandCatalog(const QJsonObject &robot, bool includeReference) const {

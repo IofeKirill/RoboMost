@@ -39,6 +39,8 @@ class World final : public QObject {
     QJsonValue spikeCommand(int robotId, const QString &op, const QJsonArray &args, QString *error = nullptr);
     QJsonObject zmMetadata(int robotId) const;
     QJsonValue zmCommand(int robotId, const QString &op, const QJsonArray &args, QString *error = nullptr);
+    QImage zmDisplayImage(int robotId) const;
+    void updateZmDisplay(int robotId, const QJsonObject &command);
     void step(double seconds);
     void reset();
     void restartRelayAttempt();
@@ -96,6 +98,9 @@ class World final : public QObject {
         QMap<int,QByteArray> nxtI2CConfig;
         QJsonArray screen;
         QString screenFrame;
+        QImage zmDisplay;
+        QColor zmDisplayBackground = Qt::black;
+        QMap<int, QRect> zmDisplayRows;
         std::array<int, 6> pressCounts{}, releaseCounts{};
         QMap<int, QString> sensorModes;
         std::array<int, 8> touchBumps{};

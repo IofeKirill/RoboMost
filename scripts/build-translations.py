@@ -69,6 +69,8 @@ def write_installer_catalog(installer, english):
     for key, source in strings.items():
         target = english.get(source, source).replace('"', "$\\\"")
         target = target.replace("\r", "$\\r").replace("\n", "$\\n")
+        source = source.replace("RoboMost Alpha", "${APP}")
+        target = target.replace("RoboMost Alpha", "${APP}")
         lines += [f'LangString {key} ${{LANG_RUSSIAN}} "{source}"',
                   f'LangString {key} ${{LANG_ENGLISH}} "{target}"']
     installer.with_suffix(".nsh").write_text("\n".join(lines) + "\n", encoding="utf-8-sig")

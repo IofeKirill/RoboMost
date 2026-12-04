@@ -14,6 +14,7 @@ endif()
 find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Core Gui Widgets Network)
 find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Core Gui Widgets Network)
 option(ROBOMOST_ALPHA "Use the isolated RoboMost alpha profile" OFF)
+option(ROBOMOST_BETA "Use the isolated RoboMost 0.5.0 beta profile" OFF)
 set(ROBOMOST_WINDOWS_VERSION "0.4.5")
 set(ROBOMOST_DESKTOP_VERSION "${PROJECT_VERSION}")
 if(WIN32)
@@ -91,6 +92,7 @@ set(STUDIO_EV3_VM_SOURCES src/app/EV3VmCompiler.h src/app/EV3VmCompiler.cpp
 add_executable(EV3Studio
  src/app/Simulation3DPage.h src/app/Simulation3DPage.cpp
  src/main.cpp src/app/MainWindow.h src/app/MainWindow.cpp src/app/MainWindowFiles.cpp src/app/MainWindowPlatforms.cpp src/app/MainWindowWorkspace.cpp src/app/MainWindowImport.cpp
+ src/app/MainWindowOnboarding.cpp src/ui/GuidedTour.h src/ui/GuidedTour.cpp
  src/app/OwnershipNotice.h src/app/OwnershipNotice.cpp
  src/app/ProjectImport.h src/app/ProjectImport.cpp
  src/app/InstallationCleanup.h src/app/InstallationCleanup.cpp
@@ -137,7 +139,12 @@ if(APPLE)
   MACOSX_BUNDLE_BUNDLE_NAME "RoboMost"
   MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
   MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}")
- if(ROBOMOST_ALPHA)
+ if(ROBOMOST_BETA)
+  set_target_properties(EV3Studio PROPERTIES
+   MACOSX_BUNDLE_GUI_IDENTIFIER "org.robostudio.robomost.beta"
+   MACOSX_BUNDLE_BUNDLE_VERSION "0.5.0"
+   MACOSX_BUNDLE_SHORT_VERSION_STRING "0.5.0")
+ elseif(ROBOMOST_ALPHA)
   set_target_properties(EV3Studio PROPERTIES MACOSX_BUNDLE_GUI_IDENTIFIER "org.robostudio.robomost.alpha")
  else()
   set_target_properties(EV3Studio PROPERTIES MACOSX_BUNDLE_GUI_IDENTIFIER "org.robostudio.robomost")
@@ -165,6 +172,9 @@ endif()
 if(WIN32)
  enable_language(RC)
  target_sources(EV3Studio PRIVATE resources/icons/robomost.rc)
+ if(ROBOMOST_BETA)
+  set_property(SOURCE resources/icons/robomost.rc APPEND PROPERTY COMPILE_DEFINITIONS ROBOMOST_BETA=1)
+ endif()
  target_include_directories(EV3Studio PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/resources/icons)
  set_target_properties(EV3Studio PROPERTIES WIN32_EXECUTABLE TRUE)
  target_link_libraries(EV3Studio PRIVATE setupapi hid ws2_32 winmm ole32 user32 advapi32)
@@ -713,7 +723,7 @@ if(BUILD_TESTING)
  if(WIN32)
   target_link_libraries(studio_workspace_test_objects PUBLIC setupapi hid ws2_32 winmm ole32 user32 advapi32)
  endif()
- set(STUDIO_WORKSPACE_FLOWS workspace project_import view_connection_ui panel_lifecycle welcome_ui shared_world folder_workspace)
+ set(STUDIO_WORKSPACE_FLOWS workspace project_import view_connection_ui panel_lifecycle welcome_ui shared_world folder_workspace guided_tour)
  if(TARGET Qt${QT_VERSION_MAJOR}::WebEngineWidgets AND TARGET Qt${QT_VERSION_MAJOR}::WebChannel)
   list(APPEND STUDIO_WORKSPACE_FLOWS controller_creation)
  endif()

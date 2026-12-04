@@ -26,6 +26,13 @@ template<class F> bool until(F condition, int ms = 5000) {
     while (!condition() && clock.elapsed() < ms) { QCoreApplication::processEvents(QEventLoop::AllEvents, 10); QThread::msleep(1); }
     return condition();
 }
+bool anyPixelOtherThan(const QImage &image, const QRect &area, QRgb background) {
+    const auto visible = area.intersected(image.rect());
+    for (int y = visible.top(); y <= visible.bottom(); ++y)
+        for (int x = visible.left(); x <= visible.right(); ++x)
+            if (image.pixel(x, y) != background) return true;
+    return false;
+}
 }
 
 int main(int argc, char **argv) {
@@ -163,9 +170,6 @@ int main(int argc, char **argv) {
     check(!runner.running(), "Completed interpreter is released");
     const auto nestedDirectory = directory.filePath("programs");
     check(QDir().mkpath(nestedDirectory), "Project can store scripts in a subdirectory");
-    QStringList displayed;
-    QObject::connect(&runner, &PythonRunner::displayChanged, &app,
-                     [&](int, const QString &, const QString &text) { displayed << text; });
     completed = 0;
     const auto writeReadings = QStringLiteral(
         "import rcu\nimport sensor\n"
@@ -188,8 +192,48 @@ int main(int argc, char **argv) {
         "        rcu.SetDisplayString(row, line.rstrip('\\r\\n'), 0xffe0, 0)\n");
     check(runner.start(0, directory.filePath("display.py"), displayReadings, &reason, directory.path()) &&
           until([&] { return completed == 1; }) && success, "A separate interpreter reads the shared file");
-    check(displayed.size() == 11 && displayed.first() == "first" && displayed.last().toDouble() > 0,
-          "All ten sensor readings appear on the virtual controller screen");
+    const auto recordedScreen = world.zmDisplayImage(0);
+    bool allRowsVisible = recordedScreen.size() == QSize(240, 320);
+    for (int row = 0; row < 11; ++row)
+        allRowsVisible = allRowsVisible && anyPixelOtherThan(recordedScreen, QRect(0, row * 16, 240, 16), qRgb(0, 0, 0));
+    check(allRowsVisible, "The heading and ten sensor readings appear on independent E6 screen rows");
+
+    const auto lcd = [&](const QString &source) {
+        completed = 0;
+        check(runner.start(0, filename, "import rcu\n" + source, &reason) &&
+                  until([&] { return completed == 1; }) && success && errors == 0,
+              "LCD program completes through the real planar Python worker");
+        return world.zmDisplayImage(0);
+    };
+    const auto referenceRows = lcd("rcu.SetDisplayString(1, 'X')\nrcu.SetDisplayString(2, 'Статично')\n");
+    const auto refreshedRows = lcd("rcu.SetDisplayString(2, 'Статично')\n"
+                                   "for i in range(80):\n    rcu.SetDisplayString(1, 'OLD LONG TEXT')\n"
+                                   "rcu.SetDisplayString(1, 'X')\n");
+    check(!refreshedRows.isNull() && refreshedRows == referenceRows,
+          "More than 65 writes to one row preserve the other row and erase the obsolete tail");
+
+    const auto cleared = lcd("rcu.SetDisplayString(1, 'OLD TEXT')\nrcu.SetLCDClear(0x001f)\n");
+    check(!cleared.isNull() && !anyPixelOtherThan(cleared, cleared.rect(), qRgb(0, 0, 255)),
+          "Clearing E6 erases the entire old screen and applies RGB565 blue");
+
+    const auto colorsAndFonts = lcd("rcu.SetLCDClear(0x001f)\nrcu.SetFontSize(2)\n"
+                                    "rcu.SetDisplayStringXY(20, 40, 'A', 0xf800, 0x07e0, 0)\n"
+                                    "rcu.SetFontSize(0)\nrcu.SetDisplayStringXY(20, 130, 'A', 0xf800, 0xffff, 1)\n"
+                                    "rcu.SetDisplayVarXY(50, 180, 42, 0xffe0, 0x0000)\n");
+    if (colorsAndFonts.size() == QSize(240, 320)) {
+        const auto colorAt = [&](int x, int y) { return colorsAndFonts.pixel(x, y); };
+        check(colorAt(19, 40) == qRgb(0, 0, 255) && colorAt(20, 40) == qRgb(0, 255, 0) &&
+              colorAt(20, 103) == qRgb(0, 255, 0) && colorAt(20, 104) == qRgb(0, 0, 255) &&
+              anyPixelOtherThan(colorsAndFonts, QRect(20, 40, 32, 64), qRgb(0, 255, 0)),
+              "XY text uses RGB565 colors and a 64-pixel font cell at the specified origin");
+        check(colorAt(20, 130) == qRgb(0, 0, 255) &&
+              anyPixelOtherThan(colorsAndFonts, QRect(20, 130, 8, 16), qRgb(0, 0, 255)) &&
+              colorAt(50, 180) == qRgb(0, 0, 0) &&
+              anyPixelOtherThan(colorsAndFonts, QRect(50, 180, 16, 16), qRgb(0, 0, 0)),
+              "Transparent text keeps the old background, and XY numeric output paints at its own coordinates");
+    } else {
+        check(false, "E6 graphical output provides the expected portrait display");
+    }
     completed = 0;
     check(runner.start(0, filename, "import motor\nmotor.SetMotorCode(1)\nmotor.SetMotorAngleDelay(1,30,40)\nprint('ANGLE', motor.GetMotorCode(1))\n", &reason), "Blocking encoder target starts");
     check(until([&] { return completed == 1; }) && success && errors == 0, "Blocking angle completes through shared model clock and target registers");

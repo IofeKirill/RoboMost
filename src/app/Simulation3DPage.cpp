@@ -136,6 +136,7 @@ Simulation3DPage::Simulation3DPage(QWidget *parent)
             if (kind == "ready") {
                 m_frontendReady = true;
                 QTimer::singleShot(0, this, &Simulation3DPage::deliverPending);
+                emit frontendReady();
             } else if (kind == "desktopProjectRestored") {
                 if (data.value("requestId").toInt() == m_projectLoadId) {
                     m_projectLoadId = 0;

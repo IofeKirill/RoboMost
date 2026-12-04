@@ -16,6 +16,7 @@
 #include "sim/UnoRobotGeometry.h"
 #include "sim/World.h"
 #include "sim/ZMRobotData.h"
+#include "ui/Theme.h"
 
 namespace {
 void check(bool value, const QString &message) {
@@ -47,6 +48,173 @@ void save(studio::MainWindow &window) {
         }
     }
     check(false, "Ctrl+S action is available");
+}
+
+void checkModelessZMPorts(studio::MainWindow &window) {
+    auto *devices = window.findChild<QAction *>("devicesPortsAction");
+    auto *code = window.editor();
+    check(devices && devices->isEnabled() && code, "The active E6 code tab exposes device settings");
+    const auto openPorts = [&] {
+        // A modal regression must fail the assertion instead of hanging the test.
+        QTimer::singleShot(0, &window, [] {
+            if (auto *modal = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+                modal && modal->objectName() == "zmPortsDialog") modal->reject();
+        });
+        devices->trigger();
+        const QPointer<QDialog> dialog(window.findChild<QDialog *>("zmPortsDialog"));
+        check(dialog && dialog->isVisible() && dialog->windowModality() == Qt::NonModal &&
+                  QApplication::activeModalWidget() != dialog,
+              "Opening E6 ports returns immediately with a non-modal window");
+        return dialog;
+    };
+    auto dialog = openPorts();
+    auto *alias = dialog->findChild<QLineEdit *>("motorNameA");
+    check(alias, "The first motor exposes a program alias input");
+    window.activateWindow();
+    code->setFocus();
+    QApplication::processEvents();
+    check(code->hasFocus() && dialog->isVisible(), "The code editor takes focus while ports remain open");
+    code->appendPlainText("# edit made while ports were open\nprint('COPIED_MOTOR')\n");
+    auto selection = code->textCursor();
+    const QString identifier = "COPIED_MOTOR";
+    const int start = code->toPlainText().indexOf(identifier);
+    check(start >= 0, "The editor contains the alias to copy");
+    selection.setPosition(start);
+    selection.setPosition(start + identifier.size(), QTextCursor::KeepAnchor);
+    code->setTextCursor(selection);
+    QKeyEvent copy(QEvent::KeyPress, Qt::Key_C, Qt::ControlModifier);
+    QApplication::sendEvent(code, &copy);
+    check(QApplication::clipboard()->text() == identifier, "Ctrl+C copies from the still-active code buffer");
+    dialog->activateWindow();
+    alias->setFocus();
+    QApplication::processEvents();
+    alias->selectAll();
+    QKeyEvent paste(QEvent::KeyPress, Qt::Key_V, Qt::ControlModifier);
+    QApplication::sendEvent(alias, &paste);
+    check(alias->hasFocus() && alias->text() == identifier && dialog->isVisible(),
+          "Ctrl+V pastes into the program alias without closing the ports window");
+    devices->trigger();
+    check(window.findChildren<QDialog *>("zmPortsDialog").size() == 1 && alias->text() == identifier,
+          "Opening device settings again raises the existing draft");
+
+    QComboBox *sensor = nullptr;
+    QSpinBox *height = nullptr;
+    for (auto *combo : dialog->findChildren<QComboBox *>())
+        if (combo->accessibleName() == "P1 · устройство") sensor = combo;
+    for (auto *spin : dialog->findChildren<QSpinBox *>())
+        if (spin->accessibleName() == "P1 · высота") height = spin;
+    auto *buttons = dialog->findChild<QDialogButtonBox *>();
+    check(sensor && sensor->findData("light") >= 0 && height && buttons, "The E6 sensor controls are available");
+    const auto absent = sensor->itemText(sensor->findData("none"));
+    int emptyEntries = 0;
+    for (int i = 0; i < sensor->count(); ++i)
+        if (sensor->itemText(i) == absent) ++emptyEntries;
+    check(!absent.isEmpty() && emptyEntries == 1, "A sensor picker has exactly one disconnected option");
+    sensor->setCurrentIndex(sensor->findData("light"));
+    height->setValue(3);
+    const bool originalLight = studio::Theme::isLight();
+    const auto originalAccent = studio::Theme::isBlue() ? studio::Theme::Accent::Blue : studio::Theme::Accent::Green;
+    QRect up, down;
+    for (const bool light : {true, false}) {
+        studio::Theme::apply(light, studio::Theme::Accent::Green);
+        QApplication::processEvents();
+        QStyleOptionSpinBox options;
+        options.initFrom(height);
+        options.frame = height->hasFrame();
+        options.buttonSymbols = height->buttonSymbols();
+        const auto buttonRect = [&](QStyle::SubControl subControl) {
+            return height->style()->subControlRect(QStyle::CC_SpinBox, &options, subControl, height);
+        };
+        up = buttonRect(QStyle::SC_SpinBoxUp);
+        down = buttonRect(QStyle::SC_SpinBoxDown);
+        const auto rendered = height->grab().toImage();
+        const auto foreground = height->palette().color(QPalette::ButtonText);
+        const auto arrowVisible = [&](const QRect &button) {
+            int foregroundPixels = 0;
+            const auto scale = rendered.devicePixelRatio();
+            const QRectF sample(QPointF(button.topLeft()) * scale, QSizeF(button.size()) * scale);
+            const auto area = sample.toAlignedRect().intersected(rendered.rect());
+            for (int y = area.top(); y <= area.bottom(); ++y) {
+                for (int x = area.left(); x <= area.right(); ++x) {
+                    const auto pixel = rendered.pixelColor(x, y);
+                    if (std::abs(pixel.red() - foreground.red()) + std::abs(pixel.green() - foreground.green()) +
+                        std::abs(pixel.blue() - foreground.blue()) < 120) ++foregroundPixels;
+                }
+            }
+            return foregroundPixels >= 3;
+        };
+        check(arrowVisible(up) && arrowVisible(down), "Both sensor height arrows are visible in light and dark themes");
+    }
+    const auto clickHeight = [height](const QPoint &point) {
+        for (const auto kind : {QEvent::MouseButtonPress, QEvent::MouseButtonRelease}) {
+            QMouseEvent mouse(kind, point, height->mapToGlobal(point), Qt::LeftButton,
+                              kind == QEvent::MouseButtonPress ? Qt::LeftButton : Qt::NoButton, Qt::NoModifier);
+            QApplication::sendEvent(height, &mouse);
+        }
+    };
+    clickHeight(up.center());
+    check(height->value() == 4, "Clicking the upper sensor height arrow increments the value");
+    clickHeight(down.center());
+    check(height->value() == 3, "Clicking the lower sensor height arrow decrements the value");
+    studio::Theme::apply(originalLight, originalAccent);
+    buttons->button(QDialogButtonBox::Ok)->click();
+    check((!dialog || !dialog->isVisible()) && code->source().contains("COPIED_MOTOR = 1") &&
+              code->source().contains("# edit made while ports were open") &&
+              code->source().contains("RoboMost devices:") && window.m_world->scene().value("robots").toArray().isEmpty(),
+          "Apply adds the alias and sensor configuration to the live code without rewriting unrelated edits");
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+
+    const auto applied = code->source();
+    dialog = openPorts();
+    auto *cancelledAlias = dialog->findChild<QLineEdit *>("motorNameA");
+    buttons = dialog->findChild<QDialogButtonBox *>();
+    check(cancelledAlias && buttons, "Reopened port settings provide a cancellable draft");
+    cancelledAlias->setText("DISCARDED_MOTOR");
+    buttons->button(QDialogButtonBox::Cancel)->click();
+    check((!dialog || !dialog->isVisible()) && code->source() == applied, "Cancel discards the device draft");
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+}
+
+void checkModelessPortTarget(studio::MainWindow &window, const QString &path, const QString &other) {
+    auto *devices = window.findChild<QAction *>("devicesPortsAction");
+    auto *target = window.editor();
+    devices->trigger();
+    auto *dialog = window.findChild<QDialog *>("zmPortsDialog");
+    check(dialog, "The target program opens its own device settings");
+    write(other, "import rcu\n# another code tab\n");
+    window.openSource(other);
+    auto *otherEditor = window.editor();
+    check(otherEditor && otherEditor != target && dialog->isVisible(), "Switching code tabs leaves the port draft open");
+    const auto source = otherEditor->source();
+    dialog->findChild<QLineEdit *>("motorNameB")->setText("TARGET_MOTOR");
+    dialog->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok)->click();
+    check(target->source().contains("TARGET_MOTOR = 2") && otherEditor->source() == source,
+          "Apply edits the original program when a different code tab is selected");
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+
+    window.openSource(path);
+    check(window.editor() == target && window.saveSources(), "Return to the saved device configuration");
+    const int robot = window.addBareRobot2D("E6", {});
+    check(robot >= 0 && window.setRobotProgram2D(robot, path), "Assign the program to a 2D robot");
+    window.showCodePage();
+    devices->trigger();
+    dialog = window.findChild<QDialog *>("zmPortsDialog");
+    check(dialog, "A bound E6 program opens its device settings");
+    dialog->findChild<QLineEdit *>("motorNameB")->setText("STALE_MOTOR");
+    window.m_canvas->installSensor(robot, 2, "light");
+    const auto robotWithNewSensor = window.m_world->robotConfig(robot);
+    const auto sourceBeforeApply = target->source();
+    dialog->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok)->click();
+    check(dialog->isVisible() && target->source() == sourceBeforeApply &&
+              window.m_world->robotConfig(robot) == robotWithNewSensor,
+          "A stale dialog cannot overwrite concurrent changes to the attached robot");
+
+    check(window.saveSources(), "Save before closing the original tab");
+    window.m_editors->tabCloseRequested(window.m_editors->indexOf(target));
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    QCoreApplication::processEvents();
+    const auto *remaining = window.findChild<QDialog *>("zmPortsDialog");
+    check(!remaining || !remaining->isVisible(), "Closing the original code tab dismisses its port window");
 }
 
 QJsonArray robots3D(const studio::MainWindow &window) {
@@ -291,8 +459,20 @@ int main(int argc, char **argv) {
     QSettings::setDefaultFormat(QSettings::IniFormat);
     QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, files.path());
     QStandardPaths::setTestModeEnabled(true);
+    QSettings().setValue("onboarding/enabled", false);
 
     try {
+        if (app.arguments().contains("--zm-modeless-ports")) {
+            studio::MainWindow window;
+            window.show();
+            const auto program = files.filePath("PortsCopy.py");
+            write(program, "import rcu\n");
+            check(window.openStandaloneProgram(program), "Open a standalone E6 program");
+            checkModelessZMPorts(window);
+            checkModelessPortTarget(window, program, files.filePath("PortsCopyOther.py"));
+            std::cout << "PASS E6 modeless ports, code copy/paste, height arrows and Cancel/Apply\n";
+            return 0;
+        }
 #ifndef Q_OS_WIN
         if (!app.arguments().contains("--project-location"))
             checkZMDiagramHardware(files.filePath("DiagramHardware"));
@@ -466,35 +646,7 @@ int main(int argc, char **argv) {
                   QDir(files.path()).entryList({"*.robomost", "*.ev3field"}, QDir::Files).isEmpty(),
               "Ctrl+S on standalone source updates only that program");
 
-        auto *devices = window.findChild<QAction *>("devicesPortsAction");
-        check(devices && devices->isEnabled(), "A program has device settings before any robot is bound");
-        bool configured = false;
-        QTimer::singleShot(0, &window, [&] {
-            auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
-            if (!dialog || dialog->objectName() != "zmPortsDialog") {
-                if (dialog) dialog->reject();
-                return;
-            }
-            QComboBox *sensor = nullptr;
-            QSpinBox *height = nullptr;
-            for (auto *combo : dialog->findChildren<QComboBox *>())
-                if (combo->accessibleName() == "P1 · устройство") sensor = combo;
-            for (auto *spin : dialog->findChildren<QSpinBox *>())
-                if (spin->accessibleName() == "P1 · высота") height = spin;
-            auto *buttons = dialog->findChild<QDialogButtonBox *>();
-            if (!sensor || sensor->findData("light") < 0 || !height || !buttons) {
-                dialog->reject();
-                return;
-            }
-            sensor->setCurrentIndex(sensor->findData("light"));
-            height->setValue(3);
-            configured = true;
-            buttons->button(QDialogButtonBox::Ok)->click();
-        });
-        devices->trigger();
-        check(configured && window.editor()->source().contains("RoboMost devices:") &&
-                  window.m_world->scene().value("robots").toArray().isEmpty(),
-              "Changing standalone ports persists hardware in the program without creating a robot");
+        checkModelessZMPorts(window);
         save(window);
         const int bindingRobot = window.addBareRobot2D("E6", {});
         check(bindingRobot >= 0 && window.setRobotProgram2D(bindingRobot, external),

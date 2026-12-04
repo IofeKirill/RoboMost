@@ -139,6 +139,14 @@ int main(int argc, char **argv) {
     rowMessages["displayRows"] = QJsonObject{{"1", "Hi"}};
     console.setSnapshot(rowMessages);
     check(replaced == console.displayPixels(), "ZMROBO row updates replace old text and retain line spacing");
+    QImage liveLcd(240, 320, QImage::Format_RGB32);
+    liveLcd.fill(Qt::blue);
+    console.setSnapshot(zm, liveLcd);
+    check(console.displayPixels() == liveLcd, "The E6 console renders the native LCD frame");
+    liveLcd.setPixelColor(2, 3, Qt::red);
+    console.setSnapshot(zm, liveLcd);
+    check(console.displayPixels().pixelColor(2, 3) == QColor(Qt::red),
+          "An LCD pixel update is visible even if the robot snapshot itself did not change");
     zm["controller"] = "M6";
     console.setSnapshot(zm);
     check(console.displayPixels().size() == QSize(160, 128), "M6 keeps its separate compact display layout");

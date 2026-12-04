@@ -1,9 +1,11 @@
 #pragma once
 
 #cmakedefine01 ROBOMOST_ALPHA
+#cmakedefine01 ROBOMOST_BETA
 
 inline constexpr const char *DesktopVersion = "@ROBOMOST_DESKTOP_VERSION@";
 inline constexpr const char *DesktopAlphaVersion = "@ROBOMOST_DESKTOP_VERSION@-alpha";
+inline constexpr const char *DesktopBetaVersion = "0.5.0 Beta";
 
 inline constexpr const char *OwnershipHashes[] = {
     "@OWNERSHIP_HASH_1@", "@OWNERSHIP_HASH_2@", "@OWNERSHIP_HASH_3@"

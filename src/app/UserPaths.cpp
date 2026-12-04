@@ -11,7 +11,9 @@ namespace studio { namespace UserPaths {
 QString rootDirectory() {
     auto documents = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
     if (documents.isEmpty()) documents = QDir::homePath() + "/Documents";
-    return QDir(documents).filePath(QCoreApplication::applicationName() == "RoboMostAlpha" ? "RoboMost Alpha" : "RoboMost");
+    const auto profile = QCoreApplication::applicationName();
+    if (profile == "RoboMostBeta") return QDir(documents).filePath("RoboMost Beta");
+    return QDir(documents).filePath(profile == "RoboMostAlpha" ? "RoboMost Alpha" : "RoboMost");
 }
 QString programDirectory() {
     const QSettings settings;

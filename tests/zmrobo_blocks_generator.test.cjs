@@ -5,6 +5,21 @@ const fs = require('node:fs'), path = require('node:path'), vm = require('node:v
 const l = value => ({ type: 'literal', value }), v = id => ({ type: 'variable', id }), op = (a, o, b) => ({ type: 'binary', left: a, op: o, right: b });
 const p = (body = [], variables = [], functions = []) => ({ version: 1, controller: 'E6', body, variables, functions });
 const variable = (id, name, initial = 0) => ({ id, name, initial });
+test('2D E6 blocks allow LCD clear, font, and coordinate output', () => {
+    const body = [
+        ['rcu.SetLCDClear', [31]],
+        ['rcu.SetFontSize', [2]],
+        ['rcu.SetDisplayStringXY', [10, 20, 'HELLO', 65504, 0, 0]],
+        ['rcu.SetDisplayVarXY', [40, 50, 42, 65504, 0]],
+    ].map(([id, args]) => ({type: 'command', id, args: args.map(l)}));
+    const browser = {};
+    vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../resources/blocks/zmrobo-catalog.js'), 'utf8'), browser);
+    for (const commands of [catalog, browser.ZM_CATALOG]) {
+        const {source, unsupported} = generate(p(body), commands);
+        assert.deepEqual(unsupported, []);
+        for (const command of body) assert.ok(source.includes(command.id + '('), source);
+    }
+});
 test('saved E7 button waits generate firmware-supported polling in both Blockly compilers', () => {
     const sceneCatalog = {};
     vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../resources/simulator3d/compiler/catalog-data.js'), 'utf8'), sceneCatalog);

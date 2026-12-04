@@ -52,12 +52,13 @@ class BlocksEditor;
 class Simulation3DPage;
 class RobotSettingsPanel;
 class ControllerConsole;
+class GuidedTour;
 struct FolderWorkspaceState;
 
 class MainWindow : public QMainWindow {
     Q_OBJECT
   public:
-    explicit MainWindow(QWidget *parent = nullptr);
+    explicit MainWindow(QWidget *parent = nullptr, bool autoGuidedTours = true);
     ~MainWindow() override;
     void runVerification(const QString &reportPath, bool pair = false);
     void showEditor();
@@ -70,6 +71,8 @@ class MainWindow : public QMainWindow {
 
   protected:
     void closeEvent(QCloseEvent *) override;
+    void showEvent(QShowEvent *) override;
+    void changeEvent(QEvent *) override;
 
   private:
     World *m_world;
@@ -81,6 +84,14 @@ class MainWindow : public QMainWindow {
     SpikeConnection *m_spikeDevice = nullptr;
     EV3Connection *m_device;
     QStackedWidget *m_stack = nullptr, *m_codeWorkspace = nullptr;
+    GuidedTour *m_guidedTour = nullptr;
+    QString m_guidedTourMode;
+    bool m_autoGuidedTours = true, m_guidedTourRefreshQueued = false;
+    void scheduleGuidedTour();
+    void refreshGuidedTour();
+    void stopGuidedTour();
+    bool guidedToursEnabled() const;
+    void saveGuidedTourSettings(bool enabled, bool reset);
     QWidget *m_textCodePage = nullptr;
     QPushButton *m_connectRobotButton = nullptr;
     QToolButton *m_startRobotButton = nullptr, *m_stopRobotButton = nullptr, *m_uploadRobotButton = nullptr;

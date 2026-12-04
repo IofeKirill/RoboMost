@@ -2,9 +2,21 @@
 // CMake must add this directory to the RC include search path.
 1 ICON "robomost.ico"
 
+#if defined(ROBOMOST_BETA)
+#define ROBOMOST_FILE_VERSION 0,5,0,0
+#define ROBOMOST_FILE_VERSION_TEXT "0.5.0.0\0"
+#define ROBOMOST_PRODUCT_VERSION "0.5.0 Beta\0"
+#define ROBOMOST_PRODUCT_NAME "RoboMost Beta\0"
+#else
+#define ROBOMOST_FILE_VERSION 0,4,4,0
+#define ROBOMOST_FILE_VERSION_TEXT "0.4.4.0\0"
+#define ROBOMOST_PRODUCT_VERSION "0.4.4-alpha\0"
+#define ROBOMOST_PRODUCT_NAME "RoboMost\0"
+#endif
+
 1 VERSIONINFO
-FILEVERSION 0,4,4,0
-PRODUCTVERSION 0,4,4,0
+FILEVERSION ROBOMOST_FILE_VERSION
+PRODUCTVERSION ROBOMOST_FILE_VERSION
 FILEFLAGSMASK 0x3fL
 FILEFLAGS 0x0L
 FILEOS 0x40004L
@@ -16,12 +28,12 @@ BEGIN
         BLOCK "040904B0"
         BEGIN
             VALUE "FileDescription", "RoboMost - Robot Programming Environment\0"
-            VALUE "FileVersion", "0.4.4.0\0"
+            VALUE "FileVersion", ROBOMOST_FILE_VERSION_TEXT
             VALUE "InternalName", "RoboMost\0"
             VALUE "LegalCopyright", L"\x00a9 \x0418\x043e\x0444\x0435 \x041a\x0438\x0440\x0438\x043b\x043b \x0414\x043c\x0438\x0442\x0440\x0438\x0435\x0432\x0438\x0447\0"
             VALUE "OriginalFilename", "RoboMost.exe\0"
-            VALUE "ProductName", "RoboMost\0"
-            VALUE "ProductVersion", "0.4.4-alpha\0"
+            VALUE "ProductName", ROBOMOST_PRODUCT_NAME
+            VALUE "ProductVersion", ROBOMOST_PRODUCT_VERSION
         END
     END
     BLOCK "VarFileInfo"

@@ -12,6 +12,7 @@
 #include "sim/World.h"
 #include "sim/ZMRobotData.h"
 #include "sim/Canvas.h"
+#include "ui/ControllerConsole.h"
 #include <iostream>
 #include <stdexcept>
 
@@ -241,7 +242,15 @@ int main(int argc, char **argv) {
         check(window.m_output->toPlainText().contains("Завершено, код 0") && !window.m_output->toPlainText().contains("Traceback"), "All controllers finish successfully rather than only printing before a runtime error");
         check(!window.m_python->running() && window.m_processes.isEmpty(), "Both platform processes are reaped after completion");
         check(window.m_world->snapshot(1)["variables"].toObject()["value"].toInt() == 321, "ZM variables appear in native monitor state");
-        check(window.m_world->snapshot(1)["screen"].toArray().size() > 0, "ZM display output reaches native screen state");
+        const auto lcd = window.m_world->zmDisplayImage(1);
+        bool textVisible = false;
+        for (int y = 0; y < qMin(16, lcd.height()); ++y)
+            for (int x = 0; x < lcd.width(); ++x)
+                textVisible = textVisible || lcd.pixel(x, y) != qRgb(0, 0, 0);
+        check(lcd.size() == QSize(240, 320) && textVisible, "ZM text reaches the first row of the native LCD frame");
+        const auto *controllerConsole = window.findChild<studio::ControllerConsole *>("controllerConsole");
+        check(controllerConsole && until([&] { return controllerConsole->displayPixels() == lcd; }),
+              "The visible robot console receives the rendered LCD frame");
         check(QJsonDocument(window.m_world->snapshot(5)["screen"].toArray()).toJson().contains("NXT-mixed-ok"), "Actual NXC TextOut reaches the native NXT screen");
         capture("v06-mixed-scene");
 

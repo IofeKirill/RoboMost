@@ -451,11 +451,11 @@ QPushButton#simulationStart:disabled { background: %8; border-color: %8; }
     }
 }
 
-MainWindow::MainWindow(QWidget *p)
+MainWindow::MainWindow(QWidget *p, bool autoGuidedTours)
     : QMainWindow(p), m_world(new World(this)), m_canvas(new Canvas(m_world)),
       m_builder(new BuildManager(this)), m_server(new SimulationServer(m_world, this)),
       m_device(new EV3Connection(this)), m_python(new PythonRunner(m_world, this)),
-      m_zmDevice(new ZMROBOConnection(this)) {
+      m_zmDevice(new ZMROBOConnection(this)), m_autoGuidedTours(autoGuidedTours) {
     setWindowTitle("RoboMost");
     setWindowIcon(QIcon(":/icons/robomost.ico"));
     resize(1460, 940);
@@ -615,6 +615,7 @@ MainWindow::MainWindow(QWidget *p)
     m_blocks->setObjectName("blocksEditor");
     m_codeWorkspace->addWidget(m_blocks);
     m_simulation3D = new Simulation3DPage;
+    connect(m_simulation3D, &Simulation3DPage::frontendReady, this, &MainWindow::scheduleGuidedTour);
     m_simulation3D->setLightTheme(Theme::isLight(), Theme::isBlue());
     const int simulation3DTab = m_workspace->addTab(m_simulation3D, "3D");
     if (!InstalledComponents::available(InstalledComponents::Component::Simulation3D)) {
@@ -867,7 +868,6 @@ MainWindow::MainWindow(QWidget *p)
             m_world->command(id, "watch", {it.key(), text});
         }
     });
-    connect(m_python, &PythonRunner::displayChanged, this, [this](int id, const QString &row, const QString &text) { m_world->command(id, "screen_text", {"0", row, text}); });
     m_timeLabel = new QLabel("0.00 s");
     m_stateLabel = new QLabel(studio::Localization::text("Готово"));
     statusBar()->addWidget(m_stateLabel, 1);
@@ -1060,6 +1060,7 @@ MainWindow::MainWindow(QWidget *p)
 }
 
 MainWindow::~MainWindow() {
+    stopGuidedTour();
     disconnect(m_runAction, &QAction::changed, this, &MainWindow::refreshSimulationControls);
     disconnect(m_stopAction, &QAction::changed, this, &MainWindow::refreshSimulationControls);
     stop();
@@ -1565,6 +1566,12 @@ QWidget *MainWindow::welcomePage() {
     overview->setAccessibleName(overview->text());
     connect(overview, &QPushButton::clicked, this, [this] { showPresentation(PresentationDeck::Overview); });
     heading->addWidget(overview, 0, Qt::AlignTop);
+    auto *preferences = new QPushButton(Localization::text("Настройки…"));
+    preferences->setObjectName("homeSettings");
+    connect(preferences, &QPushButton::clicked, this, [this] {
+        if (auto *action = findChild<QAction *>("applicationSettings")) action->trigger();
+    });
+    heading->addWidget(preferences, 0, Qt::AlignTop);
     auto *appearance = new QPushButton(studio::Localization::text("Оформление"));
     appearance->setObjectName("homeTheme");
     auto *appearanceMenu = new QMenu(appearance);
@@ -2299,6 +2306,7 @@ void MainWindow::updateWorkspaceVisibility() {
     if (auto *action = findChild<QAction *>("editorStopProxy"))
         action->setVisible(editing && !source3D);
     updateDiagramMenu();
+    scheduleGuidedTour();
 }
 
 void MainWindow::refreshVariants() {
@@ -2631,7 +2639,11 @@ void MainWindow::configurePorts() {
         const auto robotId = m_simulation3D->boundRobotId(path, preferred);
         const auto robot = m_simulation3D->portsRobotConfiguration(robotId);
         if (!robot.isEmpty()) {
-            editPortDevices(robot, visual, code, [this, robotId, path](const QJsonObject &configuration) {
+            const bool modeless = code && ZMRobotData::isZM(robot);
+            editPortDevices(robot, visual, code, [this, robotId, path, robot, modeless](const QJsonObject &configuration) {
+                if (modeless && (m_simulation3D->boundRobotId(path, robotId) != robotId ||
+                                 m_simulation3D->portsRobotConfiguration(robotId) != robot))
+                    return false;
                 return m_simulation3D->applyRobotDevices(robotId, path, configuration, this);
             });
             return;
@@ -2644,7 +2656,14 @@ void MainWindow::configurePorts() {
             QMessageBox::information(this, tr("Устройства и порты"), tr("Останови программу перед изменением подключений."));
             return;
         }
-        editPortDevices(robot, visual, code, [this, id](const QJsonObject &configuration) {
+        const bool modeless = code && ZMRobotData::isZM(robot);
+        editPortDevices(robot, visual, code, [this, id, path, robot, modeless](const QJsonObject &configuration) {
+            if (modeless) {
+                auto current = m_world->robotConfig(id);
+                // The canvas retains the current pose when applying port changes.
+                for (const auto *key : {"x", "y", "angle", "startPose"}) current[key] = robot.value(key);
+                if (robotBoundToProgram2D(path) != id || current != robot) return false;
+            }
             return m_canvas->applyRobotConfiguration(id, configuration);
         });
     } else if (visual || code) {
@@ -2668,8 +2687,12 @@ void MainWindow::configurePorts() {
         robot["sensors"] = QJsonArray{};
         const auto configuration = visual ? visual->project().value("deviceConfiguration").toObject()
                                           : ProgramDevices::readText(code->source(), code->language() == "python");
+        const bool modeless = code && ZMRobotData::isZM(robot);
         editPortDevices(ProgramDevices::apply(robot, configuration), visual, code,
-                       [](const QJsonObject &) { return true; });
+                        [this, path, explicit3D, modeless](const QJsonObject &) {
+            return !modeless || ((explicit3D || robotBoundToProgram2D(path) < 0) &&
+                                m_simulation3D->boundRobotId(path).isEmpty());
+        });
     } else {
         QMessageBox::information(this, tr("Устройства и порты"), tr("Добавь робота, чтобы настроить его устройства и порты."));
     }
@@ -3174,6 +3197,24 @@ void MainWindow::createMenus() {
         editorFontSize->setSuffix(" пт");
         editorOptions->addRow(studio::Localization::text("Размер шрифта в редакторе кода"), editorFontSize);
         layout->addLayout(editorOptions);
+        auto *tourOptions = new QHBoxLayout;
+        auto *tourEnabled = new QCheckBox(Localization::text("Показывать обучение"), &dialog);
+        tourEnabled->setObjectName("guidedTourEnabled");
+        tourEnabled->setChecked(guidedToursEnabled());
+        auto *resetTour = new QPushButton(Localization::text("Сбросить обучение"), &dialog);
+        resetTour->setObjectName("guidedTourReset");
+        resetTour->setAutoDefault(false);
+        bool resetTourOnSave = false;
+        connect(resetTour, &QPushButton::clicked, &dialog, [&, tourEnabled, resetTour] {
+            resetTourOnSave = true;
+            tourEnabled->setChecked(true);
+            resetTour->setText(Localization::text("Сбросить после сохранения"));
+            resetTour->setEnabled(false);
+        });
+        tourOptions->addWidget(tourEnabled);
+        tourOptions->addWidget(resetTour);
+        tourOptions->addStretch();
+        layout->addLayout(tourOptions);
         auto *folderLabel = new QLabel(studio::Localization::text("Папка для новых проектов и программ"));
         layout->addWidget(folderLabel);
         auto *folder = new QLineEdit(UserPaths::programDirectory());
@@ -3212,6 +3253,7 @@ void MainWindow::createMenus() {
             }
             refreshPlatformCommands();
             refreshCommandTheme();
+            saveGuidedTourSettings(tourEnabled->isChecked(), resetTourOnSave);
         }
     });
     preferences->setObjectName("applicationSettings");
@@ -4910,7 +4952,7 @@ void MainWindow::refreshConfiguration() {
             const bool alternate = snapshot["platform"] == "zmrobo" || snapshot["controller"] != "EV3";
             if (uno) m_controllerStack->hide();
             else m_controllerStack->setCurrentIndex(alternate ? 1 : 0);
-            if (!uno && alternate && m_controllerConsole) m_controllerConsole->setSnapshot(snapshot);
+            if (!uno && alternate && m_controllerConsole) m_controllerConsole->setSnapshot(snapshot, m_world->zmDisplayImage(id));
         }
         if (m_wear) { QSignalBlocker block(m_wear); const auto robot = m_world->robotConfig(id); m_wear->setValue(int(ZMRobotData::isZM(robot) ? robot["wear"].toDouble(m_world->scene()["wear"].toDouble(25)) : m_world->scene()["wear"].toDouble(25))); }
         if (m_robotSettings) m_robotSettings->setRobotId(id);
@@ -5433,7 +5475,7 @@ void MainWindow::updateMonitor() {
     m_brick->setSnapshot(r);
     const bool alternate = r["platform"] == "zmrobo" || r["controller"] == "NXT" || r["controller"] == "SPIKE";
     m_controllerStack->setCurrentIndex(uno ? 2 : alternate ? 1 : 0);
-    if (!uno && alternate) m_controllerConsole->setSnapshot(r);
+    if (!uno && alternate) m_controllerConsole->setSnapshot(r, m_world->zmDisplayImage(id));
     if (m_running) {
         QMap<QString, double> all;
         for (auto v : state.value("robots").toArray()) {

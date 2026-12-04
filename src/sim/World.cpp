@@ -12,6 +12,7 @@
 #include "../../runtime/color_math.h"
 
 #include <QJsonDocument>
+#include <QFontMetrics>
 #include <QPainter>
 #include <QPainterPathStroker>
 #include <QSet>
@@ -1007,6 +1008,66 @@ const World::Robot *World::findRobot(int id) const {
 QJsonObject World::robotConfig(int id) const {
     const auto r = findRobot(id);
     return r ? r->config : QJsonObject{};
+}
+
+QImage World::zmDisplayImage(int id) const {
+    const auto *r = findRobot(id);
+    return r ? r->zmDisplay : QImage{};
+}
+
+void World::updateZmDisplay(int id, const QJsonObject &command) {
+    auto *r = findRobot(id);
+    if (!r || !ZMRobotData::isZM(r->config)) return;
+    const auto operation = command.value("op").toString();
+    if (operation != "clear" && operation != "text") return;
+    const auto color565 = [](const QJsonValue &value, int fallback = 0) {
+        const int word = qBound(0, value.toInt(fallback), 65535);
+        const int red = word >> 11, green = (word >> 5) & 63, blue = word & 31;
+        return QColor((red << 3) | (red >> 2), (green << 2) | (green >> 4), (blue << 3) | (blue >> 2));
+    };
+    if (r->zmDisplay.isNull()) {
+        const auto size = r->config.value("controller") == "M6" ? QSize(320, 240) : QSize(240, 320);
+        r->zmDisplay = QImage(size, QImage::Format_RGB32);
+        r->zmDisplay.fill(r->zmDisplayBackground);
+    }
+    if (operation == "clear") {
+        r->zmDisplayBackground = color565(command.value("color"));
+        r->zmDisplay.fill(r->zmDisplayBackground);
+        r->zmDisplayRows.clear();
+        return;
+    }
+
+    const int row = command.value("row").toInt();
+    const int x = qBound(-32768, command.value("x").toInt(), 65535);
+    int y = qBound(-32768, command.value("y").toInt(), 65535);
+    const int height = 16 << qBound(0, command.value("font").toInt(), 4);
+    QFont font(QStringLiteral("monospace"));
+    font.setStyleHint(QFont::Monospace);
+    font.setPixelSize(height * 7 / 8);
+    const int glyphWidth = QFontMetrics(font).horizontalAdvance(QLatin1Char('0'));
+    if (glyphWidth > 0) font.setStretch(qBound(1, (height / 2) * 100 / glyphWidth, 4000));
+
+    QPainter painter(&r->zmDisplay);
+    painter.setFont(font);
+    painter.setPen(color565(command.value("fg"), 65535));
+    const auto background = color565(command.value("bg"));
+    const bool transparent = command.value("transparent").toBool();
+    // Firmware line writes replace the same logical row. Keeping its bounds
+    // lets shorter writes erase the old tail without touching other rows.
+    if (row > 0) painter.fillRect(r->zmDisplayRows.take(row), r->zmDisplayBackground);
+    QRect updated;
+    for (const auto &line : command.value("text").toString().left(1000).split(QLatin1Char('\n'))) {
+        if (y >= r->zmDisplay.height()) break;
+        const QRect rect(x, y, int(line.toUcs4().size()) * (height / 2), height);
+        const auto visible = rect.intersected(r->zmDisplay.rect());
+        if (!visible.isEmpty()) {
+            if (!transparent) painter.fillRect(visible, background);
+            painter.drawText(rect, Qt::AlignLeft | Qt::AlignVCenter | Qt::TextSingleLine, line);
+            updated = updated.united(visible);
+        }
+        y += height;
+    }
+    if (row > 0 && !updated.isEmpty()) r->zmDisplayRows.insert(row, updated);
 }
 
 QJsonObject World::robotState(const Robot &r) const {
@@ -3859,6 +3920,7 @@ QJsonObject World::zmMetadata(int id) const {
         {"wheel_diameter", c["wheelDiameter"].toDouble(56) / 10},
         {"light_min", c["black"].toDouble(100)},
         {"light_max", c["white"].toDouble(1000)},
+        {"controller", c.value("controller").toString("E6")},
         {"model", model}};
 }
 

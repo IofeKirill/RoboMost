@@ -3000,7 +3000,7 @@
       "E7": "Экран",
       "M6": "Экран"
     },
-    "sim": false
+    "sim": true
   },
   {
     "id": "rcu.SetFontSize",
@@ -3019,7 +3019,7 @@
       "E7": "Экран",
       "M6": "Экран"
     },
-    "sim": false
+    "sim": true
   },
   {
     "id": "rcu.SetDisplayVar",
@@ -3147,7 +3147,7 @@
       "E7": "Экран",
       "M6": "Экран"
     },
-    "sim": false
+    "sim": true
   },
   {
     "id": "rcu.SetDisplayStringXY",
@@ -3186,7 +3186,7 @@
       "E7": "Экран",
       "M6": "Экран"
     },
-    "sim": false
+    "sim": true
   },
   {
     "id": "rcu.SetDisplayVarU32",

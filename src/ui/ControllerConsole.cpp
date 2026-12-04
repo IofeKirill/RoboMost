@@ -65,8 +65,8 @@ QSize ControllerConsole::minimumSizeHint() const {
     return {170, 210};
 }
 
-void ControllerConsole::setSnapshot(const QJsonObject &snapshot) {
-    if (m_snapshot == snapshot)
+void ControllerConsole::setSnapshot(const QJsonObject &snapshot, const QImage &zmDisplay) {
+    if (m_snapshot == snapshot && m_zmDisplay.cacheKey() == zmDisplay.cacheKey())
         return;
     if (snapshot.value("id") != m_snapshot.value("id") ||
         snapshot.value("controller") != m_snapshot.value("controller") ||
@@ -78,6 +78,7 @@ void ControllerConsole::setSnapshot(const QJsonObject &snapshot) {
         m_zoomLabel = nullptr;
     }
     m_snapshot = snapshot;
+    m_zmDisplay = zmDisplay;
     const auto c = controller();
     const QString resource = c == "NXT"     ? "nxt_brick.png"
                              : c == "SPIKE" ? "spike_hub.png"
@@ -177,6 +178,8 @@ QRectF ControllerConsole::buttonRect(int bit) const {
 }
 
 QImage ControllerConsole::displayPixels() const {
+    if (m_snapshot.value("platform") == "zmrobo" && !m_zmDisplay.isNull())
+        return m_zmDisplay;
     const auto c = controller();
     if (c == "SPIKE") {
         const auto matrix = m_snapshot.value("spike").toObject().value("display").toArray();

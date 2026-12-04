@@ -14,20 +14,31 @@ RequestExecutionLevel user
     !endif
 !endif
 
-!define APP "RoboMost Alpha"
-!define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\RoboMostAlpha"
-!define DEFAULT_INSTALL_DIR "$LOCALAPPDATA\Programs\RoboMost Alpha"
-!define INSTALL_MARKER "RoboMostAlpha.install.ini"
-!define APP_VERSION "0.4.5-alpha"
+!ifdef PRIVATE_BETA
+    !define APP "RoboMost Beta"
+    !define APP_PROFILE "RoboMostBeta"
+    !define APP_VERSION "0.5.0 Beta"
+    !define APP_FILE_VERSION "0.5.0.0"
+    !define APP_DESCRIPTION "Установщик RoboMost для бета-теста"
+!else
+    !define APP "RoboMost Alpha"
+    !define APP_PROFILE "RoboMostAlpha"
+    !define APP_VERSION "0.4.5-alpha"
+    !define APP_FILE_VERSION "0.4.5.0"
+    !define APP_DESCRIPTION "Установщик RoboMost для альфа-теста"
+!endif
+!define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP_PROFILE}"
+!define DEFAULT_INSTALL_DIR "$LOCALAPPDATA\Programs\${APP}"
+!define INSTALL_MARKER "${APP_PROFILE}.install.ini"
 Name "${APP}"
 OutFile "${INSTALLER_FILE}"
 InstallDir "${DEFAULT_INSTALL_DIR}"
 AllowRootDirInstall false
-VIProductVersion "0.4.5.0"
+VIProductVersion "${APP_FILE_VERSION}"
 VIAddVersionKey /LANG=1049 "ProductName" "${APP}"
-VIAddVersionKey /LANG=1049 "FileDescription" "Установщик RoboMost для альфа-теста"
+VIAddVersionKey /LANG=1049 "FileDescription" "${APP_DESCRIPTION}"
 VIAddVersionKey /LANG=1049 "ProductVersion" "${APP_VERSION}"
-VIAddVersionKey /LANG=1049 "FileVersion" "0.4.5.0"
+VIAddVersionKey /LANG=1049 "FileVersion" "${APP_FILE_VERSION}"
 VIAddVersionKey /LANG=1049 "LegalCopyright" "© Иофе Кирилл Дмитриевич"
 
 Var PreviousUserInstall
@@ -396,7 +407,7 @@ FunctionEnd
 
 Function CheckExistingDestination
     ${If} $INSTDIR != $PreviousInstall
-        ReadINIStr $0 "$INSTDIR\${INSTALL_MARKER}" "RoboMost Alpha" "InstallLocation"
+        ReadINIStr $0 "$INSTDIR\${INSTALL_MARKER}" "${APP}" "InstallLocation"
         ${If} $0 != $INSTDIR
             FindFirst $0 $1 "$INSTDIR\*"
             ${While} $1 != ""
@@ -424,7 +435,7 @@ Function ConfirmRelocation
         MessageBox MB_OK|MB_ICONEXCLAMATION "$(RML_f505186ac66d6f)" /SD IDOK
         Abort
     ${EndIf}
-    ReadINIStr $0 "$PreviousInstall\${INSTALL_MARKER}" "RoboMost Alpha" "InstallLocation"
+    ReadINIStr $0 "$PreviousInstall\${INSTALL_MARKER}" "${APP}" "InstallLocation"
     ${If} $PreviousInstall != "${DEFAULT_INSTALL_DIR}"
     ${AndIf} $0 != $PreviousInstall
         MessageBox MB_OK|MB_ICONEXCLAMATION "$(RML_f1a3058fcdd3ee)" /SD IDOK
@@ -464,7 +475,7 @@ Function ConfirmInPlaceUpgrade
     ${IfNot} ${FileExists} "$INSTDIR\RoboMost.exe"
         Return
     ${EndIf}
-    ReadINIStr $0 "$INSTDIR\${INSTALL_MARKER}" "RoboMost Alpha" "InstallLocation"
+    ReadINIStr $0 "$INSTDIR\${INSTALL_MARKER}" "${APP}" "InstallLocation"
     ${If} $0 != $INSTDIR
     ${OrIf} $PreviousInstall != $INSTDIR
     ${OrIfNot} ${FileExists} "$INSTDIR\Uninstall.exe"
@@ -563,8 +574,8 @@ Function ElevateForProgramFiles
         Abort
     ${EndIf}
     ${If} $PreviousUserInstall == $INSTDIR
-        Delete "$SMPROGRAMS\RoboMost Alpha.lnk"
-        Delete "$DESKTOP\RoboMost Alpha.lnk"
+        Delete "$SMPROGRAMS\${APP}.lnk"
+        Delete "$DESKTOP\${APP}.lnk"
         DeleteRegKey HKCU "${UNINSTALL_KEY}"
     ${Else}
         Call RemovePreviousInstall
@@ -734,8 +745,8 @@ Section "-Finish"
     !endif
     ClearErrors
     SetOutPath "$INSTDIR"
-    WriteINIStr "$INSTDIR\${INSTALL_MARKER}" "RoboMost Alpha" "InstallLocation" "$INSTDIR"
-    WriteINIStr "$INSTDIR\${INSTALL_MARKER}" "RoboMost Alpha" "MachineInstall" "$MachineInstall"
+    WriteINIStr "$INSTDIR\${INSTALL_MARKER}" "${APP}" "InstallLocation" "$INSTDIR"
+    WriteINIStr "$INSTDIR\${INSTALL_MARKER}" "${APP}" "MachineInstall" "$MachineInstall"
     WriteINIStr "$INSTDIR\${INSTALL_MARKER}" "Components" "Schema" "${SELECTION_SCHEMA}"
     WriteINIStr "$INSTDIR\${INSTALL_MARKER}" "Components" "Selected" "$SelectedComponents"
     ${If} ${Errors}
@@ -765,8 +776,8 @@ Section "-Finish"
     WriteRegDWORD SHCTX "${UNINSTALL_KEY}" "NoModify" 1
     WriteRegDWORD SHCTX "${UNINSTALL_KEY}" "NoRepair" 1
     CreateDirectory "$SMPROGRAMS"
-    CreateShortcut "$SMPROGRAMS\RoboMost Alpha.lnk" "$INSTDIR\RoboMost.exe" "" "$INSTDIR\RoboMost.exe" 0 SW_SHOWNORMAL "" "${APP}"
-    CreateShortcut "$DESKTOP\RoboMost Alpha.lnk" "$INSTDIR\RoboMost.exe" "" "$INSTDIR\RoboMost.exe" 0 SW_SHOWNORMAL "" "${APP}"
+    CreateShortcut "$SMPROGRAMS\${APP}.lnk" "$INSTDIR\RoboMost.exe" "" "$INSTDIR\RoboMost.exe" 0 SW_SHOWNORMAL "" "${APP}"
+    CreateShortcut "$DESKTOP\${APP}.lnk" "$INSTDIR\RoboMost.exe" "" "$INSTDIR\RoboMost.exe" 0 SW_SHOWNORMAL "" "${APP}"
     ${If} ${Errors}
         SetErrorLevel 6
         MessageBox MB_OK|MB_ICONSTOP "$(RML_38b8bad363ffde)" /SD IDOK
@@ -775,8 +786,8 @@ Section "-Finish"
     ${If} $MachineInstall == 1
         WriteRegStr HKLM "${UNINSTALL_KEY}" "CompletedSetupAttempt" "$SetupAttempt"
     ${EndIf}
-    System::Call 'shell32::SHChangeNotify(i 0x00000002, i 0x0005, w "$SMPROGRAMS\RoboMost Alpha.lnk", p 0)'
-    System::Call 'shell32::SHChangeNotify(i 0x00000002, i 0x0005, w "$DESKTOP\RoboMost Alpha.lnk", p 0)'
+    System::Call 'shell32::SHChangeNotify(i 0x00000002, i 0x0005, w "$SMPROGRAMS\${APP}.lnk", p 0)'
+    System::Call 'shell32::SHChangeNotify(i 0x00000002, i 0x0005, w "$DESKTOP\${APP}.lnk", p 0)'
     SetErrorLevel 0
 SectionEnd
 
@@ -864,12 +875,12 @@ Function un.onInit
     SetShellVarContext current
     SetRegView 64
     GetFullPathName $INSTDIR "$INSTDIR"
-    ReadINIStr $0 "$INSTDIR\${INSTALL_MARKER}" "RoboMost Alpha" "InstallLocation"
+    ReadINIStr $0 "$INSTDIR\${INSTALL_MARKER}" "${APP}" "InstallLocation"
     ${If} $0 != $INSTDIR
         MessageBox MB_OK|MB_ICONSTOP "$(RML_415cc694fdfdb9)" /SD IDOK
         Abort
     ${EndIf}
-    ReadINIStr $MachineInstall "$INSTDIR\${INSTALL_MARKER}" "RoboMost Alpha" "MachineInstall"
+    ReadINIStr $MachineInstall "$INSTDIR\${INSTALL_MARKER}" "${APP}" "MachineInstall"
     ${If} $MachineInstall == 1
         ReadRegStr $0 HKLM "${UNINSTALL_KEY}" "InstallLocation"
         ${If} $0 != $INSTDIR
@@ -904,8 +915,8 @@ Section "Uninstall"
     RMDir "$INSTDIR\runtime"
     ReadRegStr $0 SHCTX "${UNINSTALL_KEY}" "InstallLocation"
     ${If} $0 == $INSTDIR
-        Delete "$SMPROGRAMS\RoboMost Alpha.lnk"
-        Delete "$DESKTOP\RoboMost Alpha.lnk"
+        Delete "$SMPROGRAMS\${APP}.lnk"
+        Delete "$DESKTOP\${APP}.lnk"
         DeleteRegKey SHCTX "${UNINSTALL_KEY}"
     ${EndIf}
     Delete "$INSTDIR\${INSTALL_MARKER}"

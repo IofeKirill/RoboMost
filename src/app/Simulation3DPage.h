@@ -23,6 +23,7 @@ public:
     ~Simulation3DPage() override;
     void setLightTheme(bool light, bool blue);
     bool waterOnly() const { return m_waterOnly; }
+    bool isFrontendReady() const { return m_frontendReady; }
     void setWaterOnly(bool waterOnly);
     void offerRobot(const QString &controller, const QString &chassis);
     void attachArduinoSketch(const QString &reference, const QJsonObject &pins);
@@ -43,6 +44,7 @@ public:
     void focusProgram(const QString &path, const QString &controller);
 
 signals:
+    void frontendReady();
     void arduinoSchematicRequested(const QString &robotId, const QJsonObject &pins, bool open);
     void arduinoEditorRequested(const QString &reference, const QJsonObject &pins, bool water, const QString &robotId);
     void arduinoHeaderRequested(const QJsonObject &pins, bool water);

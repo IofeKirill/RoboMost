@@ -21,7 +21,11 @@ int main(int argc, char **argv) {
     studio::SettingsWheelFilter settingsWheel;
     app.installEventFilter(&settingsWheel);
     QCoreApplication::setOrganizationName("RoboStudio");
-#if ROBOMOST_ALPHA
+#if ROBOMOST_BETA
+    QCoreApplication::setApplicationName("RoboMostBeta");
+    QApplication::setApplicationDisplayName("RoboMost Beta");
+    QCoreApplication::setApplicationVersion(QString::fromLatin1(DesktopBetaVersion));
+#elif ROBOMOST_ALPHA
     QCoreApplication::setApplicationName("RoboMostAlpha");
     QApplication::setApplicationDisplayName("RoboMost Alpha");
     QCoreApplication::setApplicationVersion(QString::fromLatin1(DesktopAlphaVersion));
@@ -52,7 +56,11 @@ int main(int argc, char **argv) {
     studio::InstallationCleanup::removeObsoleteFiles(
         QCoreApplication::applicationDirPath(), QCoreApplication::applicationFilePath());
 #endif
-    studio::MainWindow window;
+    bool autoGuidedTours = !p.isSet("screenshot");
+#ifdef ROBOMOST_INTERNAL_CHECKS
+    autoGuidedTours = autoGuidedTours && !p.isSet("verify") && !p.isSet("verify-two");
+#endif
+    studio::MainWindow window(nullptr, autoGuidedTours);
     studio::OwnershipNotice ownership(window, OwnershipHashes);
     window.show();
     if (p.isSet("arduino")) window.showArduinoCircuits();

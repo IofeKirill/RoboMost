@@ -107,10 +107,18 @@ def install(world, module, advance, read, set_angle, set_second, encoder,
            SetMoveStop=move_stop, SetMoveSpeedSecond=speeds_time,
            SetMoveRunSecond=move_time, SetMoveRunAngle=move_angle,
            SetMotorPower=four_motors)
-    rcu.SetLCDClear = lambda *args: display('*', '')
-    rcu.SetFontSize = lambda size: number(size, 0, 100)
-    module('display', SetDisplayString=display, SetDisplayVar=display,
-           SetDisplayVarU32=display, SetLCDClear=rcu.SetLCDClear)
+    lcd_commands = {
+        'SetDisplayString': display.text,
+        'SetDisplayVar': display.number,
+        'SetDisplayVarU32': lambda row, value, *colors: display.number(row, value, *colors, unsigned=True),
+        'SetDisplayStringXY': display.text_xy,
+        'SetDisplayVarXY': display.number_xy,
+        'SetLCDClear': display.clear,
+        'SetFontSize': display.set_font_size,
+    }
+    for name, function in lcd_commands.items():
+        setattr(rcu, name, function)
+    module('display', **lcd_commands)
 
     def light(p, mode=None):
         return read(p, 'light', mode)

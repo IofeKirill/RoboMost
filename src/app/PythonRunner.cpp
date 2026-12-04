@@ -305,7 +305,9 @@ void PythonRunner::receive(int id) {
             }
         } else if (kind == "log") emit output(id, message["text"].toString());
         else if (kind == "variables") emit variablesChanged(id, message["values"].toObject());
-        else if (kind == "display") emit displayChanged(id, message["row"].toString(), message["text"].toString());
+        else if (kind == "display" && !session->spike) {
+            m_world->updateZmDisplay(id, message.value("command").toObject());
+        }
         else if (kind == "error") {
             session->failed = true;
             const auto details = message["details"].toObject();

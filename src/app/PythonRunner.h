@@ -38,7 +38,6 @@ class PythonRunner final : public QObject {
     void errorOccurred(int robotId, const QString &text);
     void finished(int robotId, bool success);
     void variablesChanged(int robotId, const QJsonObject &values);
-    void displayChanged(int robotId, const QString &row, const QString &text);
   private:
     struct Session;
     World *m_world;

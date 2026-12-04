@@ -115,7 +115,7 @@ SensorPropertiesEditor::SensorPropertiesEditor(const QJsonObject &sensor, QWidge
         if (type != "line")
             general->addRow(studio::Localization::text("Направление"), direction);
         else { direction->setParent(this); direction->hide(); }
-        auto *height = new ScrollSafeSpinBox<QSpinBox>;
+        auto *height = new SensorHeightSpinBox;
         height->setObjectName("sensorHeightModules");
         height->setRange(1, 5);
         const double module = zm ? 10 : SensorGeometry::moduleMm;

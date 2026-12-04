@@ -16,6 +16,7 @@ QT_PLUGINS = {"platforms", "imageformats", "iconengines", "styles", "tls", "tran
 WEBVIEW2_BOOTSTRAPPER_SHA256 = "fc2972da71d43e0c57b8d85a5cb9b200ed221f723cf43052d08ca722eb0bb22e"
 WEBVIEW2_STANDALONE_SHA256 = "47bc51387aff95c1275ce38cfbbb5fbab99b43b33214049877bbcdbcc7a970d5"
 VERSION = "0.4.5-alpha"
+BETA_VERSION = "0.5.0 Beta"
 INSTALLER_REVISION = 17
 SELECTION_SCHEMA = 2
 SELECTION_BITS = {
@@ -235,10 +236,11 @@ def stage_installation(args):
 
 
 def prepare_installer(args, stage):
+    version = BETA_VERSION if args.private_beta else VERSION
     sources = {path.relative_to(stage).as_posix(): path for path in stage.rglob("*") if path.is_file()}
     license_file = ROOT / "RoboMost-LICENSE.txt"
     sources[license_file.name] = license_file
-    reset = {"distribution-manifest.json", "robomostalpha.install.ini", "uninstall.exe"}
+    reset = {"distribution-manifest.json", "robomostalpha.install.ini", "robomostbeta.install.ini", "uninstall.exe"}
     files = sorted(name for name in sources if name.casefold() not in reset and not name.startswith("$PLUGINSDIR/"))
     if any(any(c in name for c in '\\:"$') for name in files):
         raise ValueError("A payload name cannot be written as a literal Windows installer path")
@@ -285,7 +287,7 @@ def prepare_installer(args, stage):
         includes.append(f"!define COMPONENT_REQUIRED_{module} {required}")
         if base_url:
             package_dir.mkdir(parents=True, exist_ok=True)
-            archive = package_dir / f"robomost-{VERSION}-{module}.zip"
+            archive = package_dir / f"robomost-{version}-{module}.zip"
             with ZipFile(archive, "w", compression=ZIP_DEFLATED, compresslevel=5) as output:
                 for file in records:
                     output.write(sources[file["path"]], file["path"])
@@ -294,7 +296,7 @@ def prepare_installer(args, stage):
     definitions.write_text("\n".join(includes) + "\n", encoding="utf-8")
     plan = args.work / "ComponentPlan.json"
     plan.write_text(json.dumps({
-        "version": VERSION, "installerRevision": INSTALLER_REVISION, "platform": "windows-x86_64",
+        "version": version, "installerRevision": INSTALLER_REVISION, "platform": "windows-x86_64",
         "selectionMask": SELECTION_ALL, "modules": {module: any_of for module, (any_of, _) in MODULES.items()},
         "requires": {module: required for module, (_, required) in MODULES.items() if required}, "packages": packages,
         "files": sorted((record for group in groups.values() for record in group), key=lambda file: file["path"]),
@@ -328,6 +330,7 @@ def prepare_installer(args, stage):
         f"-DCOMPONENT_SCRIPT={ROOT / 'scripts/install-components.ps1'}",
         f"-DDESKTOP_RUNTIME_SCRIPT={ROOT / 'scripts/prepare-desktop-runtime.ps1'}",
         *(["-DONLINE_COMPONENTS"] if base_url else []),
+        *(["-DPRIVATE_BETA"] if args.private_beta else []),
         str(ROOT / "scripts/RoboMostAlpha.nsi")],
         check=True, env={**os.environ, "TMPDIR": str(temporary)})
     print(f"{args.output} ({args.output.stat().st_size} bytes)\nSHA-256 {digest(args.output)}", flush=True)
@@ -347,6 +350,7 @@ def main():
     browser.add_argument("--web-standalone", type=lambda path: Path(path).resolve())
     cli.add_argument("--qt-tls-backend", type=lambda path: Path(path).resolve())
     cli.add_argument("--component-base-url", help="Build a smaller setup that downloads selected ZIPs from this HTTPS directory")
+    cli.add_argument("--private-beta", action="store_true", help="Build the isolated RoboMost 0.5.0 beta setup")
     cli.add_argument("--makensis", default="makensis")
     args = cli.parse_args()
     if args.payload:
