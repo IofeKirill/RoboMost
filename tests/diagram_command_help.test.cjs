@@ -33,6 +33,9 @@ test('controller help uses its own command names and time units', () => {
     assert.match(commandHelp('E6', 'command:rcu.SetWaitForTime').notes, /Python принимает секунды/u);
     assert.match(commandHelp('E6', 'command:motor.SetMotor').example, /^motor\.SetMotor\(/u);
     assert.match(commandHelp('E6', 'command:sensor.GetLightSensor').example, /^value = sensor\.GetLightSensor\(/u);
+    assert.equal(commandHelp('E7', 'command:rcu.WaitRightButtonPressed').example,
+        'while not rcu.GetRightButton():\n    rcu.SetWaitForTime(0.01)');
+    assert.equal(commandHelp('M6', 'command:rcu.WaitRightButtonPressed').example, 'rcu.WaitRightButtonPressed()');
     assert.match(commandHelp('E6', 'command:startTask').example, /^startTask\(Blink\)$/u);
     assert.equal(commandHelp('EV3', 'command:rcu.SetWaitForTime'), null);
     assert.equal(commandHelp('E7', 'command:SetMotorPower'), null);

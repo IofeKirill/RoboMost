@@ -84,9 +84,12 @@
             const type = signature?.compare ? null : signature?.output;
             const returnType = {number:'Number', string:'String', boolean:'Boolean'}[type] ||
                 (command.output ? 'Any' : 'Void');
+            const buttonWait = controller === 'E7' && command.e7ButtonWait;
             commands.push({ id:command.id, title:command.label, function:command.name, group, category,
-                description:command.description, args:command.args.map((argument,index)=>normaliseArgument(command,argument,index,signature,controller)),
-                returnType, sim:command.sim, sim3d:command.sim3d, basic:basics.has(command.id),
+                description:buttonWait ? command.label : command.description,
+                args:command.args.map((argument,index)=>normaliseArgument(command,argument,index,signature,controller)),
+                returnType, sim:command.sim || Boolean(buttonWait), sim3d:command.sim3d, basic:basics.has(command.id),
+                ...(buttonWait ? {buttonWait} : {}),
                 icon:primaryIcons[command.id] || groupIcons[category] });
         }
         for (const [id,title,returnType] of [

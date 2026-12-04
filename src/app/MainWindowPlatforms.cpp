@@ -25,6 +25,7 @@
 #include "../ui/CommandBrowser.h"
 #include "../ui/Theme.h"
 #include "../ui/MemoryGrid.h"
+#include "../ui/ZMRobotMemoryExchange.h"
 #include "../ui/ScrollSafeSpinBox.h"
 #include "../ui/SensorProperties.h"
 #include "../device/SensorGeometry.h"
@@ -501,9 +502,9 @@ void MainWindow::sendPendingZMROBOProgram() {
         return;
     }
     const auto filename = program.filename();
-    if (program.play) m_zmDevice->play(filename, program.source);
+    if (program.play) m_zmDevice->play(filename, program.source, program.path);
     else if (transport == ZMROBOConnection::USBStorage || transport == ZMROBOConnection::Bluetooth)
-        m_zmDevice->upload(filename, program.source);
+        m_zmDevice->upload(filename, program.source, program.path);
     else statusBar()->showMessage(studio::Localization::text("Для отправки файла выбери «Загрузка программы»."), 9000);
 }
 
@@ -530,7 +531,7 @@ void MainWindow::connectZMROBO(bool usbOnly) {
         const auto program = m_zmPendingProgram;
         if (program.path.isEmpty() || program.play ||
             !m_zmDevice->uploadToUsb(program.filename(), program.source, program.controller,
-                                    address, identity)) return false;
+                                    address, identity, program.path)) return false;
         m_zmPendingProgram = {};
         return true;
     };
@@ -1137,13 +1138,27 @@ void MainWindow::configureProgramMemory() {
     if (path.isEmpty()) return;
     QDialog dialog(this);
     dialog.setWindowTitle(studio::Localization::text("Ячейки памяти · ") + QFileInfo(path).fileName());
-    dialog.resize(560, 620);
+    dialog.resize(680, 620);
     auto *layout = new QVBoxLayout(&dialog);
+    auto *pages = new QTabWidget(&dialog);
     auto *grid = new MemoryGrid([this, path](const QJsonObject &cells) {
         setProgramCells(path, cells);
-    }, &dialog);
+    }, pages);
     grid->setValues(programCells(path));
-    layout->addWidget(grid, 1);
+    pages->addTab(grid, Localization::text("В программе"));
+    auto *exchange = new ZMRobotMemoryExchange(*m_zmDevice, editorRobotProfile(editor()).value("controller").toString(),
+        [this, path] { return programCells(path); },
+        [this, path, grid](const QJsonObject &selected) {
+            auto merged = programCells(path);
+            for (auto it = selected.begin(); it != selected.end(); ++it) merged[it.key()] = it.value();
+            setProgramCells(path, merged);
+            grid->setValues(programCells(path));
+        }, [this] { connectZMROBO(); }, pages);
+    pages->addTab(exchange, Localization::text("Реальный робот"));
+    connect(pages, &QTabWidget::currentChanged, exchange, [pages, exchange](int index) {
+        if (pages->widget(index) == exchange) exchange->refresh();
+    });
+    layout->addWidget(pages, 1);
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dialog);
     buttons->button(QDialogButtonBox::Close)->setText(studio::Localization::text("Готово"));
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::accept);
@@ -1547,10 +1562,12 @@ QJsonArray MainWindow::textCommandCatalog(const QJsonObject &robot, bool include
 
     QJsonArray commands;
     for (const auto &item : QJsonDocument::fromJson(file.readAll()).array()) {
-        const auto command = item.toObject();
+        auto command = item.toObject();
         if (group == "zmrobo" && !command.value("controllers").toArray().contains(controller)) continue;
         const auto models = command.value("models").toArray();
         if (!models.isEmpty() && !models.contains(robot.value("spikeModel").toString("Prime"))) continue;
+        const auto overrides = command.value("controllerOverrides").toObject().value(controller).toObject();
+        for (auto it = overrides.constBegin(); it != overrides.constEnd(); ++it) command.insert(it.key(), it.value());
         commands.append(command);
     }
     if (includeReference && group == "zmrobo")

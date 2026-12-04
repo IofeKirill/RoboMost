@@ -157,11 +157,33 @@ static void e6LineFollowingChecks() {
     }
 }
 
+static void memoryCapacityChecks() {
+    for (const auto &controller : {QStringLiteral("E6"), QStringLiteral("M6"), QStringLiteral("E7")}) {
+        World world;
+        auto robot = ZMRobotData::defaults(controller);
+        robot["cells"] = QJsonObject{{"128", 12.5}, {"156", -8.5}};
+        QString error;
+        if (!world.loadScene(scene(robot), &error)) {
+            check(false, qPrintable(error));
+            continue;
+        }
+        check(near(call(world, "get", {"cells", 128}).toDouble(), 12.5), "Old ZMROBO memory presets load");
+        check(near(call(world, "get", {"cells", 156}).toDouble(), -8.5), "Cell 156 keeps its virtual preset");
+        call(world, "set", {"cells", 156, 37});
+        check(near(call(world, "get", {"cells", 156}).toDouble(), 37), "Cell 156 can be written and read");
+        world.zmCommand(0, "get", {"cells", 157}, &error);
+        check(!error.isEmpty(), "Cell 157 is rejected at runtime");
+        robot["cells"] = QJsonObject{{"157", 0}};
+        check(!world.loadScene(scene(robot), &error), "Cell 157 is rejected when loading a scene");
+    }
+}
+
 int main(int argc, char **argv) {
     QGuiApplication app(argc, argv);
     e6DriveChecks();
     e6OpticalChecks();
     e6LineFollowingChecks();
+    memoryCapacityChecks();
     World world;
     QString error;
     const bool defaultLoaded = world.loadScene(World::defaultScene(), &error);
@@ -262,7 +284,7 @@ int main(int argc, char **argv) {
           "linecolor persistence runtime");
     call(world, "set", {"cells", 128, 4095});
     check(call(world, "get_default", {"cells", 128, 0}).toInt() == 4095, "128thmemorycell");
-    world.zmCommand(0, "set", {"cells", 129, 0}, &error);
+    world.zmCommand(0, "set", {"cells", 157, 0}, &error);
     check(!error.isEmpty(), "memory bound validated");
     world.zmCommand(0, "read", {1, "light"}, &error);
     check(!error.isEmpty(), "unconfiguredsensor expliciterror");

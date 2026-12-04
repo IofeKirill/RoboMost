@@ -584,6 +584,10 @@ async def main():
                     result = await backend.play(request.get('source'))
                 elif action == 'stop':
                     result = await backend.stop()
+                elif action == 'read_memory':
+                    result = await backend.read_memory(request.get('addresses'))
+                elif action == 'write_memory':
+                    result = await backend.write_memory(request.get('cells'))
                 elif action == 'check_firmware':
                     result = await backend.check_firmware()
                 elif action == 'install_firmware':

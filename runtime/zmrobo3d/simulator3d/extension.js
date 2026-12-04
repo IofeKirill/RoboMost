@@ -207,7 +207,14 @@ function activate(context,vscode=require('vscode'),desktop={}){
    if(generation===launchId&&live(current))throw error;
   }finally{if(generation===launchId)starting=false;}
  }
- function validateCells(d){if(!d||typeof d!=='object'||Array.isArray(d)||Object.entries(d).some(([k,v])=>!/^\d+$/.test(k)||+k<1||+k>128||!Number.isFinite(v)||Math.abs(v)>1e9))throw Error('Память: ячейки 1–128, числа от −1 000 000 000 до 1 000 000 000.');return d;}
+ function validateCells(values) {
+  if (!values || typeof values !== 'object' || Array.isArray(values) ||
+      Object.entries(values).some(([key, value]) => !/^\d+$/.test(key) || Number(key) < 1 ||
+       Number(key) > 156 || !Number.isFinite(value) || Math.abs(value) > 1e9)) {
+   throw Error('Память: ячейки 1–156, числа от −1 000 000 000 до 1 000 000 000.');
+  }
+  return values;
+ }
  async function choose(ext,title){const [uri]=await vscode.window.showOpenDialog({canSelectMany:false,filters:{[title]:Array.isArray(ext)?ext:[ext]}})||[];return uri;}
  async function save(data,ext,title,limit=40000000){const uri=await vscode.window.showSaveDialog({filters:{[title]:[ext]},saveLabel:'Сохранить'});if(uri)await vscode.workspace.fs.writeFile(uri,Portable.encode(data,limit));}
  async function utility(script,input,args=[]){const [exe,base]=python(script);return new Promise((resolve,reject)=>{const proc=spawn(exe,[...base,...args],{windowsHide:true,shell:false,stdio:'pipe'});let output=[],size=0,errors='';const timer=setTimeout(()=>{proc.kill();reject(Error('Обработка файла заняла слишком много времени.'));},60000);proc.stdout.on('data',b=>{size+=b.length;if(size>30000000){proc.kill();reject(Error('Результат импорта слишком большой.'));}else output.push(b);});proc.stderr.on('data',b=>{errors=(errors+b.toString('utf8')).slice(-3000);});proc.stdin.on('error',()=>{});proc.on('error',e=>{clearTimeout(timer);reject(e);});proc.on('close',code=>{clearTimeout(timer);if(code)reject(Error(errors||'Не удалось открыть поле.'));else resolve(Buffer.concat(output));});proc.stdin.end(input);});}

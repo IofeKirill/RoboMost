@@ -27,11 +27,13 @@ class ZMROBOConnection final : public QObject {
     void cancelConnectionAttempt();
     QStringList mountCandidates() const;
     void selectMountpoint(const QString &path);
-    void upload(const QString &filename, const QString &source);
+    void upload(const QString &filename, const QString &source, const QString &sourcePath = {});
     bool uploadToUsb(const QString &filename, const QString &source, const QString &controller = {},
-                     const QString &disk = {}, const QString &storageIdentity = {});
-    void play(const QString &filename, const QString &source);
+                     const QString &disk = {}, const QString &storageIdentity = {}, const QString &sourcePath = {});
+    void play(const QString &filename, const QString &source, const QString &sourcePath = {});
     void stopProgram();
+    bool readMemory(const QJsonArray &addresses);
+    bool writeMemory(const QJsonObject &cells);
     void checkFirmware();
     void installFirmware();
 #ifdef Q_OS_WIN
@@ -41,6 +43,7 @@ class ZMROBOConnection final : public QObject {
 #endif
     bool isConnected() const;
     bool busy() const;
+    bool running() const;
     QString name() const;
     QString controllerModel() const;
     QString address() const;
@@ -52,12 +55,14 @@ class ZMROBOConnection final : public QObject {
   signals:
     void devicesFound(const QJsonArray &devices, studio::ZMROBOConnection::Transport transport);
     void connectedChanged(bool connected, const QString &name);
+    void runningChanged(bool running);
     void output(const QString &text);
     void errorOccurred(const QString &text);
     void uploadFinished(bool success);
     void firmwareChecked(const QJsonObject &update);
     void firmwareInstalled(const QJsonObject &update);
     void firmwareStatus(const QJsonObject &status);
+    void memoryFinished(const QString &action, const QJsonObject &cells, const QString &error);
     void progress(int percent);
     void pairingRequired(const QString &message);
     void operationFinished(const QString &action, bool success);
@@ -87,8 +92,11 @@ class ZMROBOConnection final : public QObject {
     void closeBridge();
     void setMount(const QString &path);
     void setState(const QJsonObject &state);
-    bool prepareProgram(const QString &filename, const QString &source, bool upload, const QStorageInfo &volume = {});
-    void transferProgram(const QString &filename, const QString &source, bool play, const QStorageInfo &volume = {});
-    bool writeFile(const QString &name, const QByteArray &data, QString *error, const QStorageInfo &volume = {});
+    bool prepareProgram(const QString &filename, const QString &source, bool upload, const QString &sourcePath,
+                        const QStorageInfo &volume = {});
+    void transferProgram(const QString &filename, const QString &source, bool play, const QStorageInfo &volume = {},
+                         const QString &owner = {});
+    bool writeFile(const QString &name, const QByteArray &data, QString *error, const QStorageInfo &volume = {},
+                   const QByteArray &ownerMarker = {});
 };
 } // namespace studio

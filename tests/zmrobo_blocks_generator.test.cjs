@@ -5,6 +5,33 @@ const fs = require('node:fs'), path = require('node:path'), vm = require('node:v
 const l = value => ({ type: 'literal', value }), v = id => ({ type: 'variable', id }), op = (a, o, b) => ({ type: 'binary', left: a, op: o, right: b });
 const p = (body = [], variables = [], functions = []) => ({ version: 1, controller: 'E6', body, variables, functions });
 const variable = (id, name, initial = 0) => ({ id, name, initial });
+test('saved E7 button waits generate firmware-supported polling in both Blockly compilers', () => {
+    const sceneCatalog = {};
+    vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../resources/simulator3d/compiler/catalog-data.js'), 'utf8'), sceneCatalog);
+    const sceneCompiler = require('../resources/simulator3d/compiler/core.js');
+    const textCatalog = require('../resources/zmrobo/commands.json');
+    const reference = require('../resources/blocks/zmrobo-robocode-reference.json');
+    for (const [id, condition] of [
+        ['rcu.WaitLeftButtonPressed', 'not rcu.GetLeftButton()'],
+        ['rcu.WaitRightButtonPressed', 'not rcu.GetRightButton()'],
+        ['rcu.WaitLeftButtonReleased', 'rcu.GetLeftButton()'],
+        ['rcu.WaitRightButtonReleased', 'rcu.GetRightButton()']
+    ]) {
+        const command = {type:'command', id, args:[]};
+        const replacement = `while ${condition}:\n    rcu.SetWaitForTime(0.01)`;
+        for (const [compiler, commands] of [[generate, catalog], [sceneCompiler.generate, sceneCatalog.ZM_CATALOG]]) {
+            const {source, unsupported} = compiler({...p([command]), controller:'E7', entry:'task1'}, commands);
+            assert.ok(source.includes(replacement.split('\n').map(line => '    ' + line).join('\n')));
+            assert.ok(!source.includes(id + '()'));
+            assert.deepEqual(unsupported, []);
+            for (const controller of ['E6', 'M6']) {
+                assert.equal(compiler({...p([command]), controller}, commands).source, `import rcu\n\n\n${id}()\n`);
+            }
+        }
+        assert.equal(textCatalog.find(command => command.id === id).controllerOverrides.E7.snippet, replacement);
+        assert.ok(reference.blocks.some(block => block.id === 'rc_catalog_' + id.replace('.', '_') && block.call === id));
+    }
+});
 test('removed H projects fail before migration, palette creation or code generation', () => {
     const controls = require('../resources/blocks/zmrobo-controls.js');
     const legacy = require('../resources/blocks/legacy/v1-blocks.js');

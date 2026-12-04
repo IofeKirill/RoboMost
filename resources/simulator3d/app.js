@@ -73006,6 +73006,7 @@ void main() {
 
   // src/robot-picker.js
   var LEGO_CONTROLLERS = ["EV3", "NXT", "SPIKE"];
+  const ZM_MEMORY_CELL_COUNT = 156;
   var ORDER = [...LEGO_CONTROLLERS, "E6", "M6", "E7", "UNO"];
   var LABELS = { UNO: "Arduino Uno", EV3: "LEGO Mindstorms EV3", NXT: "LEGO Mindstorms NXT", SPIKE: "LEGO SPIKE Prime", E6: "ZMROBO E6", E7: "ZMROBO E7", M6: "ZMROBO M6" };
   var DEFAULTS = { EV3: "ev3-universal", E6: "robot1", E7: "e7", M6: "camera-m6-down" };
@@ -77726,7 +77727,7 @@ void main() {
       controllerScreen?.setController(controller);
       return controllerScreen;
     }
-    memory.innerHTML = '<h2>\u042F\u0447\u0435\u0439\u043A\u0438 1\u2013128</h2><div class="row"><button id="memoryInitial" class="selected">\u041D\u0430\u0447\u0430\u043B\u044C\u043D\u044B\u0435</button><button id="memoryCurrent">\u0422\u0435\u043A\u0443\u0449\u0438\u0435</button></div><div id="memoryGrid"></div><div class="row"><button id="memoryZero">\u041E\u0431\u043D\u0443\u043B\u0438\u0442\u044C</button><button id="memoryCopy">\u0422\u0435\u043A\u0443\u0449\u0438\u0435 \u2192 \u043D\u0430\u0447\u0430\u043B\u044C\u043D\u044B\u0435</button></div><div class="row"><button id="importMemory">\u0418\u043C\u043F\u043E\u0440\u0442\u2026</button><button id="exportMemory">\u042D\u043A\u0441\u043F\u043E\u0440\u0442\u2026</button></div>';
+    memory.innerHTML = '<h2>\u042F\u0447\u0435\u0439\u043A\u0438 1\u2013156</h2><div class="row"><button id="memoryInitial" class="selected">\u041D\u0430\u0447\u0430\u043B\u044C\u043D\u044B\u0435</button><button id="memoryCurrent">\u0422\u0435\u043A\u0443\u0449\u0438\u0435</button></div><div id="memoryGrid"></div><div class="row"><button id="memoryZero">\u041E\u0431\u043D\u0443\u043B\u0438\u0442\u044C</button><button id="memoryCopy">\u0422\u0435\u043A\u0443\u0449\u0438\u0435 \u2192 \u043D\u0430\u0447\u0430\u043B\u044C\u043D\u044B\u0435</button></div><div class="row"><button id="importMemory">\u0418\u043C\u043F\u043E\u0440\u0442\u2026</button><button id="exportMemory">\u042D\u043A\u0441\u043F\u043E\u0440\u0442\u2026</button></div>';
     $2("cells").style.display = "none";
     const grid = $2("memoryGrid");
     function cells() {
@@ -77736,7 +77737,7 @@ void main() {
         return {};
       }
     }
-    for (let p = 1; p <= 128; p++) {
+    for (let p = 1; p <= ZM_MEMORY_CELL_COUNT; p++) {
       const label = el3("label", null, grid);
       el3("span", String(p), label);
       const input = el3("input", null, label);
@@ -77763,7 +77764,7 @@ void main() {
     }
     function showMemory() {
       const current = memoryMode === "current", data = current ? getWorld()?.cells || {} : cells();
-      for (let p = 1; p <= 128; p++) {
+      for (let p = 1; p <= ZM_MEMORY_CELL_COUNT; p++) {
         const input = $2("mem" + p);
         if (document.activeElement !== input) {
           const value = String(data[p] ?? 0);
@@ -87004,8 +87005,8 @@ var CameraFeatures = (() => {
     }
     if (!o || Array.isArray(o) || typeof o !== "object") throw Error("\u041F\u0430\u043C\u044F\u0442\u044C: \u043D\u0443\u0436\u0435\u043D \u043E\u0431\u044A\u0435\u043A\u0442 \u0441 \u043D\u043E\u043C\u0435\u0440\u0430\u043C\u0438 \u044F\u0447\u0435\u0435\u043A.");
     for (const [key, value] of Object.entries(o)) {
-      if (!/^\d+$/.test(key) || +key < 1 || +key > 128 || !Number.isFinite(value) || Math.abs(value) > 1e9)
-        throw Error("Память: ячейки 1–128, числа от −1 000 000 000 до 1 000 000 000.");
+      if (!/^\d+$/.test(key) || +key < 1 || +key > ZM_MEMORY_CELL_COUNT || !Number.isFinite(value) || Math.abs(value) > 1e9)
+        throw Error("Память: ячейки 1–156, числа от −1 000 000 000 до 1 000 000 000.");
     }
     return o;
   }

@@ -12,6 +12,7 @@
 #undef private
 #include "app/ProjectBundle.h"
 #include "app/ControllerProfile.h"
+#include "app/Localization.h"
 #include "device/ZMROBOConnection.h"
 #include "blocks/BlocksEditor.h"
 #include "editor/CodeEditor.h"
@@ -155,7 +156,7 @@ void inspectDiscovery(studio::MainWindow &window) {
 void inspectProgramUpload(studio::MainWindow &window) {
     QSettings().setValue("zmrobo/preferredConnection", "usb");
     // Force manual disk selection without writing to any real connected disk.
-    window.m_zmPendingProgram = {"test.py", "", "UI-TEST", false};
+    window.m_zmPendingProgram = {"test.py", "", "UI-TEST", false, {}, {}};
     QString callbackFailure;
     bool inspected = false;
     QTimer::singleShot(0, &window, [&] {
@@ -166,7 +167,7 @@ void inspectProgramUpload(studio::MainWindow &window) {
             auto *devices = dialog->findChild<QComboBox *>("zmDevicePicker");
             auto *confirm = dialog->findChild<QPushButton *>("connectZmDevice");
             check(debug && debug->isHidden() && devices && devices->isVisible() && confirm &&
-                      confirm->text() == QStringLiteral("Загрузка программы"),
+                      confirm->text() == QStringLiteral("Загрузить на выбранный диск"),
                   "a remembered USB connection does not send an ordinary upload through COM");
             window.m_zmPendingProgram.controller = "E7";
             using Device = studio::ZMROBOConnection;
@@ -189,6 +190,113 @@ void inspectProgramUpload(studio::MainWindow &window) {
     check(callbackFailure.isEmpty(), qPrintable(callbackFailure));
     check(inspected && window.m_zmPendingProgram.path.isEmpty(), "rejecting the upload cancels the queued program");
     QSettings().remove("zmrobo/preferredConnection");
+}
+
+int runMemoryBridge() {
+    auto send = [](const QJsonObject &message) {
+        std::cout << QJsonDocument(message).toJson(QJsonDocument::Compact).constData() << std::endl;
+    };
+    send({{"event", "ready"}});
+    QJsonObject memory{{"1", 8}, {"156", 21}};
+    for (std::string line; std::getline(std::cin, line);) {
+        const auto request = QJsonDocument::fromJson(QByteArray::fromStdString(line)).object();
+        const auto action = request.value("action").toString();
+        QJsonObject cells;
+        if (action == "read_memory") {
+            const auto addresses = request.value("addresses").toArray();
+            if (addresses.size() != 156) return 2;
+            for (int i = 0; i < addresses.size(); ++i) {
+                if (addresses[i].toInt() != i + 1) return 3;
+                const auto key = QString::number(i + 1);
+                cells[key] = memory.value(key).toInt();
+            }
+        } else if (action == "write_memory") {
+            cells = request.value("cells").toObject();
+            if (cells != QJsonObject{{"1", 0}}) return 4;
+            memory["1"] = 0;
+        } else {
+            return 5;
+        }
+        send({{"id", request.value("id")}, {"ok", true}, {"result", QJsonObject{{"cells", cells}}}});
+    }
+    return 0;
+}
+
+bool waitForUi(const std::function<bool()> &condition) {
+    QDeadlineTimer deadline(4000);
+    while (!condition() && !deadline.hasExpired()) {
+        QApplication::processEvents();
+        QThread::msleep(1);
+    }
+    return condition();
+}
+
+void inspectMemory(studio::MainWindow &window) {
+    auto &device = *window.m_zmDevice;
+    using Device = studio::ZMROBOConnection;
+    const auto path = window.activeProgramPath();
+    check(!path.isEmpty(), "memory dialog has an active program");
+    window.setProgramCells(path, QJsonObject{{"2", 28}});
+    device.closeBridge();
+    device.m_transport = Device::USBStorage;
+    device.setState({{"address", "/mock/ROBOT"}, {"name", "Test USB storage"}, {"controller", "E6"}});
+    QString callbackFailure;
+    bool inspected = false;
+    QTimer::singleShot(0, &window, [&] {
+        auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+        try {
+            auto *tabs = dialog ? dialog->findChild<QTabWidget *>() : nullptr;
+            auto *table = dialog ? dialog->findChild<QTableWidget *>("zmRobotMemoryTable") : nullptr;
+            auto *read = dialog ? dialog->findChild<QPushButton *>("readZMRobotMemory") : nullptr;
+            auto *writeRobot = dialog ? dialog->findChild<QPushButton *>("writeZMRobotMemory") : nullptr;
+            QPushButton *apply = nullptr;
+            if (dialog) for (auto *button : dialog->findChildren<QPushButton *>()) {
+                if (button->text() == studio::Localization::text("Применить к программе")) apply = button;
+            }
+            check(tabs && table && read && writeRobot && apply, "the real robot memory tab exposes comparison and transfer buttons");
+            tabs->setCurrentWidget(table->parentWidget());
+            check(table->rowCount() == 156 && !read->isEnabled() && !writeRobot->isEnabled(),
+                  "the grid shows all 156 addresses and USB storage cannot exchange memory");
+
+            device.m_transport = Device::USBSerial;
+            QJsonObject state{{"address", "COM_MEMORY_TEST"}, {"name", "Test robot"}, {"controller", "E6"}, {"running", true}};
+            device.setState(state);
+            check(!read->isEnabled() && !writeRobot->isEnabled(), "memory exchange stays disabled during a robot run");
+            state["running"] = false;
+            device.setState(state);
+            device.m_process.start(QCoreApplication::applicationFilePath(), {QStringLiteral("--mock-zm-memory")});
+            check(waitForUi([&] { return device.m_ready; }) && read->isEnabled(), "an idle debug connection can read the robot memory");
+            read->click();
+            check(waitForUi([&] { return table->item(155, 2)->text() == "21"; }),
+                  "address 156 travels from the real bridge request into the robot column");
+            check(window.programCells(path).value("156").isUndefined() && !writeRobot->isEnabled(),
+                  "reading robot memory requires selection and does not change program memory");
+
+            table->item(155, 0)->setCheckState(Qt::Checked);
+            check(apply->isEnabled(), "a differing checked cell can be imported");
+            apply->click();
+            const auto merged = window.programCells(path);
+            check(merged.value("156").toInt() == 21 && merged.value("2").toInt() == 28 &&
+                      window.m_world->robotConfig(0).value("cells").toObject().value("156").toInt() == 21,
+                  "import of address 156 persists and reaches the bound 2D robot while keeping other program cells");
+
+            table->item(155, 0)->setCheckState(Qt::Unchecked);
+            table->item(0, 0)->setCheckState(Qt::Checked);
+            check(table->item(0, 1)->text() == "0" && table->item(0, 2)->text() == "8" && writeRobot->isEnabled(),
+                  "an explicitly selected zero can replace the robot's nonzero value");
+            writeRobot->click();
+            check(waitForUi([&] { return table->item(0, 2)->text() == "0"; }) && !writeRobot->isEnabled(),
+                  "the bridge confirms just the selected zero and the comparison resolves");
+            inspected = true;
+        } catch (const std::exception &error) {
+            callbackFailure = QString::fromUtf8(error.what());
+        }
+        if (dialog) dialog->reject();
+    });
+    window.configureProgramMemory();
+    device.closeBridge();
+    check(callbackFailure.isEmpty(), qPrintable(callbackFailure));
+    check(inspected && !device.isConnected(), "memory transfer is verified on a mock connection");
 }
 
 void inspectProgramTabs(const QTemporaryDir &temporary) {
@@ -217,6 +325,7 @@ void inspectProgramTabs(const QTemporaryDir &temporary) {
 }
 
 int main(int argc, char **argv) {
+    if (argc == 2 && QByteArray(argv[1]) == "--mock-zm-memory") return runMemoryBridge();
 #ifdef ROBOMOST_WEBENGINE
     QApplication::setAttribute(Qt::AA_ShareOpenGLContexts);
 #endif
@@ -309,6 +418,7 @@ int main(int argc, char **argv) {
         inspectDiscovery(window);
         inspectProgramUpload(window);
         QSettings().remove("tools/python");
+        inspectMemory(window);
         inspectProgramTabs(temporary);
         check(window.m_zmDevice->isConnected() == false, "the complete UI test never establishes a hardware connection");
         {

@@ -431,6 +431,29 @@ async function bindPython(host, programs) {
     await host.waitFor(event => event.message?.kind === 'program', offset);
 }
 
+test('3D Python preserves memory presets and reads and writes cell 156', {timeout: 15000}, async t => {
+    const cells = new Map([[128, -12.5], [156, 17.25]]);
+    const h = await createHost(t, {sceneCall: (_robotId, op, args) => {
+        if (op === 'motor') return null;
+        const [register, address, value] = args;
+        assert.equal(register, 'cells');
+        if (op === 'set') {
+            cells.set(address, value);
+            return null;
+        }
+        assert.equal(op, 'get_default');
+        return cells.get(address) ?? value;
+    }});
+    await bindPython(h, {'robot-1': 'import rcu\nassert rcu.GetData(128) == -12.5\n'
+        + 'assert rcu.GetData(156) == 17.25\nrcu.SetData(156, 31.5)\nassert rcu.GetData(156) == 31.5\n'
+        + 'try:\n    rcu.GetData(157)\nexcept ValueError:\n    print("capacity verified")\n'});
+    const start = h.scene({kind: 'run', options: cameraProgramOptions('E6'), cells: Object.fromEntries(cells)});
+    await h.waitFor(event => event.message?.kind === 'finished', start);
+    assert.deepEqual(sceneResults(h, start, 'error'), []);
+    assert.equal(sceneResults(h, start, 'log').map(message => message.text).join('').trim(), 'capacity verified');
+    assert.equal(cells.get(156), 31.5);
+});
+
 test('3D Python relays legacy and E7 camera calls to their own robots', {timeout: 15000}, async t => {
     const h = await createHost(t, {autoReply: false});
     await bindPython(h, {

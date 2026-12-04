@@ -1,8 +1,10 @@
 """Persistent controller BLE backend. JSON lines on stdin/stdout; no interactive prompts."""
 import asyncio
+import ast
 import base64
 import json
 import re
+import secrets
 import sys
 from bluetooth_protocol import SERVICE, NOTIFY, WRITE, Replies, command, firmware_version, file_header, pages
 from controller_policy import unsupported_h_device, reject_unsupported_h_device
@@ -13,6 +15,9 @@ E6_BUFFERED_SOURCE_THRESHOLD = 2048
 E6_SOURCE_CHUNK = 192
 SOURCE_BUFFER = b'__robomost_repl_source'
 TRACEBACK = b'Traceback (most recent call last):'
+MEMORY_ADDRESS_LIMIT = 156
+MEMORY_VALUE_LIMIT = 4095
+MEMORY_BATCH_SIZE = 8
 
 
 def emit(message):
@@ -38,6 +43,22 @@ def python_error(payload, source=None):
 def raw_prompt_received(buffer):
     # Current MicroPython sends Ctrl-D before the prompt. Older E6 replies can omit it.
     return buffer.endswith((b'\x04>', b'\r\n>'))
+
+
+def normal_prompt_received(buffer):
+    return buffer == b'>>> ' or buffer.endswith(b'\n>>> ')
+
+
+def memory_address(address):
+    if type(address) is not int or not 1 <= address <= MEMORY_ADDRESS_LIMIT:
+        raise ValueError(f'Адрес ячейки памяти должен быть целым числом от 1 до {MEMORY_ADDRESS_LIMIT}.')
+    return address
+
+
+def memory_value(value):
+    if type(value) is not int or not 0 <= value <= MEMORY_VALUE_LIMIT:
+        raise ValueError(f'Значение ячейки памяти должно быть целым числом от 0 до {MEMORY_VALUE_LIMIT}.')
+    return value
 
 
 def encode_source(value):
@@ -77,6 +98,7 @@ class ControllerBLE:
         self.name = None
         self.running = False
         self.raw = False
+        self.raw_idle = False
         self.closing = False
         self.session = 0
         self.scan_results = {}
@@ -135,6 +157,7 @@ class ControllerBLE:
             self.runtime_error = python_error(bytes(self.runtime_tail[trace + 1:]), self.runtime_source)
         self.runtime_tail.clear()
         self.runtime_source = None
+        self.raw_idle = self.raw
         self.running = False
         if not self.runtime_starting:
             if self.runtime_error:
@@ -160,6 +183,7 @@ class ControllerBLE:
         self.response = False
         self.running = False
         self.raw = False
+        self.raw_idle = False
         self.runtime_tail.clear()
         self.runtime_source = None
         self.runtime_starting = False
@@ -328,9 +352,100 @@ class ControllerBLE:
             elif not future.cancelled():
                 future.exception()
 
+    async def _require_idle_repl(self):
+        self.require_connection()
+        if self.info().get('controller') not in ('E6', 'M6', 'E7'):
+            raise ValueError('Не удалось определить модель контроллера для обмена ячейками памяти.')
+        if self.running or (self.raw and not self.raw_idle):
+            raise ValueError('Сначала останови программу ZMROBO, чтобы обменяться ячейками памяти.')
+        # A normal prompt confirms that the interpreter is available without
+        # interrupting programs started on the controller itself. Ctrl-B exits
+        # raw mode only after we have already seen the end-of-program prompt.
+        probe = b'\x02' if self.raw else b'\r\n'
+        try:
+            await self.text_request(probe, b'>>> ', timeout=2, predicate=normal_prompt_received)
+        except asyncio.TimeoutError:
+            raise TimeoutError('Контроллер не подтвердил готовность. Нажми «Остановить ZMROBO» и повтори обмен.') from None
+        self.raw = self.raw_idle = False
+
+    async def _memory_batch(self, addresses, updates=None):
+        token = f'__robomost_memory_{secrets.token_hex(6)}'
+        prefix = token.encode('ascii') + b' '
+        code = 'import rcu; '
+        if updates is not None:
+            pairs = tuple((address, updates[address]) for address in addresses)
+            code += f'[rcu.SetData(i,v) for i,v in {pairs!r}]; '
+        code += f"print('{token}', [rcu.GetData(i) for i in {tuple(addresses)!r}])\r\n"
+        try:
+            reply = await self.text_request(
+                code.encode('ascii'), b'>>> ', timeout=3,
+                predicate=lambda data: normal_prompt_received(data) and (prefix in data or TRACEBACK in data),
+            )
+        except asyncio.TimeoutError:
+            raise TimeoutError('Контроллер не подтвердил обмен ячейками памяти.') from None
+        results = [line[len(prefix):] for line in reply.splitlines() if line.startswith(prefix)]
+        if len(results) != 1:
+            raise ValueError('Контроллер вернул некорректный ответ ячеек памяти.')
+        try:
+            cells = json.loads(results[0])
+            if not isinstance(cells, list) or len(cells) != len(addresses):
+                raise ValueError
+            return {str(address): memory_value(cell) for address, cell in zip(addresses, cells)}
+        except ValueError:
+            raise ValueError('Контроллер вернул некорректные значения ячеек памяти.') from None
+
+    async def _read_memory_batches(self, addresses):
+        values = {}
+        for offset in range(0, len(addresses), MEMORY_BATCH_SIZE):
+            values.update(await self._memory_batch(addresses[offset:offset + MEMORY_BATCH_SIZE]))
+        return values
+
+    async def read_memory(self, addresses):
+        if not isinstance(addresses, list) or len(addresses) > MEMORY_ADDRESS_LIMIT:
+            raise ValueError('Нужен список адресов ячеек памяти.')
+        addresses = list(dict.fromkeys(memory_address(address) for address in addresses))
+        if not addresses:
+            return {'cells': {}}
+        await self._require_idle_repl()
+        return {'cells': await self._read_memory_batches(addresses)}
+
+    async def write_memory(self, cells):
+        if not isinstance(cells, dict) or len(cells) > MEMORY_ADDRESS_LIMIT:
+            raise ValueError('Нужен список ячеек памяти и их значений.')
+        updates = {}
+        for key, value in cells.items():
+            if not isinstance(key, str) or not re.fullmatch(r'[1-9][0-9]{0,2}', key):
+                raise ValueError('Некорректный адрес ячейки памяти.')
+            updates[memory_address(int(key))] = memory_value(value)
+        if not updates:
+            return {'cells': {}}
+        await self._require_idle_repl()
+        before = await self._read_memory_batches(list(updates))
+        verified = {key: value for key, value in before.items() if value == updates[int(key)]}
+        pending = [address for address in updates if str(address) not in verified]
+        for offset in range(0, len(pending), MEMORY_BATCH_SIZE):
+            batch = pending[offset:offset + MEMORY_BATCH_SIZE]
+            try:
+                read_back = await self._memory_batch(batch, updates)
+            except Exception as error:
+                # The last batch may have been partly applied before the failure.
+                # Recover only verifiable values and leave the rest for the next read.
+                try:
+                    await self._require_idle_repl()
+                    read_back = await self._memory_batch(batch)
+                    verified.update({key: value for key, value in read_back.items() if value == updates[int(key)]})
+                except Exception:
+                    pass
+                return {'cells': verified, 'failed': str(error) or type(error).__name__}
+            verified.update({key: value for key, value in read_back.items() if value == updates[int(key)]})
+            if any(str(address) not in verified for address in batch):
+                return {'cells': verified, 'failed': 'Не удалось подтвердить запись некоторых ячеек.'}
+        return {'cells': verified}
+
     async def stop(self):
         self.require_connection()
         self.running = False  # KeyboardInterrupt is expected for the stop we requested.
+        self.raw_idle = False
         self.runtime_tail.clear()
         self.runtime_source = None
         self.runtime_error = None
@@ -389,6 +504,7 @@ class ControllerBLE:
             await asyncio.sleep(0.05)
             await self.text_request(b'\x01', b'\r\n>', echo=b'raw REPL')
             self.raw = True
+            self.raw_idle = False
             if self.info().get('controller') == 'E6' and len(content) > E6_BUFFERED_SOURCE_THRESHOLD:
                 stage = 'передача кода с подтверждением E6'
                 staged = True
@@ -425,17 +541,76 @@ class ControllerBLE:
                 raise TimeoutError('Play: контроллер не ответил на этапе «' + stage + '». Смотрите журнал Bluetooth/USB.') from error
             raise
 
-    async def upload(self, name, source):
-        return await self.upload_content(validate_filename(name), encode_source(source))
+    async def _upload_query(self, command, prefix):
+        output = await self.text_request(
+            command + b'\r\n', b'>>> ',
+            predicate=lambda reply: normal_prompt_received(reply) and (prefix in reply or TRACEBACK in reply),
+        )
+        result = [line[len(prefix):].strip() for line in output.splitlines() if line.startswith(prefix)]
+        if len(result) != 1:
+            raise ValueError('Контроллер не подтвердил имя программы. Повтори загрузку или подключись по USB.')
+        return result[0]
 
-    async def upload_gyro_program(self, name, source, gyro_source, play=False):
+    async def _upload_destination(self, name, owner):
+        if owner is None:
+            return name, b''
+        if not isinstance(owner, str) or not re.fullmatch(r'[a-f0-9]{32}', owner) or not name.isascii():
+            raise ValueError('Некорректный идентификатор программы.')
+        marker = f'\n# RoboMost source: {owner}\n'.encode('ascii')
+        try:
+            await self._require_idle_repl()
+            # The MicroPython REPL sees the drive that holds uploaded programs.
+            raw = await self._upload_query(b"import os; print('RM files:', os.listdir())", b'RM files:')
+            files = ast.literal_eval(raw.decode('utf-8', errors='backslashreplace'))
+        except (asyncio.TimeoutError, SyntaxError, ValueError) as error:
+            raise ValueError('Не удалось проверить имена на контроллере. Останови программу или используй USB-диск.') from error
+        if not isinstance(files, list) or not all(isinstance(item, str) for item in files):
+            raise ValueError('Контроллер не вернул список файлов. Используй загрузку через USB-диск.')
+        stem, suffix = name[:-3], name[-3:]
+        related = re.compile(re.escape(stem) + r'(?:_([0-9]+))?' + re.escape(suffix), re.ASCII | re.IGNORECASE)
+        used = {}
+        for item in files:
+            match = related.fullmatch(item)
+            if not match:
+                continue
+            number = int(match[1]) if match[1] else 1
+            if match[1] and number < 2:
+                continue
+            used[number] = item
+        for item in (used[number] for number in sorted(used)):
+            # Match the ownership marker at EOF without reading the whole program.
+            query = (f"n={item!r}; m={marker!r}; s=os.stat(n); "
+                     "f=open(n,'rb') if not s[0]&16384 else None; "
+                     "f and f.seek(max(0,s[6]-len(m))); "
+                     "print('RM owner:',f is not None and f.read()==m); f and f.close()")
+            result = await self._upload_query(query.encode('ascii'), b'RM owner:')
+            if result == b'True':
+                return item, marker
+            if result != b'False':
+                raise ValueError('Не удалось проверить принадлежность файла на контроллере.')
+        number = 1
+        while number in used:
+            number += 1
+        return (name if number == 1 else f'{stem}_{number}{suffix}'), marker
+
+    async def upload(self, name, source, owner=None):
+        name, marker = await self._upload_destination(validate_filename(name), owner)
+        result = await self.upload_content(name, encode_source(source) + marker)
+        if marker:
+            result['translated'] = True
+        return result
+
+    async def upload_gyro_program(self, name, source, gyro_source, play=False, owner=None):
         name = validate_filename(name)
         if name.casefold() == 'gyro_lib.py':
             raise ValueError('Выбери другое имя программы. gyro_lib.py используется для библиотеки гироскопа.')
-        content = encode_source(source)
+        name, marker = await self._upload_destination(name, owner)
+        content = encode_source(source) + marker
         gyro = encode_source(gyro_source)
         await self.upload_content('gyro_lib.py', gyro)
         result = await self.upload_content(name, content)
+        if marker:
+            result['translated'] = True
         return await self.play(source) if play else result
 
     async def upload_binary(self, name, encoded):
@@ -530,16 +705,21 @@ async def main():
                 elif action == 'reconnect':
                     result = await backend.reconnect()
                 elif action == 'upload':
-                    result = await backend.upload(request.get('name'), request.get('source'))
+                    result = await backend.upload(request.get('name'), request.get('source'), request.get('owner'))
                 elif action in ('upload_gyro_program', 'play_gyro_program'):
                     result = await backend.upload_gyro_program(request.get('name'), request.get('source'),
-                                                               request.get('gyroSource'), action == 'play_gyro_program')
+                                                               request.get('gyroSource'), action == 'play_gyro_program',
+                                                               request.get('owner'))
                 elif action == 'uploadBinary':
                     result = await backend.upload_binary(request.get('name'), request.get('base64'))
                 elif action == 'play':
                     result = await backend.play(request.get('source'))
                 elif action == 'stop':
                     result = await backend.stop()
+                elif action == 'read_memory':
+                    result = await backend.read_memory(request.get('addresses'))
+                elif action == 'write_memory':
+                    result = await backend.write_memory(request.get('cells'))
                 elif action == 'disconnect':
                     result = await backend.disconnect()
                 else:

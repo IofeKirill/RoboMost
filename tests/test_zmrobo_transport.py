@@ -36,7 +36,7 @@ class ProtocolTests(unittest.IsolatedAsyncioTestCase):
             'output = ехать(скорость=скорость), skorost, "скорость и ехать"\r\n'
         )
         name, translated = prepare_program('Моя программа.py', source)
-        self.assertRegex(name, r'^Moya_programma_[a-f0-9]{10}\.py$')
+        self.assertEqual(name, 'Moya_programma.py')
         self.assertIn('скорость и ехать', translated)
         self.assertIn('# скорость', translated)
         self.assertIn('skorost_2 = 3', translated)
@@ -79,13 +79,14 @@ class ProtocolTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn('result = Robot().ekhat(chislo=vneshnee())', translated)
         self.assertIn('self.skorost = chislo', translated)
 
-    def test_device_program_names_are_stable_bounded_and_distinct(self):
-        first = prepare_program('Сел.py', '')[0]
-        self.assertEqual(prepare_program('Сел.py', '')[0], first)
-        self.assertNotEqual(prepare_program('Сель.py', '')[0], first)
+    def test_device_program_names_use_a_plain_latin_base(self):
+        self.assertEqual(prepare_program('Новый проект.py', '')[0], 'Novyy_proekt.py')
+        self.assertEqual(prepare_program('Сел.py', '')[0], 'Sel.py')
+        self.assertEqual(prepare_program('Сель.py', '')[0], 'Sel.py')
         self.assertEqual(prepare_program('ASCII-name.py', 'print(1)'), ('ASCII-name.py', 'print(1)'))
-        self.assertEqual(len(prepare_program('Программа' * 40 + '.py', '')[0]), 64)
+        self.assertLessEqual(len(prepare_program('Программа' * 40 + '.py', '')[0]), 64)
         self.assertTrue(prepare_program('123 программа.py', '')[0].startswith('program_123_'))
+        self.assertEqual(prepare_program('маин.py', '')[0], 'program_main.py')
         with self.assertRaisesRegex(ValueError, 'без пути'):
             prepare_program('../выход.py', '')
 
@@ -98,8 +99,30 @@ class ProtocolTests(unittest.IsolatedAsyncioTestCase):
         )
         result = json.loads(process.stdout)
         self.assertTrue(result['ok'])
-        self.assertRegex(result['filename'], r'^Proverka_[a-f0-9]{10}\.py$')
+        self.assertEqual(result['filename'], 'Proverka.py')
+        self.assertRegex(result['owner'], r'^[a-f0-9]{32}$')
         self.assertEqual(result['source'], '\ufeffschyot = 1\rprint(schyot)  # счёт\r')
+
+    async def test_translated_bluetooth_upload_names_are_numbered_and_reuse_owned_files(self):
+        device = ble.ControllerBLE(None, None)
+        owner = 'a' * 32
+        device._require_idle_repl = AsyncMock()
+        device._upload_query = AsyncMock(side_effect=(b"['SEL.PY', 'Sel_2.py']", b'False', b'False',
+                                                       b"['Sel_3.py']", b'True'))
+        device.upload_content = AsyncMock(side_effect=lambda filename, data: {'fileName': filename})
+        self.assertEqual(await device.upload('Sel.py', 'print(1)', owner), {'fileName': 'Sel_3.py', 'translated': True})
+        self.assertEqual(await device.upload('Sel.py', 'print(2)', owner), {'fileName': 'Sel_3.py', 'translated': True})
+        self.assertEqual(device.upload_content.await_args.args,
+                         ('Sel_3.py', b'print(2)\n# RoboMost source: ' + owner.encode('ascii') + b'\n'))
+
+    async def test_translated_bluetooth_upload_requires_a_verifiable_file_list(self):
+        device = ble.ControllerBLE(None, None)
+        device._require_idle_repl = AsyncMock()
+        device._upload_query = AsyncMock(return_value=b'None')
+        device.upload_content = AsyncMock()
+        with self.assertRaisesRegex(ValueError, 'список файлов'):
+            await device.upload('Sel.py', 'print(1)', 'b' * 32)
+        device.upload_content.assert_not_awaited()
 
     def test_removed_controller_identity_is_bounded(self):
         for value in ('H-RCU', 'h_rcu', 'RCU H', 'Device HRCU #1', {'controller':'H'}, {'model':'H-RCU'}):
@@ -740,6 +763,94 @@ class ProtocolTests(unittest.IsolatedAsyncioTestCase):
             result = await backend.check_firmware()
             self.assertEqual(result['mountpoint'], 'G:/')
             stage.assert_not_called()
+
+
+class MemoryProtocolTests(unittest.IsolatedAsyncioTestCase):
+    def controller(self, model, usb=False):
+        backend = USBController() if usb else ble.ControllerBLE(None, None)
+        backend.address = 'COM5' if usb else 'robot'
+        backend.controller = model
+        backend.client = SimpleNamespace(is_connected=True)
+        backend.connected_usb = {'controller': model} if usb else {}
+        return backend
+
+    def fake_repl(self, backend, cells, failed_address=None):
+        writes, packets = [], []
+
+        def set_cell(address, value):
+            if address == failed_address:
+                raise OSError('EEPROM write failed')
+            writes.append((address, value))
+            cells[address] = value
+
+        rcu = SimpleNamespace(GetData=cells.__getitem__, SetData=set_cell)
+        reply_lines = []
+        scope = {'__builtins__': {'print': lambda *parts: reply_lines.append(' '.join(map(str, parts))),
+                                  '__import__': lambda name, *args, **kwargs: rcu}}
+
+        async def write(packet):
+            packets.append(packet)
+            if packet in (b'\r\n', b'\x02'):
+                response = b'\r\n>>> '
+            else:
+                reply_lines.clear()
+                try:
+                    exec(packet, scope)
+                except OSError as error:
+                    reply_lines.extend(['Traceback (most recent call last):', str(error)])
+                response = packet + b''.join(line.encode() + b'\r\n' for line in reply_lines) + b'>>> '
+            for start in range(0, len(response), 13):
+                backend.notify(None, response[start:start + 13])
+
+        backend.write = write
+        return writes, packets
+
+    @patch('bluetooth_bridge.event')
+    async def test_memory_round_trip_on_each_model_for_usb_and_ble(self, _):
+        for usb in (False, True):
+            for model in ('E6', 'M6', 'E7'):
+                with self.subTest(model=model, usb=usb):
+                    backend = self.controller(model, usb=usb)
+                    cells = dict.fromkeys(range(1, 157), 5)
+                    writes, packets = self.fake_repl(backend, cells)
+                    self.assertEqual(await backend.read_memory(list(range(1, 157))),
+                                     {'cells': {str(i): 5 for i in range(1, 157)}})
+                    self.assertEqual(await backend.write_memory({'1': 5, '128': 4095, '156': 0}),
+                                     {'cells': {'1': 5, '128': 4095, '156': 0}})
+                    self.assertEqual(writes, [(128, 4095), (156, 0)])
+                    self.assertNotIn(b'\x03', packets)
+
+    @patch('bluetooth_bridge.event')
+    async def test_failed_write_preserves_only_verified_cells(self, _):
+        backend = self.controller('E7')
+        cells = {1: 5, 2: 5, 3: 5}
+        writes, _ = self.fake_repl(backend, cells, failed_address=2)
+        result = await backend.write_memory({'1': 0, '2': 0, '3': 0})
+        self.assertEqual(result['cells'], {'1': 0})
+        self.assertIn('EEPROM write failed', result['failed'])
+        self.assertEqual(writes, [(1, 0)])
+        self.assertEqual(cells, {1: 0, 2: 5, 3: 5})
+
+    @patch('bluetooth_bridge.event')
+    async def test_memory_validates_transaction_and_never_implicitly_stops(self, _):
+        backend = self.controller('E6')
+        _, packets = self.fake_repl(backend, {1: 17})
+        with self.assertRaisesRegex(ValueError, 'адрес|Адрес'):
+            await backend.read_memory([1, 157])
+        for invalid in (-1, 4096, 8.5, True):
+            with self.assertRaisesRegex(ValueError, 'Значение ячейки'):
+                await backend.write_memory({'1': 4, '2': invalid})
+        backend.running = True
+        with self.assertRaisesRegex(ValueError, 'останови программу'):
+            await backend.write_memory({'1': 0})
+        backend.running, backend.raw = False, True
+        with self.assertRaisesRegex(ValueError, 'останови программу'):
+            await backend.read_memory([1])
+        self.assertFalse(packets)
+        backend.raw_idle = True
+        self.assertEqual(await backend.read_memory([1]), {'cells': {'1': 17}})
+        self.assertEqual(packets[0], b'\x02')
+
 
 if __name__ == '__main__':
     unittest.main()

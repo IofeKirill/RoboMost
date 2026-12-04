@@ -824,19 +824,19 @@
           "commandId": "rcu.GetRightButton"
         },
         {
-          "label": "WaitLeftButtonPressed()",
+          "label": "while not rcu.GetLeftButton():",
           "commandId": "rcu.WaitLeftButtonPressed"
         },
         {
-          "label": "WaitRightButtonPressed()",
+          "label": "while not rcu.GetRightButton():",
           "commandId": "rcu.WaitRightButtonPressed"
         },
         {
-          "label": "WaitRightButtonReleased()",
+          "label": "while rcu.GetRightButton():",
           "commandId": "rcu.WaitRightButtonReleased"
         },
         {
-          "label": "WaitLeftButtonReleased()",
+          "label": "while rcu.GetLeftButton():",
           "commandId": "rcu.WaitLeftButtonReleased"
         },
         {

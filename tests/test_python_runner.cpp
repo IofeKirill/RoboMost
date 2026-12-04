@@ -150,14 +150,14 @@ int main(int argc, char **argv) {
         world.step(step);
     });
     tick.start();
-    const QString program = "import rcu\nimport motor\nprint('Привет, робот')\nrcu.SetData(1, 125)\nmotor.SetMotor(1,50)\nmotor.SetMotor(3,50)\nrcu.SetWaitForTime(.3)\nprint(motor.GetMotorCode(1))\nanswer = rcu.GetData(1)\nrcu.SetRcuStop()\n";
+    const QString program = "import rcu\nimport motor\nprint('Привет, робот')\nrcu.SetData(156, 125)\nmotor.SetMotor(1,50)\nmotor.SetMotor(3,50)\nrcu.SetWaitForTime(.3)\nprint(motor.GetMotorCode(1))\nanswer = rcu.GetData(156)\nrcu.SetRcuStop()\n";
     const auto before = world.snapshot(0);
     check(runner.start(0, filename, program, &reason), qPrintable(reason));
     check(until([&] { return completed == 1; }), "Real Python program completes through native shared World");
     check(success && errors == 0, "Program completed without bridge errors");
     check(logs.contains("Привет, робот"), "Cyrillic output crosses UTF-8 JSON protocol");
     check(variables.value("answer").toString() == "125", "Observed user variables are delivered");
-    check(world.zmCommand(0, "get", {"cells", 1}).toInt() == 125, "Native memory cells persist program writes");
+    check(world.zmCommand(0, "get", {"cells", 156}).toInt() == 125, "Cell 156 persists 2D Python writes");
     const auto after = world.snapshot(0);
     check(std::hypot(after["x"].toDouble() - before["x"].toDouble(), after["y"].toDouble() - before["y"].toDouble()) > 10., "Native robot moved while Python waited");
     check(!runner.running(), "Completed interpreter is released");

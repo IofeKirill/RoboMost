@@ -314,7 +314,8 @@ QJsonArray withReference(const QJsonArray &commands, const QString &path) {
     QJsonArray result;
     for (const auto &item : commands) {
         auto command = item.toObject();
-        const auto reference = sections.value(command.value("id").toString());
+        const auto referenceId = command.value("referenceId").toString(command.value("id").toString());
+        const auto reference = sections.value(referenceId);
         if (!reference.isEmpty()) command.insert("referenceHtml", reference);
         result.append(command);
     }

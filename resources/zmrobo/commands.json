@@ -1585,6 +1585,15 @@
       "M5": "Контроллер",
       "C6": "Контроллер",
       "E7": "Контроллер"
+    },
+    "controllerOverrides": {
+      "E7": {
+        "signature": "while not rcu.GetLeftButton():",
+        "description": "Дождаться нажатия левой кнопки",
+        "snippet": "while not rcu.GetLeftButton():\n    rcu.SetWaitForTime(0.01)",
+        "example": "import rcu\n\nwhile not rcu.GetLeftButton():\n    rcu.SetWaitForTime(0.01)",
+        "referenceId": "rcu.WaitLeftButtonPressedE7"
+      }
     }
   },
   {
@@ -1608,6 +1617,15 @@
       "M5": "Контроллер",
       "C6": "Контроллер",
       "E7": "Контроллер"
+    },
+    "controllerOverrides": {
+      "E7": {
+        "signature": "while not rcu.GetRightButton():",
+        "description": "Дождаться нажатия правой кнопки",
+        "snippet": "while not rcu.GetRightButton():\n    rcu.SetWaitForTime(0.01)",
+        "example": "import rcu\n\nwhile not rcu.GetRightButton():\n    rcu.SetWaitForTime(0.01)",
+        "referenceId": "rcu.WaitRightButtonPressedE7"
+      }
     }
   },
   {
@@ -1631,6 +1649,15 @@
       "M5": "Контроллер",
       "C6": "Контроллер",
       "E7": "Контроллер"
+    },
+    "controllerOverrides": {
+      "E7": {
+        "signature": "while rcu.GetRightButton():",
+        "description": "Дождаться отпускания правой кнопки",
+        "snippet": "while rcu.GetRightButton():\n    rcu.SetWaitForTime(0.01)",
+        "example": "import rcu\n\nwhile rcu.GetRightButton():\n    rcu.SetWaitForTime(0.01)",
+        "referenceId": "rcu.WaitRightButtonReleasedE7"
+      }
     }
   },
   {
@@ -1654,6 +1681,15 @@
       "M5": "Контроллер",
       "C6": "Контроллер",
       "E7": "Контроллер"
+    },
+    "controllerOverrides": {
+      "E7": {
+        "signature": "while rcu.GetLeftButton():",
+        "description": "Дождаться отпускания левой кнопки",
+        "snippet": "while rcu.GetLeftButton():\n    rcu.SetWaitForTime(0.01)",
+        "example": "import rcu\n\nwhile rcu.GetLeftButton():\n    rcu.SetWaitForTime(0.01)",
+        "referenceId": "rcu.WaitLeftButtonReleasedE7"
+      }
     }
   },
   {

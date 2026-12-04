@@ -381,6 +381,46 @@ while True:
         </p>
     </div>
 
+    <div id="rcu.WaitLeftButtonPressedE7" style="display: none;">
+        <h1>Дождаться нажатия левой кнопки</h1>
+        <h2>Пример</h2><pre><code>import rcu
+
+while not rcu.GetLeftButton():
+    rcu.SetWaitForTime(0.01)</code></pre>
+        <p>Пауза между проверками — 0,01 секунды.</p>
+        <p><a href="https://www.yuque.com/zmrobo-en/innovation_storm/yghxccfs7audgw0o">Справка E7-RCU производителя</a></p>
+    </div>
+
+    <div id="rcu.WaitRightButtonPressedE7" style="display: none;">
+        <h1>Дождаться нажатия правой кнопки</h1>
+        <h2>Пример</h2><pre><code>import rcu
+
+while not rcu.GetRightButton():
+    rcu.SetWaitForTime(0.01)</code></pre>
+        <p>Пауза между проверками — 0,01 секунды.</p>
+        <p><a href="https://www.yuque.com/zmrobo-en/innovation_storm/yghxccfs7audgw0o">Справка E7-RCU производителя</a></p>
+    </div>
+
+    <div id="rcu.WaitRightButtonReleasedE7" style="display: none;">
+        <h1>Дождаться отпускания правой кнопки</h1>
+        <h2>Пример</h2><pre><code>import rcu
+
+while rcu.GetRightButton():
+    rcu.SetWaitForTime(0.01)</code></pre>
+        <p>Пауза между проверками — 0,01 секунды.</p>
+        <p><a href="https://www.yuque.com/zmrobo-en/innovation_storm/yghxccfs7audgw0o">Справка E7-RCU производителя</a></p>
+    </div>
+
+    <div id="rcu.WaitLeftButtonReleasedE7" style="display: none;">
+        <h1>Дождаться отпускания левой кнопки</h1>
+        <h2>Пример</h2><pre><code>import rcu
+
+while rcu.GetLeftButton():
+    rcu.SetWaitForTime(0.01)</code></pre>
+        <p>Пауза между проверками — 0,01 секунды.</p>
+        <p><a href="https://www.yuque.com/zmrobo-en/innovation_storm/yghxccfs7audgw0o">Справка E7-RCU производителя</a></p>
+    </div>
+
     <div id="rcu.GetRightButton" style="display: none;">
         <h1>Чтение данных с правой кнопки</h1>
         Проверка нажатия правой кнопки.<br>

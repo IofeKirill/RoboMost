@@ -964,6 +964,54 @@
       "output": "boolean"
     },
     {
+      "id": "rc_catalog_rcu_WaitLeftButtonPressed",
+      "group": "rcu",
+      "text": "Дождаться нажатия левой кнопки",
+      "args": [],
+      "call": "rcu.WaitLeftButtonPressed",
+      "order": [],
+      "output": null,
+      "controllers": [
+        "E7"
+      ]
+    },
+    {
+      "id": "rc_catalog_rcu_WaitRightButtonPressed",
+      "group": "rcu",
+      "text": "Дождаться нажатия правой кнопки",
+      "args": [],
+      "call": "rcu.WaitRightButtonPressed",
+      "order": [],
+      "output": null,
+      "controllers": [
+        "E7"
+      ]
+    },
+    {
+      "id": "rc_catalog_rcu_WaitRightButtonReleased",
+      "group": "rcu",
+      "text": "Дождаться отпускания правой кнопки",
+      "args": [],
+      "call": "rcu.WaitRightButtonReleased",
+      "order": [],
+      "output": null,
+      "controllers": [
+        "E7"
+      ]
+    },
+    {
+      "id": "rc_catalog_rcu_WaitLeftButtonReleased",
+      "group": "rcu",
+      "text": "Дождаться отпускания левой кнопки",
+      "args": [],
+      "call": "rcu.WaitLeftButtonReleased",
+      "order": [],
+      "output": null,
+      "controllers": [
+        "E7"
+      ]
+    },
+    {
       "separator": true,
       "group": "rcu",
       "label": ""

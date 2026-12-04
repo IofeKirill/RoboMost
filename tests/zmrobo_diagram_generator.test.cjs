@@ -43,6 +43,30 @@ sensor.GetLightSensor = lambda port: port * 35
 sys.modules['sensor'] = sensor
 `;
 
+test('E7 wait blocks and command text poll controller buttons without legacy firmware calls', () => {
+    const pressed = {commandId:'rcu.WaitLeftButtonPressed', args:[]};
+    const released = {text:'rcu.WaitRightButtonReleased()'};
+    const main = graph([
+        ['start','start'], ['press','command',pressed], ['release','text',released], ['end','end']
+    ], [['start','press'], ['press','release'], ['release','end']]);
+    const {code,sourceMap} = compile(project(main, 'E7'));
+    assert.match(code, /while not rcu\.GetLeftButton\(\):\n    rcu\.SetWaitForTime\(0\.01\)/);
+    assert.match(code, /while rcu\.GetRightButton\(\):\n    rcu\.SetWaitForTime\(0\.01\)/);
+    assert.doesNotMatch(code, /rcu\.Wait(?:Left|Right)Button/);
+    assert.equal(sourceMap.filter(row => row.nodeId === 'release').length, 2);
+    python(sdkStubs + `left = iter([0, 0, 1])
+right = iter([1, 0])
+rcu.GetLeftButton = lambda: next(left)
+rcu.GetRightButton = lambda: next(right)
+` + code + `assert commands == [('wait', 0.01)] * 3\n`);
+    const e6 = compile(project(main, 'E6')).code;
+    assert.match(e6, /rcu\.WaitLeftButtonPressed\(\)\nrcu\.WaitRightButtonReleased\(\)/);
+    const task = {...main, id:'button-task', name:'WaitButtons'};
+    const parallel = graph([['start','start'], ['end','end']], [['start','end']]);
+    assert.match(compile(project(parallel, 'E7', [], [task])).code,
+        /while not rcu\.GetLeftButton\(\):\n        _diagram_checkpoint\(\)\n        rcu\.SetWaitForTime\(0\.01\)/);
+});
+
 test('straight-line ZMROBO code omits the synthetic function and redundant globals', () => {
     const main = graph([
         ['start','start'], ['setup','text',{text:'speed = 50\nkP = rcu.GetSysTime() / 10'}],
@@ -115,7 +139,10 @@ test('all ZMROBO palette commands generate compilable Python on each available c
             const main = graph([['start','start'],['op','command',fields],['end','end']], [['start','op'],['op','end']]);
             const result = compile(project(main, controller, [], taskAction ? [task] : []));
             assert.ok(result.commands.includes(command.id));
-            if (!taskAction) assert.ok(result.code.includes(command.function + '('), command.id);
+            if (!taskAction) {
+                const emitted = command.buttonWait ? 'while ' + command.buttonWait + ':' : command.function + '(';
+                assert.ok(result.code.includes(emitted), command.id);
+            }
             all.push([command.id,result.code]);
         }
     }

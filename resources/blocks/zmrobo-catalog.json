@@ -1623,7 +1623,8 @@
       "E7": "Контроллер",
       "M6": "Контроллер"
     },
-    "sim": false
+    "sim": false,
+    "e7ButtonWait": "not rcu.GetLeftButton()"
   },
   {
     "id": "rcu.WaitRightButtonPressed",
@@ -1637,7 +1638,8 @@
       "E7": "Контроллер",
       "M6": "Контроллер"
     },
-    "sim": false
+    "sim": false,
+    "e7ButtonWait": "not rcu.GetRightButton()"
   },
   {
     "id": "rcu.WaitRightButtonReleased",
@@ -1651,7 +1653,8 @@
       "E7": "Контроллер",
       "M6": "Контроллер"
     },
-    "sim": false
+    "sim": false,
+    "e7ButtonWait": "rcu.GetRightButton()"
   },
   {
     "id": "rcu.WaitLeftButtonReleased",
@@ -1665,7 +1668,8 @@
       "E7": "Контроллер",
       "M6": "Контроллер"
     },
-    "sim": false
+    "sim": false,
+    "e7ButtonWait": "rcu.GetLeftButton()"
   },
   {
     "id": "rcu.SetRcuStop",

@@ -599,9 +599,9 @@ bool World::loadScene(const QJsonObject &input, QString *error, bool editing, in
             for (auto it = cells.begin(); it != cells.end(); ++it) {
                 bool ok = false;
                 const int address = it.key().toInt(&ok);
-                if (!ok || address < 1 || address > 128 || !finite(it.value()) ||
+                if (!ok || address < 1 || address > ZMRobotData::MemoryCellCount || !finite(it.value()) ||
                     std::abs(it.value().toDouble()) > 1e9)
-                    return fail(error, "Ячейки памяти ZMROBO: адрес 1–128 и конечное число.");
+                    return fail(error, "Ячейки памяти ZMROBO: адрес 1–156 и конечное число.");
             }
             for (const auto &entry : sensors) {
                 const auto sensor = entry.toObject();
@@ -4358,7 +4358,7 @@ QJsonValue World::zmCommand(int id, const QString &op, const QJsonArray &args, Q
             fail(error, "Неизвестная память робота.");
             return {};
         }
-        const int p = port(1, cells ? 128 : ZMRobotData::motorCount(r->config));
+        const int p = port(1, cells ? ZMRobotData::MemoryCellCount : ZMRobotData::motorCount(r->config));
         if (!error->isEmpty())
             return {};
         const QString key = QString::number(p);

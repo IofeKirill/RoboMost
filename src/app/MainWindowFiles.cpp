@@ -168,7 +168,7 @@ QJsonObject validMemoryCells(const QJsonObject &cells) {
         bool ok = false;
         const int index = it.key().toInt(&ok);
         const auto value = it.value();
-        if (ok && index >= 1 && index <= 128 && value.isDouble()
+        if (ok && index >= 1 && index <= ZMRobotData::MemoryCellCount && value.isDouble()
             && std::isfinite(value.toDouble()) && std::abs(value.toDouble()) <= 1e9 && value.toDouble() != 0)
             result[QString::number(index)] = value;
     }

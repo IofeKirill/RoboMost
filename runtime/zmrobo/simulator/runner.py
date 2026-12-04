@@ -10,6 +10,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from engine import World, motor_power, TICK, number, port
+from hardware import MEMORY_CELL_COUNT
 from task_rules import Judge
 from error_help import explain
 
@@ -129,7 +130,7 @@ def run(request, send, world=None, remote_advance=None):
     def set_data(i,v):
         if type(v) is not int or not 0<=v<=4095:
             raise ValueError('Ячейка принимает целые числа от 0 до 4095.')
-        world.cells[port(i,128)] = v
+        world.cells[port(i, MEMORY_CELL_COUNT)] = v
 
     def stop_all():
         for p in range(1,world.count+1):
@@ -250,7 +251,8 @@ def run(request, send, world=None, remote_advance=None):
         SetTraceV2I2Color=lambda p,*colors:world.device('line_colors',p,list(colors)),
         SetTraceV2I2Threshold=line_calibrate,LineSetInitialize=trace_init,LineBasis=line_begin,
         LineMillisecond=line_milliseconds,LineForBmp=line_encoder,LineIntersectionStop=line_intersection,LineTurnEncounterline=line_turn)
-    controller = module('rcu',GetBluetoothData=get_bluetooth,SetBluetoothData=set_bluetooth,SetSysTime=reset_timer,GetSysTime=get_timer,GetData=lambda i: world.cells.get(port(i,128),0),SetData=set_data,
+    controller = module('rcu',GetBluetoothData=get_bluetooth,SetBluetoothData=set_bluetooth,SetSysTime=reset_timer,GetSysTime=get_timer,
+        GetData=lambda i: world.cells.get(port(i, MEMORY_CELL_COUNT), 0),SetData=set_data,
         SetWaitForTime=lambda s: advance(number(s,0,3600)),SetRcuStop=stop_all,
         SetDisplayString=display,SetDisplayVar=display,SetDisplayVarU32=display,
         SetInBeep=lambda state:world.device('sound','beep',None if state else 0),

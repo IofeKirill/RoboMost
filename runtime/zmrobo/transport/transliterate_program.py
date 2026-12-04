@@ -48,10 +48,9 @@ def _device_filename(filename):
     plain = re.sub(r'[^A-Za-z0-9_]+', '_', _latin(unicodedata.normalize('NFC', stem))).strip('_')
     if not plain or plain[0].isdigit():
         plain = 'program' + ('_' + plain if plain else '')
-    # The same source name gets the same destination on each upload. The suffix
-    # distinguishes Cyrillic spellings that transliterate to the same letters.
-    digest = hashlib.sha256(stem.encode('utf-8')).hexdigest()[:10]
-    return f'{plain[:50]}_{digest}{suffix}'
+    elif plain.lower() in _DEVICE_NAMES or _WINDOWS_RESERVED.match(plain):
+        plain = 'program_' + plain
+    return plain[:50] + suffix
 
 
 def _identifier_names(names, reserved):
@@ -183,6 +182,10 @@ def main():
         request = json.loads(sys.stdin.buffer.readline())
         filename, source = prepare_program(request['filename'], request['source'])
         result = dict(ok=True, filename=filename, source=source)
+        if filename != request['filename']:
+            origin = request.get('origin') or request['filename']
+            # Keep ownership with the copy on the controller, away from its displayed name.
+            result['owner'] = hashlib.sha256(origin.encode('utf-8')).hexdigest()[:32]
     except (SyntaxError, tokenize.TokenError) as error:
         line = getattr(error, 'lineno', None) or (error.args[1][0] if isinstance(error, tokenize.TokenError) else None)
         detail = f' Строка {line}.' if line else ''

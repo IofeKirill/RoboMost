@@ -144,6 +144,16 @@
     const controllerHelp = new Map();
 
     function zmCatalogHelp(command) {
+        if (command.buttonWait) {
+            const signature = 'while ' + command.buttonWait + ':';
+            return {
+                signature, title:command.title, category:command.group,
+                description:command.title,
+                notes:'Пауза между проверками — 0,01 секунды.',
+                result:resultLabels.Void,
+                example:signature + '\n    rcu.SetWaitForTime(0.01)'
+            };
+        }
         const argument = arg => {
             if (arg.type === 'String') return JSON.stringify(arg.default);
             if (arg.type === 'Function') return 'Blink';

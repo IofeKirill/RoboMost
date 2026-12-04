@@ -251,6 +251,10 @@
                 if (args.length > command.args.length) fail('Слишком много аргументов команды «' + command.title + '».', syntax);
                 imports.add(command.function.split('.')[0]);
                 commands.add(command.id);
+                if (command.buttonWait) {
+                    const checkpoint = hasTasks ? '\n    _diagram_checkpoint()' : '';
+                    return 'while ' + command.buttonWait + ':' + checkpoint + '\n    rcu.SetWaitForTime(0.01)';
+                }
                 const actual = command.args.map((arg, index) => {
                     const input = args[index];
                     let code = input ? lower(input) : python.literal(arg.default);
@@ -385,7 +389,9 @@
                     currentNode = node;
                     const {parsed, fields} = node;
                     node.statements = [];
-                    const emit = (code, at) => node.statements.push({code, sourceLine:at?.start?.line});
+                    const emit = (code, at) => {
+                        for (const line of code.split('\n')) node.statements.push({code:line, sourceLine:at?.start?.line});
+                    };
                     try {
                         switch (node.kind) {
                         case 'text':

@@ -87,7 +87,9 @@ int main(int argc, char **argv) {
             reference.write("<div id=\"motor.SetMotor\" style=\"display: none;\"><h1>Set speed</h1>"
                             "<table><tr><td>Speed, percent</td></tr></table>"
                             "<pre><code>motor.SetMotor(2, 50)\nrcu.SetWaitForTime(5)</code></pre></div>"
-                            "<div id=\"other\"><p>A different command</p></div>");
+                            "<div id=\"other\"><p>A different command</p></div>"
+                            "<div id=\"rcu.WaitLeftButtonPressedE7\"><pre>while not rcu.GetLeftButton():"
+                            "\n    rcu.SetWaitForTime(0.01)</pre></div>");
             reference.flush();
             const QJsonObject motor{{"id", "motor.SetMotor"}, {"signature", "motor.SetMotor(port, speed)"}};
             const auto imported = studio::CommandBrowser::withReference(QJsonArray{motor}, reference.fileName());
@@ -95,6 +97,11 @@ int main(int argc, char **argv) {
             check(rendered.contains("Speed, percent") && rendered.contains("<table>") &&
                   !rendered.contains("A different command") && !rendered.contains("display: none"),
                 "ZMROBO help renders the original command section and its table");
+            const QJsonObject wait{{"id", "rcu.WaitLeftButtonPressed"}, {"referenceId", "rcu.WaitLeftButtonPressedE7"}};
+            const auto importedWait = studio::CommandBrowser::withReference(QJsonArray{wait}, reference.fileName()).at(0).toObject();
+            check(importedWait.value("id") == wait.value("id") &&
+                  importedWait.value("referenceHtml").toString().contains("while not rcu.GetLeftButton()"),
+                "E7 uses model-specific reference content under the original command ID");
         }
         const QJsonObject sensor{{"id", "SensorValue"}, {"signature", "SensorValue(port)"},
             {"args", QJsonArray{QJsonObject{{"name", "port"}, {"label", "Sensor port"}}}},

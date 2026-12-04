@@ -603,10 +603,11 @@ int main(int argc, char **argv) {
         check(window.programCells(program).value("1").toDouble() == -8.5 &&
                   robots3D(window).first().toObject().value("cells").toObject().value("1").toDouble() == -8.5,
               "Memory edited in 2D updates the program and 3D");
-        window.m_simulation3D->programCellsEdited(program, QJsonObject{{"128", 5000}});
+        window.m_simulation3D->programCellsEdited(program, QJsonObject{{"128", 5000}, {"156", 42}, {"157", 99}});
         check(window.programCells(program).value("128").toInt() == 5000 &&
-                  window.m_world->robotConfig(0).value("cells").toObject().value("128").toInt() == 5000,
-              "Memory edited in 3D updates the program and 2D");
+                  window.programCells(program).value("156").toInt() == 42 && !window.programCells(program).contains("157") &&
+                  window.m_world->robotConfig(0).value("cells").toObject().value("156").toInt() == 42,
+              "Memory edited in 3D updates the program and 2D up to the last ZMROBO cell");
         const auto landState = window.m_simulation3D->projectState();
         auto waterState = landState;
         auto waterOptions = waterState.value("options").toObject();
@@ -624,8 +625,9 @@ int main(int argc, char **argv) {
         save(window);
         const auto manifestBytes = contents(manifest);
         const auto record = QJsonDocument::fromJson(manifestBytes).object();
-        check(record.value("programMemory").toObject().value(project.relativeFilePath(program))
-                  .toObject().value("128").toInt() == 5000, "Program memory is portable with the project");
+        const auto persistedCells = record.value("programMemory").toObject().value(project.relativeFilePath(program)).toObject();
+        check(persistedCells.value("128").toInt() == 5000 && persistedCells.value("156").toInt() == 42,
+              "Program memory including cell 156 is portable with the project");
 
         check(record["format"] == "robomost-folder-project" && record["version"] == 1 && !manifestBytes.contains(program.toUtf8()),
               "Manifest uses the unified format and stores relative program addresses");
