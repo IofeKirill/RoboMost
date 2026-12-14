@@ -1,0 +1,59 @@
+name: Private macOS artifact delivery
+on:
+  push:
+    branches: [build/1.0.0-macos-transfer]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  transfer:
+    name: Verify and split encrypted arm64 image
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Verify encrypted input from the macOS run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/IofeKirill/RoboMost/actions/artifacts/16818170018/zip > encrypted.zip
+          echo '3d7bfa723499458310e6ea8126d23da07a542882018a8ff9b2a727dae2b44659  encrypted.zip' | sha256sum --check
+          mkdir parts
+          python3 - <<'PY'
+          import hashlib, zipfile
+          with zipfile.ZipFile("encrypted.zip") as z:
+              assert len(z.namelist()) == 1 and z.namelist()[0].split("/")[-1] == "RoboMost-1.0.0-macOS-arm64.dmg.cms"
+              print("TOTAL",z.infolist()[0].file_size)
+              with z.open(z.namelist()[0]) as data:
+                  for index, (offset, size) in enumerate([[0,1048576],[1048576,15728640],[16777216,50331648]]):
+                      data.seek(offset)
+                      chunk = data.read(size)
+                      assert len(chunk)==size
+                      with open(f"parts/{index}.cms.part","wb") as target:
+                          target.write(chunk)
+                      print("SHA256",index,hashlib.sha256(chunk).hexdigest())
+          PY
+      - name: Retain encrypted part 0
+        uses: actions/upload-artifact@v4
+        with:
+          name: RoboMost-arm64-A-0
+          path: parts/0.cms.part
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - name: Retain encrypted part 1
+        uses: actions/upload-artifact@v4
+        with:
+          name: RoboMost-arm64-A-1
+          path: parts/1.cms.part
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - name: Retain encrypted part 2
+        uses: actions/upload-artifact@v4
+        with:
+          name: RoboMost-arm64-A-2
+          path: parts/2.cms.part
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
