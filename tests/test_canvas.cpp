@@ -6,6 +6,7 @@
 #include "sim/RobotGeometry.h"
 #include "ui/RobotSettingsPanel.h"
 #include <QComboBox>
+#include <QToolButton>
 #include <QAbstractItemView>
 #include <QElapsedTimer>
 #include <QThread>
@@ -869,6 +870,10 @@ int main(int argc, char **argv) {
               "Sports motor choice updates both actual motor profile and matching robot artwork");
         choosePopup(model, "m6");
         check(world.robotConfig(0)["chassis"] == "m6", "Robot model changes survive native popup completion");
+        auto *construction = settings.findChild<QToolButton *>("robotConstructionToggle");
+        check(construction && construction->isVisible(), "Construction controls are accessible");
+        if (!construction->isChecked()) construction->click();
+        pump();
         auto *bodyLength = settings.findChild<QDoubleSpinBox *>("robotSetting_bodyLength");
         const auto previousLength = world.robotConfig(0)["bodyLength"].toDouble();
         bodyLength->setFocus();

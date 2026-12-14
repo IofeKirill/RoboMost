@@ -1,5 +1,7 @@
+#include "../app/Localization.h"
 #include "../app/ApplicationPaths.h"
 #include "ControllerConsole.h"
+#include "../app/VexIQ.h"
 #include "../../runtime/screen.h"
 #include <QCoreApplication>
 #include <QDialog>
@@ -64,8 +66,8 @@ QSize ControllerConsole::minimumSizeHint() const {
     return {170, 210};
 }
 
-void ControllerConsole::setSnapshot(const QJsonObject &snapshot) {
-    if (m_snapshot == snapshot)
+void ControllerConsole::setSnapshot(const QJsonObject &snapshot, const QImage &zmDisplay) {
+    if (m_snapshot == snapshot && m_zmDisplay.cacheKey() == zmDisplay.cacheKey())
         return;
     if (snapshot.value("id") != m_snapshot.value("id") ||
         snapshot.value("controller") != m_snapshot.value("controller") ||
@@ -77,8 +79,10 @@ void ControllerConsole::setSnapshot(const QJsonObject &snapshot) {
         m_zoomLabel = nullptr;
     }
     m_snapshot = snapshot;
+    m_zmDisplay = zmDisplay;
     const auto c = controller();
-    const QString resource = c == "NXT"     ? "nxt_brick.png"
+    const QString resource = VexIQ::isController(c) ? QString() :
+                             c == "NXT"     ? "nxt_brick.png"
                              : c == "SPIKE" ? "spike_hub.png"
                              : c == "M6"    ? "zm_robot_m6.png"
                                             : "zm_controller.png";
@@ -95,12 +99,13 @@ void ControllerConsole::setSnapshot(const QJsonObject &snapshot) {
                 break;
         updateGeometry();
     }
-    setAccessibleName(c == "SPIKE" ? "Хаб SPIKE · матрица 5 на 5"
-                      : c == "NXT" ? "Блок NXT · экран 100 на 64"
-                                   : "Контроллер ZMROBO " + c);
+    setAccessibleName(VexIQ::isController(c) ? VexIQ::title(c) :
+                      c == "SPIKE" ? studio::Localization::text("Хаб SPIKE · матрица 5 на 5")
+                      : c == "NXT" ? studio::Localization::text("Блок NXT · экран 100 на 64")
+                                   : studio::Localization::text("Контроллер ZMROBO ") + c);
     setToolTip(c == "SPIKE"
-                   ? "Кнопки хаба: ← и →. Двойной щелчок по матрице — увеличить."
-                   : "Кнопки контроллера — мышь или клавиатура. Двойной щелчок по экрану — увеличить.");
+                   ? studio::Localization::text("Кнопки хаба: ← и →. Двойной щелчок по матрице — увеличить.")
+                   : studio::Localization::text("Кнопки контроллера — мышь или клавиатура. Двойной щелчок по экрану — увеличить."));
     updateZoom();
     update();
 }
@@ -124,6 +129,7 @@ QRectF ControllerConsole::mappedRect(const QRectF &source) const {
 
 QRectF ControllerConsole::sourceScreenRect() const {
     const auto c = controller();
+    if (VexIQ::isController(c)) return QRectF(122,310,716,570);
     return c == "SPIKE" ? QRectF(340, 490, 300, 300)
            : c == "NXT" ? QRectF(269, 317, 417, 267)
            : c == "M6"  ? QRectF(343, 375, 380, 288)
@@ -136,6 +142,13 @@ QRectF ControllerConsole::displayRect() const {
 
 QRectF ControllerConsole::sourceButtonRect(int bit) const {
     const auto c = controller();
+    if (VexIQ::isController(c)) {
+        if (bit==Left) return {175,1007,128,112};
+        if (bit==Right) return {335,1007,128,112};
+        if (bit==Enter) return {495,1007,128,112};
+        if (bit==Back) return {655,1007,128,112};
+        return {};
+    }
     if (c == "SPIKE") {
         if (bit == Left)
             return {300, 897, 95, 92};
@@ -176,6 +189,14 @@ QRectF ControllerConsole::buttonRect(int bit) const {
 }
 
 QImage ControllerConsole::displayPixels() const {
+    if (VexIQ::isController(controller())) {
+        if (!m_zmDisplay.isNull()) return m_zmDisplay;
+        QImage image(160,128,QImage::Format_RGB32);
+        image.fill(Qt::black);
+        return image;
+    }
+    if (m_snapshot.value("platform") == "zmrobo" && !m_zmDisplay.isNull())
+        return m_zmDisplay;
     const auto c = controller();
     if (c == "SPIKE") {
         const auto matrix = m_snapshot.value("spike").toObject().value("display").toArray();
@@ -262,7 +283,19 @@ void ControllerConsole::paintEvent(QPaintEvent *) {
     QPainter p(this);
     p.setRenderHint(QPainter::SmoothPixmapTransform);
     const auto target = targetRect();
-    if (!m_body.isNull())
+    if (VexIQ::isController(controller())) {
+        p.setRenderHint(QPainter::Antialiasing);
+        p.setPen(QPen(QColor("#586770"),2));
+        p.setBrush(QColor("#28353e"));
+        p.drawRoundedRect(target.adjusted(6,5,-6,-5),18,18);
+        p.setPen(QColor("#eef3ee"));
+        p.drawText(mappedRect(QRectF(122,115,716,130)),Qt::AlignCenter,VexIQ::title(controller()));
+        for (const auto &key : QList<QPair<int,QString>>{{Left,"←"},{Right,"→"},{Enter,"↑"},{Back,"↓"}}) {
+            p.setBrush(QColor("#394d57"));
+            p.drawRoundedRect(buttonRect(key.first),6,6);
+            p.drawText(buttonRect(key.first),Qt::AlignCenter,key.second);
+        }
+    } else if (!m_body.isNull())
         p.drawImage(target, m_body, sourceRect());
     else {
         p.setPen(palette().text().color());
@@ -318,6 +351,10 @@ int ControllerConsole::buttonAt(QPointF position) const {
 }
 
 int ControllerConsole::keyButton(int key) const {
+    if (VexIQ::isController(controller())) {
+        if (key==Qt::Key_Up) return Enter;
+        if (key==Qt::Key_Down) return Back;
+    }
     if (key == Qt::Key_Left)
         return Left;
     if (key == Qt::Key_Right)
@@ -446,16 +483,16 @@ void ControllerConsole::showDisplayZoom() {
     auto *dialog = new QDialog(this, Qt::Window);
     dialog->setAttribute(Qt::WA_DeleteOnClose);
     dialog->setObjectName("controllerDisplayZoom");
-    dialog->setWindowTitle(controller() == "SPIKE" ? "Матрица SPIKE · 5 × 5"
-                           : controller() == "NXT" ? "Экран NXT · 100 × 64"
-                                                   : "Экран ZMROBO " + controller());
+    dialog->setWindowTitle(controller() == "SPIKE" ? studio::Localization::text("Матрица SPIKE · 5 × 5")
+                           : controller() == "NXT" ? studio::Localization::text("Экран NXT · 100 × 64")
+                                                   : studio::Localization::text("Экран ZMROBO ") + controller());
     auto *layout = new QVBoxLayout(dialog);
     auto *label = new QLabel;
     label->setAlignment(Qt::AlignCenter);
     label->setObjectName("controllerDisplayZoomImage");
     layout->addWidget(label, 1);
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close);
-    buttons->button(QDialogButtonBox::Close)->setText("Закрыть");
+    buttons->button(QDialogButtonBox::Close)->setText(studio::Localization::text("Закрыть"));
     layout->addWidget(buttons);
     connect(buttons, &QDialogButtonBox::rejected, dialog, &QDialog::close);
     m_zoom = dialog;

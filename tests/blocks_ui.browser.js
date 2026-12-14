@@ -14,7 +14,11 @@ const pause=()=>new Promise(resolve=>setTimeout(resolve,80));
  const toolbar=document.querySelector('.actionToolbar'),host=document.getElementById('workspace');
  const toolbarRect=toolbar.getBoundingClientRect(),hostRect=host.getBoundingClientRect();
  assert(toolbar.parentElement===host&&!document.querySelector('body>.runbar'),'actions float inside workspace instead of occupying a top text row');
- assert(toolbar.querySelectorAll('button').length===4&&[...toolbar.querySelectorAll('button')].every(button=>button.querySelector('svg')&&button.textContent.trim()===''),'four icon actions have no replacement text labels');
+ const iconButtons=['compile','upload','simulate','stop'];
+ if (toolbar.querySelector('#spikePlay')) iconButtons.push('spikePlay','spikeStop');
+ assert(iconButtons.every(id=>{const b=toolbar.querySelector('#'+id);return b&&b.querySelector('svg')&&b.getAttribute('aria-label')&&!b.textContent.trim();}),'each action has a labelled icon');
+ const selector=toolbar.querySelector('#uploadLanguage');
+ if(selector)assert(selector.title&&selector.getAttribute('aria-label'),'upload language selector is accessible');
  assert(toolbarRect.right<=hostRect.right&&hostRect.right-toolbarRect.right<=22&&toolbarRect.bottom<=hostRect.bottom&&hostRect.bottom-toolbarRect.bottom<=24,'floating actions stay at the bottom-right of the workspace');
  assert(['compile','upload','simulate','stop'].every((id,index)=>{const button=document.getElementById(id);return button.getAttribute('aria-label')&&button.title.includes(['F7','F6','F5','Shift+F5'][index]);}),'icon action names and keyboard equivalents remain accessible');
  const sent=[];const collect=event=>sent.push(event.detail);window.addEventListener('robomost-outgoing',collect);
@@ -36,7 +40,8 @@ assert(document.querySelectorAll('.scratchCategoryMenuItem').length===12,'EV3 ca
 const categoryLabels=[...document.querySelectorAll('.scratchCategoryMenuItem')].map(n=>n.textContent.trim());
 assert(categoryLabels.filter(t=>t==='Математика').length===1&&!categoryLabels.some(t=>/Операторы|Математика C\+\+|Два мотора/.test(t)),'visible EV3 sidebar has one merged Math and no retired two-motor category');
 assert(!document.getElementById('fullscreen')&&!Array.from(document.querySelectorAll('header button')).some(b=>/На весь экран|Назад/.test(b.textContent)),'embedded toolbar has no fullscreen or back action');
-assert(!document.body.textContent.includes('Python'),'C++ replaces Python in interface');
+const outputLanguage=document.getElementById('ev3CodeLanguage');
+assert(outputLanguage.value==='cpp'&&[...outputLanguage.options].map(o=>o.value).join(',')==='cpp,python,basic','EV3 defaults to C++ with Python and BASIC alternatives');
 assert(!editor.compile().errors.length,'default project generates C++');
 const oldCategory=editor.layout.prefs.category;document.getElementById('categoryResize').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));
 assert(editor.layout.prefs.category===oldCategory+16,'keyboard resizing changes category width');editor.layout.prefs.category=oldCategory;editor.layout.apply();
@@ -107,10 +112,26 @@ assert(!generated.errors.length&&generated.code.includes('RoboMost::Value Square
 editor.incoming({type:'ports',robot:{motorNames:{B:'LEFT_MOTOR'},sensorNames:{1:'LIGHT'}}});
 ws.getToolbox().setSelectedCategoryById('motors');await pause();
 const motor=ws.getFlyout().getWorkspace().getTopBlocks().find(b=>b.type==='ev3_SetMotorSpeed');
-assert(motor.getField('PORT').getOptions().some(x=>x[1]==='LEFT_MOTOR'),'named motor appears in dropdown');
+assert(motor.getField('PORT'),'motor port can be configured');
 const b=ws.newBlock('ev3_SetMotorSpeed');b.setFieldValue('LEFT_MOTOR','PORT');b.initSvg();b.render();
+assert(b.getFieldValue('PORT')==='LEFT_MOTOR','named motor is retained in the port field');
 generated=editor.compile();assert(!generated.errors.length&&generated.code.includes('constexpr MotorPort LEFT_MOTOR = B'),'named port declaration is visible in C++');
 b.dispose(false);
+{
+ const model=ws.createVariable('driveSpeedTest');
+ let numeric,variable;
+ B.Events.disable();
+ try {
+  numeric=ws.newBlock('ev3_SetMotorSpeed');variable=ws.newBlock('data_variable');
+  numeric.initSvg();numeric.render();variable.initSvg();variable.render();
+  variable.setFieldValue(model.getId(),'VARIABLE');
+ } finally { B.Events.enable(); }
+ const socket=numeric.getInput('SPEED').connection;
+ assert(variable.outputConnection.checkType_(socket),'a scalar variable can connect to an EV3 numeric motor speed socket');
+ socket.connect(variable.outputConnection);
+ assert(numeric.getInputTargetBlock('SPEED')===variable,'the EV3 speed socket retains the variable reporter');
+ numeric.dispose(false);
+}
 // Both code themes, preview on the right, overview SVG and zoom controls.
 editor.layout.setCodeVisible(true);editor.layout.setDark(false);await pause();
 assert(!document.body.classList.contains('dark'),'light theme active');

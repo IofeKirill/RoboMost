@@ -241,20 +241,46 @@ QList<CircuitConnectivity::Link> CircuitConnectivity::conductiveLinks(const Circ
     return result;
 }
 
-QSet<QString> CircuitConnectivity::connectedPins(const CircuitDocument &document, const PinRef &pin) {
+namespace {
+QSet<QString> pinsConnectedTo(const CircuitDocument &document, const QSet<QString> &targetPins) {
+    if (targetPins.isEmpty()) return {};
     DisjointSet sets; QHash<QString, int> indices;
     for (const auto &component : document.components) {
         const auto *definition = ComponentCatalog::find(component.typeId); if (!definition) continue;
         for (const auto &known : definition->pins) indices.insert(PinRef{component.id, known.id}.key(), sets.add());
     }
-    const int wanted = indices.value(pin.key(), -1); if (wanted < 0) return {};
-    for (const auto &link : conductiveLinks(document)) {
+    for (const auto &link : CircuitConnectivity::conductiveLinks(document)) {
         const int a = indices.value(link.first.key(), -1), b = indices.value(link.second.key(), -1);
         if (a >= 0 && b >= 0) sets.join(a, b);
     }
-    const int target = sets.root(wanted); QSet<QString> result;
-    for (auto it = indices.cbegin(); it != indices.cend(); ++it) if (sets.root(it.value()) == target) result.insert(it.key());
+    QSet<int> roots;
+    for (const auto &pin : targetPins) {
+        const int index = indices.value(pin, -1);
+        if (index >= 0) roots.insert(sets.root(index));
+    }
+    QSet<QString> result;
+    for (auto it = indices.cbegin(); it != indices.cend(); ++it)
+        if (roots.contains(sets.root(it.value()))) result.insert(it.key());
     return result;
+}
+}
+
+QSet<QString> CircuitConnectivity::connectedPins(const CircuitDocument &document, const PinRef &pin) {
+    return pinsConnectedTo(document, {pin.key()});
+}
+
+QSet<QString> CircuitConnectivity::groundedPins(const CircuitDocument &document) {
+    QSet<QString> ground;
+    for (const auto &component : document.components) {
+        const auto *definition = ComponentCatalog::find(component.typeId);
+        if (!definition) continue;
+        for (const auto &pin : definition->pins) {
+            const auto id = pin.id.toUpper();
+            if (id.startsWith("GND") || id == "AGND" || id == "DGND" || id == "PGND")
+                ground.insert(PinRef{component.id, pin.id}.key());
+        }
+    }
+    return pinsConnectedTo(document, ground);
 }
 
 QPointF CircuitConnectivity::snapPlacement(const CircuitDocument &document, const QString &componentId,

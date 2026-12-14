@@ -49,12 +49,31 @@ typedef struct avr_flash_t {
 	avr_regbit_t rwwsb;		// read while write section busy
 
 	avr_int_vector_t flash;	// Interrupt vector
+
+	avr_flashaddr_t boot_start;
+	avr_flashaddr_t page_address;
+	avr_cycle_count_t command_cycle;
+	avr_cycle_count_t ivce_until;
+	avr_cycle_count_t programming_cycle;
+	avr_cycle_count_t programming_ticks;
+	uint32_t oscillator_hz;
+	uint16_t clock_divider;
+	uint8_t lock_value;
+	uint8_t programming_command;
 } avr_flash_t;
 
 /* Set if the flash supports a Read While Write section */
 #define AVR_SELFPROG_HAVE_RWW (1 << 0)
+#define AVR_ATMEGA328P_OSCCAL_DEFAULT 0x80
 
 void avr_flash_init(avr_t * avr, avr_flash_t * p);
+void avr_flash_apply_boot_fuses(avr_t *avr, uint8_t honor_boot_reset);
+void avr_flash_set_clock(avr_t *avr, uint32_t oscillator_hz, uint16_t divider);
+uint8_t avr_flash_read_lpm(avr_t *avr, avr_flashaddr_t address);
+int avr_flash_fetch_blocked(avr_t *avr, avr_flashaddr_t address);
+int avr_flash_interrupt_blocked(avr_t *avr);
+int avr_flash_programming_busy(avr_t *avr);
+void avr_flash_eeprom_busy_changed(avr_t *avr, int busy);
 
 
 #define AVR_IOCTL_FLASH_SPM		AVR_IOCTL_DEF('f','s','p','m')

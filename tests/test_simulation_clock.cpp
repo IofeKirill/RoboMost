@@ -68,6 +68,12 @@ int main(int argc, char **argv) {
     expect(clock.nextStep(std::numeric_limits<qint64>::max()) == 160000 && clock.backlogCycles() <= SimulationClock::MaximumBacklogCycles,
            "very long elapsed times cannot overflow cycle arithmetic or bypass bounds");
     expect(!clock.completeStep(0) && !clock.completeStep(std::numeric_limits<quint64>::max()), "invalid completions are rejected");
+    clock.start(0, 1000000);
+    expect(clock.frequencyHz() == 1000000 && clock.nextStep(500000) == 0 && clock.nextStep(1000000) == 1000,
+           "one millisecond on a 1 MHz board reserves exactly 1000 oscillator ticks");
+    expect(clock.completeStep(1000), "complete low-frequency step");
+    expect(clock.nextStep(1000000000) == 160000 && clock.backlogCycles() == 90000,
+           "a 1 MHz board keeps the same 250-ms backlog limit");
     clock.stop();
     out << (failures ? "FAILED: " : "PASS: ") << failures << " failures, " << checks << " checks\n";
     return failures ? 1 : 0;

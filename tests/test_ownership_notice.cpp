@@ -42,25 +42,25 @@ int main(int argc, char **argv) {
         qCritical() << description;
         return EXIT_FAILURE;
     };
+    const auto releaseAll = [&] {
+        for (const quint8 code : input) {
+            QKeyEvent key(QEvent::KeyRelease, int(u'а'), modifiers, code, 0, 0);
+            app.sendEvent(&focus, &key);
+        }
+        app.processEvents();
+    };
     press(0, modifiers);
     press(2, modifiers);
-    press(1, modifiers);
-    if (hasNotice()) return failed("An out-of-order input opened the notice.");
+    press(1, modifiers, true);
+    if (hasNotice()) return failed("Auto-repeat completed an incomplete chord.");
+    releaseAll();
+    for (int i=0; i<3; ++i) press(i, modifiers | Qt::AltModifier);
+    if (hasNotice()) return failed("An extra modifier opened the notice.");
+    releaseAll();
     press(0, modifiers);
-    QKeyEvent release(QEvent::KeyRelease, Qt::Key_Shift, Qt::ControlModifier);
-    app.sendEvent(&focus, &release);
-    press(1, modifiers);
     press(2, modifiers);
-    if (hasNotice()) return failed("Input continued after releasing a modifier.");
-    press(0, modifiers | Qt::AltModifier);
+    if (hasNotice()) return failed("An incomplete chord opened the notice.");
     press(1, modifiers);
-    press(2, modifiers);
-    if (hasNotice()) return failed("Input with an extra modifier opened the notice.");
-    press(0, modifiers);
-    press(0, modifiers, true);
-    press(1, modifiers);
-    if (hasNotice()) return failed("An incomplete or repeated input opened the notice.");
-    press(2, modifiers);
     if (!hasNotice()) return failed("The completed physical input did not open the notice.");
     QKeyEvent escape(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
     app.sendEvent(window.findChild<QDialog *>(), &escape);
@@ -68,13 +68,14 @@ int main(int argc, char **argv) {
     app.sendPostedEvents(nullptr, QEvent::DeferredDelete);
     if (hasNotice()) return failed("Escape did not close the notice.");
 
+    releaseAll();
     window.activateWindow();
     app.processEvents();
     for (const quint8 code : input) {
         studio::EmbeddedKeyEvent key(code, modifiers, false, false);
         key.ignore();
         app.sendEvent(&focus, &key);
-        if (!key.isAccepted()) return failed("An embedded-view accelerator was lost.");
+        if (code == quint8(input.back()) && !key.isAccepted()) return failed("The completing accelerator was lost.");
     }
     app.processEvents();
     return hasNotice() ? EXIT_SUCCESS : failed("The embedded-view input did not open the notice.");

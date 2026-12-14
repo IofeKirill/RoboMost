@@ -68,7 +68,7 @@ foreach ($source in $sources) {
 $extensions = @('.h', '.hh', '.hpp', '.hxx', '.inc', '.inl', '.in', '.xbm')
 foreach ($header in Get-ChildItem -LiteralPath $runtime -Recurse -File -Force) {
     $relative = $header.FullName.Substring($runtime.Length + 1).Replace('\', '/')
-    if ($header.Extension -in $extensions -and $relative -notmatch '(^|/)(\.git|CMakeFiles|desktop-prebuilt)/') {
+    if ($relative -notmatch '^(zmrobo|zmrobo3d|vex/sdk)/' -and $header.Extension -in $extensions -and $relative -notmatch '(^|/)(\.git|CMakeFiles|desktop-prebuilt)/') {
         $inputs.Add($relative, (File-Hash $header.FullName))
     }
 }

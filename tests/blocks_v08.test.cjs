@@ -15,7 +15,7 @@ test('the actual EV3, NXT, SPIKE and ZM sidebar factories expose a single Math e
  const check=xml=>{const labels=[...xml.matchAll(/<category\b[^>]*\bname="([^"]+)"/g)].map(m=>m[1]);assert.equal(labels.filter(s=>s==='Математика').length,1);assert(!labels.some(s=>/Операторы|Математика C\+\+/.test(s)));assert.equal((xml.match(/type="rc_arithmetic"/g)||[]).length,1);};
  check(ev3Xml);assert(!ev3Xml.includes('motor-sync')&&!ev3Xml.includes('Два мотора'));assert(ev3Xml.includes('ev3_std__atan2')||ev3Xml.includes(require(base+'ev3-catalog.js').byId['std::atan2'].type));
  for(const controller of ['NXT','SPIKE']){
-  const profile=require(base+(controller==='NXT'?'nxt-catalog.js':'spike-catalog.js'));global.ControllerProfile=profile;const context={profile,controller,RoboBlocks:require(base+'platform-controls.js'),escape:ev3.escape};
+  const profile=require(base+(controller==='NXT'?'nxt-catalog.js':'spike-catalog.js'));global.ControllerProfile=profile;const context={profile,controller,vex:false,RoboBlocks:require(base+'platform-controls.js'),escape:ev3.escape};
   vm.runInNewContext(fs.readFileSync(base+'platform-blocks.js','utf8'),context);context.RoboMostBlocks=context.NativePlatformBlocks(profile);check(visibleToolbox('platform-app.js',context));
  }
  const reference=JSON.parse(fs.readFileSync(base+'zmrobo-robocode-reference.json')),api=require(base+'zmrobo-controls.js');

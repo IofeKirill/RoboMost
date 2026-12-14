@@ -2,7 +2,7 @@ import * as T from 'three';
 import {cameraPose} from './vision-optics.js';
 import {E7_MODES,LEGACY_MODES} from './vision.js';
 
-const legacyMenu=[2,5,6,7,8,9,10,11,12];
+const legacyMenu=Object.keys(LEGACY_MODES).map(Number);
 const trainModes=[9,10,12,'color','face','detector','classifier'];
 const voices={1025:'Forward',1027:'Backward',1029:'Turn left',1030:'Turn right',1031:'Stop running'};
 function el(tag,parent,text){
@@ -29,6 +29,9 @@ export function visionScreen({renderer,scene,getRobot,getHidden,onSave}){
  const tools=el('div',layout);tools.className='vision-controls';
  const modeLabel=el('label',tools,'Режим камеры');
  const modeSelect=el('select',modeLabel);
+ const ballColorLabel=el('label',tools,'Цвет мяча');
+ const ballColor=el('select',ballColorLabel);
+ for(const [color,name] of ['Красный','Зелёный','Синий','Жёлтый'].entries())el('option',ballColor,name).value=color;
  const modeTitle=el('strong',tools);
  const action=el('div',tools);action.className='vision-actions';
  const sampleLabel=el('label',tools,'ID образца');
@@ -65,7 +68,11 @@ export function visionScreen({renderer,scene,getRobot,getHidden,onSave}){
   else if(!trainModes.includes(v.mode))menuOpen=true;
   else sampleId.selectedIndex=(sampleId.selectedIndex+step+sampleId.options.length)%sampleId.options.length;
  }
- modeSelect.onchange=()=>perform(v=>chooseMode(v,modeSelect.value));
+ modeSelect.onchange=()=>perform(v=>chooseMode(v,v.legacy?Number(modeSelect.value):modeSelect.value));
+ ballColor.onchange=()=>perform(v=>{
+  v.switchMode(4,Number(ballColor.value),{manual:true});
+  updateSaved();
+ });
  tolerance.oninput=()=>{const v=current();if(!v)return;v.setTolerance(+tolerance.value);updateSaved();};
  voice.onchange=()=>{const v=current();if(v)v.voice=+voice.value;};
 
@@ -84,18 +91,19 @@ export function visionScreen({renderer,scene,getRobot,getHidden,onSave}){
  function showControls(force=false){
   const v=current();
   if(!v)return;
-  const key=String(v.mode)+':'+menuOpen+':'+cursor;
+  const key=String(v.mode)+':'+menuOpen+':'+cursor+':'+v.parameter;
   if(!force&&key===modeKey&&deviceRef===v)return;
   const modeChanged=deviceRef!==v||modeKey.split(':')[0]!==String(v.mode);
   modeKey=key;deviceRef=v;
   title.textContent=v.model.name+' · P'+port;
   intro.hidden=!v.legacy||!menuOpen;
-  modeLabel.hidden=v.legacy;
-  if(!v.legacy){
+  if(modeChanged){
    modeSelect.replaceChildren();
-   for(const [mode,name] of Object.entries(E7_MODES))el('option',modeSelect,name).value=mode;
-   modeSelect.value=v.mode;
+   for(const [mode,name] of Object.entries(v.legacy?LEGACY_MODES:E7_MODES))el('option',modeSelect,name).value=mode;
   }
+  modeSelect.value=String(v.mode);
+  ballColorLabel.hidden=!v.legacy||v.mode!==4||menuOpen;
+  ballColor.value=String(v.parameter);
   voiceLabel.hidden=!v.legacy;voice.value=v.voice in voices?String(v.voice):'0';
   const learning=trainModes.includes(v.mode)&&!menuOpen;
   sampleLabel.hidden=!learning;

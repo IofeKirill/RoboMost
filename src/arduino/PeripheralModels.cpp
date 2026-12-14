@@ -387,7 +387,7 @@ void configurePeripheralModels(QList<ComponentDefinition> &entries)
         d.status = QStringLiteral("Демодулированный NEC-сигнал от пульта; требуется шаг, различающий импульсы 562,5 мкс");
     }
     {
-        auto &d = configure(entries, "ultrasonic-three-pin", QStringLiteral("Ультразвуковой PING)))"), input, {{"distance", 100.0}}, true);
+        auto &d = configure(entries, "ultrasonic-three-pin", QStringLiteral("Ультразвуковой датчик PING"), input, {{"distance", 100.0}}, true);
         const auto r = ComponentAppearance::bounds(d.id);
         const double middle = r.left() + r.width() * .47;
         d.pins = {{"GND", "GND", {middle - 10, r.bottom()}}, {"VCC", "+5 V", {middle, r.bottom()}}, {"SIG", QStringLiteral("Сигнал запуска и эха"), {middle + 10, r.bottom()}}};

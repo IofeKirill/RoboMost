@@ -563,7 +563,8 @@ QJsonObject parseZm(const XmlNode &root, QStringList *warnings, QString *error =
                             bool indexOk = false, valueOk = false;
                             const int index = cell.attrs.value("index").toInt(&indexOk);
                             const int value = cell.attrs.value("value").toInt(&valueOk);
-                            if (!indexOk || !valueOk || index < 1 || index > 128 || value < 0 || value > 4095)
+                            if (!indexOk || !valueOk || index < 1 || index > ZMRobotData::MemoryCellCount ||
+                                value < 0 || value > 4095)
                                 return fail("Некорректная ячейка памяти ZMROBO.");
                             cells[QString::number(index)] = value;
                         }

@@ -51,6 +51,13 @@ typedef struct avr_watchdog_t {
 /* takes no parameter */
 #define AVR_IOCTL_WATCHDOG_RESET	AVR_IOCTL_DEF('w','d','t','r')
 
+/* Keep the deadline in oscillator time when CLK_CPU is divided differently. */
+#define AVR_IOCTL_WATCHDOG_RESCALE_CLOCK AVR_IOCTL_DEF('w','d','t','c')
+typedef struct avr_watchdog_clock_scale_t {
+	uint16_t previous_divider;
+	uint16_t next_divider;
+} avr_watchdog_clock_scale_t;
+
 void avr_watchdog_init(avr_t * avr, avr_watchdog_t * p);
 
 

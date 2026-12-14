@@ -12,6 +12,7 @@
 #include <QApplication>
 #include <QContextMenuEvent>
 #include <QDebug>
+#include <QDialog>
 #include <QDir>
 #include <algorithm>
 #include <QFile>
@@ -19,8 +20,11 @@
 #include <QGraphicsView>
 #include <QImage>
 #include <QJsonDocument>
+#include <QKeyEvent>
 #include <QLineF>
+#include <QLineEdit>
 #include <QMenu>
+#include <QMessageBox>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPushButton>
@@ -28,9 +32,11 @@
 #include <QTemporaryDir>
 #include <QTextBrowser>
 #include <QTimer>
+#include <QWheelEvent>
 #include <QXmlStreamReader>
 #include <cmath>
 #include <functional>
+#include <optional>
 
 using namespace studio;
 using namespace studio::arduino;
@@ -131,6 +137,212 @@ void checkSchematicPlacement(const std::function<void(bool, const char *)> &chec
     }
 }
 
+void checkSchematicWireEditing(const std::function<void(bool, const char *)> &check) {
+    SchematicDocument document;
+    for (const auto &row : QList<QPair<QString, QPointF>>{{"A", {30., 53.}}, {"B", {465., 53.}}, {"C", {465., 230.}}}) {
+        auto part = SchematicDocument::catalogPart("resistor", row.first);
+        part.reference = row.first;
+        part.position = row.second;
+        document.parts.append(part);
+    }
+    const PinRef a{"A", "b"}, b{"B", "a"}, c{"C", "a"};
+    SchematicDocument automatic = document;
+    automatic.connectPins(a, b);
+    const SchematicDrawing straight(automatic);
+    check(straight.routeFor(automatic.nets.first().id).segments.size() == 1,
+          "Aligned off-grid pins connect with one straight auto-routed segment");
+
+    SchematicWorkspace workspace(false);
+    workspace.resize(960, 650);
+    workspace.show();
+    workspace.startCopy(document);
+    QApplication::processEvents();
+    auto *paper = workspace.findChild<QGraphicsView *>("schematicPaper");
+    auto *viewport = paper->viewport();
+    const auto mouse = [&](QEvent::Type type, QPointF scene) {
+        const auto point = paper->mapFromScene(scene);
+        const auto button = type == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton;
+        const auto held = type == QEvent::MouseButtonRelease ? Qt::NoButton : Qt::LeftButton;
+        QMouseEvent event(type, point, viewport->mapToGlobal(point), button, held, Qt::NoModifier);
+        QApplication::sendEvent(viewport, &event);
+    };
+    const auto click = [&](QPointF scene) {
+        mouse(QEvent::MouseButtonPress, scene);
+        mouse(QEvent::MouseButtonRelease, scene);
+    };
+    const SchematicDrawing disconnected(document);
+    click(disconnected.anchor(a));
+    const QPointF waypoint(258., 220.);
+    const auto exactWaypoint = paper->mapToScene(paper->mapFromScene(waypoint));
+    click(waypoint);
+    const auto zoomAt = viewport->rect().center() + QPoint(105, -75);
+    const auto zoomAnchor = paper->mapToScene(zoomAt);
+    const auto zoomBefore = paper->transform().m11();
+    for (const int delta : {120, -120}) {
+        QWheelEvent zoom(zoomAt, viewport->mapToGlobal(zoomAt), {}, QPoint(0, delta),
+                         Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+        QApplication::sendEvent(viewport, &zoom);
+        const auto scale = paper->transform().m11();
+        check((delta > 0 ? scale > zoomBefore : qFuzzyCompare(scale, zoomBefore)) &&
+              QLineF(zoomAnchor, paper->mapToScene(zoomAt)).length() * scale <= 2.,
+              "Changing zoom while routing keeps the pointer anchored on the sheet");
+    }
+    click(disconnected.anchor(b));
+    auto connected = workspace.document();
+    check(connected.nets.size() == 1 && !connected.nets.first().route.isEmpty(), "Clicking the paper during connection fixes a waypoint");
+    if (connected.nets.isEmpty()) return;
+    const auto &stored = connected.nets.first().route;
+    check(std::any_of(stored.points.cbegin(), stored.points.cend(), [&](const auto &point) {
+        return QLineF(point.position, exactWaypoint).length() < 1.;
+    }), "Manual wire keeps a waypoint added before zooming");
+
+    SchematicWorkspace linked(true);
+    linked.setLinkedDocument(connected);
+    auto *viewArrange = linked.findChild<QPushButton *>("schematicArrange");
+    check(viewArrange != nullptr, "Linked schematic exposes Auto-layout alongside Fit");
+    if (viewArrange) {
+        viewArrange->click();
+        const auto arranged = linked.document();
+        check(arranged.nets.size() == 1 && arranged.nets.first().pins == connected.nets.first().pins,
+              "Linked auto-layout preserves electrical connections");
+        check(arranged.nets.size() == 1 && arranged.nets.first().route.isEmpty() &&
+              arranged.parts.first().position != connected.parts.first().position,
+              "Linked auto-layout recomputes placement and drops manual route geometry");
+        SchematicWorkspace copy(false);
+        bool returned = false;
+        auto *back = copy.findChild<QPushButton *>("schematicReturnToSource");
+        check(back && back->isHidden(), "Independent schematic editor has no source navigation");
+        check(copy.startCopy(arranged, [&] { returned = true; }) && back && !back->isHidden(),
+              "An editable schematic copy offers navigation to its source");
+        if (back) {
+            bool asked = false;
+            QTimer unexpectedPrompt;
+            unexpectedPrompt.setSingleShot(true);
+            QObject::connect(&unexpectedPrompt, &QTimer::timeout, &copy, [&] {
+                if (auto *prompt = copy.findChild<QMessageBox *>()) {
+                    asked = true;
+                    prompt->button(QMessageBox::Discard)->click();
+                }
+            });
+            unexpectedPrompt.start(0);
+            back->click();
+            unexpectedPrompt.stop();
+            check(returned && !asked && back->isHidden(), "A pristine copy returns without a save prompt");
+
+            returned = false;
+            copy.startCopy(connected, [&] { returned = true; });
+            copy.findChild<QPushButton *>("schematicArrange")->click();
+            const auto changed = copy.document().toJson();
+            check(changed != connected.toJson(), "An editable copy tracks layout changes");
+            const auto clickBack = [&](QMessageBox::StandardButton answer) {
+                QTimer::singleShot(0, &copy, [&copy, answer] {
+                    if (auto *prompt = copy.findChild<QMessageBox *>()) prompt->button(answer)->click();
+                });
+                back->click();
+            };
+            clickBack(QMessageBox::Cancel);
+            check(!returned && copy.document().toJson() == changed,
+                  "Staying in the editor preserves the editable copy");
+            clickBack(QMessageBox::Discard);
+            check(returned && back->isHidden() && copy.document().parts.isEmpty() &&
+                  linked.document().toJson() == arranged.toJson(),
+                  "Discarding returns to the original linked drawing");
+        }
+    }
+
+    const SchematicDrawing beforeDrag(connected);
+    const auto route = beforeDrag.routeFor(connected.nets.first().id);
+    QLineF segment;
+    for (const auto &edge : route.segments) {
+        const QLineF candidate(route.points[edge.first].position, route.points[edge.second].position);
+        if (candidate.length() > segment.length()) segment = candidate;
+    }
+    if (segment.isNull()) {
+        check(false, "Manual wire offers an editable segment");
+        return;
+    }
+    const auto middle = segment.pointAt(.5);
+    const auto moved = middle + (segment.dy() == 0. ? QPointF(0., 40.) : QPointF(40., 0.));
+    mouse(QEvent::MouseButtonPress, middle);
+    mouse(QEvent::MouseMove, moved);
+    mouse(QEvent::MouseButtonRelease, moved);
+    auto edited = workspace.document();
+    check(edited.toJson() != connected.toJson(), "Dragging a wire segment commits a route edit");
+    SchematicDocument restored;
+    check(SchematicDocument::fromJson(edited.toJson(), &restored) && restored.toJson() == edited.toJson(),
+          "Manual route survives a schematic file round-trip");
+    workspace.findChild<QPushButton *>("schematicUndo")->click();
+    check(workspace.document().toJson() == connected.toJson(), "Undo restores the route before dragging a segment");
+    workspace.findChild<QPushButton *>("schematicRedo")->click();
+
+    mouse(QEvent::MouseButtonPress, disconnected.anchor(b));
+    mouse(QEvent::MouseMove, disconnected.anchor(c));
+    mouse(QEvent::MouseButtonRelease, disconnected.anchor(c));
+    edited = workspace.document();
+    check(edited.nets.size() == 1 && edited.nets.first().pins.contains(c) && !edited.nets.first().pins.contains(b) &&
+          !edited.nets.first().route.isEmpty(), "Dragging an endpoint reconnects the existing wire and preserves fixed geometry");
+    auto *arrange = workspace.findChild<QPushButton *>("schematicArrange");
+    check(arrange != nullptr, "Editable schematics offer auto-layout");
+    if (arrange && !edited.nets.isEmpty()) {
+        arrange->click();
+        const auto arranged = workspace.document();
+        check(arranged.nets.size() == 1 && arranged.nets.first().pins == edited.nets.first().pins &&
+              arranged.nets.first().route.isEmpty() && arranged.parts.first().position != edited.parts.first().position,
+              "Auto-layout moves parts and routes while preserving electrical connections");
+        workspace.findChild<QPushButton *>("schematicUndo")->click();
+        check(workspace.document().toJson() == edited.toJson(), "Undo restores pre-layout symbols and manual routes");
+    }
+
+    bool properties = false;
+    QTimer dismiss;
+    dismiss.setSingleShot(true);
+    QObject::connect(&dismiss, &QTimer::timeout, &workspace, [&] {
+        if (auto *dialog = workspace.findChild<QDialog *>("schematicComponentProperties")) {
+            properties = dialog->isVisible();
+            dialog->reject();
+        }
+    });
+    dismiss.start(0);
+    const auto component = document.parts.first().position + QPointF(48., 22.);
+    mouse(QEvent::MouseButtonDblClick, component);
+    dismiss.stop();
+    check(properties, "Double-clicking a component opens its properties");
+    const auto key = [](QWidget *target, int code) {
+        QKeyEvent event(QEvent::KeyPress, code, Qt::NoModifier);
+        QApplication::sendEvent(target, &event);
+    };
+    auto *search = workspace.findChild<QLineEdit *>("schematicSearch");
+    search->setText("ab");
+    key(search, Qt::Key_Backspace);
+    check(search->text() == "a" && workspace.document().parts.size() == 3, "Backspace keeps working in the search field");
+    click(component);
+    key(paper, Qt::Key_Backspace);
+    check(workspace.document().parts.size() == 2, "Backspace removes the selected part on the paper");
+    workspace.findChild<QPushButton *>("schematicUndo")->click();
+    click(component);
+    key(paper, Qt::Key_Delete);
+    check(workspace.document().parts.size() == 2, "Delete removes the selected part on the paper");
+
+    const auto center = viewport->rect().center();
+    const auto global = viewport->mapToGlobal(center);
+    const auto previousCenter = paper->mapToScene(center);
+    const auto previousScale = paper->transform().m11();
+    QWheelEvent trackpad(center, global, QPoint(27, -35), {}, Qt::NoButton, Qt::NoModifier, Qt::ScrollUpdate, false);
+    QApplication::sendEvent(viewport, &trackpad);
+    check(paper->transform().m11() == previousScale && QLineF(previousCenter, paper->mapToScene(center)).length() > 5.,
+          "Two-finger scrolling pans without changing zoom");
+    QWheelEvent wheel(center, global, {}, QPoint(0, 120), Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+    QApplication::sendEvent(viewport, &wheel);
+    check(paper->transform().m11() > previousScale, "Mouse wheel still zooms the paper");
+#if QT_VERSION >= QT_VERSION_CHECK(6, 2, 0)
+    const auto zoomed = paper->transform().m11();
+    QNativeGestureEvent pinch(Qt::ZoomNativeGesture, QPointingDevice::primaryPointingDevice(), 2,
+                             center, center, global, .2, {});
+    QApplication::sendEvent(viewport, &pinch);
+    check(paper->transform().m11() > zoomed, "A native pinch gesture zooms the paper");
+#endif
+}
+
 void addCircuitPart(CircuitDocument &circuit, const QString &id, const QString &type, const QPointF &position) {
     const auto *definition = ComponentCatalog::find(type);
     if (!definition) qFatal("Test fixture catalog changed");
@@ -189,7 +401,7 @@ bool showsContinuousWire(const SchematicDocument &schematic, const SchematicDraw
 
 bool hasOrthogonalSvgWires(const QString &fileName, const SchematicDrawing &drawing,
                            const QSet<QString> &expectedNets, const QSet<QString> &expectedJunctionNets,
-                           bool requireCrossing = false) {
+                           std::optional<bool> expectedCrossing = std::nullopt) {
     if (!drawing.exportSvg(fileName)) return false;
     QFile file(fileName);
     if (!file.open(QIODevice::ReadOnly)) return false;
@@ -254,7 +466,7 @@ bool hasOrthogonalSvgWires(const QString &fileName, const SchematicDrawing &draw
             crossing |= first.intersects(second) == QLineF::BoundedIntersection;
         }
     }
-    return !requireCrossing || crossing;
+    return !expectedCrossing.has_value() || crossing == *expectedCrossing;
 }
 }
 
@@ -265,6 +477,7 @@ int main(int argc, char **argv) {
         if (!condition) { ++failures; qCritical() << message; }
     };
     checkSchematicPlacement(check);
+    checkSchematicWireEditing(check);
     CircuitDocument circuit;
     for (const auto &entry : QList<QPair<QString,QString>>{{"bb","breadboard-full"}, {"R","resistor"}, {"D","led"}}) {
         const auto *definition = ComponentCatalog::find(entry.second);
@@ -325,6 +538,46 @@ int main(int argc, char **argv) {
     }
     check(hasOrthogonalSvgWires(temp.filePath("branches.svg"), branchedDrawing, branchedNets, junctionNets),
           "SVG draws dots only at branches of the power and ground wires");
+
+    CircuitDocument parallel;
+    parallel.physicalContactsEnabled = false;
+    addCircuitPart(parallel, "uno", "arduino-uno", {450., 300.});
+    double row = 385.;
+    for (const auto &pin : {QStringLiteral("D13"), QStringLiteral("D12"), QStringLiteral("D11")}) {
+        const auto ledId = "led-" + pin;
+        const auto resistor = "res-" + pin;
+        addCircuitPart(parallel, ledId, "led", {380., row});
+        addCircuitPart(parallel, resistor, "resistor", {400., row});
+        parallel.components.last().parameters["resistance"] = 220.;
+        parallel.wires.append({"signal-" + pin, {"uno", pin}, {ledId, "p"}, Qt::red, {}});
+        parallel.wires.append({"load-" + pin, {ledId, "n"}, {resistor, "a"}, Qt::red, {}});
+        parallel.wires.append({"ground-" + pin, {resistor, "b"}, {"uno", "GND3"}, Qt::black, {}});
+        row += 65.;
+    }
+    const auto parallelSchematic = SchematicDocument::fromCircuit(parallel);
+    const SchematicDrawing parallelDrawing(parallelSchematic);
+    check(parallelSchematic.nets.size() == 7, "Three parallel LED branches preserve seven electrical nets");
+    QSet<QString> parallelNets, parallelBranches;
+    for (const auto &net : parallelSchematic.nets) {
+        parallelNets.insert(net.id);
+        if (net.pins.size() > 2) parallelBranches.insert(net.id);
+        const auto route = parallelDrawing.routeFor(net.id);
+        check(std::all_of(net.pins.cbegin(), net.pins.cend(), [&](const auto &pin) {
+            return route.terminalIndex(pin) >= 0;
+        }), "Every LED branch terminal has an editable wire route");
+    }
+    check(parallelBranches.size() == 1, "The LED branches share one ground net");
+    const auto parallelSvg = temp.filePath("parallel-leds.svg");
+    check(hasOrthogonalSvgWires(parallelSvg, parallelDrawing, parallelNets, parallelBranches, false),
+          "Parallel LED branches export with no signal or ground crossings");
+    QFile parallelGraphic(parallelSvg);
+    check(parallelGraphic.open(QIODevice::ReadOnly), "Parallel circuit exports an SVG");
+    const auto parallelMarkup = parallelGraphic.readAll();
+    check(parallelMarkup.contains(">VD1<") && parallelMarkup.contains(">R1<") &&
+          parallelMarkup.contains("#e44141") && parallelMarkup.count(">GND<") >= 2 &&
+          !parallelMarkup.contains(QStringLiteral("Светодиод").toUtf8()) &&
+          !parallelMarkup.contains(QStringLiteral("Резистор").toUtf8()),
+          "SVG uses compact component captions, the configured LED color and a common ground mark");
 
     SchematicDocument crossed;
     const QList<QPointF> resistorPositions{{80., 300.}, {520., 300.}, {200., 140.}, {420., 470.}};

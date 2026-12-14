@@ -92,6 +92,12 @@ avr_register_io_write(
 		avr_io_addr_t addr,
 		avr_io_write_t write,
 		void * param);
+// Mark write-one-to-clear or write-one-to-toggle bits for SBI/CBI.
+void
+avr_register_io_write_one_mask(
+		avr_t *avr,
+		avr_io_addr_t addr,
+		uint8_t mask);
 // call every IO modules until one responds to this
 int
 avr_ioctl(

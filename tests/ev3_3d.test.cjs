@@ -84,6 +84,40 @@ test('EV3 differential drive eases into a turn and brakes at zero command', () =
     assert(p.hinges.every(hinge => hinge.motorEquation.targetVelocity === 0));
 });
 
+test('EV3 3D accepts independent speed corrections as one native command', () => {
+    const bundle = fs.readFileSync(path.join(__dirname, '../resources/simulator3d/app.js'), 'utf8');
+    const browserStart = bundle.indexOf('  var $ = (id) => document.getElementById(id);');
+    assert.ok(browserStart > 0);
+    const loadPhysics = new Function('document', `return ${bundle.slice(0, browserStart)}
+        return Physics;
+    })();`);
+    const BrowserPhysics = loadPhysics({createElement: () => ({getContext: () => null})});
+
+    for (const correcting of [true, false]) {
+        const robot = new BrowserPhysics({...PROFILES['ev3-line'], profile: 'ev3-line'});
+        const call = (operation, ...args) => robot.call('ev3', [operation, ...args.map(String)]);
+        call('motor_speed_percent', 'B', 25);
+        robot.step(.25);
+        call('motor_stop', 'B', 1);
+        robot.step(.1);
+        const before = call('encoder', 'B') - call('encoder', 'C');
+        assert.ok(before > 40);
+        const correction = before * .2 * (correcting ? 1 : -1);
+        call('motor_speed_pair', 'B', 45 - correction, 'C', 45 + correction);
+        robot.step(.1);
+        const actualB = call('motor_actual_speed', 'B');
+        const actualC = call('motor_actual_speed', 'C');
+        const after = call('encoder', 'B') - call('encoder', 'C');
+        assert.equal(Math.sign(actualC - actualB), correcting ? 1 : -1);
+        assert.equal(Math.sign(before - after), correcting ? 1 : -1);
+
+        for (const [otherPort, value] of [['B', 42], ['C', 'invalid'], ['A', 42]]) {
+            assert.throws(() => call('motor_speed_pair', 'B', 0, otherPort, value));
+            assert.equal(call('motor_power', 'B'), 45 - correction);
+        }
+    }
+});
+
 test('EV3 holds the oval line through a turn with a PD program', () => {
     const p = new Physics({...PROFILES['ev3-line'], profile:'ev3-line'});
     p.setStart(0, .003);

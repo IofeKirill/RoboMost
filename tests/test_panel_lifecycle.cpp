@@ -4,8 +4,8 @@
 #include <QtNetwork>
 #define private public
 #include "app/MainWindow.h"
-#undef private
 #include "sim/Canvas.h"
+#undef private
 #include "sim/World.h"
 #include "sim/ZMRobotData.h"
 #include "ui/CommandBrowser.h"
@@ -171,11 +171,12 @@ int main(int argc, char **argv) {
                   fieldMenu && fieldMenu->isVisible(), "2D shows field controls without code build buttons");
         auto *addRobot = window.findChild<QPushButton *>("addFieldRobot");
         auto *settingsMenu = window.findChild<QToolButton *>("simulationViewOptions");
-        check(addRobot && settingsMenu && addRobot->mapTo(&window, QPoint()).x() >=
-                                      window.m_canvas->mapTo(&window, QPoint()).x() + window.m_canvas->width() &&
-                  window.m_speed->mapTo(&window, QPoint(window.m_speed->width(), 0)).x() ==
-                      window.m_canvas->mapTo(&window, QPoint(window.m_canvas->width(), 0)).x(),
-              "The 2D header ends at the right edge of the canvas and Add Robot starts the adjacent column");
+        const auto right = [&](QWidget *item){ return item->mapTo(&window, QPoint(item->width(),0)).x(); };
+        check(addRobot && settingsMenu && settingsMenu->isVisible() && window.m_speed->isVisible() &&
+                  addRobot->mapTo(&window, QPoint()).x() >= right(window.m_canvas) &&
+                  right(settingsMenu) <= window.m_speed->mapTo(&window,QPoint()).x() &&
+                  right(window.m_speed) <= right(window.m_canvas),
+              "The 2D settings and speed controls fit before the separate robot column");
         check(fieldMenu->menu()->actions().size() == 4 && window.findChild<QToolButton *>("robotConstructionMenuButton"),
               "Field and construction have separate menus");
         auto *runControls = window.findChild<QWidget *>("simulationRunControls");
@@ -191,9 +192,23 @@ int main(int argc, char **argv) {
                       window.m_canvas->mapTo(&window, QPoint()).x(),
               "The fit and simulator buttons stay on the left rail outside the canvas and scale");
         const auto fittingZoom = window.m_canvas->zoom();
+        auto *reset = runControls->findChild<QPushButton *>("simulationReset");
+        const auto initialOffset = window.m_canvas->m_offset;
         window.m_canvas->zoomIn();
+        window.m_canvas->m_offset += QPointF(97, -36);
+        const auto userOffset = window.m_canvas->m_offset;
+        const double userZoom = window.m_canvas->zoom();
+        for (int attempt = 0; attempt < 2; ++attempt) {
+            reset->click();
+            pump();
+            check(window.m_canvas->zoom() == userZoom && window.m_canvas->m_offset == userOffset &&
+                      !window.m_canvas->m_autoFit,
+                  "Returning the robot to the start preserves the selected scale and viewport");
+        }
         fit->click();
         pump();
+        check(window.m_canvas->m_autoFit && window.m_canvas->m_offset == initialOffset,
+              "The separate fit command still centers the whole field");
         check(window.m_canvas->zoom() == fittingZoom, "The rail's fit button restores the fitted zoom");
         check(window.m_mode->currentData() == "tasks" && !window.findChild<QComboBox *>("fieldVariant"),
               "2D opens on the Tasks catalogue and has no variant selector");
@@ -283,6 +298,21 @@ int main(int argc, char **argv) {
         window.syncWorkspaceLanguage();
         pump();
         check(!help->isVisible() && browser->toPlainText().isEmpty(), "Changing the controller clears foreign command help");
+        window.refreshPlatformCommands();
+        QStringList controls;
+        int groups = 0;
+        for (int i = 0; i < window.m_commands->topLevelItemCount(); ++i) {
+            auto *root = window.m_commands->topLevelItem(i);
+            const auto path = root->data(0, studio::CommandBrowser::CategoryPathRole).toString();
+            if (!path.startsWith("Циклы")) continue;
+            ++groups;
+            for (int j = 0; j < root->childCount(); ++j)
+                controls << root->child(j)->data(0, Qt::UserRole).toString();
+        }
+        check(groups == 1, "ZMROBO Python has one group for conditions, loops and helper functions");
+        check(controls == QStringList{"zm:control.if", "zm:control.ifelse", "zm:control.ifelifelse",
+                                     "zm:control.while", "zm:control.whiletrue", "zm:control.for", "zm:control.sgn"},
+              "All Python variants keep their stable action IDs in the combined group");
         studio::CommandBrowser::showHelp(&window, "ZMROBO command", QString("<h1>ZMROBO current help</h1>"));
         check(help->isVisible() && browser->toPlainText().contains("ZMROBO current help") &&
                   !browser->toPlainText().contains("EV3 old help"), "The new controller can open fresh help in the same dock");

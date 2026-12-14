@@ -5,6 +5,14 @@ import {CAMERA_CARD_TYPES} from './vision-optics.js';
 
 qrcode.stringToBytes=value=>Array.from(new TextEncoder().encode(value));
 
+export const ROAD_SIGN_NAMES={1:'Прямо',2:'Направо',3:'Налево',4:'Разворот',5:'STOP'};
+
+export function roadSignPreview(value){
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=256;
+ drawSymbol(canvas.getContext('2d'),'sign',value);
+ return canvas;
+}
+
 function matrix(context,size,isLight){
  const moduleWidth=Math.floor(224/(size+2)),pad=Math.floor((256-size*moduleWidth)/2);
  context.fillStyle='#101010';

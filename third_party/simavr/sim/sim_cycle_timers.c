@@ -82,6 +82,7 @@ static void
 avr_cycle_timer_reset_sleep_run_cycles_limited(
 	avr_t *avr)
 {
+	const avr_cycle_count_t remaining = avr->run_cycle_count;
 	avr_cycle_timer_pool_t * pool = &avr->cycle_timers;
 	avr_cycle_count_t sleep_cycle_count = DEFAULT_SLEEP_CYCLES;
 
@@ -94,9 +95,21 @@ avr_cycle_timer_reset_sleep_run_cycles_limited(
 	}
 
 	avr_cycle_timer_return_sleep_run_cycles_limited(avr, sleep_cycle_count);
+	// A register write or WDR may reschedule a timer inside the decoder
+	// batch. Its new deadline may shorten the batch, never refill it.
+	if (avr->run_cycle_count > remaining)
+		avr->run_cycle_count = remaining;
 }
 
-// no sanity checks checking here, on purpose
+static void
+avr_cycle_timer_queue(avr_cycle_timer_pool_t *pool, avr_cycle_timer_slot_p slot)
+{
+	avr_cycle_timer_slot_p last = NULL;
+	for (avr_cycle_timer_slot_p next = pool->timer; next && next->when <= slot->when; next = next->next)
+		last = next;
+	INSERT(pool->timer, last, slot);
+}
+
 static void
 avr_cycle_timer_insert(
 		avr_t * avr,
@@ -120,16 +133,7 @@ avr_cycle_timer_insert(
 	t->timer = timer;
 	t->param = param;
 	t->when = when;
-
-	// find its place in the list
-	avr_cycle_timer_slot_p loop = pool->timer, last = NULL;
-	while (loop) {
-		if (loop->when > when)
-			break;
-		last = loop;
-		loop = loop->next;
-	}
-	INSERT(pool->timer, last, t);
+	avr_cycle_timer_queue(pool, t);
 }
 
 void
@@ -200,7 +204,7 @@ avr_cycle_timer_status(
 	avr_cycle_timer_slot_p t = pool->timer;
 	while (t) {
 		if (t->timer == timer && t->param == param) {
-			return 1 + (t->when - avr->cycle);
+			return t->when > avr->cycle ? 1 + (t->when - avr->cycle) : 1;
 		}
 		t = t->next;
 	}
@@ -218,7 +222,7 @@ avr_cycle_timer_process(
 {
 	avr_cycle_timer_pool_t * pool = &avr->cycle_timers;
 
-	if (pool->timer) do {
+	while (pool->timer) {
 		avr_cycle_timer_slot_p t = pool->timer;
 		avr_cycle_count_t when = t->when;
 
@@ -228,19 +232,16 @@ avr_cycle_timer_process(
 		// detach from active timers
 		pool->timer = t->next;
 		t->next = NULL;
-		do {
-			avr_cycle_count_t w = t->timer(avr, when, t->param);
-			// make sure the return value is either zero, or greater
-			// than the last one to prevent infinite loop here
-			when = w > when ? w : 0;
-		} while (when && when <= avr->cycle);
-		
-		if (when) // reschedule then
-			avr_cycle_timer_insert(avr, when - avr->cycle, t->timer, t->param);
-		
-		// requeue this one into the free ones
-		QUEUE(pool->timer_free, t);
-	} while (pool->timer);
+		const avr_cycle_count_t next = t->timer(avr, when, t->param);
+		if (next > when) {
+			// A CPU instruction can cross deadlines of several peripherals.
+			// Reinsert each recurring timer by its absolute deadline.
+			t->when = next;
+			avr_cycle_timer_queue(pool, t);
+		} else {
+			QUEUE(pool->timer_free, t);
+		}
+	}
 
 	// original behavior was to return 1000 cycles when no timers were present...
 	// run_cycles are bound to at least one cycle but no more than requested limit...

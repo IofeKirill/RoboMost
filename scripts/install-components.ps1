@@ -46,9 +46,24 @@ function Get-Target([string]$Relative) {
 }
 
 if ($Mode -eq 'Prepare') {
+    $old = @{}
+    $ownership = Get-Target 'distribution-manifest.json'
+    if ($plan.schema -eq 1 -and [IO.File]::Exists($ownership)) {
+        $prior = ConvertFrom-Json -InputObject ([IO.File]::ReadAllText($ownership))
+        if ($prior.version -match '^\d+\.\d+\.\d+$' -and [version]$prior.version -gt [version]$plan.version) {
+            throw 'Cannot install an older version of RoboMost.'
+        }
+        foreach ($row in $prior.files) { $old[$row.path] = $row.sha256 }
+    }
     foreach ($file in $plan.files) {
         if (Test-Selected $file.module) {
-            [void](Get-Target $file.path)
+            $destination = Get-Target $file.path
+            if ($plan.schema -eq 1 -and [IO.File]::Exists($destination)) {
+                $present = (Get-FileHash -LiteralPath $destination -Algorithm SHA256).Hash
+                if ($present -ine $file.sha256 -and $present -ine $old[$file.path]) {
+                    throw "A local file would be overwritten: $destination"
+                }
+            }
         }
     }
     [void](Get-Target 'distribution-manifest.json')
@@ -156,10 +171,15 @@ foreach ($directoryPath in ($removeDirectories | Sort-Object Length -Descending)
 }
 
 $record = [ordered]@{
+    schema = 1
+    selectedMask = $Selection
+    selectionMask = $plan.selectionMask
+    modules = $plan.modules
+    requires = $plan.requires
     version = $plan.version
     installerRevision = $plan.installerRevision
     platform = $plan.platform
-    files = $installed
+    files = @($installed.ToArray())
 }
 $temporary = Join-Path $root ('.manifest-' + [Guid]::NewGuid() + '.tmp')
 $backup = $temporary + '.old'

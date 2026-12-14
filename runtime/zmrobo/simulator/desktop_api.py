@@ -96,6 +96,8 @@ def install(world, module, advance, read, set_angle, set_second, encoder,
         finally: move_stop()
 
     def four_motors(*speeds):
+        if world.count == 8:
+            raise NotImplementedError('Настройка предельной мощности моторов E7 доступна на реальном контроллере.')
         if len(speeds) != 4:
             raise ValueError('SetMotorPower принимает четыре скорости.')
         for p, speed in enumerate(speeds, 1): motor(p, speed)
@@ -105,10 +107,20 @@ def install(world, module, advance, read, set_angle, set_second, encoder,
            SetMoveStop=move_stop, SetMoveSpeedSecond=speeds_time,
            SetMoveRunSecond=move_time, SetMoveRunAngle=move_angle,
            SetMotorPower=four_motors)
-    rcu.SetLCDClear = lambda *args: display('*', '')
-    rcu.SetFontSize = lambda size: number(size, 0, 100)
-    module('display', SetDisplayString=display, SetDisplayVar=display,
-           SetDisplayVarU32=display, SetLCDClear=rcu.SetLCDClear)
+    lcd_commands = {
+        'SetDisplayString': display.text,
+        'SetDisplayVar': display.number,
+        'SetDisplayVarU32': lambda row, value, *colors: display.number(row, value, *colors, unsigned=True),
+        'SetDisplayStringXY': display.text_xy,
+        'SetDisplayVarXY': display.number_xy,
+        'SetLCDClear': display.clear,
+        'SetLCDDot': display.dot,
+        'SetLCDLine': display.line,
+        'SetFontSize': display.set_font_size,
+    }
+    for name, function in lcd_commands.items():
+        setattr(rcu, name, function)
+    module('display', **lcd_commands)
 
     def light(p, mode=None):
         return read(p, 'light', mode)

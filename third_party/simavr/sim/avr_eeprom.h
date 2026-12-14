@@ -46,6 +46,13 @@ typedef struct avr_eeprom_t {
 	avr_regbit_t 	eere;	// eeprom read enable
 	
 	avr_int_vector_t ready;	// EERIE vector
+	uint16_t pending_address;
+	uint8_t pending_value;
+	uint8_t programming;
+	uint32_t oscillator_hz;
+	uint16_t clock_divider;
+	avr_cycle_count_t programming_cycle;
+	avr_cycle_count_t programming_ticks;
 } avr_eeprom_t;
 
 void avr_eeprom_init(avr_t * avr, avr_eeprom_t * port);
@@ -58,6 +65,12 @@ typedef struct avr_eeprom_desc_t {
 
 #define AVR_IOCTL_EEPROM_GET	AVR_IOCTL_DEF('e','e','g','p')
 #define AVR_IOCTL_EEPROM_SET	AVR_IOCTL_DEF('e','e','s','p')
+#define AVR_IOCTL_EEPROM_CLOCK	AVR_IOCTL_DEF('e','e','c','l')
+
+typedef struct avr_eeprom_clock_t {
+	uint32_t oscillator_hz;
+	uint16_t divider;
+} avr_eeprom_clock_t;
 
 
 /*

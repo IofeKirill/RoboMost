@@ -183,6 +183,13 @@ avr_reset(
 	AVR_LOG(avr, LOG_TRACE, "%s reset\n", avr->mmcu);
 
 	avr->state = cpu_Running;
+	avr->sleep_mode = 0;
+	avr->sleep_bod_disabled = 0;
+	avr->wake_cycle = 0;
+	avr->interrupt_entry_end = 0;
+	avr->flash_stall_until = 0;
+	avr->interrupt_vector_base = 0;
+	avr->interrupt_vector_hold = 0;
 	for(int i = 0x20; i <= avr->ioend; i++)
 		avr->data[i] = 0;
 	_avr_sp_set(avr, avr->ramend);
@@ -302,6 +309,101 @@ avr_callback_sleep_gdb(
 		;
 }
 
+void avr_enter_sleep(avr_t * avr)
+{
+	if (avr->sleep_register) {
+		const uint8_t smcr = avr->data[avr->sleep_register];
+		if (!(smcr & 1))
+			return;
+		const uint8_t mode = (smcr >> 1) & 7;
+		if (mode == 4 || mode == 5)
+			return;
+		avr->sleep_mode = mode;
+		// SLEEP can be the instruction immediately following SEI.
+		// Its wake ISR must run before the first instruction after SLEEP.
+		if (avr->interrupt_state < 0 && avr->sreg[S_I])
+			avr->interrupt_state = avr_has_pending_interrupts(avr);
+	}
+	if (avr->sreg[S_I] && avr_has_pending_interrupts(avr))
+		return;
+	// BODS is effective only after the timed BODSE sequence has completed
+	// and only in modes which sleep with the CPU and I/O clocks stopped.
+	avr->sleep_bod_disabled = avr->sleep_bod_register && avr->sleep_mode >= 2 &&
+		(avr->data[avr->sleep_bod_register] & 0x60) == 0x40;
+	avr->state = cpu_Sleeping;
+	if (avr->sleep_gate)
+		avr->sleep_gate(avr, 1);
+}
+
+void avr_wake_on_interrupt(avr_t * avr, const avr_int_vector_t * vector)
+{
+	if (!avr->sleep_register) {
+		avr->state = cpu_Running;
+		return;
+	}
+	if (avr->wake_cycle || (avr->sleep_can_wake && !avr->sleep_can_wake(avr, vector)))
+		return;
+	const uint8_t mode = avr->sleep_mode;
+	avr->wake_cycle = avr->cycle + (mode == 6 || mode == 7 ? 6 : 4);
+	if (avr->sleep_startup)
+		avr->wake_cycle += avr->sleep_startup(avr, mode);
+	if (avr->sleep_bod_disabled)
+		avr->wake_cycle += ((uint64_t)avr->frequency * 60 + 999999) / 1000000;
+}
+
+static void avr_advance_sleep(avr_t * avr, avr_cycle_count_t sleep)
+{
+	if (!avr->sleep_register) {
+		if (!avr->sreg[S_I]) {
+			avr->state = cpu_Done;
+			return;
+		}
+		avr->sleep(avr, sleep);
+		avr->cycle += 1 + sleep;
+		return;
+	}
+	// Keep the helper's step budget and wake boundary when skipping idle cycles.
+	avr_cycle_count_t interval = sleep ? sleep : 1;
+	if (avr->run_cycle_limit && interval > avr->run_cycle_limit)
+		interval = avr->run_cycle_limit;
+	if (avr->wake_cycle) {
+		const avr_cycle_count_t remaining = avr->wake_cycle > avr->cycle ? avr->wake_cycle - avr->cycle : 0;
+		if (interval > remaining)
+			interval = remaining;
+	}
+	avr->sleep(avr, interval);
+	avr->cycle += interval;
+	if (avr->wake_cycle && avr->cycle >= avr->wake_cycle) {
+		avr->wake_cycle = 0;
+		avr->sleep_bod_disabled = 0;
+		avr->state = cpu_Running;
+		if (avr->sleep_gate)
+			avr->sleep_gate(avr, 0);
+	}
+}
+
+static int avr_advance_core_wait(avr_t * avr)
+{
+	const int flash_stalled = avr->flash_stall_until > avr->cycle;
+	const avr_cycle_count_t end = avr->flash_stall_until > avr->interrupt_entry_end ?
+		avr->flash_stall_until : avr->interrupt_entry_end;
+	if (end <= avr->cycle)
+		return 0;
+	const avr_cycle_count_t remaining = end - avr->cycle;
+	avr_cycle_count_t interval = avr_cycle_timer_process(avr);
+	if (!interval)
+		interval = 1;
+	if (interval > remaining)
+		interval = remaining;
+	if (avr->run_cycle_limit && interval > avr->run_cycle_limit)
+		interval = avr->run_cycle_limit;
+	avr->cycle += interval;
+	avr_cycle_timer_process(avr);
+	if (flash_stalled && avr->flash_stall_until <= avr->cycle && avr->state == cpu_Running)
+		avr_service_interrupts(avr);
+	return 1;
+}
+
 void
 avr_callback_run_gdb(
 		avr_t * avr)
@@ -310,6 +412,8 @@ avr_callback_run_gdb(
 
 	if (avr->state == cpu_Stopped)
 		return ;
+	if ((avr->state == cpu_Running || avr->state == cpu_Step) && avr_advance_core_wait(avr))
+		return;
 
 	// if we are stepping one instruction, we "run" for one..
 	int step = avr->state == cpu_Step;
@@ -327,25 +431,16 @@ avr_callback_run_gdb(
 
 	// run the cycle timers, get the suggested sleep time
 	// until the next timer is due
+	const avr_cycle_count_t previous_wake = avr->wake_cycle;
 	avr_cycle_count_t sleep = avr_cycle_timer_process(avr);
 
 	avr->pc = new_pc;
 
-	if (avr->state == cpu_Sleeping) {
-		if (!avr->sreg[S_I]) {
-			if (avr->log)
-				AVR_LOG(avr, LOG_TRACE, "simavr: sleeping with interrupts off, quitting gracefully\n");
-			avr->state = cpu_Done;
-			return;
-		}
-		/*
-		 * try to sleep for as long as we can (?)
-		 */
-		avr->sleep(avr, sleep);
-		avr->cycle += 1 + sleep;
+	if (avr->state == cpu_Sleeping && (!avr->wake_cycle || previous_wake)) {
+		avr_advance_sleep(avr, sleep);
 	}
 	// Interrupt servicing might change the PC too, during 'sleep'
-	if (avr->state == cpu_Running || avr->state == cpu_Sleeping)
+	if (avr->state == cpu_Running || (avr->state == cpu_Sleeping && !avr->sleep_register))
 		avr_service_interrupts(avr);
 
 	// if we were stepping, use this state to inform remote gdb
@@ -383,6 +478,8 @@ void
 avr_callback_run_raw(
 		avr_t * avr)
 {
+	if (avr->state == cpu_Running && avr_advance_core_wait(avr))
+		return;
 	avr_flashaddr_t new_pc = avr->pc;
 
 	if (avr->state == cpu_Running) {
@@ -394,25 +491,17 @@ avr_callback_run_raw(
 
 	// run the cycle timers, get the suggested sleep time
 	// until the next timer is due
+	const avr_cycle_count_t previous_wake = avr->wake_cycle;
 	avr_cycle_count_t sleep = avr_cycle_timer_process(avr);
 
 	avr->pc = new_pc;
 
-	if (avr->state == cpu_Sleeping) {
-		if (!avr->sreg[S_I]) {
-			if (avr->log)
-				AVR_LOG(avr, LOG_TRACE, "simavr: sleeping with interrupts off, quitting gracefully\n");
-			avr->state = cpu_Done;
-			return;
-		}
-		/*
-		 * try to sleep for as long as we can (?)
-		 */
-		avr->sleep(avr, sleep);
-		avr->cycle += 1 + sleep;
+	// Report a wake event at its own cycle before spending wake-up cycles.
+	if (avr->state == cpu_Sleeping && (!avr->wake_cycle || previous_wake)) {
+		avr_advance_sleep(avr, sleep);
 	}
 	// Interrupt servicing might change the PC too, during 'sleep'
-	if (avr->state == cpu_Running || avr->state == cpu_Sleeping) {
+	if (avr->state == cpu_Running || (avr->state == cpu_Sleeping && !avr->sleep_register)) {
 		/* Note: checking interrupt_state here is completely superfluous, however
 			as interrupt_state tells us all we really need to know, here
 			a simple check here may be cheaper than a call not needed. */

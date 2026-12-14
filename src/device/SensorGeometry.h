@@ -38,6 +38,7 @@ QRectF bodyRect(const QJsonObject &sensor);
 QPainterPath bodyPath(const QJsonObject &sensor);
 QPainterPath mountedBody(const QJsonObject &sensor);
 double mountAngle(const QJsonObject &sensor);
+double rangeHalfAngle(const QJsonObject &sensor);
 QPointF sensingOrigin(const QJsonObject &sensor);
 int heightModules(const QJsonObject &sensor);
 double heightMm(const QJsonObject &sensor);

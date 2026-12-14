@@ -1,5 +1,6 @@
 #pragma once
 
+#include "../sim/ZMRobotData.h"
 #include <QGridLayout>
 #include <QJsonObject>
 #include <QLabel>
@@ -64,7 +65,7 @@ public:
 
 private:
     static constexpr int PageSize = 64;
-    static constexpr int CellCount = 128;
+    static constexpr int CellCount = ZMRobotData::MemoryCellCount;
     int m_page = 0;
     QJsonObject m_values;
     std::array<QLabel *, PageSize> m_labels{};
@@ -92,6 +93,7 @@ private:
     void commit(int index) {
         const auto key = QString::number(m_page * PageSize + index + 1);
         auto *input = m_inputs[index];
+        if (m_page * PageSize + index >= CellCount) return;
         const double previous = m_values.value(key).toDouble();
         bool valid = false;
         const double value = input->text().trimmed().replace(',', '.').toDouble(&valid);

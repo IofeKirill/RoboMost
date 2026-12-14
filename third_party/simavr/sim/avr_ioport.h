@@ -36,10 +36,39 @@ enum {
 	IOPORT_IRQ_DIRECTION_ALL,
 	IOPORT_IRQ_REG_PORT,
 	IOPORT_IRQ_REG_PIN,
+	IOPORT_IRQ_PULLUP,
+	IOPORT_IRQ_OUTPUT_ENABLE,
 	IOPORT_IRQ_COUNT
 };
 
-#define AVR_IOPORT_OUTPUT 0x100
+/* Alternate-function priority. OC1C shares PB7 with OC0A on the ATmega2560. */
+enum {
+	AVR_IOPORT_OVERRIDE_TIMER1C,
+	AVR_IOPORT_OVERRIDE_TIMER,
+	AVR_IOPORT_OVERRIDE_SPI,
+	AVR_IOPORT_OVERRIDE_USART,
+	AVR_IOPORT_OVERRIDE_TWI,
+	AVR_IOPORT_OVERRIDE_COUNT
+};
+
+enum avr_ioport_direction {
+	AVR_IOPORT_DIRECTION_LATCH,
+	AVR_IOPORT_DIRECTION_INPUT,
+	AVR_IOPORT_DIRECTION_OUTPUT
+};
+
+typedef struct avr_ioport_pin_t {
+	struct avr_ioport_t *port;
+	uint8_t mask;
+} avr_ioport_pin_t;
+
+avr_ioport_pin_t avr_ioport_getpin(avr_t *avr, avr_regbit_t bit);
+avr_ioport_pin_t avr_ioport_get_named_pin(avr_t *avr, char port, uint8_t bit);
+void avr_ioport_override(avr_ioport_pin_t pin, unsigned source, uint8_t enabled,
+		uint8_t level, enum avr_ioport_direction direction);
+uint8_t avr_ioport_level(avr_ioport_pin_t pin);
+uint8_t avr_ioport_is_output(avr_ioport_pin_t pin);
+void avr_ioport_drive_input(avr_ioport_pin_t pin, uint8_t driven, uint8_t level);
 
 // add port name (uppercase) to get the real IRQ
 #define AVR_IOCTL_IOPORT_GETIRQ(_name) AVR_IOCTL_DEF('i','o','g',(_name))
@@ -67,6 +96,7 @@ typedef struct avr_ioport_getirq_t {
 typedef struct avr_ioport_state_t {
 	unsigned long name : 7,
 		port : 8, ddr : 8, pin : 8;
+	uint8_t output_enable, pullups;
 } avr_ioport_state_t;
 
 // add port name (uppercase) to get the port state
@@ -102,6 +132,14 @@ typedef struct avr_ioport_t {
 	avr_io_addr_t r_port;
 	avr_io_addr_t r_ddr;
 	avr_io_addr_t r_pin;
+	avr_regbit_t pud;
+	avr_io_addr_t r_didr;
+	/* Map relevant DIDR bits to port bits by shifting left. */
+	uint8_t didr_mask, didr_shift;
+	uint8_t levels, updating_pin, input_driven, input_levels;
+	struct {
+		uint8_t active, levels, input, output;
+	} override[AVR_IOPORT_OVERRIDE_COUNT];
 
 	avr_int_vector_t pcint;	// PCINT vector
 	avr_io_addr_t r_pcint;		// pcint 8 pins mask
@@ -121,6 +159,7 @@ void avr_ioport_init(avr_t * avr, avr_ioport_t * port);
 #define AVR_IOPORT_DECLARE(_lname, _cname, _uname) \
 	.port ## _lname = { \
 		.name = _cname, .r_port = PORT ## _uname, .r_ddr = DDR ## _uname, .r_pin = PIN ## _uname, \
+		.pud = AVR_IO_REGBIT(MCUCR, PUD), \
 	}
 
 #ifdef __cplusplus

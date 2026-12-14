@@ -41,6 +41,8 @@ const QJsonObject &records()
 QString boardPin(const ComponentDefinition &definition, const PinDefinition &pin)
 {
     const auto id = pin.id;
+    if (id == "RESET") return QStringLiteral("Вход сброса платы. При низком уровне микроконтроллер перезапускается.");
+    if (id == "AREF") return QStringLiteral("Внешнее опорное напряжение для аналоговых входов при выборе analogReference(EXTERNAL).");
     if (id.startsWith("GND")) return QStringLiteral("Общий провод платы; все контакты GND относятся к общей опоре питания и сигналов.");
     if (id.startsWith("5V")) return QStringLiteral("Шина питания 5 В; не подавай сюда моторное напряжение внешнего драйвера.");
     if (id == "3V3") return QStringLiteral("Шина питания 3,3 В; это не отдельный цифровой выход.");
@@ -253,11 +255,11 @@ QStringList ComponentReference::allIds()
 QString ComponentReference::helpHtml(const QString &typeId, bool light)
 {
     const auto item = entry(typeId);
-    const QString ink = light ? "#23362f" : "#d8e6ee";
-    const QString subtle = light ? "#4b6259" : "#a9bec9";
-    const QString edge = light ? "#c1d2c8" : "#3a5363";
-    const QString panel = light ? "#f3f7f2" : "#15232d";
-    const QString link = light ? "#087753" : "#72d2ef";
+    const QString ink = light ? "#23362f" : "#ececf0";
+    const QString subtle = light ? "#4b6259" : "#b5b5c1";
+    const QString edge = light ? "#c1d2c8" : "#44444e";
+    const QString panel = light ? "#f3f7f2" : "#252529";
+    const QString link = light ? "#087753" : "#c1e86b";
     QString html = QStringLiteral("<html><head><meta charset='utf-8'><style>body{font-family:sans-serif;color:%1;}h2{font-size:18px;}h3{font-size:14px;margin-top:16px;}p,li{line-height:1.35;}table{border-collapse:collapse;width:100%;}td,th{border:1px solid %2;padding:5px;vertical-align:top;}th{background:%3;text-align:left;}a{color:%4;}small{color:%5;}code{font-family:monospace;}</style></head><body>")
         .arg(ink,edge,panel,link,subtle);
     if (item.isEmpty()) return html + QStringLiteral("<h2>Компонент не найден</h2><p>Выбери деталь на схеме, чтобы открыть её справку.</p></body></html>");

@@ -47,7 +47,7 @@ bool identifierPart(QChar ch) {
 
 class Lexer {
 public:
-    explicit Lexer(const QString &source) : m_source(source) {}
+    explicit Lexer(const QString &source, bool visual = false) : m_source(source), m_visual(visual) {}
 
     QList<Token> tokens() {
         if (peek() == QChar::ByteOrderMark)
@@ -253,7 +253,7 @@ private:
             }
         }
         const auto ch = peek();
-        if (!QStringLiteral("{}();,.=+-*/%<>&|^~!?:").contains(ch))
+        if (!QStringLiteral("{}();,.=+-*/%<>&|^~!?:").contains(ch) && !(m_visual && (ch == '[' || ch == ']')))
             fail(m_line, QStringLiteral("Конструкция требует ARM C++."));
         ++m_position;
         return {Token::Symbol, QString(ch), m_line};
@@ -265,6 +265,7 @@ private:
     int m_line = 1;
     bool m_atLineStart = true;
     bool m_seenPortGuard = false;
+    bool m_visual;
 };
 
 bool isType(const QString &word) {
@@ -332,7 +333,7 @@ bool constantExpression(const Expression &expression) {
 
 class Parser {
 public:
-    explicit Parser(QList<Token> tokens) : m_tokens(std::move(tokens)) {}
+    explicit Parser(QList<Token> tokens, bool visual = false) : m_tokens(std::move(tokens)), m_visual(visual) {}
 
     Program program() {
         Program result;
@@ -340,7 +341,17 @@ public:
         while (current().kind != Token::End) {
             if (accept(";"))
                 continue;
-            if (at("int") && at("main", 1) && at("(", 2)) {
+            if (m_visual && at("class") && at("rm_ForRange", 1)) {
+                m_position += 2;
+                expect("{");
+                int braces = 1;
+                while (braces && current().kind != Token::End) {
+                    if (at("{")) ++braces;
+                    if (at("}")) --braces;
+                    ++m_position;
+                }
+                expect(";");
+            } else if (at("int") && at("main", 1) && at("(", 2)) {
                 if (hasMain)
                     reject(QStringLiteral("Повторное определение main()."));
                 m_position += 3;
@@ -348,6 +359,22 @@ public:
                 expect(")");
                 result.main = block();
                 hasMain = true;
+            } else if (m_visual && typeAt() && at("(", typeWidth() + 1)) {
+                const auto type = takeType();
+                const auto name = identifier();
+                expect("(");
+                Function function;
+                function.type = type;
+                if (!at(")")) {
+                    do {
+                        Statement parameter;
+                        parameter.type = takeType();
+                        parameter.name = identifier();
+                        function.parameters.append(parameter);
+                    } while (accept(","));
+                }
+                expect(")");
+                if (!accept(";")) result.functions.insert(name, Function{type, function.parameters, block()});
             } else {
                 // Bindings compiled for main must match C++ visibility and initialization order.
                 if (hasMain || !isDeclaration())
@@ -409,7 +436,25 @@ private:
     }
 
     bool typeAt(qsizetype offset = 0) const {
-        return current(offset).kind == Token::Identifier && isType(current(offset).text);
+        if (current(offset).kind != Token::Identifier) return false;
+        if (isType(current(offset).text)) return true;
+        return m_visual && (at("void", offset) ||
+            (at("std", offset) && at("::", offset + 1) && at("string", offset + 2)) ||
+            (at("RoboMost", offset) && at("::", offset + 1) &&
+                (at("Variable", offset + 2) || at("Value", offset + 2))));
+    }
+
+    int typeWidth() const {
+        return m_visual && (at("std") || at("RoboMost")) ? 3 : 1;
+    }
+
+    QString takeType() {
+        if (!typeAt()) reject(QStringLiteral("Тип переменной требует ARM C++."));
+        auto type = current().text;
+        const auto width = typeWidth();
+        if (width == 3) type += "::" + current(2).text;
+        m_position += width;
+        return type;
     }
 
     QList<Statement> block() {
@@ -427,10 +472,7 @@ private:
         const bool leadingConst = !constexprValue && accept("const");
         if (inlined && (!constexprValue || m_depth != 0))
             reject(QStringLiteral("Объявление inline требует ARM C++."));
-        const auto type = current().text;
-        if (!typeAt())
-            reject(QStringLiteral("Тип переменной требует ARM C++."));
-        ++m_position;
+        const auto type = takeType();
         const bool trailingConst = !leadingConst && !constexprValue && accept("const");
 
         QList<Statement> result;
@@ -443,6 +485,12 @@ private:
             if (accept("=")) {
                 statement.expression = expression();
             } else if (accept("{")) {
+                if (m_visual && !at("}")) {
+                    statement.expression = expression();
+                    expect("}");
+                    result.append(std::move(statement));
+                    continue;
+                }
                 expect("}");
                 // C++ value-initialization of these scalar types gives zero.
                 if (type == "auto")
@@ -489,10 +537,19 @@ private:
             expect(";");
         } else if (accept("for")) {
             result = forLoop();
+        } else if (m_visual && accept("switch")) {
+            return visualSwitch();
         } else if (accept("return")) {
             result.kind = StatementKind::Return;
-            result.expression = expression();
+            if (!m_visual || !at(";")) result.expression = expression();
             expect(";");
+        } else if (m_visual && accept("throw")) {
+            const auto failure = expression();
+            expect(";");
+            if (failure.kind != ExpressionKind::Call || failure.text != "std::invalid_argument")
+                reject(QStringLiteral("Обработка исключений требует C++."));
+            result.kind = StatementKind::Return;
+            result.expression = makeExpression(ExpressionKind::Number, "0");
         } else if (at("break") || at("continue")) {
             result.kind = accept("break") ? StatementKind::Break : StatementKind::Continue;
             if (result.kind == StatementKind::Continue)
@@ -513,6 +570,28 @@ private:
         Statement result;
         result.kind = StatementKind::For;
         expect("(");
+        if (m_visual && accept("rm_ForRange")) {
+            const auto range = identifier();
+            expect("(");
+            QList<Expression> bounds;
+            do { bounds.append(expression()); } while (accept(","));
+            expect(")");
+            expect(";");
+            const auto advance = expression();
+            expect(";");
+            expect(")");
+            auto lines = block();
+            if (bounds.size() != 3 || advance.text != "Visual::advance" || advance.operands.size() != 1 ||
+                advance.operands[0].text != range || lines.isEmpty() || lines[0].kind != StatementKind::Declare ||
+                lines[0].expression.text != "Visual::value" || lines[0].expression.operands.size() != 1 ||
+                lines[0].expression.operands[0].text != range)
+                reject(QStringLiteral("Границы цикла требуют C++."));
+            result.type = QStringLiteral("Visual::range");
+            result.name = lines.takeFirst().name;
+            result.expression = makeExpression(ExpressionKind::Call, {}, bounds);
+            result.body = std::move(lines);
+            return result;
+        }
         if (!at(";"))
             result.setup = isDeclaration() && !at("(", 1) ? declarations() : sequence();
         expect(";");
@@ -524,6 +603,46 @@ private:
         expect(")");
         result.body = statement();
         return result;
+    }
+
+    QList<Statement> visualSwitch() {
+        const auto selector = condition();
+        if (selector.kind != ExpressionKind::Name) reject(QStringLiteral("Выражение switch требует C++."));
+        expect("{");
+        QList<Statement> cases;
+        while (accept("case")) {
+            const auto key = expression();
+            if (!constantExpression(key)) reject(QStringLiteral("Метка switch требует C++."));
+            expect(":");
+            auto lines = block();
+            if (!lines.isEmpty() && lines.last().kind == StatementKind::Break) {
+                lines.removeLast();
+            } else if (lines.isEmpty() || lines.last().kind != StatementKind::Return) {
+                reject(QStringLiteral("Переход между ветвями switch требует C++."));
+            }
+            Statement item;
+            item.kind = StatementKind::If;
+            item.expression = makeExpression(ExpressionKind::Binary, "==", {selector, key});
+            item.body = std::move(lines);
+            cases.append(std::move(item));
+        }
+        expect("default");
+        expect(":");
+        expect("throw");
+        auto failure = expression();
+        expect(";");
+        expect("}");
+        if (cases.isEmpty() || failure.text != "std::logic_error")
+            reject(QStringLiteral("Ветка default требует C++."));
+        Statement end;
+        end.kind = StatementKind::Return;
+        end.expression = makeExpression(ExpressionKind::Number, "0");
+        cases.last().otherwise = {end};
+        while (cases.size() > 1) {
+            const auto item = cases.takeLast();
+            cases.last().otherwise = {item};
+        }
+        return cases;
     }
 
     QList<Statement> sequence() {
@@ -670,9 +789,15 @@ private:
             name += QStringLiteral("::") + identifier();
         if (absolute)
             name.prepend(QStringLiteral("::"));
+        QList<Expression> arguments;
+        if (m_visual && accept(".")) {
+            arguments.append(makeExpression(ExpressionKind::Name, name));
+            const auto member = identifier();
+            name = QStringLiteral("Visual::") + member;
+            if (!at("(")) reject(QStringLiteral("Поле C++ требует C++."));
+        }
         if (!accept("("))
             return makeExpression(ExpressionKind::Name, name);
-        QList<Expression> arguments;
         if (!at(")")) {
             do {
                 arguments.append(conditional());
@@ -686,6 +811,7 @@ private:
     qsizetype m_position = 0;
     int m_depth = 0;
     int m_expressionNodes = 0;
+    bool m_visual;
 };
 
 } // namespace
@@ -706,6 +832,18 @@ bool parse(const QString &source, Program *program, QString *reason) {
     if (reason)
         reason->clear();
     return true;
+}
+
+bool parseVisualSource(const QString &source, Program *program, QString *reason) {
+    try {
+        if (source.size() > maxSourceSize)
+            fail(1, QStringLiteral("Сгенерированная программа слишком велика."));
+        *program = Parser(Lexer(source, true).tokens(), true).program();
+        return true;
+    } catch (const SyntaxError &error) {
+        if (reason) *reason = error.reason;
+        return false;
+    }
 }
 
 } // namespace EV3VmSyntax

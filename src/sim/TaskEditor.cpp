@@ -1,3 +1,4 @@
+#include "../app/Localization.h"
 #include "TaskEditor.h"
 #include "TaskEngine.h"
 #include <QCheckBox>
@@ -110,7 +111,7 @@ QWidget *tablePage(QTabWidget *tabs, const QString &name, QTableWidget *t, const
     auto *l = new QVBoxLayout(page);
     l->addWidget(t);
     auto *buttons = new QHBoxLayout;
-    auto *a = new QPushButton("Добавить", page), *remove = new QPushButton("Удалить", page);
+    auto *a = new QPushButton(studio::Localization::text("Добавить"), page), *remove = new QPushButton(studio::Localization::text("Удалить"), page);
     buttons->addWidget(a);
     buttons->addWidget(remove);
     buttons->addStretch();
@@ -127,13 +128,13 @@ QWidget *tablePage(QTabWidget *tabs, const QString &name, QTableWidget *t, const
 
 TaskEditor::TaskEditor(const QJsonObject &scene, QWidget *parent)
     : QDialog(parent), m_scene(scene), m_result(scene) {
-    setWindowTitle("Редактор задания и зон");
+    setWindowTitle(studio::Localization::text("Редактор задания и зон"));
     resize(1180, 720);
     setMinimumSize(800, 520);
     auto *root = new QVBoxLayout(this);
     auto *intro =
-        new QLabel("Этапы проверяются по положению роботов и предметов. Зона засчитывается, когда в ней "
-                   "находится не менее половины проекции объекта. Размеры зон — в миллиметрах.",
+        new QLabel(studio::Localization::text("Этапы проверяются по положению роботов и предметов. Зона засчитывается, когда в ней "
+                   "находится не менее половины проекции объекта. Размеры зон — в миллиметрах."),
                    this);
     intro->setWordWrap(true);
     root->addWidget(intro);
@@ -145,44 +146,44 @@ TaskEditor::TaskEditor(const QJsonObject &scene, QWidget *parent)
     auto *description = new QWidget(m_tabs);
     auto *form = new QFormLayout(description);
     m_title = new QLineEdit(b["title"].toString(), description);
-    form->addRow("Название", m_title);
+    form->addRow(studio::Localization::text("Название"), m_title);
     m_description = new QPlainTextEdit(b["description"].toString(), description);
-    m_description->setPlaceholderText("Текст задания для ученика");
-    form->addRow("Описание", m_description);
+    m_description->setPlaceholderText(studio::Localization::text("Текст задания для ученика"));
+    form->addRow(studio::Localization::text("Описание"), m_description);
     m_order = new QComboBox(description);
-    m_order->addItem("По очереди", "sequence");
-    m_order->addItem("В любом порядке", "any");
+    m_order->addItem(studio::Localization::text("По очереди"), "sequence");
+    m_order->addItem(studio::Localization::text("В любом порядке"), "any");
     m_order->setCurrentIndex(b["order"].toString() == "any" ? 1 : 0);
-    form->addRow("Порядок этапов", m_order);
+    form->addRow(studio::Localization::text("Порядок этапов"), m_order);
     m_limit = new QDoubleSpinBox(description);
     m_limit->setRange(0, 86400);
     m_limit->setDecimals(1);
     m_limit->setSuffix(" с");
     m_limit->setValue(b["limit"].toDouble());
     m_limit->setSpecialValueText("Без ограничения");
-    form->addRow("Лимит времени", m_limit);
+    form->addRow(studio::Localization::text("Лимит времени"), m_limit);
     m_timeout = new QComboBox(description);
-    m_timeout->addItem("Не выполнено", "fail");
-    m_timeout->addItem("Завершить и сохранить баллы", "finish");
+    m_timeout->addItem(studio::Localization::text("Не выполнено"), "fail");
+    m_timeout->addItem(studio::Localization::text("Завершить и сохранить баллы"), "finish");
     m_timeout->setCurrentIndex(b["timeout"].toString() == "finish" ? 1 : 0);
-    form->addRow("По истечении времени", m_timeout);
+    form->addRow(studio::Localization::text("По истечении времени"), m_timeout);
     m_finish = new QComboBox(description);
-    m_finish->addItem("Все обязательные этапы", "all");
-    m_finish->addItem("Этапы и финишная зона", "zone");
-    m_finish->addItem("По истечении времени", "time");
+    m_finish->addItem(studio::Localization::text("Все обязательные этапы"), "all");
+    m_finish->addItem(studio::Localization::text("Этапы и финишная зона"), "zone");
+    m_finish->addItem(studio::Localization::text("По истечении времени"), "time");
     m_finish->setCurrentIndex(std::max(0, m_finish->findData(b["finish"].toObject()["mode"].toString())));
-    form->addRow("Завершение", m_finish);
+    form->addRow(studio::Localization::text("Завершение"), m_finish);
     auto *finishRobot = new QComboBox(description);
     finishRobot->setObjectName("finishRobot");
     for (const auto &p : robots(scene))
         finishRobot->addItem(p.second, p.first);
     finishRobot->setCurrentIndex(
         std::max(0, finishRobot->findData(b["finish"].toObject()["robot"].toString())));
-    form->addRow("Робот на финише", finishRobot);
+    form->addRow(studio::Localization::text("Робот на финише"), finishRobot);
     auto *finishZone = new QLineEdit(b["finish"].toObject()["region"].toString(), description);
     finishZone->setObjectName("finishRegion");
-    finishZone->setPlaceholderText("ID зоны из вкладки «Зоны»");
-    form->addRow("Финишная зона", finishZone);
+    finishZone->setPlaceholderText(studio::Localization::text("ID зоны из вкладки «Зоны»"));
+    form->addRow(studio::Localization::text("Финишная зона"), finishZone);
     auto *templates = new QHBoxLayout;
     for (const auto &p : QList<QPair<QString, QString>>{{"reach", "Доехать до зоны"},
                                                         {"visit", "Маршрут"},
@@ -199,8 +200,8 @@ TaskEditor::TaskEditor(const QJsonObject &scene, QWidget *parent)
             m_tabs->setCurrentIndex(2);
         });
     }
-    form->addRow("Добавить этап", templates);
-    m_tabs->addTab(description, "Описание");
+    form->addRow(studio::Localization::text("Добавить этап"), templates);
+    m_tabs->addTab(description, studio::Localization::text("Описание"));
     m_regions = table(
         this, {"ID", "Название", "Форма", "X, мм", "Y, мм", "Ширина, мм", "Высота, мм", "Цвет", "Видна"});
     tablePage(m_tabs, "Зоны", m_regions, [this] { addRegion(); });
@@ -242,9 +243,9 @@ TaskEditor::TaskEditor(const QJsonObject &scene, QWidget *parent)
         addViolation(v.toObject());
     auto *advanced = new QWidget(m_tabs);
     auto *al = new QVBoxLayout(advanced);
-    auto *note = new QLabel("Сложные задания ZMROBO сохраняются как дерево nodes. Эта вкладка позволяет "
+    auto *note = new QLabel(studio::Localization::text("Сложные задания ZMROBO сохраняются как дерево nodes. Эта вкладка позволяет "
                             "изменить условия, события, переменные, сообщения, setUp/drop, success/fail. Для "
-                            "применения JSON оставьте эту вкладку открытой при сохранении.",
+                            "применения JSON оставьте эту вкладку открытой при сохранении."),
                             advanced);
     note->setWordWrap(true);
     al->addWidget(note);
@@ -252,18 +253,18 @@ TaskEditor::TaskEditor(const QJsonObject &scene, QWidget *parent)
     m_json->setLineWrapMode(QPlainTextEdit::NoWrap);
     m_json->setPlainText(QString::fromUtf8(QJsonDocument(scene["task"].toObject()).toJson()));
     al->addWidget(m_json, 1);
-    auto *generate = new QPushButton("Получить JSON из этапов", advanced);
+    auto *generate = new QPushButton(studio::Localization::text("Получить JSON из этапов"), advanced);
     al->addWidget(generate);
     connect(generate, &QPushButton::clicked, this, [this] {
         QStringList errors;
         auto task = TaskEngine::compileBuilder(builder(), draftScene(), &errors);
         if (!errors.isEmpty()) {
-            QMessageBox::warning(this, "Проверьте задание", errors.join('\n'));
+            QMessageBox::warning(this, studio::Localization::text("Проверьте задание"), errors.join('\n'));
             return;
         }
         m_json->setPlainText(QString::fromUtf8(QJsonDocument(task).toJson()));
     });
-    m_tabs->addTab(advanced, "Правила JSON");
+    m_tabs->addTab(advanced, studio::Localization::text("Правила JSON"));
     if (scene["task"].toObject()["nodes"].isArray() &&
         scene["task"].toObject()["builder"].toObject().isEmpty())
         m_tabs->setCurrentIndex(4);
@@ -433,8 +434,8 @@ void TaskEditor::saveDraft() {
             continue;
         const auto id = o["id"].toString();
         if (id.isEmpty() || zones.contains(id) || o["width"].toDouble() <= 0 || o["height"].toDouble() <= 0) {
-            QMessageBox::warning(this, "Проверьте зоны",
-                                 "У каждой зоны должен быть уникальный ID и положительные размеры.");
+            QMessageBox::warning(this, studio::Localization::text("Проверьте зоны"),
+                                 studio::Localization::text("У каждой зоны должен быть уникальный ID и положительные размеры."));
             return;
         }
         zones.insert(id);
@@ -445,7 +446,7 @@ void TaskEditor::saveDraft() {
         QJsonParseError e;
         auto d = QJsonDocument::fromJson(m_json->toPlainText().toUtf8(), &e);
         if (!d.isObject()) {
-            QMessageBox::warning(this, "Ошибка JSON", e.errorString());
+            QMessageBox::warning(this, studio::Localization::text("Ошибка JSON"), e.errorString());
             return;
         }
         task = d.object();
@@ -453,7 +454,7 @@ void TaskEditor::saveDraft() {
     } else
         task = TaskEngine::compileBuilder(builder(), scene, &errors);
     if (!errors.isEmpty()) {
-        QMessageBox::warning(this, "Проверьте задание", errors.join('\n'));
+        QMessageBox::warning(this, studio::Localization::text("Проверьте задание"), errors.join('\n'));
         return;
     }
     scene["task"] = task;

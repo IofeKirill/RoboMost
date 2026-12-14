@@ -360,7 +360,7 @@ int main(int argc, char **argv) {
     malicious.close();
     check(FieldLibrary::loadFile(malicious.fileName(), &error).isEmpty() && !error.isEmpty(),
           "Portable embedded names cannot contain paths");
-    QFile legacy(dir.path() + "/legacy.iofe");
+    QFile legacy(dir.path() + "/legacy.json");
     legacy.open(QIODevice::WriteOnly);
     legacy.write(QJsonDocument(a).toJson());
     legacy.close();
@@ -386,7 +386,7 @@ int main(int argc, char **argv) {
                  "Unknown controller identities are rejected rather than converted into EV3");
     rejectSource(QByteArray(originalXml).replace("id=\"compact\"", "id=\"sport\""),
                  "Duplicate source robot identities cannot silently reassign programs and task aliases");
-    rejectSource(QByteArray(originalXml).replace("index=\"128\"", "index=\"129\""),
+    rejectSource(QByteArray(originalXml).replace("index=\"128\"", "index=\"157\""),
                  "Source memory index bounds are enforced");
     rejectSource(QByteArray(originalXml).replace("value=\"4095\"", "value=\"4096\""),
                  "Source memory value bounds are enforced");

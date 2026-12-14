@@ -5,7 +5,7 @@
   "windowsNode": "24.11.1",
   "windowsNodeArchive": "https://registry.npmjs.org/node-win-x64/-/node-win-x64-24.11.1.tgz",
   "sha256": {
-    "resources/simulator3d/app.js": "b6722376d199b8c4235c4f5eafc7b05cbb5517e2536927f67784223722d950f1",
+    "resources/simulator3d/app.js": "3b28c3dc0ec3cc94b7cb9c1a174c7e04b5219c8e18d476bb1456fe18dfefc4e6",
     "runtime/zmrobo3d/simulator3d/media/physics.cjs": "055efac12b03675c4079b28bf3a41f4d74728fcad8889c0fef4c0c1a7502b582",
     "runtime/zmrobo3d/node/node.exe": "f13ac3ca23248dc389507e8fe38c34489ab7edb3e6d6700eb6da6a0b7e128eaf",
     "runtime/zmrobo3d/simulator3d/extension.js": "aaeac051807820237c04399e14fdb555aedd77db089133b77cd644fafec01695",
@@ -16,7 +16,7 @@
     "runtime/zmrobo3d/simulator3d/arduino-uno.cjs": "e30bac091e515298138e9d4e551973d6bfa02e1a67028fbe99da5836f3d72b08",
     "resources/arduino/uno-robot-wiring.json": "77110e7203efe9ca8b75ddb511136626bf67d3ee79a8450f54480341214a1da9",
     "runtime/zmrobo3d/arduino-robot-host.cjs": "0c1cd563910c271092581db4391932b4c62124f72e562b8cedd9363cbfa77723",
-    "resources/simulator3d/desktop.css": "4b0deb67167bda3de6e5917197c87a4e1d6411a604afed49990b2c854e8d6e22",
+    "resources/simulator3d/desktop.css": "78ea3808c50535ce8ee1c982cd5e7e39a47fb5451660531ec1e75111fcc2eedb",
     "resources/simulator3d/index.html": "4fd716bf45cc2ebfb354ec8ca58906352bc519b330821cd2fee88f2582e9dad8",
     "resources/simulator3d/robot-previews/aqua-ev3.png": "b459232f7d9dbbdab14cea588ae6e7841af4c652c9d9adcb23520583c7473e67",
     "resources/simulator3d/robot-previews/aqua-uno.png": "6b44818ae61f98fae81390f8e18bab89dde3e62d62783adb99910dde9633122d",

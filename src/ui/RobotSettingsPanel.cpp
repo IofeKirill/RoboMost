@@ -1,8 +1,10 @@
+#include "../app/Localization.h"
 #include <QToolButton>
 #include "ScrollSafeSpinBox.h"
 #include "RobotSettingsPanel.h"
 #include "SensorProperties.h"
 #include "../app/ControllerProfile.h"
+#include "../app/VexIQ.h"
 #include "../sim/Canvas.h"
 #include "../sim/World.h"
 #include "../sim/ZMRobotData.h"
@@ -17,6 +19,7 @@
 #include <QLabel>
 #include <QIcon>
 #include <QScopedValueRollback>
+#include <QShortcut>
 #include <QSignalBlocker>
 #include <QStandardItemModel>
 #include <QVBoxLayout>
@@ -105,26 +108,32 @@ RobotSettingsPanel::RobotSettingsPanel(World *world, Canvas *canvas, QWidget *pa
     auto *layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(10);
-    auto *identity = new QGroupBox("Робот");
+    auto *identity = new QGroupBox(studio::Localization::text("Робот"));
     auto *identityForm = new QFormLayout(identity);
     identityForm->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
     m_controller = new QComboBox; m_controller->setObjectName("robotController");
     m_chassis = new QComboBox; m_chassis->setObjectName("robotChassis");
     m_motorType = new QComboBox; m_motorType->setObjectName("robotMotorProfile");
-    m_motorType->addItem("Обычные BE-3570A", "standard"); m_motorType->addItem("Спортивные BE-9523", "sport");
+    m_motorType->addItem(studio::Localization::text("Обычные BE-3570A"), "standard"); m_motorType->addItem(studio::Localization::text("Спортивные BE-9523"), "sport");
     m_spikeModel = new QComboBox; m_spikeModel->setObjectName("spikeHubModel");
     m_spikeModel->addItem("SPIKE Prime · LEGO SPIKE App 3", "lego-prime");
     m_spikeModel->addItem("SPIKE Prime · Pybricks", "pybricks-prime");
     m_spikeModel->addItem("SPIKE Essential · Pybricks", "pybricks-essential");
-    m_spikeModel->setToolTip("Prime использует SPIKE App 3 или Pybricks. Для Essential выбери код Pybricks.");
-    identityForm->addRow("Контроллер", m_controller); identityForm->addRow("Робот", m_chassis); identityForm->addRow("Моторы", m_motorType);
-    identityForm->addRow("Хаб SPIKE", m_spikeModel);
+    m_spikeModel->setToolTip(studio::Localization::text("Prime использует SPIKE App 3 или Pybricks. Для Essential выбери код Pybricks."));
+    identityForm->addRow(studio::Localization::text("Контроллер"), m_controller); identityForm->addRow(studio::Localization::text("Робот"), m_chassis); identityForm->addRow(studio::Localization::text("Моторы"), m_motorType);
+    identityForm->addRow(studio::Localization::text("Хаб SPIKE"), m_spikeModel);
     layout->addWidget(identity);
     for (auto *combo : {m_controller, m_chassis, m_motorType, m_spikeModel}) connect(combo, qOverload<int>(&QComboBox::currentIndexChanged), this, &RobotSettingsPanel::commit);
-    m_sensorGroup = new QGroupBox("Датчик");
+    m_sensorGroup = new QGroupBox(studio::Localization::text("Датчик"));
     auto *sensorGroupLayout = new QVBoxLayout(m_sensorGroup);
     m_sensorPicker = new QComboBox;
     m_sensorPicker->setObjectName("robotSensorPicker");
+    auto *deleteSensor = new QShortcut(QKeySequence(Qt::Key_Delete), m_sensorPicker);
+    deleteSensor->setContext(Qt::WidgetShortcut);
+    connect(deleteSensor, &QShortcut::activated, this, [this] {
+        if (m_canvas->selectedRobot() == m_robotId && m_canvas->selectedSensorPort() > 0)
+            m_canvas->deleteSelection();
+    });
     sensorGroupLayout->addWidget(m_sensorPicker);
     m_sensorContainer = new QWidget;
     m_sensorLayout = new QVBoxLayout(m_sensorContainer);
@@ -137,7 +146,8 @@ RobotSettingsPanel::RobotSettingsPanel(World *world, Canvas *canvas, QWidget *pa
         refreshSensor();
     });
     auto *constructionToggle = new QToolButton(this);
-    constructionToggle->setText(QStringLiteral("Конструкция"));
+    constructionToggle->setObjectName("robotConstructionToggle");
+    constructionToggle->setText(studio::Localization::text("Конструкция"));
     constructionToggle->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
     constructionToggle->setArrowType(Qt::RightArrow);
     constructionToggle->setCheckable(true);
@@ -151,7 +161,7 @@ RobotSettingsPanel::RobotSettingsPanel(World *world, Canvas *canvas, QWidget *pa
     connect(constructionToggle, &QToolButton::toggled, constructionBody, &QWidget::setVisible);
     connect(constructionToggle, &QToolButton::toggled, constructionToggle,
             [constructionToggle](bool open) { constructionToggle->setArrowType(open ? Qt::DownArrow : Qt::RightArrow); });
-    auto *construction = new QGroupBox(QStringLiteral("Размеры"));
+    auto *construction = new QGroupBox(studio::Localization::text("Размеры"));
     auto *dimensions = new QFormLayout(construction);
     dimensions->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
     addNumber(dimensions, "bodyLength", "Длина вдоль движения", 30, 1000);
@@ -159,7 +169,7 @@ RobotSettingsPanel::RobotSettingsPanel(World *world, Canvas *canvas, QWidget *pa
     addNumber(dimensions, "wheelDiameter", "Диаметр колёс", 10, 300);
     addNumber(dimensions, "track", "Колея", 20, 1000);
     constructionLayout->addWidget(construction);
-    m_carGroup = new QGroupBox("Рулевое управление");
+    m_carGroup = new QGroupBox(studio::Localization::text("Рулевое управление"));
     auto *car = new QFormLayout(m_carGroup);
     car->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
     m_drivePort = new QComboBox;
@@ -170,8 +180,8 @@ RobotSettingsPanel::RobotSettingsPanel(World *world, Canvas *canvas, QWidget *pa
         for (const auto &port : {"A", "B", "C", "D"}) box->addItem(port, port);
         connect(box, qOverload<int>(&QComboBox::currentIndexChanged), this, &RobotSettingsPanel::commit);
     }
-    car->addRow("Мотор тяги", m_drivePort);
-    car->addRow("Мотор руля", m_steeringPort);
+    car->addRow(studio::Localization::text("Мотор тяги"), m_drivePort);
+    car->addRow(studio::Localization::text("Мотор руля"), m_steeringPort);
     addNumber(car, "wheelBase", "Колёсная база", 30, 1000);
     addNumber(car, "frontTrack", "Передняя колея", 20, 1000);
     addNumber(car, "rearTrack", "Задняя колея", 20, 1000);
@@ -179,16 +189,16 @@ RobotSettingsPanel::RobotSettingsPanel(World *world, Canvas *canvas, QWidget *pa
     addNumber(car, "steeringRatio", "Передача руля", .05, 100, "");
     addNumber(car, "steeringLimit", "Предел поворота колёс", 1, 70, "°");
     addNumber(car, "initialSteeringAngle", "Начальный поворот", -70, 70, "°");
-    auto *calibration = new QLabel("Передача и предел руля настраиваются под собранный механизм.");
+    auto *calibration = new QLabel(studio::Localization::text("Передача и предел руля настраиваются под собранный механизм."));
     calibration->setWordWrap(true);
     calibration->setProperty("role", "muted");
     car->addRow(calibration);
-    m_differential = new QCheckBox("Дифференциал");
+    m_differential = new QCheckBox(studio::Localization::text("Дифференциал"));
     m_differential->setObjectName("carDifferential");
     car->addRow(m_differential);
     connect(m_differential, &QCheckBox::toggled, this, &RobotSettingsPanel::commit);
     constructionLayout->addWidget(m_carGroup);
-    auto *mechanismGroup = new QGroupBox("Клешни и механизмы");
+    auto *mechanismGroup = new QGroupBox(studio::Localization::text("Клешни и механизмы"));
     auto *mechanism = new QFormLayout(mechanismGroup);
     mechanism->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
     m_mechanism = new QComboBox;
@@ -196,24 +206,24 @@ RobotSettingsPanel::RobotSettingsPanel(World *world, Canvas *canvas, QWidget *pa
     for (const auto &entry : QList<QPair<QString, QString>>{{"Нет", "none"}, {"Неподвижные клешни", "fixed"},
              {"Захват", "gripper"}, {"Пиналка", "kicker"}})
         m_mechanism->addItem(entry.first, entry.second);
-    mechanism->addRow("Механизм", m_mechanism);
+    mechanism->addRow(studio::Localization::text("Механизм"), m_mechanism);
     m_shape = new QComboBox;
     m_shape->setObjectName("robotClawShape");
     for (const auto &entry : QList<QPair<QString, QString>>{{"Малая", "small"}, {"Большая", "large"},
              {"Узкая", "narrow"}, {"Прямая", "straight"}})
         m_shape->addItem(QIcon(":/images/zm_claw_" + entry.second + ".png"), entry.first, entry.second);
     m_shape->setIconSize(QSize(96, 54));
-    mechanism->addRow("Клешни", m_shape);
+    mechanism->addRow(studio::Localization::text("Клешни"), m_shape);
     m_port = new QComboBox;
     m_port->setObjectName("robotMechanismPort");
     for (const auto &port : {"A", "B", "C", "D"}) m_port->addItem(port, port);
-    mechanism->addRow("Мотор механизма", m_port);
+    mechanism->addRow(studio::Localization::text("Мотор механизма"), m_port);
     m_kickerLength = new QComboBox;
     m_kickerLength->setObjectName("robotKickerLength");
     for (const auto &entry : QList<QPair<QString, QString>>{{"Короткая", "short"}, {"Средняя", "medium"},
              {"Длинная", "long"}, {"Очень длинная", "extraLong"}})
         m_kickerLength->addItem(entry.first, entry.second);
-    mechanism->addRow("Длина пиналки", m_kickerLength);
+    mechanism->addRow(studio::Localization::text("Длина пиналки"), m_kickerLength);
     addNumber(mechanism, "mechanismX", "Крепление вперёд", -1000, 1000);
     addNumber(mechanism, "mechanismY", "Крепление вправо", -1000, 1000);
     addNumber(mechanism, "mountAngle", "Поворот крепления", -180, 180, "°");
@@ -221,7 +231,7 @@ RobotSettingsPanel::RobotSettingsPanel(World *world, Canvas *canvas, QWidget *pa
     addNumber(mechanism, "maxOpening", "Раскрытие захвата", 0, 180, "°");
     addNumber(mechanism, "initialAngle", "Начальный угол механизма", -360, 360, "°");
     addNumber(mechanism, "ratio", "Передача механизма", .05, 100, "");
-    auto *mountHint = new QLabel("Перемещение — мышью на поле. Поворот — стрелкой у механизма.");
+    auto *mountHint = new QLabel(studio::Localization::text("Перемещение — мышью на поле. Поворот — стрелкой у механизма."));
     mountHint->setObjectName("mechanismMountHint");
     mountHint->setWordWrap(true);
     mountHint->setProperty("role", "muted");
@@ -261,7 +271,6 @@ void RobotSettingsPanel::selectSensor(int robotId, int port) {
     if (index >= 0) m_sensorPicker->setCurrentIndex(index);
     m_sensorGroup->setVisible(index >= 0);
     refreshSensor();
-    m_sensorGroup->setFocus(Qt::OtherFocusReason);
 }
 void RobotSettingsPanel::setEditingEnabled(bool enabled) {
     m_editable = enabled;
@@ -292,7 +301,11 @@ void RobotSettingsPanel::refresh() {
         panelLayout->insertWidget(sensorPosition, m_sensorGroup);
     }
     const bool zm = ZMRobotData::isZM(robot), nxt = robot["controller"].toString() == "NXT";
-    if (zm) {
+    const bool vex = VexIQ::matches(robot);
+    if (vex) {
+        choices(m_controller, {{VexIQ::title("IQ2"), "IQ2"}, {VexIQ::title("IQ1"), "IQ1"}});
+        choices(m_chassis, {{Localization::text("Стандартный робот"), "vex-sprint"}});
+    } else if (zm) {
         choices(m_controller, {{"E6-RCU", "E6"}, {"M6-RCU", "M6"}, {"E7-RCU", "E7"}});
         choices(m_chassis, {{"E6 — обычная", "e6-standard"}, {"E6 — спортивная", "e6-sport"}, {"M6", "m6"}, {"Автомобиль", "car"}});
     } else {
@@ -307,9 +320,13 @@ void RobotSettingsPanel::refresh() {
     const bool essential = spike && robot["spikeModel"] == "Essential";
     select(m_spikeModel, ControllerProfile::spikeProfile(robot));
     visibleRow(m_spikeModel, spike);
-    const int ports = zm ? ZMRobotData::motorCount(robot) : nxt ? 3 : essential ? 2 : spike ? 6 : 4;
+    const int ports = vex ? 12 : zm ? ZMRobotData::motorCount(robot) : nxt ? 3 : essential ? 2 : spike ? 6 : 4;
     QList<QPair<QString, QString>> portChoices;
-    for (int i = 0; i < ports; ++i) { const auto port = ZMRobotData::portName(i); portChoices.append(qMakePair(zm ? QString("M%1").arg(i + 1) : port, port)); }
+    for (int i = 0; i < ports; ++i) {
+        const auto port = vex ? QString(QChar('A' + i)) : ZMRobotData::portName(i);
+        const auto caption = vex ? QString::number(i + 1) : zm ? QString("M%1").arg(i + 1) : port;
+        portChoices.append(qMakePair(caption, port));
+    }
     for (auto *box : {m_drivePort, m_steeringPort, m_port}) choices(box, portChoices);
     const auto drive = robot.value("drive").toObject();
     const bool car = drive.value("type").toString() == "car" || robot.value("driveType").toString() == "car";
@@ -335,7 +352,7 @@ void RobotSettingsPanel::refresh() {
     for (int i = m_shape->count() - 1; i >= 4; --i)
         if (m_shape->itemData(i).toString() != shape) m_shape->removeItem(i);
     if (m_shape->findData(shape) < 0) {
-        m_shape->addItem("Клешни из проекта", shape);
+        m_shape->addItem(studio::Localization::text("Клешни из проекта"), shape);
         if (auto *model = qobject_cast<QStandardItemModel *>(m_shape->model()))
             model->item(m_shape->count() - 1)->setEnabled(false);
     }
@@ -361,7 +378,11 @@ void RobotSettingsPanel::refresh() {
     QList<QPair<QString, int>> sensorChoices;
     for (const auto &value : robot.value("sensors").toArray()) {
         const auto sensor = value.toObject();
-        sensorChoices.append(qMakePair(QString("S%1 · %2").arg(sensor.value("port").toInt()).arg(SensorCatalog::find(sensor.value("type").toString(), zm ? "zmrobo" : "ev3").title), sensor.value("port").toInt()));
+        const auto port = sensor.value("port").toInt();
+        const auto type = SensorCatalog::find(sensor.value("type").toString(), sensor);
+        const auto label = QString(vex ? "%1 · %2" : zm ? "P%1 · %2" : "S%1 · %2")
+                               .arg(port).arg(Localization::displayText(type.title));
+        sensorChoices.append(qMakePair(label, port));
     }
     bool sameSensors = sensorChoices.size() == m_sensorPicker->count();
     for (int i = 0; sameSensors && i < sensorChoices.size(); ++i)
@@ -437,6 +458,14 @@ void RobotSettingsPanel::commit() {
     const bool zm = ZMRobotData::isZM(robot);
     const auto controller = m_controller->currentData().toString();
     auto chassis = m_chassis->currentData().toString();
+    if (VexIQ::matches(robot) && controller != robot.value("controller")) {
+        robot["controller"] = controller;
+        const bool applied = m_canvas->applyRobotConfiguration(m_robotId, robot);
+        m_lastRobot = {};
+        QTimer::singleShot(0, this, &RobotSettingsPanel::refresh);
+        if (applied) emit configurationEdited(m_robotId);
+        return;
+    }
     if (zm && chassis.startsWith("e6-") && m_motorType->currentData().toString() != robot["motorType"].toString("standard")) chassis = m_motorType->currentData() == "sport" ? "e6-sport" : "e6-standard";
     if (controller != robot["controller"].toString("EV3") || (zm && chassis != robot["chassis"].toString("e6-standard"))) {
         auto changed = zm ? ZMRobotData::defaults(controller, chassis, m_robotId) : robot;

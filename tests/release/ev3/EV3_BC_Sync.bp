@@ -1,0 +1,26 @@
+' EV3. Моторы B и C. При движении вперёд оба энкодера должны расти.
+' Первый запуск выполняйте с приподнятыми колёсами.
+kp = 1
+speed = 50
+Motor.ResetCount("B")
+Motor.ResetCount("C")
+
+' 300 циклов с паузой 10 мс. По завершении оба мотора остановятся.
+i = 0
+While i < 300
+    otkl = Motor.GetCount("B") - Motor.GetCount("C")
+    upr = otkl * kp
+    If upr > 25 Then
+        upr = 25
+    EndIf
+    If upr < -25 Then
+        upr = -25
+    EndIf
+    lm = speed - upr
+    rm = speed + upr
+    Motor.Start("B", lm)
+    Motor.Start("C", rm)
+    Program.Delay(10)
+    i = i + 1
+EndWhile
+Motor.Stop("BC", True)

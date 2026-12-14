@@ -10,6 +10,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from engine import World, motor_power, TICK, number, port
+from hardware import MEMORY_CELL_COUNT
 from task_rules import Judge
 from error_help import explain
 from display_state import DisplayState
@@ -17,11 +18,15 @@ from command_compat import install as install_compatibility
 
 def run(request, send, world=None, remote_advance=None):
     world = world if world is not None else World(request['scene'])
+    controller_model = getattr(world, 'controller', getattr(world, 'model', 'E6'))
+    e7 = controller_model == 'E7'
     judge=None if remote_advance else Judge(dict(request['scene'],task=None) if request.get('training') else request['scene'],{request['scene'].get('id','robot1'):world})
     class TaskEnded(Exception):pass
     rate = number(request.get('rate',1),1,8)
     next_frame = 0.0
     timer_origin = 0.0
+    sampled = set()
+    wall_sleep = time.sleep
     program = request['program']
     filename = program['filename']
 
@@ -31,6 +36,8 @@ def run(request, send, world=None, remote_advance=None):
 
     def advance(duration):
         nonlocal next_frame
+        if duration > 0:
+            sampled.clear()
         if remote_advance:
             return remote_advance(duration)
         remaining = duration
@@ -41,21 +48,60 @@ def run(request, send, world=None, remote_advance=None):
             remaining -= dt
             judge.tick(world.time)
             if judge.status in ('success','failed','incomplete'):raise TaskEnded()
-            time.sleep(dt/rate)
+            wall_sleep(dt/rate)
             if world.time >= next_frame:
                 frame()
                 next_frame = world.time+0.04*rate
 
+    def poll(key):
+        # A scan can read several devices at one simulation instant. Repeated
+        # reads still yield time when a program polls without an explicit wait.
+        if key in sampled:
+            advance(.001)
+        sampled.add(key)
+
     def read(p,kind,mode=None):
-        advance(0.003)  # Polling loops also progress without an explicit wait.
+        p = port(p,8)
+        poll(('sensor',p,kind))
         return world.read(p,kind,mode)
+
+    def wait(seconds):
+        duration = number(seconds,0,3600)
+        if duration:
+            advance(duration)
+        else:
+            poll('wait')
+
+    def read_laser(p, mode=None):
+        if not e7 and (controller_model != 'E6' or mode == 2):
+            return read(p, 'laser', 1 if mode is None else mode)
+        if mode not in (None, 0, 1):
+            raise ValueError('Режим лазера E7 должен быть 0 или 1.' if e7 else
+                             'Режим лазера должен быть 0, 1 или 2 (старый режим симулятора).')
+        # A longer ray distinguishes a hit at the measuring limit from no hit.
+        distance = read(p, 'laser', 1 if e7 and mode != 1 else 2)
+        return distance if distance <= (2000 if mode == 1 else 1200) else 8888
+
+    light_thresholds = {}
+
+    def get_light_threshold(p):
+        p = port(p, world.sensor_count)
+        if world.sensors.get(p, ('',))[0] != 'light':
+            raise ValueError(f'На S{p} не настроен датчик света.')
+        return light_thresholds[p] if p in light_thresholds else int(world.light_threshold(p))
+
+    def set_light_threshold(p, value):
+        get_light_threshold(p)
+        if type(value) is not int or not 0 <= value <= 4096:
+            raise ValueError('Порог датчика света должен быть целым числом от 0 до 4096.')
+        light_thresholds[p] = value
 
     def reset_timer():
         nonlocal timer_origin
         timer_origin = world.system_time()
 
     def get_timer():
-        advance(.003)
+        poll('timer')
         return round(max(0,world.system_time()-timer_origin)*1000,6)
 
     def get_bluetooth():
@@ -100,7 +146,7 @@ def run(request, send, world=None, remote_advance=None):
             world.targets[p] -= world.encoders[p]
         world.encoders[p] = 0.0
 
-    display_state=DisplayState(send,filename,getattr(world,'controller',getattr(world,'model','E6')))
+    display_state=DisplayState(send,filename,controller_model)
     display_state.clear()
 
     def controller_button(key):
@@ -128,7 +174,7 @@ def run(request, send, world=None, remote_advance=None):
         return world.device('controller_touch_read',axis)
 
     def set_data(i,v):
-        world.cells[port(i,128)] = number(v, -1e9, 1e9)
+        world.cells[port(i, MEMORY_CELL_COUNT)] = number(v, -1e9, 1e9)
 
     def stop_all():
         for p in range(1,world.count+1):
@@ -148,6 +194,14 @@ def run(request, send, world=None, remote_advance=None):
         number(freq,0,30000);seconds=number(seconds,0,3600)
         world.device('sound','tone',seconds if freq else 0)
         advance(seconds)
+
+    def e7_tone(freq, duration):
+        tone(freq, number(duration, 0, 3_600_000) / 1000)
+
+    def e7_mp3(filename):
+        if not isinstance(filename, str):
+            raise ValueError('Укажи имя файла MP3.')
+        world.device('sound', 'mp3', None)
 
     def sound_mp3(folder,file,seconds):
         port(folder,99);port(file,255);seconds=number(seconds,0,3600)
@@ -228,15 +282,18 @@ def run(request, send, world=None, remote_advance=None):
         SetMotorCode=reset_encoder,GetMotorCode=encoder,SetMotorConstSpeed=world.motor,
         SetMotorSecond=set_second,SetMotorAngle=set_angle,SetMotorAngleDelay=lambda p,s,a: set_angle(p,s,a,True))
     sensors = module('sensor',GetLightSensor=lambda p: read(p,'light'),
-        GetLightSensorData=lambda p: int(read(p,'light') < world.light_threshold(p)),
+        GetLightSensorData=lambda p: int(read(p,'light') < (get_light_threshold(p) if e7 else world.light_threshold(p))),
         Set3CLed=world.set_lamp,SetLightSensorLed=world.set_light_led,GetColorSensor=lambda p,mode: read(p,'color',mode),
-        GetLaserDist=lambda p,mode=1: read(p,'laser',mode),GetUltrasound=lambda p: read(p,'sonar'),
+        GetLaserDist=read_laser,GetUltrasound=lambda p: read(p,'sonar'),
         GetTouch=lambda p: read(p,'touch'),GetShortIRDist=lambda p: read(p,'ir'),
         SetAHRS=lambda p,mode: world.device('gyro_reset',p,mode),GetAHRS=lambda p,mode,axis=0: device_read('gyro',p,mode,axis),
         SetSmartEyeMode=lambda p,mode,color: world.device('eye_mode',p,mode,color),
         SetSmartEyeAllLed=lambda p,*colors: world.device('eye_colors',p,list(colors)),
         SetSmartEyeIRcode=lambda p,code: world.device('eye_send',p,code),
         GetSmartEyeIRcode=lambda p: device_read('eye_receive',p),GetSmartEyeDist=lambda p: device_read('eye_distance',p))
+    if e7:
+        sensors.GetLightSensorThreshold = get_light_threshold
+        sensors.SetLightSensorThreshold = set_light_threshold
     module('trace',GetTraceV2I2C=lambda p,index:device_read('line_read',p,index),
         GetTraceV2I2CState=lambda p,index:device_read('line_state',p,index),
         GetTraceV2I2CChxState=lambda p,mode:device_read('line_group',p,mode),
@@ -244,8 +301,11 @@ def run(request, send, world=None, remote_advance=None):
         SetTraceV2I2Color=lambda p,*colors:world.device('line_colors',p,list(colors)),
         SetTraceV2I2Threshold=line_calibrate,LineSetInitialize=trace_init,LineBasis=line_begin,
         LineMillisecond=line_milliseconds,LineForBmp=line_encoder,LineIntersectionStop=line_intersection,LineTurnEncounterline=line_turn)
-    controller = module('rcu',GetBluetoothData=get_bluetooth,SetBluetoothData=set_bluetooth,SetSysTime=reset_timer,GetSysTime=get_timer,GetData=lambda i: world.cells.get(port(i,128),0),SetData=set_data,
-        SetWaitForTime=lambda s: advance(number(s,0,3600)),SetRcuStop=stop_all,
+    controller = module('rcu',GetBluetoothData=get_bluetooth,SetBluetoothData=set_bluetooth,SetSysTime=reset_timer,GetSysTime=get_timer,
+        _rm_initial_cells=lambda: (MEMORY_CELL_COUNT, world.initial_cells()
+                                   if hasattr(world, 'initial_cells') else dict(world.cells)),
+        GetData=lambda i: world.cells.get(port(i, MEMORY_CELL_COUNT), 0),SetData=set_data,
+        SetWaitForTime=wait,SetRcuStop=stop_all,
         SetDisplayString=display_state.text,SetDisplayVar=display_state.number,
         SetDisplayVarU32=lambda row,value,*colors:display_state.number(row,value,*colors,unsigned=True),
         SetDisplayStringXY=display_state.text_xy,SetDisplayVarXY=display_state.number_xy,
@@ -261,8 +321,8 @@ def run(request, send, world=None, remote_advance=None):
         WaitRightButtonReleased=lambda:wait_controller_button('right',0),
         GetTouchScreen=lambda:controller_touch('state'),GetTouchScreenX=lambda:controller_touch('x'),GetTouchScreenY=lambda:controller_touch('y'),
         SetInBeep=lambda state:world.device('sound','beep',None if state else 0),
-        SetInSound=tone,SoundStartBeep=sound_preset,SoundMp3=sound_mp3,
-        SetMp3Play=lambda folder,file:world.device('sound','mp3',None),
+        SetInSound=e7_tone if e7 else tone,SoundStartBeep=sound_preset,SoundMp3=sound_mp3,
+        SetMp3Play=e7_mp3 if e7 else lambda folder,file:world.device('sound','mp3',None),
         SetMp3Suspend=lambda:world.device('sound','mp3',0),SetMp3Sound=lambda volume:world.device('volume',volume))
     for mod in (motors,sensors):
         for key,value in vars(mod).items():
@@ -299,7 +359,7 @@ def run(request, send, world=None, remote_advance=None):
             GetAICam=get_camera, GetAICamStr=get_camera_text,
             GetAICamIDData=lambda port, target_id, field: device_read('vision', 'modern_read', port, target_id, field, True),
             GetAICamIDStr=lambda port, target_id: device_read('vision', 'modern_text', port, target_id, True))
-    install_compatibility(base_modules, getattr(world, 'controller', getattr(world, 'model', 'E6')))
+    install_compatibility(base_modules, controller_model)
 
     sys.modules.pop('gyro_lib',None)
 
@@ -342,13 +402,21 @@ def run(request, send, world=None, remote_advance=None):
     try:
         if judge and judge.status in ('success','failed','incomplete'):raise TaskEnded()
         with contextlib.redirect_stdout(Log()), contextlib.redirect_stderr(Log()):
+            time.sleep = wait
             if remote_advance:
                 sys.settrace(observe)
-            exec(compile(program['source'], filename, 'exec'),
-                 {'__name__':'__main__','__file__':filename})
+            scope={'__name__':'__main__','__file__':filename}
+            source=program['source'].lstrip('\ufeff')
+            # A generated Python frame has no source line in the user's C/C++ file.
+            native = source.startswith('import sys as _rm_sys\n_rm_sys.path.insert(') and 'from simulator import run as _rm_c_run' in source
+            code_file = '<RoboMost C/C++>' if native else filename
+            compiler = None if native else request.get('_scan')
+            code=compiler[0](source,code_file,scope,compiler[1],sampled.clear) if compiler else None
+            exec(code or compile(source,code_file,'exec'),scope)
     except TaskEnded:
         pass
     finally:
+        time.sleep = wall_sleep
         if judge:judge.finish()
         sys.settrace(None)
         stop_all()

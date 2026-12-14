@@ -33,6 +33,9 @@ int main(int argc, char **argv) {
     auto scene = World::defaultScene("empty");
     auto robot = ZMRobotData::defaults("E6", "e6-standard", 0);
     robot["x"] = 400.; robot["y"] = 600.;
+    robot["sensors"] = QJsonArray{QJsonObject{{"port", 5}, {"type", "light"}, {"x", 75.}, {"y", -17.}},
+                                  QJsonObject{{"port", 6}, {"type", "light"}, {"x", 75.}, {"y", 17.}},
+                                  QJsonObject{{"port", 8}, {"type", "sonar"}, {"x", 80.}}};
     auto second = ZMRobotData::defaults("E6", "e6-sport", 1);
     second["x"] = 1000.; second["y"] = 600.;
     auto third = ZMRobotData::defaults("E7", "e6-standard", 2);
@@ -100,7 +103,7 @@ int main(int argc, char **argv) {
     QObject::connect(&runner, &PythonRunner::variablesChanged, &app, [&](int, const QJsonObject &values) { variables = values; });
     QTimer tick;
     tick.setInterval(1);
-    QObject::connect(&tick, &QTimer::timeout, &world, [&] { world.step(.01); });
+    QObject::connect(&tick, &QTimer::timeout, &world, [&] { world.step(runner.stepBeforeWait(.01, true)); });
     tick.start();
     const QString program = "import rcu\nimport motor\nprint('Привет, робот')\nrcu.SetData(1, 125)\nmotor.SetMotor(1,50)\nmotor.SetMotor(3,50)\nrcu.SetWaitForTime(.3)\nprint(motor.GetMotorCode(1))\nanswer = rcu.GetData(1)\nrcu.SetRcuStop()\n";
     const auto before = world.snapshot(0);
@@ -125,6 +128,34 @@ int main(int argc, char **argv) {
     check(runner.start(1, filename, "import rcu\nimport motor\nmotor.SetMotor(1,-40)\nmotor.SetMotor(3,40)\nrcu.SetWaitForTime(.2)\nprint('sport')\n", &reason), "Start sports chassis independently");
     check(until([&] { return completed == 2; }), "Two isolated interpreters finish in common scene");
     check(logs.contains("standard") && logs.contains("sport"), "Both interpreter outputs received");
+    completed = 0;
+    const auto scan = QStringLiteral(R"PY(
+import motor
+import rcu
+import sensor
+import time
+
+rcu.SetSysTime()
+for index in range(20):
+    left = sensor.GetLightSensor(5)
+    right = sensor.GetLightSensor(6)
+    distance = sensor.GetUltrasound(8)
+    assert rcu.GetSysTime() == index, (index, rcu.GetSysTime())
+    motor.SetMotor(1, 25)
+    motor.SetMotor(3, 25)
+    rcu.SetWaitForTime(0.001)
+assert rcu.GetSysTime() == 20
+time.sleep(0.00025)
+assert rcu.GetSysTime() == 20.25
+while rcu.GetSysTime() < 24:
+    sensor.GetLightSensor(5)
+assert rcu.GetSysTime() >= 24
+)PY");
+    const auto peer = QStringLiteral("import rcu\nfor _ in range(16):\n    rcu.SetWaitForTime(.0025)\n");
+    check(runner.start(0, filename, scan, &reason) && runner.start(1, filename, peer, &reason),
+          "Start a one millisecond sensor scan and a peer on an independent clock");
+    check(until([&] { return completed == 2; }) && errors == 0,
+          "A native scan retains its exact waits while a peer program and wall timer advance the scene");
     completed = 0; errors = 0;
     check(runner.start(2, filename, "import rcu\nimport motor\nmotor.SetMotor(8,25)\nrcu.SetWaitForTime(.02)\nrcu.SetRcuStop()\n", &reason), "E7 worker supports its eighth motor");
     check(until([&] { return completed == 1; }) && success && errors == 0, "E7 metadata is not truncated to four motors");
@@ -143,6 +174,55 @@ int main(int argc, char **argv) {
     check(until([&] { return runner.running(0); }), "Infinite program tracked");
     QElapsedTimer stopClock; stopClock.start(); runner.stopAll();
     check(stopClock.elapsed() < 100 && !runner.running(), "Stop never blocks UI for two seconds");
+
+    auto lcdScene = World::defaultScene("empty");
+    auto m6 = ZMRobotData::defaults("M6", "m6", 0);
+    m6["x"] = 400.; m6["y"] = 600.;
+    lcdScene["robots"] = QJsonArray{m6};
+    check(world.loadScene(lcdScene, &reason), qPrintable(reason));
+    completed = 0; errors = 0;
+    check(runner.start(0, filename, "import rcu\nrcu.SetLCDClear(0)\n"
+                                  "rcu.SetLCDDot(10, 10, 0xFF00)\n"
+                                  "rcu.SetLCDLine(20, 20, 45, 10, 0x07E0)\n", &reason), "M6 LCD program starts");
+    check(until([&] { return completed == 1; }) && success && errors == 0,
+          "M6 LCD graphics cross the Python bridge successfully");
+    const auto lcd = world.zmDisplayImage(0);
+    check(lcd.size() == QSize(320, 240) && lcd.pixelColor(10, 10) == QColor(255, 227, 0) &&
+          lcd.pixelColor(20, 20) == QColor(Qt::green) && lcd.pixelColor(27, 27) == QColor(Qt::green) &&
+          lcd.pixelColor(28, 27) == QColor(Qt::black), "M6 renders RGB565 dot and angled line at the specified pixels");
+
+    completed = 0; errors = 0;
+    check(runner.start(0, filename, "import rcu\nrcu.SetLCDClear(0x001F)\n", &reason), "M6 LCD clear starts");
+    check(until([&] { return completed == 1; }) && success && errors == 0 &&
+          world.zmDisplayImage(0).pixelColor(10, 10) == QColor(Qt::blue) &&
+          world.zmDisplayImage(0).pixelColor(27, 27) == QColor(Qt::blue), "LCD clear replaces the drawing with its RGB565 color");
+
+    auto laserScene = World::defaultScene("empty");
+    laserScene["width"] = 6000.;
+    robot["sensors"] = QJsonArray{QJsonObject{{"port", 1}, {"type", "laser"}, {"x", 50.}, {"y", 0.}}};
+    laserScene["robots"] = QJsonArray{robot};
+    laserScene["items"] = QJsonArray{QJsonObject{{"type", "wall"}, {"x", 1950.}, {"y", 550.},
+                                                {"width", 20.}, {"height", 100.}}};
+    check(world.loadScene(laserScene, &reason), qPrintable(reason));
+    const auto laser = QStringLiteral(R"PY(
+import sensor
+assert sensor.GetLaserDist(1) == 8888
+assert sensor.GetLaserDist(1, 0) == 8888
+distance = sensor.GetLaserDist(1, 1)
+assert abs(distance - 1500) < 10, distance
+assert sensor.GetLaserDist(1, 2) == distance
+try:
+    sensor.GetLaserDist(2, 0)
+except ValueError as error:
+    assert 'S2' in str(error), error
+else:
+    raise AssertionError('The laser must be connected to the selected port')
+)PY");
+    completed = 0; errors = 0;
+    check(runner.start(0, filename, laser, &reason), "E6 laser program starts");
+    check(until([&] { return completed == 1; }) && success && errors == 0,
+          "E6 uses the short default range, long range and legacy mode through the native world");
+
     check(ZMROBOConnection::validFileName("main.py").isEmpty(), "Ordinary upload filename accepted");
     check(!ZMROBOConnection::validFileName("../main.py").isEmpty(), "Upload traversal rejected");
     check(!ZMROBOConnection::validFileName("CON.py").isEmpty(), "Reserved Windows filename rejected");

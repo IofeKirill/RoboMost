@@ -7,6 +7,7 @@
 #include <QJsonObject>
 #include <QPalette>
 #include <QPlainTextEdit>
+#include <QSharedPointer>
 #include <QStringList>
 
 class QCompleter;
@@ -14,6 +15,8 @@ class QContextMenuEvent;
 class QPaintEvent;
 class QResizeEvent;
 class QKeyEvent;
+class QLabel;
+class QWheelEvent;
 class QSyntaxHighlighter;
 class QAbstractItemModel;
 class QTimer;
@@ -21,13 +24,23 @@ class QTimer;
 namespace studio {
 
 class CodeMinimap;
+class CodeSearchPanel;
+namespace signature {
+class Index;
+struct Call;
+}
 
 class CodeEditor : public QPlainTextEdit {
     Q_OBJECT
   public:
     explicit CodeEditor(QWidget *parent = nullptr);
+    static int preferredFontSize();
+    static void setPreferredFontSize(int points);
+    static constexpr int minimumFontSize = 8;
+    static constexpr int maximumFontSize = 32;
     QString source() const;
     void setSource(const QString &text);
+    void setDeviceConfiguration(const QJsonObject &configuration);
     bool isModified() const;
     void markSaved();
     void goToLine(int line);
@@ -46,8 +59,10 @@ class CodeEditor : public QPlainTextEdit {
     QString language() const;
     void setMinimapVisible(bool visible);
     bool minimapVisible() const;
+    void openSearch(bool replace = false);
     // Pass a controller-filtered catalog when the selected robot changes.
     void setPythonCommands(const QJsonArray &commands);
+    void setBasicCommands(const QJsonArray &commands);
     void setNXCCommands(const QJsonArray &commands);
     // Optional API catalog for plain C++ workspaces (for example Arduino).
     // This keeps C++ syntax and replaces the default robot command suggestions.
@@ -57,10 +72,12 @@ class CodeEditor : public QPlainTextEdit {
   signals:
     void commandHelpRequested(const QJsonObject &command);
     void pythonDiagnosticsRequested(quint64 revision, const QString &source, const QStringList &commands);
+    void deviceConfigurationChanged();
 
   protected:
     void resizeEvent(QResizeEvent *event) override;
     void keyPressEvent(QKeyEvent *event) override;
+    void wheelEvent(QWheelEvent *event) override;
     bool event(QEvent *event) override;
     bool viewportEvent(QEvent *event) override;
     bool eventFilter(QObject *watched, QEvent *event) override;
@@ -68,13 +85,22 @@ class CodeEditor : public QPlainTextEdit {
 
   private:
     friend class CodeMinimap;
+    friend class CodeSearchPanel;
     QWidget *gutter_ = nullptr;
     CodeMinimap *minimap_ = nullptr;
+    CodeSearchPanel *searchPanel_ = nullptr;
+    QList<QPair<int, int>> highlightedOccurrences_;
+    QTimer *occurrenceRefresh_ = nullptr;
     QCompleter *completer_ = nullptr;
+    QLabel *signatureHelp_ = nullptr;
+    QTimer *signatureRefresh_ = nullptr;
+    QSharedPointer<signature::Index> signatureIndex_;
+    int signatureRevision_ = -1;
     QSyntaxHighlighter *highlighter_ = nullptr;
     QStringList portAliases_;
     QString language_ = QStringLiteral("cpp");
-    QJsonArray pythonCommands_, nxcCommands_, cppCommands_;
+    QJsonObject programDevices_, savedProgramDevices_;
+    QJsonArray pythonCommands_, nxcCommands_, cppCommands_, basicCommands_;
     QHash<QString,QJsonObject> cppLookup_;
     QSet<QString> cppOwners_;
     mutable QHash<QString,QString> cppInstances_;
@@ -94,6 +120,7 @@ class CodeEditor : public QPlainTextEdit {
         int start;
         int end;
         QString message;
+        bool warning = false;
     };
     QMultiMap<int, PythonDiagnostic> pythonDiagnostics_;
     QTimer *pythonDiagnosticsTimer_ = nullptr;
@@ -103,10 +130,15 @@ class CodeEditor : public QPlainTextEdit {
     void updateGutterWidth();
     void updateGutter(const QRect &rect, int dy);
     void highlightSelections();
+    void refreshOccurrences();
     void applyTheme();
+    void applyPreferredFontSize();
     void refreshLanguage();
     void insertCompletion(const QString &completion);
     void showCompletion(bool explicitRequest);
+    signature::Index &signatureIndex();
+    QList<QStringList> signaturesFor(const signature::Call &call);
+    void updateSignatureHelp();
     QString completionPrefix() const;
     void indentSelection(bool unindent);
     void toggleLineComments();

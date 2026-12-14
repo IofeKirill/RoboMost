@@ -12,7 +12,11 @@ const pause=()=>new Promise(r=>setTimeout(r,100));
  const toolbar=document.querySelector('.actionToolbar'),host=document.getElementById('workspace');
  const toolbarRect=toolbar.getBoundingClientRect(),hostRect=host.getBoundingClientRect();
  assert(toolbar.parentElement===host&&!document.querySelector('body>.runbar'),'actions float inside workspace instead of occupying a top text row');
- assert(toolbar.querySelectorAll('button').length===4&&[...toolbar.querySelectorAll('button')].every(button=>button.querySelector('svg')&&button.textContent.trim()===''),'four icon actions have no replacement text labels');
+ const iconButtons=['compile','upload','simulate','stop'];
+ if (toolbar.querySelector('#spikePlay')) iconButtons.push('spikePlay','spikeStop');
+ assert(iconButtons.every(id=>{const b=toolbar.querySelector('#'+id);return b&&b.querySelector('svg')&&b.getAttribute('aria-label')&&!b.textContent.trim();}),'each action has a labelled icon');
+ const selector=toolbar.querySelector('#uploadLanguage');
+ if(selector)assert(selector.title&&selector.getAttribute('aria-label'),'upload language selector is accessible');
  assert(toolbarRect.right<=hostRect.right&&hostRect.right-toolbarRect.right<=22&&toolbarRect.bottom<=hostRect.bottom&&hostRect.bottom-toolbarRect.bottom<=24,'floating actions stay at the bottom-right of the workspace');
  assert(['compile','upload','simulate','stop'].every((id,index)=>{const button=document.getElementById(id);return button.getAttribute('aria-label')&&button.title.includes(['F7','F6','F5','Shift+F5'][index]);}),'icon action names and keyboard equivalents remain accessible');
  const sent=[];const collect=event=>sent.push(event.detail);window.addEventListener('robomost-outgoing',collect);
@@ -53,7 +57,15 @@ assert(RoboBlocks.defaultProject().platform==='ev3'&&RoboBlocks.defaultProject()
 for(const c of profile.commands){
  try{
   const card=RoboMostBlocks.blockXml(c);const xml='<xml><block type="rc_start"><next>'+(c.output||c.returnType!=='Void'?'<block type="platform_print"><value name="VALUE">'+card+'</value></block>':card)+'</next></block></xml>';
-  const p=editor.project();p.workspace.xml=xml;editor.load(p);const r=editor.compile();assert(!r.errors.length&&r.code.length>0,c.id+': '+r.errors.join('; '));
+  const advanced=profile.controller==='NXT'&&c.category==='math';
+  const p=editor.project();p.workspace.xml=xml;editor.load(p);
+  if(advanced){
+   assert(editor.compile().errors.length>0,c.id+' reports unsupported firmware');
+   editor.incoming({type:'ports',robot:{controller:'NXT',nxtEnhancedFirmware:true}});
+  }
+  const r=editor.compile();
+  if(advanced)editor.incoming({type:'ports',robot:{controller:'NXT',nxtEnhancedFirmware:false}});
+  assert(!r.errors.length&&r.code.length>0,c.id+': '+r.errors.join('; '));
   assert(!/RoboMost::|#include\s*["<]ev3|rcu\.Set/.test(r.code),'no foreign firmware syntax '+c.id);
  }catch(e){assert(false,c.id+': '+e.message);}
 }

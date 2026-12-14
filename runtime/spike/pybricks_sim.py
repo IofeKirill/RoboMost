@@ -435,7 +435,7 @@ def install(api, essential):
         Button=SimpleNamespace(LEFT='left', RIGHT='right', CENTER='center'))
     pybricks.pupdevices = api.module('pybricks.pupdevices', Motor=Motor, ColorSensor=ColorSensor,
                                    UltrasonicSensor=UltrasonicSensor, ForceSensor=ForceSensor)
-    pybricks.hubs = api.module('pybricks.hubs', PrimeHub=PrimeHub, EssentialHub=EssentialHub)
+    pybricks.hubs = api.module('pybricks.hubs', PrimeHub=PrimeHub, InventorHub=PrimeHub, EssentialHub=EssentialHub)
     pybricks.robotics = api.module('pybricks.robotics', DriveBase=DriveBase)
     pybricks.tools = api.module('pybricks.tools', wait=wait, StopWatch=StopWatch, run_task=api.run,
                                multitask=multitask)

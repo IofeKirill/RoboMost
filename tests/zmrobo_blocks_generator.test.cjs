@@ -31,12 +31,15 @@ test('removed H projects fail before migration, palette creation or code generat
 });
 test('native bridge stamps queued and immediate messages with this document session', () => {
     const sent = [], events = [], handlers = {};
+    const control = {hidden:false};
     const context = {URLSearchParams, location:{search:'?robomostSession=new-page'},
+        document:{querySelectorAll:selector=>selector==='[data-standalone-simulation]'?[control]:[]},
         addEventListener:(name,fn) => {handlers[name]=fn;},
         dispatchEvent:event => events.push(event.detail),
         CustomEvent:class {constructor(name, options) {this.detail=options.detail;}},
         chrome:{webview:{addEventListener(){}, postMessage:message => sent.push(message)}}};
     vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../resources/blocks/native-bridge.js'), 'utf8'), context);
+    assert.equal(control.hidden, true);
     context.RoboMostNative.send({type:'change',documentSession:'old-page'});
     handlers.error({message:'bootstrap'});
     assert.equal(sent.length, 2);
@@ -48,7 +51,7 @@ test('native bridge stamps queued and immediate messages with this document sess
     const queued = []; let channelScript;
     const waiting = {...context, chrome:undefined, location:{search:'?robomostSession=queued-page'},
         qt:{webChannelTransport:{}},
-        document:{createElement:() => ({}), head:{appendChild:script => {channelScript=script;}}},
+        document:{...context.document,createElement:() => ({}), head:{appendChild:script => {channelScript=script;}}},
         QWebChannel:function(transport, ready) {ready({objects:{robomostBridge:{postMessage:message => queued.push(JSON.parse(message))}}});}};
     vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../resources/blocks/native-bridge.js'), 'utf8'), waiting);
     waiting.RoboMostNative.send({type:'ready',documentSession:'stale-page'});

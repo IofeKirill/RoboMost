@@ -1,3 +1,4 @@
+#include "../app/Localization.h"
 #include "ScrollSafeSpinBox.h"
 #include "SensorProperties.h"
 #include "../device/SensorCatalog.h"
@@ -81,14 +82,15 @@ SensorPropertiesEditor::SensorPropertiesEditor(const QJsonObject &sensor, QWidge
     setObjectName("sensorPropertiesEditor");
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Minimum);
     const bool zm = sensor.value("platform").toString() == "zmrobo";
+    const bool vex = sensor.value("platform") == "vex";
     const auto type = zm ? sensor.value("type").toString() : SensorCatalog::normaliseType(sensor.value("type").toString());
     const bool hideRgb = !showEv3RgbCalibration && !zm && type == "color" &&
                          sensor.value("controller").toString("EV3") == "EV3";
     auto info = SensorCatalog::find(type, sensor);
     m_layout = new QVBoxLayout(this);
     m_layout->setContentsMargins(0, 0, 0, 0);
-    if (!zm && !info.physicalSupported) {
-        auto *support = new QLabel("Реальный EV3: драйвер этого датчика пока не реализован.");
+    if (!zm && !vex && !info.physicalSupported) {
+        auto *support = new QLabel(studio::Localization::text("Реальный EV3: драйвер этого датчика пока не реализован."));
         support->setObjectName("sensorPhysicalSupport");
         support->setWordWrap(true);
         m_layout->addWidget(support);
@@ -97,24 +99,24 @@ SensorPropertiesEditor::SensorPropertiesEditor(const QJsonObject &sensor, QWidge
     m_mode = new QComboBox;
     m_mode->setObjectName("sensorInitialMode");
     for (const auto &mode : info.modes)
-        m_mode->addItem(mode.title, mode.id);
+        m_mode->addItem(Localization::displayText(mode.title), mode.id);
     if (info.modes.isEmpty())
-        m_mode->addItem("Не применимо", QString());
+        m_mode->addItem(studio::Localization::text("Не применимо"), QString());
     m_mode->setEnabled(!info.modes.isEmpty());
     selectData(m_mode, SensorCatalog::normaliseMode(type, sensor.value("mode"), sensor));
-    if (!zm)
-        general->addRow("Начальный режим", m_mode);
+    if (!zm && !(vex && type == "color"))
+        general->addRow(studio::Localization::text("Начальный режим"), m_mode);
     else { m_mode->setParent(this); m_mode->hide(); }
     if (showGeometry && (type == "color" || type == "nxt_color" || type == "nxt_light" || (zm && (type == "light" || type == "line")))) {
         auto *direction = new QComboBox;
         direction->setObjectName("sensorDirection");
-        direction->addItem("Вниз", "down");
-        direction->addItem("Вперёд", "forward");
+        direction->addItem(studio::Localization::text("Вниз"), "down");
+        direction->addItem(studio::Localization::text("Вперёд"), "forward");
         selectData(direction, sensor.value("direction").toString("down"));
         if (type != "line")
-            general->addRow("Направление", direction);
+            general->addRow(studio::Localization::text("Направление"), direction);
         else { direction->setParent(this); direction->hide(); }
-        auto *height = new ScrollSafeSpinBox<QSpinBox>;
+        auto *height = new SensorHeightSpinBox;
         height->setObjectName("sensorHeightModules");
         height->setRange(1, 5);
         const double module = zm ? 10 : SensorGeometry::moduleMm;
@@ -122,7 +124,7 @@ SensorPropertiesEditor::SensorPropertiesEditor(const QJsonObject &sensor, QWidge
             1, qRound(sensor.value("height").toDouble(module) / module),
             5);
         height->setValue(qBound(1, sensor.value("heightModules").toInt(legacyModules), 5));
-        height->setSuffix(" мод.");
+        height->setSuffix(Localization::text(" мод."));
         auto *heightRow = new QWidget;
         auto *heightLayout = new QHBoxLayout(heightRow);
         heightLayout->setContentsMargins(0, 0, 0, 0);
@@ -131,11 +133,11 @@ SensorPropertiesEditor::SensorPropertiesEditor(const QJsonObject &sensor, QWidge
         millimetres->setObjectName("sensorHeightMillimetres");
         heightLayout->addWidget(millimetres);
         auto updateHeight = [height, millimetres, module] {
-            millimetres->setText(QString("%1 мм").arg(height->value() * module));
+            millimetres->setText(studio::Localization::text("%1 мм").arg(height->value() * module));
         };
         connect(height, qOverload<int>(&QSpinBox::valueChanged), this, updateHeight);
         updateHeight();
-        general->insertRow(0, "Высота над полем", heightRow);
+        general->insertRow(0, tr("Высота над полем"), heightRow);
         m_geometryReaders.append([direction, height](QJsonObject &out) {
             out["direction"] = direction->currentData().toString();
             out["heightModules"] = height->value();
@@ -147,7 +149,7 @@ SensorPropertiesEditor::SensorPropertiesEditor(const QJsonObject &sensor, QWidge
     fitForm(general);
     if (!hideRgb) {
         if (!info.settingsHint.isEmpty() && !(zm && type == "light")) {
-            auto *hint = new QLabel(info.settingsHint);
+            auto *hint = new QLabel(Localization::displayText(info.settingsHint));
             hint->setWordWrap(true);
             m_layout->addWidget(hint);
         }
@@ -158,6 +160,7 @@ SensorPropertiesEditor::SensorPropertiesEditor(const QJsonObject &sensor, QWidge
 }
 
 void SensorPropertiesEditor::rebuildSettings() {
+    const bool vex = m_sensor.value("platform") == "vex";
     const bool zm = m_sensor.value("platform").toString() == "zmrobo";
     const auto type = zm ? m_sensor.value("type").toString() : SensorCatalog::normaliseType(m_sensor.value("type").toString());
     auto *content = m_settingsWidget = new QWidget;
@@ -172,7 +175,7 @@ void SensorPropertiesEditor::rebuildSettings() {
         value->setRange(low, high);
         value->setDecimals(decimals);
         value->setValue(m_settings.value(key).toDouble(fallback));
-        form->addRow(title, value);
+        form->addRow(Localization::displayText(title), value);
         m_readers.append([value, key](QJsonObject &out) {
             out[key] = value->value();
             return QString();
@@ -183,7 +186,7 @@ void SensorPropertiesEditor::rebuildSettings() {
         auto *value = new QCheckBox;
         value->setObjectName(key);
         value->setChecked(m_settings.value(key).toBool(fallback));
-        form->addRow(title, value);
+        form->addRow(Localization::displayText(title), value);
         m_readers.append([value, key](QJsonObject &out) {
             out[key] = value->isChecked();
             return QString();
@@ -194,13 +197,13 @@ void SensorPropertiesEditor::rebuildSettings() {
                      bool bytes = false) {
         auto *value = new QLineEdit(valuesText(m_settings.value(key), fallback));
         value->setObjectName(key);
-        form->addRow(title, value);
+        form->addRow(Localization::displayText(title), value);
         m_readers.append([value, key, required, bytes](QJsonObject &out) {
             QJsonArray values;
             if (!parseValues(value->text(), &values))
-                return QString("В поле «%1» нужны числа через запятую.").arg(key);
+                return tr("В поле «%1» нужны числа через запятую.").arg(key);
             if (required > 0 && values.size() != required)
-                return QString("В поле «%1» нужно %2 значений.").arg(key).arg(required);
+                return tr("В поле «%1» нужно %2 значений.").arg(key).arg(required);
             if (values.size() > 32)
                 return QString("Не больше 32 значений в ответе.");
             if (bytes)
@@ -214,9 +217,12 @@ void SensorPropertiesEditor::rebuildSettings() {
     };
     if (zm) {
         auto note = [&](const QString &text) {
-            auto *label = new QLabel(text); label->setWordWrap(true); form->addRow(label);
+            auto *label = new QLabel(Localization::displayText(text));
+            label->setWordWrap(true);
+            form->addRow(label);
         };
-        const QStringList lamps{"Выкл.", "Красный", "Зелёный", "Синий", "Жёлтый", "Фиолетовый", "Голубой", "Белый"};
+        const QStringList lamps{tr("Выкл."), tr("Красный"), tr("Зелёный"), tr("Синий"),
+                                tr("Жёлтый"), tr("Фиолетовый"), tr("Голубой"), tr("Белый")};
         auto colorButton = [&](const QString &label, const QString &key, int initial) {
             auto *button = new QPushButton;
             button->setObjectName(key); button->setProperty("rgb", initial);
@@ -227,7 +233,7 @@ void SensorPropertiesEditor::rebuildSettings() {
             };
             refresh(); form->addRow(label, button);
             connect(button, &QPushButton::clicked, this, [this, button, refresh] {
-                const auto color = QColorDialog::getColor(QColor::fromRgb(button->property("rgb").toInt()), this, "Цвет светодиода");
+                const auto color = QColorDialog::getColor(QColor::fromRgb(button->property("rgb").toInt()), this, tr("Цвет светодиода"));
                 if (color.isValid()) {
                     button->setProperty("rgb", int(color.rgb() & 0xffffff)); refresh();
                     if (button->objectName().startsWith("eyeColor"))
@@ -245,7 +251,7 @@ void SensorPropertiesEditor::rebuildSettings() {
                 auto *combo = new QComboBox; combo->addItems(lamps);
                 combo->setObjectName(QString("lineColor%1").arg(i + 1));
                 combo->setCurrentIndex(qBound(0, i < colors.size() ? colors[i].toInt(7) : 7, 7));
-                form->addRow(QString("Цвет %1").arg(i + 1), combo); controls << combo;
+                form->addRow(studio::Localization::text("Цвет %1").arg(i + 1), combo); controls << combo;
             }
             m_readers.append([controls](QJsonObject &out) { QJsonArray colors;
                 for (auto *control : controls) colors.append(control->currentIndex());
@@ -256,15 +262,15 @@ void SensorPropertiesEditor::rebuildSettings() {
             const auto colors = m_settings.value("eyeColors").toArray();
             QList<QPushButton *> controls;
             for (int i = 0; i < 8; ++i)
-                controls << colorButton(QString("Светодиод %1").arg(i + 1), QString("eyeColor%1").arg(i + 1), i < colors.size() ? colors[i].toInt() : 0);
+                controls << colorButton(tr("Светодиод %1").arg(i + 1), QString("eyeColor%1").arg(i + 1), i < colors.size() ? colors[i].toInt() : 0);
             m_readers.append([controls](QJsonObject &out) { QJsonArray colors;
                 for (auto *control : controls) colors.append(control->property("rgb").toInt());
                 out["eyeColors"] = colors; return QString(); });
             auto *mode = new QComboBox; mode->setObjectName("eyeMode");
-            mode->addItems({"Ручные цвета", "Постоянный свет", "Мигание", "Пульс", "По часовой стрелке",
-                            "Против часовой стрелки", "Два огня", "Чётные / нечётные", "Заполнение", "Искры"});
-            mode->setCurrentIndex(qBound(0, m_settings.value("eyeMode").toInt(), 9)); form->addRow("Режим", mode);
-            auto *base = colorButton("Цвет эффекта", "eyeEffectColor", m_settings.value("eyeColor").toInt(0xff0000));
+            mode->addItems({tr("Ручные цвета"), tr("Постоянный свет"), tr("Мигание"), tr("Пульс"), tr("По часовой стрелке"),
+                            tr("Против часовой стрелки"), tr("Два огня"), tr("Чётные / нечётные"), tr("Заполнение"), tr("Искры")});
+            mode->setCurrentIndex(qBound(0, m_settings.value("eyeMode").toInt(), 9)); form->addRow(studio::Localization::text("Режим"), mode);
+            auto *base = colorButton(tr("Цвет эффекта"), "eyeEffectColor", m_settings.value("eyeColor").toInt(0xff0000));
             m_readers.append([mode, base](QJsonObject &out) { out["eyeMode"] = mode->currentIndex(); out["eyeColor"] = base->property("rgb").toInt(); return QString(); });
         } else if (type == "color") {
             numeric("Калибровка: чёрный", "blackLevel", 100, 0, 65535, 0);
@@ -273,7 +279,7 @@ void SensorPropertiesEditor::rebuildSettings() {
                 ? QString() : QString("Калибровка белого должна быть больше чёрного."); });
         } else if (type == "led") {
             auto *color = new QComboBox; color->setObjectName("initialColor"); color->addItems(lamps);
-            color->setCurrentIndex(qBound(0, m_settings.value("initialColor").toInt(), 7)); form->addRow("Цвет при запуске", color);
+            color->setCurrentIndex(qBound(0, m_settings.value("initialColor").toInt(), 7)); form->addRow(studio::Localization::text("Цвет при запуске"), color);
             m_readers.append([color](QJsonObject &out) { out["initialColor"] = color->currentIndex(); return QString(); });
         } else if (type == "gyro") {
             boolean("Обнулить при запуске", "zeroAtStart", true);
@@ -288,13 +294,16 @@ void SensorPropertiesEditor::rebuildSettings() {
             note("Ответ ИИ-камеры для выбранного режима задаётся как JSON.");
             const auto initial = m_settings.value("simulationValue");
             const auto encoded = QJsonDocument(QJsonArray{initial.isUndefined() ? QJsonValue(0) : initial}).toJson(QJsonDocument::Compact);
-            auto *answer = new QLineEdit(QString::fromUtf8(encoded.mid(1, encoded.size() - 2))); answer->setObjectName("simulationValue"); form->addRow("Ответ модели", answer);
+            auto *answer = new QLineEdit(QString::fromUtf8(encoded.mid(1, encoded.size() - 2))); answer->setObjectName("simulationValue"); form->addRow(studio::Localization::text("Ответ модели"), answer);
             m_readers.append([answer](QJsonObject &out) { QJsonParseError error;
                 const auto data = QJsonDocument::fromJson(("[" + answer->text() + "]").toUtf8(), &error);
                 if (error.error != QJsonParseError::NoError || data.array().size() != 1) return QString("В ответе камеры нужен корректный JSON.");
                 out["simulationValue"] = data.array().first(); return QString(); });
         } else if (type == "touch") note("Кнопка нажимается при контакте с препятствием или другим роботом.");
         else if (type == "sonar" || type == "laser" || type == "ir") note("Расстояние определяется положением датчика и препятствий.");
+    } else if (vex) {
+        if (type == "ultrasonic")
+            numeric("Максимальная дальность, мм", "maxDistanceMm", 2000, 1, 2000, 0);
     } else if (type == "color" || type == "nxt_color") {
         array("Чёрный RGB", "black", QJsonArray{0, 0, 0}, 3);
         array("Белый RGB", "white", QJsonArray{1020, 1020, 1020}, 3);
@@ -333,7 +342,7 @@ void SensorPropertiesEditor::rebuildSettings() {
         }
     } else if (type == "ir") {
         auto *channel = numeric("Канал маяка / пульта", "channel", 1, 1, 4, 0);
-        auto *note = new QLabel("Расширенный режим пульта EV3 использует только канал 1.");
+        auto *note = new QLabel(studio::Localization::text("Расширенный режим пульта EV3 использует только канал 1."));
         note->setWordWrap(true);
         form->addRow(note);
         auto applyChannelMode = [this, channel, note] {
@@ -395,7 +404,7 @@ void SensorPropertiesEditor::rebuildSettings() {
                                                             {"Знаковое 32 бит BE", "i32be"},
                                                             {"Число float32 LE", "f32le"},
                                                             {"Число float32 BE", "f32be"}})
-            format->addItem(p.first, p.second);
+            format->addItem(Localization::displayText(p.first), p.second);
         auto initialFormat = m_settings.value("i2cFormat").toString("bytes");
         if (initialFormat == "s8")
             initialFormat = "i8";
@@ -404,7 +413,7 @@ void SensorPropertiesEditor::rebuildSettings() {
         if (initialFormat == "s16be")
             initialFormat = "i16be";
         selectData(format, initialFormat);
-        form->addRow("Формат числа", format);
+        form->addRow(studio::Localization::text("Формат числа"), format);
         m_readers.append([format](QJsonObject &out) {
             out["i2cFormat"] = format->currentData().toString();
             if (out.value("i2cFormat").toString().contains("16") && out.value("i2cReadLength").toInt() < 2)
@@ -415,8 +424,8 @@ void SensorPropertiesEditor::rebuildSettings() {
         });
         auto *write = new QLineEdit(m_settings.value("i2cWrite").toString());
         write->setObjectName("i2cWrite");
-        write->setPlaceholderText("Например: 01 A0; пусто — только регистр");
-        form->addRow("Команда перед чтением (HEX)", write);
+        write->setPlaceholderText(studio::Localization::text("Например: 01 A0; пусто — только регистр"));
+        form->addRow(studio::Localization::text("Команда перед чтением (HEX)"), write);
         m_readers.append([write](QJsonObject &out) {
             auto text = write->text().trimmed();
             text.remove(QRegularExpression("\\s+"));
@@ -499,10 +508,11 @@ SensorPropertiesDialog::SensorPropertiesDialog(const QJsonObject &sensor, QWidge
     : QDialog(parent), m_result(sensor) {
     setObjectName("sensorPropertiesDialog");
     auto info = SensorCatalog::find(sensor.value("type").toString(), sensor);
-    const auto port = sensor.value("controller").toString() == "SPIKE"
+    const auto port = sensor.value("platform") == "vex" ? QString::number(sensor.value("port").toInt())
+                      : sensor.value("controller").toString() == "SPIKE"
                           ? QString(QChar('A' + sensor.value("port").toInt(1) - 1))
                           : QString("S%1").arg(sensor.value("port").toInt());
-    setWindowTitle(QString("%1 · %2").arg(port, info.title));
+    setWindowTitle(QString("%1 · %2").arg(port, Localization::displayText(info.title)));
     resize(480, 380);
     auto *layout = new QVBoxLayout(this);
     auto *scroll = new QScrollArea;
@@ -520,15 +530,15 @@ SensorPropertiesDialog::SensorPropertiesDialog(const QJsonObject &sensor, QWidge
     error->hide();
     layout->addWidget(error);
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
-    buttons->button(QDialogButtonBox::Ok)->setText("Применить");
+    buttons->button(QDialogButtonBox::Ok)->setText(studio::Localization::text("Применить"));
     buttons->button(QDialogButtonBox::Ok)->setObjectName("applySensorProperties");
-    buttons->button(QDialogButtonBox::Cancel)->setText("Отмена");
+    buttons->button(QDialogButtonBox::Cancel)->setText(studio::Localization::text("Отмена"));
     layout->addWidget(buttons);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
     connect(buttons, &QDialogButtonBox::accepted, this, [this, error] {
         QString message;
         if (!m_editor->configuration(&m_result, &message)) {
-            error->setText(message);
+            error->setText(Localization::displayText(message));
             error->show();
             return;
         }

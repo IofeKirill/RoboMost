@@ -103,6 +103,7 @@ inline void SetMotorPower(MotorPort a, MotorPort b, MotorPort c, MotorPort d, do
 void SetMotorSpeed(MotorPort port, double percent); // regulated, -100..100
 void SetMotorSpeed(std::initializer_list<MotorPort> ports, double percent);
 void SetMotorSpeed(MotorPort first, MotorPort second, double percent);
+void SetMotorSpeedPair(MotorPort first, double firstPercent, MotorPort second, double secondPercent);
 inline void SetMotorSpeed(MotorPort a, MotorPort b, MotorPort c, double percent) {
     SetMotorSpeed({a, b, c}, percent);
 }

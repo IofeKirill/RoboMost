@@ -106,6 +106,16 @@ avr_acomp_write_acsr(
 {
 	avr_acomp_t * p = (avr_acomp_t *)param;
 
+	if (p->ac.raised.reg == addr) {
+		const uint8_t flag = p->ac.raised.mask << p->ac.raised.bit;
+		if (v & flag)
+			avr_clear_interrupt(avr, &p->ac);
+		v = (v & ~flag) | (avr->data[addr] & flag);
+	}
+	if (p->aco.reg == addr) {
+		const uint8_t output = p->aco.mask << p->aco.bit;
+		v = (v & ~output) | (avr->data[addr] & output);
+	}
 	avr_core_watch_write(avr, addr, v);
 
 	if (avr_regbit_get(avr, p->acic) != (p->timer_irq ? 1:0)) {
@@ -114,7 +124,7 @@ avr_acomp_write_acsr(
 			p->timer_irq = NULL;
 		}
 		else {
-			avr_irq_t *irq = avr_io_getirq(avr, AVR_IOCTL_TIMER_GETIRQ(p->timer_name), TIMER_IRQ_IN_ICP);
+			avr_irq_t *irq = avr_io_getirq(avr, AVR_IOCTL_TIMER_GETIRQ(p->timer_name), TIMER_IRQ_IN_ACO);
 			if (irq) {
 				avr_connect_irq(p->io.irq + ACOMP_IRQ_OUT, irq);
 				p->timer_irq = irq;
@@ -236,4 +246,6 @@ avr_acomp_init(
 	avr_io_setirqs(&p->io, AVR_IOCTL_ACOMP_GETIRQ, ACOMP_IRQ_COUNT, NULL);
 
 	avr_register_io_write(avr, p->r_acsr, avr_acomp_write_acsr, p);
+	if (p->ac.raised.reg == p->r_acsr)
+		avr_register_io_write_one_mask(avr, p->r_acsr, p->ac.raised.mask << p->ac.raised.bit);
 }

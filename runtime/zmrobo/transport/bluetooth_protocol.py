@@ -75,12 +75,13 @@ class Replies:
         self.pending = asyncio.get_running_loop().create_future()
         return self.pending
 
-    def expect_text(self, marker, echo=None):
+    def expect_text(self, marker, echo=None, predicate=None):
         if self.pending is not None and not self.pending.done():
             raise RuntimeError('Предыдущий запрос ещё не завершён')
         self.buffer.clear()
         self.marker = marker
         self.echo = echo
+        self.predicate = predicate
         self.pending = asyncio.get_running_loop().create_future()
         return self.pending
 
@@ -93,7 +94,7 @@ class Replies:
             if echo_at < 0:
                 return
             start = echo_at + len(self.echo) if self.echo else 0
-            if self.buffer.find(self.marker, start) >= 0:
+            if self.buffer.find(self.marker, start) >= 0 and (self.predicate is None or self.predicate(self.buffer)):
                 self.pending.set_result(bytes(self.buffer))
             elif len(self.buffer) > 65536:
                 self.pending.set_exception(RuntimeError('Слишком много данных без ожидаемого приглашения REPL'))

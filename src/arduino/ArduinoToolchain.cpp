@@ -15,11 +15,13 @@
 #include <QSaveFile>
 #include <QSettings>
 #include <QStandardPaths>
+#include <QSet>
 #include <QTemporaryDir>
 #include <QThread>
 #include <QLockFile>
 #include <QDateTime>
 #include <QPointer>
+#include <algorithm>
 
 namespace studio::arduino {
 namespace {
@@ -33,7 +35,7 @@ QString cliName() {
 QJsonObject sourceHashes(const QString &directory) {
     QJsonObject result;
     QDir root(directory);
-    QDirIterator files(directory, {"*.ino", "*.cpp", "*.h", "*.c", "*.hpp", "*.S"}, QDir::Files,
+    QDirIterator files(directory, QDir::Files | QDir::Hidden,
                        QDirIterator::Subdirectories);
     while (files.hasNext()) {
         const QString path = files.next();
@@ -42,7 +44,9 @@ QJsonObject sourceHashes(const QString &directory) {
         if (relative.contains('/') && !relative.startsWith("src/")) continue;
         QFile file(path);
         if (!file.open(QIODevice::ReadOnly)) return {};
-        result.insert(relative, QString::fromLatin1(QCryptographicHash::hash(file.readAll(), QCryptographicHash::Sha256).toHex()));
+        QCryptographicHash hash(QCryptographicHash::Sha256);
+        if (!hash.addData(&file)) return {};
+        result.insert(relative, QString::fromLatin1(hash.result().toHex()));
     }
     return result;
 }
@@ -58,8 +62,7 @@ QMap<QString, QString> libraryProperties(const QString &directory) {
 }
 QString libraryFingerprint(const QString &directory) {
     QStringList paths;
-    QDirIterator files(directory, {"*.ino", "*.cpp", "*.h", "*.c", "*.hpp", "*.S", "library.properties"},
-                       QDir::Files, QDirIterator::Subdirectories);
+    QDirIterator files(directory, QDir::Files | QDir::Hidden, QDirIterator::Subdirectories);
     while (files.hasNext()) paths.append(files.next());
     paths.sort();
     QCryptographicHash hash(QCryptographicHash::Sha256);
@@ -76,7 +79,8 @@ bool sameLibraries(const QJsonArray &libraries) {
     for (const auto &entry : libraries) {
         const auto library = entry.toObject();
         const QString path = library.value("path").toString();
-        if (libraryProperties(path).value("version") != library.value("version").toString()
+        if (library.value("fingerprint").toString().isEmpty()
+            || libraryProperties(path).value("version") != library.value("version").toString()
             || libraryFingerprint(path) != library.value("fingerprint").toString()) return false;
     }
     return true;
@@ -92,6 +96,127 @@ QString contentHash(const QString &path) {
     QCryptographicHash hash(QCryptographicHash::Sha256);
     if (!hash.addData(&input)) return {};
     return QString::fromLatin1(hash.result().toHex());
+}
+QJsonObject buildManifest(const QString &directory) {
+    QFile file(QDir(directory).filePath("robomost-build.json"));
+    if (!file.open(QIODevice::ReadOnly) || file.size() > 2 * 1024 * 1024) return {};
+    return QJsonDocument::fromJson(file.readAll()).object();
+}
+bool matchesFile(const QString &path, const QJsonValue &hash) {
+    const auto expected = hash.toString();
+    return !expected.isEmpty() && contentHash(path) == expected;
+}
+bool identicalBuildInputs(const QJsonObject &previous, const QJsonObject &requested) {
+    for (const auto &key : {QStringLiteral("fqbn"), QStringLiteral("sketchDir"), QStringLiteral("sources"), QStringLiteral("libraries")})
+        if (previous.value(key) != requested.value(key)) return false;
+    return true;
+}
+bool addInventory(QCryptographicHash &hash, const QString &path) {
+    const QDir root(path);
+    if (!root.exists() || QFileInfo(path).isSymLink()) return false;
+    QList<QByteArray> entries;
+    QDirIterator files(path, QDir::AllEntries | QDir::System | QDir::Hidden | QDir::NoDotAndDotDot,
+                       QDirIterator::Subdirectories);
+    while (files.hasNext()) {
+        const auto absolute = files.next();
+        const auto info = files.fileInfo();
+        if (info.isSymLink() || (!info.isFile() && !info.isDir()) || entries.size() >= 20000) return false;
+        // Paths track newly installed libraries, renamed headers and board/core versions.
+        auto entry = root.relativeFilePath(absolute).toUtf8() + '\0';
+        if (info.isFile()) {
+            entry += QByteArray::number(info.size()) + ' ' + QByteArray::number(info.lastModified().toMSecsSinceEpoch()) + ' '
+                + QByteArray::number(info.metadataChangeTime().toMSecsSinceEpoch());
+        }
+        entries.append(entry);
+    }
+    std::sort(entries.begin(), entries.end());
+    hash.addData(QFileInfo(path).canonicalFilePath().toUtf8() + '\0');
+    for (const auto &entry : entries) hash.addData(entry + '\0');
+    return true;
+}
+QStringList makeDependencies(QString text) {
+    // avr-gcc writes a Make rule; a continued line belongs to that same rule.
+    text.replace(QStringLiteral("\\\r\n"), QStringLiteral(" "));
+    text.replace(QStringLiteral("\\\n"), QStringLiteral(" "));
+    const auto rule = text.section('\n', 0, 0);
+    const auto colon = rule.indexOf(QRegularExpression(QStringLiteral(":\\s")));
+    if (colon < 0) return {};
+    QStringList paths;
+    QString token;
+    for (auto i = colon + 1; i < rule.size(); ++i) {
+        const auto c = rule.at(i);
+        if (c.isSpace()) {
+            if (!token.isEmpty()) { paths.append(token); token.clear(); }
+        } else if (i + 1 < rule.size() && ((c == '\\' && (rule.at(i + 1).isSpace() || rule.at(i + 1) == '#' || rule.at(i + 1) == ':'))
+                   || (c == '$' && rule.at(i + 1) == '$'))) {
+            token += rule.at(++i);
+        } else token += c;
+    }
+    if (!token.isEmpty()) paths.append(token);
+    return paths;
+}
+QJsonObject compiledDependencies(const QString &buildPath, const QString &sketchPath) {
+    QDirIterator files(buildPath, {"*.d"}, QDir::Files, QDirIterator::Subdirectories);
+    QSet<QString> dependencies;
+    const QString build = QDir::cleanPath(buildPath) + '/';
+    const QString sketch = QDir::cleanPath(sketchPath) + '/';
+    int rules = 0;
+    while (files.hasNext()) {
+        const auto path = files.next();
+        if (path.endsWith(QStringLiteral(".libsdetect.d"))) continue;
+        QFile input(path);
+        if (!input.open(QIODevice::ReadOnly) || input.size() > 1024 * 1024 || ++rules > 2000) return {};
+        const auto paths = makeDependencies(QString::fromUtf8(input.readAll()));
+        if (paths.isEmpty()) return {};
+        for (const auto &entry : paths) {
+            const auto absolute = QDir::cleanPath(QDir::fromNativeSeparators(entry));
+            if (!QDir::isAbsolutePath(absolute)) return {};
+            // The request already hashes the staged sketch and src tree.
+            if (absolute.startsWith(build)) continue;
+            if (absolute.startsWith(sketch)) {
+                const auto relative = absolute.mid(sketch.size());
+                if (!relative.contains('/') || relative.startsWith("src/")) continue;
+            }
+            dependencies.insert(absolute);
+            if (dependencies.size() > 5000) return {};
+        }
+    }
+    QJsonObject hashes;
+    for (const auto &dependency : dependencies) {
+        const auto value = contentHash(dependency);
+        if (value.isEmpty()) return {};
+        hashes.insert(dependency, value);
+    }
+    return hashes;
+}
+bool sameCompiledDependencies(const QJsonObject &dependencies) {
+    if (dependencies.isEmpty()) return false;
+    for (auto it = dependencies.begin(); it != dependencies.end(); ++it)
+        if (!matchesFile(it.key(), it.value())) return false;
+    return true;
+}
+bool matchesCompileContext(const QJsonObject &manifest, const QString &context) {
+    return !context.isEmpty() && manifest.value("compileContext").toString() == context
+        && manifest.value("usedLibraries").isArray() && sameLibraries(manifest.value("usedLibraries").toArray())
+        && sameCompiledDependencies(manifest.value("dependencies").toObject());
+}
+QJsonArray usedLibraries(const QJsonArray &reported, bool *valid) {
+    QJsonArray result;
+    for (const auto &entry : reported) {
+        const auto library = entry.toObject();
+        const auto path = library.value("install_dir").toString();
+        if (!QDir::isAbsolutePath(path) || !QFileInfo(path).isDir()) { *valid = false; return {}; }
+        const auto properties = libraryProperties(path);
+        const auto fingerprint = libraryFingerprint(path);
+        if (properties.value("name") != library.value("name").toString()
+            || properties.value("version") != library.value("version").toString() || fingerprint.isEmpty()) {
+            *valid = false;
+            return {};
+        }
+        result.append(QJsonObject{{"path", path}, {"version", properties.value("version")}, {"fingerprint", fingerprint}});
+    }
+    *valid = true;
+    return result;
 }
 bool safeBundlePath(const QString &path) {
     return !path.isEmpty() && !QDir::isAbsolutePath(path) && !path.contains('\\') && !path.contains(':')
@@ -232,6 +357,12 @@ public:
 
 ArduinoToolchain::ArduinoToolchain(QObject *parent) : QObject(parent) {
     timeout_.setSingleShot(true);
+    cacheReply_.setSingleShot(true);
+    connect(&cacheReply_, &QTimer::timeout, this, [this] {
+        auto reply = std::move(cacheCompile_);
+        cacheCompile_ = {};
+        if (reply) reply();
+    });
     connect(&process_, &QProcess::readyReadStandardOutput, this, &ArduinoToolchain::readOutput);
     connect(&process_, &QProcess::readyReadStandardError, this, &ArduinoToolchain::readOutput);
     connect(&process_, qOverload<int, QProcess::ExitStatus>(&QProcess::finished), this, &ArduinoToolchain::finish);
@@ -330,6 +461,39 @@ bool ArduinoToolchain::available() const {
     return !initializing_ && QFileInfo(cli_).isExecutable() && QFileInfo(config_).isFile();
 }
 
+QString ArduinoToolchain::compileContext() const {
+    // Custom Arduino installations can introduce global platforms, compiler
+    // wrappers, and search roots that RoboMost cannot reliably fingerprint.
+    if (!bundled_) return {};
+    QFile settings(config_);
+    if (!settings.open(QIODevice::ReadOnly)) return {};
+    const auto config = settings.readAll();
+    const auto directories = QJsonDocument::fromJson(config).object().value("directories").toObject();
+    const QDir data(directories.value("data").toString()), user(directories.value("user").toString());
+    if (!QDir::isAbsolutePath(data.path()) || user.path() != userDirectory_ || user.exists("hardware")) return {};
+    for (const char *name : {"CPATH", "C_INCLUDE_PATH", "CPLUS_INCLUDE_PATH", "LIBRARY_PATH", "GCC_EXEC_PREFIX", "COMPILER_PATH"})
+        if (!qEnvironmentVariableIsEmpty(name)) return {};
+
+    QCryptographicHash hash(QCryptographicHash::Sha256);
+    hash.addData(config);
+    const QFileInfo cli(cli_);
+    if (cli.isSymLink() || !cli.isExecutable()) return {};
+    hash.addData(cli.canonicalFilePath().toUtf8() + '\0' + QByteArray::number(cli.size()) + ' '
+                 + QByteArray::number(cli.lastModified().toMSecsSinceEpoch()) + ' '
+                 + QByteArray::number(cli.metadataChangeTime().toMSecsSinceEpoch()) + '\0');
+    // The managed SDK has fixed data and user roots, regardless of inherited
+    // ARDUINO_DIRECTORIES_*. Other compile-affecting settings are part of the key.
+    const auto environment = QProcessEnvironment::systemEnvironment();
+    auto keys = environment.keys();
+    keys.sort();
+    for (const auto &key : keys) {
+        if (key == QLatin1String("PATH") || key == QLatin1String("SOURCE_DATE_EPOCH") || key.startsWith("ARDUINO_"))
+            hash.addData(key.toUtf8() + '=' + environment.value(key).toUtf8() + '\0');
+    }
+    if (!addInventory(hash, data.filePath("packages")) || !addInventory(hash, user.filePath("libraries"))) return {};
+    return QString::fromLatin1(hash.result().toHex());
+}
+
 QString ArduinoToolchain::fqbn(const QString &boardId) {
     QString id = boardId.trimmed().toLower();
     if (id.startsWith("arduino.")) id.remove(0, 8);
@@ -379,8 +543,11 @@ bool ArduinoToolchain::run(const QString &operation, const QStringList &argument
 }
 
 bool ArduinoToolchain::compile(const QString &sketchDir, const QString &boardId, const QString &buildDir,
-                               const QStringList &libraries) {
-    if (initializing_) return defer("compile", [this, sketchDir, boardId, buildDir, libraries] { compile(sketchDir, boardId, buildDir, libraries); });
+                               const QStringList &libraries, quint64 frequencyHz) {
+    if (initializing_) return defer("compile", [this, sketchDir, boardId, buildDir, libraries, frequencyHz] {
+        compile(sketchDir, boardId, buildDir, libraries, frequencyHz);
+    });
+    if (busy()) return reject("compile", tr("Уже выполняется операция Arduino."));
     if (!available()) return reject("compile", error_.isEmpty() ? tr("Arduino SDK недоступен.") : error_);
     const QString board = fqbn(boardId);
     if (board.isEmpty()) return reject("compile", tr("Неизвестная Arduino-плата: %1.").arg(boardId));
@@ -394,6 +561,7 @@ bool ArduinoToolchain::compile(const QString &sketchDir, const QString &boardId,
     // makes Arduino CLI copy its .eep file onto itself (an error on Windows).
     QStringList arguments{"compile", "--fqbn", board, "--build-path", QDir(buildDir).absolutePath(),
                           "--warnings", "all", "--jobs", "2", "--json"};
+    if (frequencyHz) arguments << "--build-property" << QStringLiteral("build.f_cpu=%1L").arg(frequencyHz);
     QJsonArray selected;
     for (const QString &dependency : libraries) {
         QString path;
@@ -420,14 +588,63 @@ bool ArduinoToolchain::compile(const QString &sketchDir, const QString &boardId,
                                     {"path", path}, {"fingerprint", libraryFingerprint(path)}});
     }
     arguments << sketch.absolutePath();
-    if (busy()) return reject("compile", tr("Уже выполняется операция Arduino."));
+    const auto sources = sourceHashes(sketch.absolutePath());
+    if (!sources.contains(name + ".ino")) return reject("compile", tr("Не удалось прочитать исходники Arduino."));
     buildDir_ = QDir(buildDir).absolutePath();
     sketchName_ = name;
     // Upload never accepts a stale artifact from a previous board or source revision.
-    pendingManifest_ = {{"fqbn", board}, {"sketchDir", sketch.absolutePath()}, {"sources", sourceHashes(sketch.absolutePath())}, {"libraries", selected}};
+    pendingManifest_ = {{"fqbn", board}, {"sketchDir", sketch.absolutePath()}, {"sources", sources}, {"libraries", selected}};
+    const auto previous = buildManifest(buildDir_);
+    if (bundled_ && !previous.value("compileContext").toString().isEmpty() && identicalBuildInputs(previous, pendingManifest_)) {
+        // Keep the same asynchronous/cancellable contract as the CLI process.
+        operation_ = "compile";
+        finished_ = cancelled_ = timedOut_ = false;
+        stdout_.clear(); stderr_.clear(); error_.clear();
+        cacheCompile_ = [this, previous, arguments] {
+            const auto context = compileContext();
+            const auto sketch = pendingManifest_.value("sketchDir").toString();
+            if (pendingManifest_.value("sources").toObject() != sourceHashes(sketch)
+                || !sameLibraries(pendingManifest_.value("libraries").toArray())) {
+                finished_ = true;
+                reject("compile", tr("Исходники или библиотеки изменились во время сборки. Собери проект заново."));
+                return;
+            }
+            const QDir output(buildDir_);
+            const auto elf = output.filePath(sketchName_ + ".ino.elf");
+            const auto hex = output.filePath(sketchName_ + ".ino.hex");
+            const bool usable = matchesCompileContext(previous, context)
+                && previous.value("elf").toString() == elf && previous.value("hex").toString() == hex
+                && matchesFile(elf, previous.value("elfSha256")) && matchesFile(hex, previous.value("hexSha256"));
+            finished_ = true;
+            if (usable) {
+                deliverCompile({{"elf", elf}, {"hex", hex}, {"fqbn", previous.value("fqbn")},
+                                {"exitCode", 0}, {"cancelled", false}, {"timedOut", false}, {"cached", true}});
+            } else runCompile(arguments, previous, context);
+        };
+        cacheReply_.start(0);
+        return true;
+    }
+    return runCompile(arguments, previous, compileContext());
+}
+
+bool ArduinoToolchain::runCompile(QStringList arguments, const QJsonObject &previous, const QString &context) {
+    pendingManifest_.insert("compileContext", context);
+    if (!previous.isEmpty()) {
+        const auto oldSources = previous.value("sources").toObject();
+        const auto nextSources = pendingManifest_.value("sources").toObject();
+        bool removed = false;
+        for (auto it = oldSources.begin(); it != oldSources.end(); ++it) removed |= !nextSources.contains(it.key());
+        // The CLI's incremental objects must also be retired when resolution
+        // changes, including in-place changes with preserved file timestamps.
+        if (previous.value("fqbn") != pendingManifest_.value("fqbn") || removed
+            || previous.value("sketchDir") != pendingManifest_.value("sketchDir")
+            || previous.value("libraries") != pendingManifest_.value("libraries")
+            || (!previous.value("compileContext").toString().isEmpty() && !matchesCompileContext(previous, context)))
+            arguments.insert(1, "--clean");
+    }
     const QDir outputDirectory(buildDir_);
-    for (const QString &artifact : QStringList{"robomost-build.json", name + ".ino.elf", name + ".ino.hex",
-                                              name + ".ino.eep", name + ".ino.with_bootloader.hex"}) {
+    for (const QString &artifact : QStringList{"robomost-build.json", sketchName_ + ".ino.elf", sketchName_ + ".ino.hex",
+                                              sketchName_ + ".ino.eep", sketchName_ + ".ino.with_bootloader.hex"}) {
         const QString path = outputDirectory.filePath(artifact);
         if (QFileInfo::exists(path) && !QFile::remove(path))
             return reject("compile", tr("Не удалось обновить файлы прошивки. Закрой использующую их программу и повтори сборку."));
@@ -448,9 +665,11 @@ bool ArduinoToolchain::upload(const QString &sketchDir, const QString &boardId, 
         return reject("upload", tr("Плата или исходники изменились после сборки. Собери проект заново."));
     if (!sameLibraries(manifest.value("libraries").toArray()))
         return reject("upload", tr("Установленные библиотеки изменились после сборки. Собери проект заново."));
+    if (!manifest.value("compileContext").toString().isEmpty() && !matchesCompileContext(manifest, compileContext()))
+        return reject("upload", tr("Установленные библиотеки изменились после сборки. Собери проект заново."));
     const QString hex = manifest.value("hex").toString();
-    QFile firmware(hex);
-    if (!firmware.open(QIODevice::ReadOnly) || QString::fromLatin1(QCryptographicHash::hash(firmware.readAll(), QCryptographicHash::Sha256).toHex()) != manifest.value("hexSha256").toString())
+    const auto expectedHex = QDir(buildDir).absoluteFilePath(QFileInfo(QDir(sketchDir).absolutePath()).fileName() + ".ino.hex");
+    if (hex != expectedHex || !matchesFile(hex, manifest.value("hexSha256")))
         return reject("upload", tr("Файл прошивки изменён или отсутствует. Собери проект заново."));
     return run("upload", {"upload", "--fqbn", board, "--port", port, "--input-file", hex, "--verify", "--json", QDir(sketchDir).absolutePath()});
 }
@@ -490,6 +709,12 @@ void ArduinoToolchain::stop() {
     }
     if (!busy()) return;
     cancelled_ = true;
+    if (cacheCompile_) {
+        cacheReply_.stop();
+        cacheCompile_ = {};
+        finish(-1, QProcess::NormalExit);
+        return;
+    }
     process_.kill();
 }
 void ArduinoToolchain::readOutput() {
@@ -502,10 +727,15 @@ void ArduinoToolchain::readOutput() {
     if (!err.isEmpty()) emit output(QString::fromUtf8(err));
 }
 
+void ArduinoToolchain::deliverCompile(const QJsonObject &result) {
+    QPointer<ArduinoToolchain> guard(this);
+    emit firmwareReady(result.value("elf").toString(), result.value("hex").toString());
+    if (guard) emit completed("compile", true, result);
+}
+
 void ArduinoToolchain::finish(int exitCode, QProcess::ExitStatus status) {
     if (finished_) return;
     const QString completedOperation = operation_;
-    QString firmwareElf, firmwareHex;
     timeout_.stop();
     readOutput();
     QJsonParseError parseError;
@@ -520,27 +750,46 @@ void ArduinoToolchain::finish(int exitCode, QProcess::ExitStatus status) {
     if (success && operation_ == "compile") {
         const QString elf = QDir(buildDir_).filePath(sketchName_ + ".ino.elf");
         const QString hex = QDir(buildDir_).filePath(sketchName_ + ".ino.hex");
-        QFile firmware(hex);
+        const auto elfHash = QFileInfo(elf).size() > 0 ? contentHash(elf) : QString();
+        const auto hexHash = QFileInfo(hex).size() > 0 ? contentHash(hex) : QString();
+        const auto context = pendingManifest_.value("compileContext").toString();
         if (pendingManifest_.value("sources").toObject() != sourceHashes(pendingManifest_.value("sketchDir").toString())
-            || !sameLibraries(pendingManifest_.value("libraries").toArray())) {
+            || !sameLibraries(pendingManifest_.value("libraries").toArray())
+            || (!context.isEmpty() && context != compileContext())) {
             success = false;
             error_ = tr("Исходники или библиотеки изменились во время сборки. Собери проект заново.");
-        } else if (!QFileInfo(elf).isFile() || !firmware.open(QIODevice::ReadOnly)) {
+        } else if (elfHash.isEmpty() || hexHash.isEmpty()) {
             success = false;
             error_ = tr("Arduino CLI завершился без ELF/HEX-файла прошивки.");
         } else {
             pendingManifest_.insert("elf", elf);
             pendingManifest_.insert("hex", hex);
-            pendingManifest_.insert("hexSha256", QString::fromLatin1(QCryptographicHash::hash(firmware.readAll(), QCryptographicHash::Sha256).toHex()));
-            QSaveFile manifest(QDir(buildDir_).filePath("robomost-build.json"));
-            const QByteArray data = QJsonDocument(pendingManifest_).toJson();
-            if (!manifest.open(QIODevice::WriteOnly) || manifest.write(data) != data.size() || !manifest.commit()) {
+            pendingManifest_.insert("elfSha256", elfHash);
+            pendingManifest_.insert("hexSha256", hexHash);
+            if (!context.isEmpty()) {
+                const auto builder = result.value("builder_result").toObject();
+                const auto reported = builder.value("used_libraries");
+                bool resolved = false;
+                QJsonArray used;
+                // Arduino CLI omits the optional array for sketches without
+                // libraries. Require a real AVR builder report in that case.
+                if (reported.isArray() || (reported.isUndefined() && result.value("success").toBool()
+                    && builder.value("board_platform").toObject().value("id").toString() == QLatin1String("arduino:avr")))
+                    used = usedLibraries(reported.toArray(), &resolved);
+                const auto dependencies = resolved
+                    ? compiledDependencies(buildDir_, pendingManifest_.value("sketchDir").toString()) : QJsonObject{};
+                if (!resolved || dependencies.isEmpty()) pendingManifest_.remove("compileContext");
+                else {
+                    pendingManifest_.insert("usedLibraries", used);
+                    pendingManifest_.insert("dependencies", dependencies);
+                }
+            }
+            if (!saveJson(QDir(buildDir_).filePath("robomost-build.json"), pendingManifest_)) {
                 success = false;
                 error_ = tr("Не удалось сохранить сведения о сборке.");
             } else {
                 result.insert("elf", elf); result.insert("hex", hex);
                 result.insert("fqbn", pendingManifest_.value("fqbn"));
-                firmwareElf = elf; firmwareHex = hex;
             }
         }
     }
@@ -552,8 +801,8 @@ void ArduinoToolchain::finish(int exitCode, QProcess::ExitStatus status) {
         result.insert("error", error_);
     }
     finished_ = true;
-    if (!firmwareElf.isEmpty()) emit firmwareReady(firmwareElf, firmwareHex);
-    emit completed(completedOperation, success, result);
+    if (success && completedOperation == QLatin1String("compile")) deliverCompile(result);
+    else emit completed(completedOperation, success, result);
 }
 
 } // namespace studio::arduino

@@ -7,6 +7,9 @@
 #include <QString>
 
 namespace studio { namespace arduino {
+inline constexpr char wireJunctionType[] = "wire-junction";
+inline constexpr char wireJunctionPin[] = "j";
+
 struct PinRef {
     QString componentId, pinId;
     QString key() const { return componentId + QLatin1Char(':') + pinId; }
@@ -24,6 +27,7 @@ struct CircuitWire {
     PinRef from, to;
     QColor color = QColor(QStringLiteral("#dd3c40"));
     QList<QPointF> route;
+    bool automaticColor = false;
 };
 class CircuitDocument {
 public:

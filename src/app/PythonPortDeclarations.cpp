@@ -1,4 +1,5 @@
 #include "PythonPortDeclarations.h"
+#include "ControllerProfile.h"
 #include "../sim/ZMRobotData.h"
 #include <QHash>
 #include <QJsonArray>
@@ -72,7 +73,9 @@ QList<Alias> aliases(const QJsonObject &robot, QString *error) {
         for (const auto &value : values) {
             const auto name = value.trimmed();
             const auto normalized = name.normalized(QString::NormalizationForm_KC);
-            const bool spikeReserved = robot["controller"] == "SPIKE" && QStringList{"hub", "port", "motor_pair", "runloop", "color", "color_sensor", "distance_sensor", "force_sensor", "button", "light", "light_matrix", "motion_sensor", "sound", "device"}.contains(normalized);
+            const bool spikeReserved = robot["controller"] == "SPIKE" &&
+                (QStringList{"hub", "port", "motor_pair", "runloop", "color", "color_sensor", "distance_sensor", "force_sensor", "button", "light", "light_matrix", "motion_sensor", "sound", "device"}.contains(normalized) ||
+                 (ControllerProfile::pybricks(robot) && normalized == "Port"));
             if (!QRegularExpression("^" + identifier + "$", QRegularExpression::UseUnicodePropertiesOption).match(name).hasMatch() || reserved.contains(normalized) || spikeReserved) {
                 *error = "Недопустимое имя порта Python: «" + name + "». Используй имя переменной, не занятое языком или библиотекой."; return;
             }
@@ -96,16 +99,23 @@ QList<Alias> aliases(const QJsonObject &robot, QString *error) {
     return result;
 }
 
-bool assignment(const QString &line, const QString &code, QString *name = nullptr) {
-    const auto match = QRegularExpression("^(" + identifier + ")\\s*=\\s*(\\d+|port\\.[A-F])\\s*(?:#.*)?$", QRegularExpression::UseUnicodePropertiesOption).match(line);
+const QRegularExpression &portAssignment() {
+    static const QRegularExpression expression(
+        "^(" + identifier + ")\\s*=\\s*(\\d+|[pP]ort\\.[A-F])\\s*(?:#\\s*устройство подключено на порт\\s+(Motor|Sensor)\\s+\\d+|#.*)?$",
+        QRegularExpression::UseUnicodePropertiesOption);
+    return expression;
+}
+
+bool assignment(const QString &line, const QString &code, bool programBlock = false) {
+    const auto match = portAssignment().match(line);
     if (!match.hasMatch()) return false;
+    const int port = match.captured(2).toInt();
+    if (!match.captured(3).isEmpty() || match.captured(2).contains('.') ||
+        (programBlock && port >= 1 && port <= 8)) return true;
     const auto value = match.captured(1), escaped = QRegularExpression::escape(value);
-    const bool annotated = QRegularExpression("#\\s*устройство подключено на порт\\s+(Motor|Sensor)\\s+\\d+\\s*$").match(line).hasMatch();
     const bool typical = QRegularExpression("^(?:m\\d+|s\\d+|motor(?:\\d|_|$)|sensor(?:\\d|_|$)|мотор|датчик)", QRegularExpression::CaseInsensitiveOption).match(value).hasMatch();
     const bool used = QRegularExpression("\\b(?:motor|servo|sensor|trace|ai|aicam|display|actuator|rf|iot)\\.\\w+\\s*\\(\\s*" + escaped + "\\s*[,)]", QRegularExpression::UseUnicodePropertiesOption).match(code).hasMatch();
-    if (!annotated && !typical && !used && !match.captured(2).startsWith("port.")) return false;
-    if (name) *name = value;
-    return true;
+    return typical || used;
 }
 
 Preamble preamble(const QString &source, const QString &code) {
@@ -199,6 +209,14 @@ QString ensureImports(const QString &source, const QJsonObject &robot, bool need
         return QRegularExpression("(?<![\\p{L}\\p{N}\\p{M}_.])" + QRegularExpression::escape(name) + "\\s*\\.", QRegularExpression::UseUnicodePropertiesOption).match(code).hasMatch();
     };
     auto manuallyBound = [&](const QString &name) { return !conflict(manual, QList<Alias>{{name, {}, 0}}).isEmpty(); };
+    if (ControllerProfile::pybricks(robot)) {
+        if ((needsPort || needed("Port")) && !bound.contains("Port") && !manuallyBound("Port"))
+            imports << "from pybricks.parameters import Port";
+        const int offset = preamble(source, code).afterImports;
+        auto result = source;
+        result.insert(offset, importText(source, offset, imports));
+        return result;
+    }
     for (const auto &name : commandModules(spike))
         if (needed(name) && !bound.contains(name) && !manuallyBound(name)) imports << "import " + name;
     if (spike) {
@@ -223,13 +241,24 @@ QString PythonPortDeclarations::importCommandModule(const QString &source, const
     return result;
 }
 
-PythonCommandInsertion PythonPortDeclarations::commandInsertion(const QString &source, const QJsonObject &robot, const QString &snippet) {
+PythonCommandInsertion PythonPortDeclarations::commandInsertion(const QString &source, const QJsonObject &robot,
+                                                                   const QString &snippet, const QStringList &requiredImports) {
     const auto code = scan(source).code;
     const auto header = preamble(source, code);
     const auto spike = robot["controller"] == "SPIKE";
     const auto modules = commandModules(spike);
     const auto bound = importedBindings(code.left(header.afterImports));
     const auto manual = withoutImports(code);
+    if (ControllerProfile::pybricks(robot)) {
+        QStringList imports;
+        for (const auto &statement : requiredImports) {
+            const auto name = statement.section(' ', -1);
+            if (!name.isEmpty() && !bound.contains(name) &&
+                conflict(manual, QList<Alias>{{name, {}, 0}}).isEmpty()) imports.append(statement);
+        }
+        imports.removeDuplicates();
+        return {snippet, header.afterImports, importText(source, header.afterImports, imports)};
+    }
     static const QRegularExpression continuation(R"(\\\r?\n)");
     static const QRegularExpression imported("(?:^ ?|\\n)import\\s+(" + importLineTail + ')');
     static const QRegularExpression from("(?:^ ?|\\n)from\\s+([A-Za-z_][A-Za-z_0-9]*)\\s+import\\s+(" + fromImportTail + ')');
@@ -288,22 +317,26 @@ QJsonObject PythonPortDeclarations::readNames(const QString &source, const QJson
     const bool marked = scanResult.markers.size() == 2 && scanResult.markers[0].opening && !scanResult.markers[1].opening;
     const int start = marked ? scanResult.markers[0].start : preamble(source, scanResult.code).body;
     const int end = marked ? scanResult.markers[1].end : source.size();
-    static const QRegularExpression row("^(" + identifier + ")\\s*=\\s*(\\d+|port\\.[A-F])\\s*(?:#\\s*устройство подключено на порт\\s+(Motor|Sensor)\\s+\\d+|#.*)?$",
-                                        QRegularExpression::UseUnicodePropertiesOption);
+    const auto lines = source.mid(start, end - start).split(QRegularExpression("\\r?\\n"));
+    const auto codeLines = scanResult.code.mid(start, end - start).split('\n');
+    const bool programBlock = marked && lines.contains(programMarker);
     QJsonObject motors, sensors;
-    for (const auto &line : source.mid(start, end - start).split('\n')) {
+    for (qsizetype i = 0; i < lines.size(); ++i) {
+        const auto &line = lines[i];
         const auto text = line.trimmed();
-        if (!marked && (line.startsWith(' ') || line.startsWith('\t') || !assignment(text, scanResult.code))) break;
-        const auto match = row.match(text);
-        if (!match.hasMatch() || !assignment(text, scanResult.code)) continue;
+        const bool declaration = !line.startsWith(' ') && !line.startsWith('\t') &&
+                                 !codeLines[i].trimmed().isEmpty() && assignment(text, scanResult.code, programBlock);
+        if (!marked && !declaration) break;
+        if (!declaration) continue;
+        const auto match = portAssignment().match(text);
         const auto name = match.captured(1), value = match.captured(2);
-        const int port = value.startsWith("port.") ? value.back().unicode() - 'A' + 1 : value.toInt();
+        const int port = value.contains('.') ? value.back().unicode() - 'A' + 1 : value.toInt();
         if (port < 1 || port > 8) continue;
         auto kind = match.captured(3);
         if (kind.isEmpty()) {
             const auto escaped = QRegularExpression::escape(name);
             const auto motor = QRegularExpression("\\b(?:motor|servo)\\.\\w+\\s*\\(\\s*" + escaped + "\\s*[,)]").match(scanResult.code).hasMatch();
-            const auto namedMotor = QRegularExpression("^(?:m\\d|motor|мотор)", QRegularExpression::CaseInsensitiveOption).match(name).hasMatch();
+            const auto namedMotor = QRegularExpression("^(?:m\\d|motor|мотор)|(?:^|_)motor(?:_|$)", QRegularExpression::CaseInsensitiveOption).match(name).hasMatch();
             kind = motor || namedMotor ? "Motor" : "Sensor";
         }
         auto &names = kind == "Motor" ? motors : sensors;
@@ -321,11 +354,23 @@ PortDeclarationUpdate PythonPortDeclarations::synchronize(const QString &input, 
     const auto inputScan = scan(input);
     if (!programOwned && inputScan.markers.size() == 2 && inputScan.markers[0].opening && !inputScan.markers[1].opening &&
         input.mid(inputScan.markers[0].start, inputScan.markers[1].end - inputScan.markers[0].start).contains(programMarker)) return result;
+    // Older E6 files predate the ownership marker. Model binding must not
+    // overwrite program aliases. The Connections dialog uses programOwned=true
+    // for explicit changes, including clearing the last port.
+    if (!programOwned && robot["controller"] == "E6" && inputScan.markers.size() == 2 &&
+        inputScan.markers[0].opening && !inputScan.markers[1].opening) {
+        const auto saved = readNames(input, robot);
+        if (!saved["motorNames"].toObject().isEmpty() || !saved["sensorNames"].toObject().isEmpty())
+            return result;
+    }
     const auto values = aliases(robot, &result.error);
     if (!result.error.isEmpty()) return result;
     const bool spike = robot["controller"] == "SPIKE";
-    if (spike && !values.isEmpty() && !importedBindings(scan(input).code).contains("port") && !conflict(withoutImports(scan(input).code), QList<Alias>{{"port", {}, 0}}).isEmpty()) {
-        result.error = "Имя port уже объявлено вручную. Для портов SPIKE нужен модуль from hub import port."; return result;
+    const auto portName = ControllerProfile::pybricks(robot) ? QStringLiteral("Port") : QStringLiteral("port");
+    if (spike && !values.isEmpty() && !importedBindings(inputScan.code).contains(portName) &&
+            !conflict(withoutImports(inputScan.code), QList<Alias>{{portName, {}, 0}}).isEmpty()) {
+        result.error = QStringLiteral("Имя %1 уже объявлено вручную. Освободи это имя для настройки портов SPIKE.").arg(portName);
+        return result;
     }
     const auto source = ensureImports(input, robot, !values.isEmpty());
     result.text = source;
@@ -351,8 +396,10 @@ PortDeclarationUpdate PythonPortDeclarations::synchronize(const QString &input, 
     if (start < 0 && values.isEmpty() && !programOwned) { result.changed = result.text != input; return result; }
     QStringList preserved;
     if (start >= 0) {
-        for (const auto &line : source.mid(start, end - start).split(QRegularExpression("\\r?\\n")))
-            if (!line.trimmed().isEmpty() && line.trimmed() != beginMarker && line.trimmed() != endMarker && line.trimmed() != programMarker && !assignment(line.trimmed(), scanned.code)) preserved.append(line);
+        const auto lines = source.mid(start, end - start).split(QRegularExpression("\\r?\\n"));
+        const bool programBlock = lines.contains(programMarker);
+        for (const auto &line : lines)
+            if (!line.trimmed().isEmpty() && line.trimmed() != beginMarker && line.trimmed() != endMarker && line.trimmed() != programMarker && !assignment(line.trimmed(), scanned.code, programBlock)) preserved.append(line);
     }
     auto code = scanned.code;
     if (start >= 0) blank(code, start, end);
@@ -367,7 +414,8 @@ PortDeclarationUpdate PythonPortDeclarations::synchronize(const QString &input, 
     QStringList lines{beginMarker};
     if (programOwned) lines << programMarker;
     for (const auto &alias : values) lines << (spike
-        ? QString("%1 = port.%2  # устройство подключено на порт %3 %4").arg(alias.name, QString(QChar('A' + alias.port - 1)), alias.kind).arg(alias.port)
+        ? QString("%1 = %2.%3  # устройство подключено на порт %4 %5")
+            .arg(alias.name, portName, QString(QChar('A' + alias.port - 1)), alias.kind).arg(alias.port)
         : QString("%1 = %2  # устройство подключено на порт %3 %2").arg(alias.name).arg(alias.port).arg(alias.kind));
     lines << preserved << endMarker;
     const auto block = lines.join(eol);

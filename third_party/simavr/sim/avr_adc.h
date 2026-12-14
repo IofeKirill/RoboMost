@@ -38,7 +38,6 @@ extern "C" {
  * ADC_IRQ_OUT_TRIGGER irq, and at that point send any of the
  * ADC_IRQ_ADC* with Millivolts as value.
  *
- * External trigger is not done yet.
  */
 
 enum {
@@ -125,6 +124,9 @@ typedef struct avr_adc_t {
 	avr_regbit_t	adts[4];	// Timing Source
 	avr_adts_type	adts_op[16];    // ADTS type
 	uint8_t		adts_mode;      // the extracted ADTS mode
+	avr_int_vector_t	*trigger_sources[16];
+	avr_int_vector_t	*trigger_source;
+	uint8_t		trigger_high;
 	avr_regbit_t 	bin;		// Bipolar Input Mode (tinyx5 have it)
 	avr_regbit_t 	ipr;		// Input Polarity Reversal (tinyx5 have it)
 
@@ -132,6 +134,7 @@ typedef struct avr_adc_t {
 	avr_int_vector_t adc;
 
 	avr_adc_mux_t	muxmode[64];    // maximum 6 bits of mux modes
+	uint8_t			quantize_10bit;	// 1024 ideal ADC bins, saturating at 1023
 
         /*
 	 * runtime bits
@@ -141,6 +144,10 @@ typedef struct avr_adc_t {
 	uint16_t		temp;		// temp sensor reading
 	uint8_t			first;
 	uint8_t			read_status;	// marked one when adcl is read
+	uint8_t			clock_gated;
+	uint8_t			converting;
+	avr_cycle_count_t	gated_sample, gated_complete, gated_at;
+	avr_cycle_count_t	prescale_start;
 
         /* Conversion parameters saved at start (ADSC is set). */
 
@@ -159,6 +166,9 @@ typedef struct avr_adc_t {
 } avr_adc_t;
 
 void avr_adc_init(avr_t * avr, avr_adc_t * port);
+void avr_adc_connect_trigger(avr_adc_t * port, uint8_t select, avr_int_vector_t * vector);
+void avr_adc_sleep_start(avr_adc_t * port);
+void avr_adc_clock_gate(avr_adc_t * port, int gate);
 
 
 /*

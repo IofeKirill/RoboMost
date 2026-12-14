@@ -232,7 +232,7 @@ int main(int argc, char **argv) {
     QApplication::processEvents();
     const int alias = editor.toPlainText().indexOf("LEFT_MOTOR");
     check(colorAt(editor.document(), alias) == QColor("#f0ce80"), "port aliases receive constant coloring");
-    check(colorAt(editor.document(), editor.toPlainText().lastIndexOf("LEFT_MOTOR")) == QColor("#67778e"),
+    check(colorAt(editor.document(), editor.toPlainText().lastIndexOf("LEFT_MOTOR")) == QColor("#85c990"),
           "aliases inside comments stay comment-colored");
     editor.setPortAliases({"RIGHT_MOTOR"});
     check(containsWord(completer, "RIGHT_MOTOR") && !containsWord(completer, "LEFT_MOTOR"),

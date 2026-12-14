@@ -15,12 +15,13 @@ ROOT = Path(__file__).resolve().parent.parent
 QT_PLUGINS = {"platforms", "imageformats", "iconengines", "styles", "tls", "translations", "networkinformation"}
 WEBVIEW2_BOOTSTRAPPER_SHA256 = "fc2972da71d43e0c57b8d85a5cb9b200ed221f723cf43052d08ca722eb0bb22e"
 WEBVIEW2_STANDALONE_SHA256 = "47bc51387aff95c1275ce38cfbbb5fbab99b43b33214049877bbcdbcc7a970d5"
-VERSION = "0.3.3-alpha"
-INSTALLER_REVISION = 8
+VERSION = "0.4.5-alpha"
+BETA_VERSION = "0.8.1 Beta"
+INSTALLER_REVISION = 18
 SELECTION_SCHEMA = 2
 SELECTION_BITS = {
     "sim3d": 8, "ev3": 16, "nxt": 32, "spike": 64, "e6": 128, "m6": 256,
-    "e7": 512, "uno": 1024, "aquarobots": 2048, "nano": 4096, "mega": 8192,
+    "e7": 512, "uno": 1024, "aquarobots": 2048, "nano": 4096, "mega": 8192, "vex": 16384,
 }
 SELECTION_ALL = sum(SELECTION_BITS.values())
 LEGO = sum(SELECTION_BITS[controller] for controller in ("ev3", "nxt", "spike"))
@@ -28,8 +29,9 @@ ZMROBO = sum(SELECTION_BITS[controller] for controller in ("e6", "m6", "e7"))
 ARDUINO = sum(SELECTION_BITS[controller] for controller in ("uno", "nano", "mega"))
 SIM3D = SELECTION_BITS["sim3d"]
 AQUA = SELECTION_BITS["aquarobots"]
+VEX = SELECTION_BITS["vex"]
 SPATIAL = SIM3D | AQUA
-USES_WEBVIEW2 = LEGO | ZMROBO | SPATIAL
+USES_WEBVIEW2 = LEGO | ZMROBO | SPATIAL | VEX
 
 # A payload is selected by any of its first mask and all of its second mask.
 # The water workspace brings everything its three simulated robots need.
@@ -37,20 +39,23 @@ MODULES = {
     "ev3": (SELECTION_BITS["ev3"], 0),
     "nxt": (SELECTION_BITS["nxt"], 0),
     "spike": (SELECTION_BITS["spike"], 0),
-    "native": (SELECTION_BITS["ev3"] | SELECTION_BITS["nxt"] | AQUA, 0),
-    "python": (SELECTION_BITS["spike"] | ZMROBO | AQUA, 0),
+    "vex": (VEX, 0),
+    "native": (SELECTION_BITS["ev3"] | SELECTION_BITS["nxt"] | ZMROBO | AQUA | VEX, 0),
+    "e6_c": (ZMROBO | AQUA, 0),
+    "python": (SELECTION_BITS["ev3"] | SELECTION_BITS["spike"] | ZMROBO | AQUA | VEX, 0),
     "zmrobo": (ZMROBO | AQUA, 0),
     "arduino": (ARDUINO | AQUA, 0),
     "node": (SELECTION_BITS["uno"] | SPATIAL, 0),
     "spatial": (SPATIAL, 0),
     "aquarobots": (AQUA, 0),
+    "models_vex": (VEX, SIM3D),
     **{f"models_{controller}": (SELECTION_BITS[controller], SIM3D)
        for controller in ("ev3", "nxt", "spike", "e6", "m6", "e7", "uno")},
 }
 MODEL_DIRECTORIES = {
     "uno": ("arduino-uno",),
-    "e6": ("car", "klann-e6", "maze-bumper", "maze-central", "maze-sonars", "mecanum", "mecanum-camera",
-           "relay-gripper", "robot-e6", "robot-e6-sonar", "robot1", "robot2", "slalom", "walker"),
+    "e6": ("car", "e6-buttons", "klann-e6", "maze-bumper", "maze-central", "maze-sonars", "mecanum", "mecanum-camera",
+           "relay-gripper", "robot-e6", "robot-e6-sonar", "robot1", "robot2", "slalom", "travel-e6", "big-travel-e6", "walker"),
     "e7": ("robot-e7",),
 }
 
@@ -74,6 +79,8 @@ def model_module(name):
             return "spatial"
         return "models_ev3"
     if directory == "robot-previews":
+        if file.startswith("vex-"):
+            return "models_vex"
         if file.startswith("aqua-"):
             return "aquarobots"
         for controller in ("ev3", "nxt", "spike", "e7"):
@@ -95,7 +102,14 @@ def model_module(name):
 
 
 def module_for(name):
-    if name.startswith(("toolchains/ev3/", "runtime/vendor/", "resources/examples/",
+    if name.startswith(("runtime/vex/", "resources/vex/", "resources/blocks/vex",
+                        "resources/presentations/vex/")) or name == "docs/ROBOMOST_VEX_IQ_RU.md":
+        return "vex"
+    if name.startswith("resources/simulator3d/vex-iq/"):
+        return "models_vex"
+    if name.startswith(("toolchains/e6/", "runtime/zmrobo/e6c/", "resources/zmrobo/e6-c/")):
+        return "e6_c"
+    if name.startswith(("toolchains/ev3/", "runtime/vendor/", "runtime/ev3-python/", "resources/examples/",
                         "resources/brick-examples/", "resources/projects/")):
         return "ev3"
     if name.startswith(("toolchains/", "tools/", "runtime/brick/", "runtime/desktop-prebuilt/")) or (
@@ -116,6 +130,7 @@ def module_for(name):
         "runtime/zmrobo3d/arduino-robot-host.cjs",
         "runtime/zmrobo3d/simulator3d/arduino-uno.cjs",
         "runtime/zmrobo3d/simulator3d/media/physics.cjs",
+        "resources/simulator3d/field-dirt.js",
         "bin/node",
     }:
         return "node"
@@ -235,9 +250,14 @@ def stage_installation(args):
 
 
 def prepare_installer(args, stage):
-    files = sorted(path.relative_to(stage).as_posix() for path in stage.rglob("*") if path.is_file())
-    reset = {"distribution-manifest.json", "robomostalpha.install.ini", "uninstall.exe"}
-    files = [name for name in files if name.casefold() not in reset and not name.startswith("$PLUGINSDIR/")]
+    version = "1.0.0" if args.stable else BETA_VERSION if args.private_beta else VERSION
+    sources = {path.relative_to(stage).as_posix(): path for path in stage.rglob("*") if path.is_file()}
+    license_file = ROOT / "RoboMost-LICENSE.txt"
+    sources[license_file.name] = license_file
+    reset = {"distribution-manifest.json", "robomostalpha.install.ini", "robomostbeta.install.ini", "uninstall.exe"}
+    if args.stable:
+        reset.update({"test_alpha_ru.txt","docs/test_alpha_ru.txt","docs/robomost_0.8.0_beta_changes_ru.md"})
+    files = sorted(name for name in sources if name.casefold() not in reset and not name.startswith("$PLUGINSDIR/"))
     if any(any(c in name for c in '\\:"$') for name in files):
         raise ValueError("A payload name cannot be written as a literal Windows installer path")
     if len({name.casefold() for name in files}) != len(files):
@@ -253,11 +273,11 @@ def prepare_installer(args, stage):
     groups = {"core": []}
     groups.update({module: [] for module in MODULES})
     for name in files:
-        source = stage / name
+        source = sources[name]
         module = module_for(name)
         groups[module].append({"path": name, "size": source.stat().st_size,
                                "sha256": digest(source), "module": module})
-        if module == "core" or not base_url:
+        if args.stable or module == "core" or not base_url:
             target = payload / module / name
             target.parent.mkdir(parents=True, exist_ok=True)
             try:
@@ -283,16 +303,16 @@ def prepare_installer(args, stage):
         includes.append(f"!define COMPONENT_REQUIRED_{module} {required}")
         if base_url:
             package_dir.mkdir(parents=True, exist_ok=True)
-            archive = package_dir / f"robomost-{VERSION}-{module}.zip"
+            archive = package_dir / f"robomost-{version}-{module}.zip"
             with ZipFile(archive, "w", compression=ZIP_DEFLATED, compresslevel=5) as output:
                 for file in records:
-                    output.write(stage / file["path"], file["path"])
+                    output.write(sources[file["path"]], file["path"])
             packages[module] = {"url": base_url + quote(archive.name), "sha256": digest(archive)}
             print(f"{archive} ({archive.stat().st_size} bytes)", flush=True)
     definitions.write_text("\n".join(includes) + "\n", encoding="utf-8")
     plan = args.work / "ComponentPlan.json"
     plan.write_text(json.dumps({
-        "version": VERSION, "installerRevision": INSTALLER_REVISION, "platform": "windows-x86_64",
+        "schema": 1 if args.stable else 0, "version": version, "installerRevision": INSTALLER_REVISION, "platform": "windows-x86_64",
         "selectionMask": SELECTION_ALL, "modules": {module: any_of for module, (any_of, _) in MODULES.items()},
         "requires": {module: required for module, (_, required) in MODULES.items() if required}, "packages": packages,
         "files": sorted((record for group in groups.values() for record in group), key=lambda file: file["path"]),
@@ -318,6 +338,7 @@ def prepare_installer(args, stage):
             raise ValueError("The Microsoft WebView2 bootstrapper does not match the selected download")
         browser_options.append(f"-DWEBVIEW2_SETUP={args.web_bootstrapper}")
     elif (stage / "web-runtime/robomost-runtime-manifest.json").is_file():
+        verify_records(stage / "web-runtime", "robomost-runtime-manifest.json")
         browser_options.append("-DWEBVIEW2_FIXED")
     subprocess.run([args.makensis, "-V3", "-INPUTCHARSET", "UTF8", *browser_options,
         f"-DINSTALLER_FILE={args.output}", f"-DPAYLOAD_DIR={payload}",
@@ -326,6 +347,8 @@ def prepare_installer(args, stage):
         f"-DCOMPONENT_SCRIPT={ROOT / 'scripts/install-components.ps1'}",
         f"-DDESKTOP_RUNTIME_SCRIPT={ROOT / 'scripts/prepare-desktop-runtime.ps1'}",
         *(["-DONLINE_COMPONENTS"] if base_url else []),
+        *(["-DSTABLE_RELEASE"] if args.stable else []),
+        *(["-DPRIVATE_BETA"] if args.private_beta else []),
         str(ROOT / "scripts/RoboMostAlpha.nsi")],
         check=True, env={**os.environ, "TMPDIR": str(temporary)})
     print(f"{args.output} ({args.output.stat().st_size} bytes)\nSHA-256 {digest(args.output)}", flush=True)
@@ -343,9 +366,14 @@ def main():
     browser.add_argument("--web-runtime", type=lambda path: Path(path).resolve())
     browser.add_argument("--web-bootstrapper", type=lambda path: Path(path).resolve())
     browser.add_argument("--web-standalone", type=lambda path: Path(path).resolve())
+    cli.add_argument("--e6-toolchain", type=lambda path: Path(path).resolve(),
+                     help="Staged GNU Arm Embedded Toolchain for Windows")
     cli.add_argument("--qt-tls-backend", type=lambda path: Path(path).resolve())
     cli.add_argument("--component-base-url", help="Build a smaller setup that downloads selected ZIPs from this HTTPS directory")
+    cli.add_argument("--private-beta", action="store_true", help="Build the RoboMost beta setup")
     cli.add_argument("--makensis", default="makensis")
+    cli.add_argument("--stable", action="store_true", help="Package the key-pinned Windows build")
+    cli.add_argument("--stable-build", type=lambda p: Path(p).resolve())
     args = cli.parse_args()
     if args.payload:
         if any((args.build, args.windows_base, args.arduino_bundle, args.qt_tls_backend, args.web_runtime)):
@@ -364,6 +392,22 @@ def main():
             cli.error("pass --payload, or --build, --windows-base and --arduino-bundle together")
         print("Assembling the Windows payload", flush=True)
         stage = stage_installation(args)
+    if args.e6_toolchain:
+        if not (args.e6_toolchain / "bin/arm-none-eabi-gcc.exe").is_file():
+            cli.error("--e6-toolchain must contain the Windows ARM GCC")
+        shutil.copytree(args.e6_toolchain, stage / "toolchains/e6", dirs_exist_ok=True)
+    if args.stable:
+        build = args.stable_build or args.build
+        if args.private_beta or not build or not (build / 'robomost-stable.ready').is_file():
+            cli.error('Stable packaging requires a completed robomost_stable build with the owner public key')
+        if digest(stage/'RoboMost.exe') != digest(build/'RoboMost.exe'):
+            cli.error('The supplied executable does not match the stable build')
+        for helper in ('RoboMostUpdate.exe','RoboMostMaintenance.exe'):
+            if not (stage/helper).exists() or not (stage/helper).samefile(build/helper):
+                shutil.copyfile(build/helper,stage/helper)
+        (stage/'licenses').mkdir(exist_ok=True)
+        if not (stage/'licenses/libsodium.txt').exists() or not (stage/'licenses/libsodium.txt').samefile(ROOT/'licenses/libsodium.txt'):
+            shutil.copyfile(ROOT/'licenses/libsodium.txt',stage/'licenses/libsodium.txt')
     print("Compiling the installer", flush=True)
     prepare_installer(args, stage)
 

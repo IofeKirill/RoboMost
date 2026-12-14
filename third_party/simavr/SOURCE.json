@@ -7,74 +7,81 @@
     "COPYING": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
     "README.md": "8493dede0606e6166737af3dbea26cceae6edaf05bd060671d380a49c80dae1b",
     "sim/sim_utils.h": "65f7886e9f3adbc0874c46c706a8e59f6c7be0ddc6677b06c6570cabaa962e85",
-    "sim/fifo_declare.h": "99ca703c1db1174ced8bf3b115bdd2c9ad04dfa6a650a5bbe5bed1a102fe98cb",
+    "sim/fifo_declare.h": "356cb9520a61ff8c8e9a63e9ecffa1a47e4c0c0fd075601d48a63f4ddbb660f1",
     "sim/sim_core.h": "68b94d59de310283f7ad325c1b742011b02dac19d4be3595be16a8798bc73136",
-    "sim/sim_hex.c": "9cef96fa15918dc9197c084e7edf9ee0d12170e2d5e92f7e2b514172165545be",
-    "sim/avr_eeprom.h": "570f633d23dc1efe234856c3fec3008c646529dbdac8c41e8365dec8c3382bec",
+    "sim/sim_hex.c": "7bae4fe14d56ecd74860f7ae8960fe5499e22bd19c53eb2dc5c6ce75273110d9",
+    "sim/avr_eeprom.h": "109df4b590769fdff1bcf132c277ffbb1381abb33843360504e7c05cd26c7103",
     "sim/avr_lin.c": "c45ac26981a6ea6af505c52de66de8ae19eef9f2918adfe137dcb4035b63c054",
-    "sim/sim_interrupts.c": "b90858de6b96370bd6199e5552d568d2a34b82c86da6eddc1e38a83b0dc3fd07",
-    "sim/avr_spi.c": "dbaf5c8512d38dda306a8033c12d4941876779be1b6277346ada3ab9339a9bd7",
-    "sim/avr_eeprom.c": "cd6a17ea1af23b337f43a4936d63e5f2a00d5e04a16f74568c8aca05778cbcc7",
-    "sim/sim_avr.h": "60b6e0095617e1767460a23b82d5324a0a64392b3d5d078e52c6f919fc38ed7d",
-    "sim/avr_timer.c": "4282c8451438623f2e20a327e7f30df063bb93f022b15dfe5bb393467f13c48b",
-    "sim/avr_twi.c": "56d11b446156eb26b2977d0fb01655071899d94871e35453e7eb204b50a825cb",
-    "sim/avr_extint.c": "16607f394716a903ce003192715dfd724b7d54ebfee34016bf7dec1e9567e0c2",
+    "sim/sim_interrupts.c": "2a3bba8863477ee8af53d504d32aad15da42434989eb4d2ff7973f210dfcac12",
+    "sim/avr_spi.c": "83c2ac4eef54aa6a1c02f5ea13bff7cdf24edfd9bc448014ab0fd2d6ebb8707f",
+    "sim/avr_eeprom.c": "f9d341027931f5fc99b216dc440a4a1c7eef2444f73cb200107c905823b881e8",
+    "sim/sim_avr.h": "3803a8364aaba3d2bc66891e6b37944cbb27d8d7cc24ad497a83f2bad747f290",
+    "sim/avr_timer.c": "5a6f6aad597873a2f19d7689105a8d7cdb134792cbf089bd6161ecd456786b07",
+    "sim/avr_twi.c": "aa8fe09cb171f9f5ee6735b0119da52069dc008dab9f67200102a77f065128c5",
+    "sim/avr_extint.c": "1c68f7e59f68c566fc9fc1e3855ce93d2ceba76c4ab8abbb4639aaa830487f19",
     "sim/sim_cmds.h": "1d2360e0a1af71f28434d29eebe9f5381164d67c9d7865582637bb76b911061b",
-    "sim/avr_twi.h": "76f459a74a5d8acf92f9530edf88cf5706134b8639c39531b99da27393cd60fa",
+    "sim/avr_twi.h": "b044cf72f611d8bd2b39a2c8078f28b149b08d9411ab84f0225ce3e9337f02b1",
     "sim/sim_cycle_timers.h": "32028ad28902bea3603ab7191b8dcc9dee96d974ef57f7209c46299b71f73f2e",
     "sim/sim_irq.c": "cd715cf453941fb04bb2804819dc19a2277bd2672ce58e19da69e31c25295263",
-    "sim/sim_regbit.h": "5deaade30a18e8873e0518b160de081c2bf08e891fca5095786ab720292c07d1",
+    "sim/sim_regbit.h": "00332397892d59a754b5b2341a03d10b45ed255ddcc04b6a918304842d9c5907",
     "sim/sim_elf.c": "b97ba0562fcc4f6812612e0ccf56063ed0eee61eaed9d603e59f6e1988e533c1",
-    "sim/avr_timer.h": "5aef594da9b54ca7f9c8c748c99051c42f701eed9697e95108f9992434094b96",
+    "sim/avr_timer.h": "90ad451b4d8c68c9f73ca5eaf59a68b31bcfaa236ff8b171886dadfcd069c19d",
     "sim/avr_acomp.h": "7e51441e9f76f010aa3eda8edb9ce48422c44ec57faf7bb67350cbf5ef5c5369",
     "sim/run_avr.c": "2e953b80d1b86be39a305662fc0d4abc6b516a56f0278c133db09367a576ae74",
-    "sim/avr_watchdog.c": "c13864d6f21a9e608e500c9f75ad6b9b62d01f8ddf4af049e0a7f92b97c234b9",
+    "sim/avr_watchdog.c": "2f3f1e13c60d0cb3f6e148504cb088f4cddd1d29cdca5eceb98036dff872663f",
     "sim/sim_cmds.c": "c3d6a8d96cb1c18ab0a6be938a52f1e500a7b535c9a73d00f995ba912dbfb56b",
     "sim/sim_time.h": "8e6b5ec4950d93b44a8edd2b4548b6730adb851dbbbb0aa35aa2f5a20928c1d0",
     "sim/sim_elf.h": "6fe0a3c0e70a15f5c859e31843088a55975ff9a657797b80420d05ce97da5c3a",
-    "sim/avr_adc.h": "cc60e9a7102f16ca1350d0e5190cebfc5dc038e341eb495b6211f9cc7193863f",
+    "sim/avr_adc.h": "1ec944f99238ac33af7f4fa8dc6c443dddfc0a67a8eff77527c3ca600fe9937e",
     "sim/sim_irq.h": "ff998093cc888035c3b11e4a92008cf69fd49546f783e376e8d0f02d7b210c17",
-    "sim/avr_uart.c": "f6ec776604f17d863d37e8d8afa15131fae69bcf9a8ab87f8c21e707cede204c",
-    "sim/avr_spi.h": "d55c75486b0567c690b5d8ad42d64f5227d983abffe1dea92a7da7894aca7db2",
+    "sim/avr_uart.c": "d491bad5371e40611e18b70a83e0bca420cac283bb40f880f4d02e721de2c61a",
+    "sim/avr_spi.h": "64e024793380af3456220eefc7c5f27317a5bdb73022a51c46ea64814a0ae687",
     "sim/avr_bitbang.c": "f8c92e26e53ba6acee1be484b054fc2f37731acfdd2a3f8432ad75c9fe4a2ed3",
-    "sim/avr_watchdog.h": "76b72a7595b4b18aea57621d88a60ba145f8be78aab88f38b933a39ad8abe6c6",
+    "sim/avr_watchdog.h": "050166370dd2e272a4d2ab9b0d2bef058fab04ee177f6b461c4b8d7c3048004d",
     "sim/avr_usb.h": "da0674043c1d0fdefc569858a629768ab43ebc6be97818234b89052f53baf947",
     "sim/avr_usb.c": "a7e945dc3e9ba29fc36d705eb47b195dfbea729ea5b702bf247ea85cb3c32d6a",
     "sim/sim_network.h": "50d25bfbfccd7569d873d9ce12ae9b63ce7ffc2e03154baac868aa61e4957cf6",
-    "sim/avr_ioport.c": "50a72e46e0f37e5249fe90b4ddc382f094157a0ac8d80f25bceaf47e389cf179",
+    "sim/avr_ioport.c": "b3241ffbbf2392c65966103398affed1576483afca2623b639df174c5c292f11",
     "sim/sim_gdb.h": "b8b8dcf173f3100d1b0ca7296729c81dfc189244d62566bd99a38307eb62dc5e",
-    "sim/sim_io.c": "cade47983f2572363529690669dac23ef2542139968b1b596991a611ad2c45cd",
-    "sim/sim_interrupts.h": "a1d5b1a6b8a78b72d207774b4cbd1adbaa5b485ecf07893526642f7143222dc1",
-    "sim/avr_flash.c": "3682bc50b0cc2c020f500cf60b40e038c6ce0b0d83b24f3d930b3d982fa7556d",
+    "sim/sim_io.c": "3a47387b288318daa31105f703b4b9565b55f4f2b2cac292334416efc09207e7",
+    "sim/sim_interrupts.h": "acefc795712801ae2e714068e1d733b3494bc36431e6032e8ac3fb43170d4dde",
+    "sim/avr_flash.c": "b2e3d98bb8798e878f663994e11d5e0e2d56b91b3fb51a238b1f4d1e091ffeff",
     "sim/avr_uart.h": "07eb6bd76ed9fc45468bb5b7451cbf2fed80409f9bd00547221c27ccb5f4f119",
     "sim/sim_vcd_file.h": "c602b76612494bfa8f990149d4523dc04c850d37745f4698f0f33e1b2e045013",
-    "sim/sim_avr.c": "0a452e12cfb7c93b11ef092fc19b6a1a18d39b8592376a309c8c51d014fc89f8",
+    "sim/sim_avr.c": "b977e37f2fe30852f0a74ff0a1f1c95eede90d28b362fb11f8489281ea7c31c7",
     "sim/sim_avr_types.h": "c7b0c26a8683235b131297fd466733dbc98dfb83404b0e15a082d9fa1444cede",
     "sim/avr_extint.h": "31f11e254ff112508f8867946f65dadd5208b3ecac6a0d6e2f39654e06112cd6",
-    "sim/avr_acomp.c": "eee49d433c861933f31e4e3ef192bfa8c283a14d449ad272a65dc42f36320d75",
+    "sim/avr_acomp.c": "36148e334f08704501564914abbd7458809cd97f16804884e1131615e8610601",
     "sim/sim_utils.c": "5bc50bf98d42af4c8ffbc17d5954f2782ae489972aa7828b0d681b8efacc1f2d",
-    "sim/avr_ioport.h": "106bce92b52d4abaa2bda1f0a8bf0af9c7a4422c37e68055ba919d54c2030566",
-    "sim/avr_flash.h": "f497a999d41c2d529e6bb5ce205dc3b3f392d67783b1ae5ad0977269c12ca13e",
-    "sim/sim_cycle_timers.c": "3b1b55ae974b85c14ea444e9b5158f490b206cfa92f5b6318453ddb24c50d8f8",
+    "sim/avr_ioport.h": "ecf629f11b10255416d9996f174a93cae982f988ad9285857333c5f1d9d4d97d",
+    "sim/avr_flash.h": "3401d2938884c548df67f79b297a46bfc5b7ca73cbce5186d902860508ee2c91",
+    "sim/sim_cycle_timers.c": "c9df2cc4af2b2bca65cd938dcf3934199067e267326f809c2fd34da06ba044a0",
     "sim/avr_lin.h": "1115c135731a16ca27a9dd3c61eab12119c60bbd22d05c19ef9dc2307322472b",
     "sim/avr_bitbang.h": "a8f37c9191af90cd0e136571112b96ecffd503c0c6f685b2a014844b195543e1",
     "sim/sim_gdb.c": "39ea730ff90e7a8242c1742769883b6145b277d6c78189738a2da2df38c91d81",
-    "sim/sim_core.c": "44fac134b0b00d70d3a23fd63fe3dfdc1de15ee7cc46da1d4cd91eb5abe5457c",
-    "sim/sim_vcd_file.c": "9c298a0135d6621a47ef839e3379ccd80d133174b25f733cbb53569d746736e1",
-    "sim/sim_io.h": "0ebcc19632d244b9889e6d8438db1c2970b58e7d3288470befe7a9676fca2438",
-    "sim/avr_adc.c": "0b5e2aab97117f3f46248cce6b59ffec1849367c12a4e2ecf953c9274e60290d",
+    "sim/sim_core.c": "933dadcd6b3b07acb025e303a7820057b4d8246e7e1bbafab70ddcef93f2c9d2",
+    "sim/sim_vcd_file.c": "b7cf349092efa28f8cfb2d1115cbb2e3da8c405131e7956c674d3d95bae9b357",
+    "sim/sim_io.h": "a7204df30bdd293afb1b2dde3d754e871096bac56313f908b9c2e55f99baec66",
+    "sim/avr_adc.c": "f6a7d7c490fefe91222c40396d93c78196f69d24f80433bb8af310e94386ec95",
     "sim/sim_hex.h": "47409499ea45487dd2754f7b388f0e3b136959726925cbfc1f83d132ca0893d6",
     "cores/sim_core_declare.h": "1b0598aeb222de6e081581f262fd86db0227e908fc36b4df20b0f78d7780db24",
-    "cores/sim_mega2560.h": "ef2a202dcac8fdd19c90f4f01c4a071877ad5ddb33515b5e9907393e04f52275",
-    "cores/sim_megax8.h": "f9bb7df3784e1678dc968ebb620882bc15b20bd363d459f51e508284b059f08a",
+    "cores/sim_mega2560.h": "1298690cbf0f5ea1bc6a129f0be8b2ffe7d632ec24441367faa8c3fc3f8156dd",
+    "cores/sim_megax8.h": "c8dbd9c6d66d516e67fa4c4d308295f3e66a52b7b9dd193f2f1d101715fb08c8",
     "cores/sim_mega2560.c": "1c415d98c03da731ae9a8bab12d84c1b146dc8496ae9031eba61bd3de3bd5bd3",
     "cores/sim_mega328.c": "b58cdb199f8b3c2d1da2240ebb98827fede27af27475eb955f0b151dcd7a5a24",
     "avr-libc/avr/iom328p.h": "3613a1da7610c4afb1f9a774b88e066b5b555a791814ae9b89be84ec1f525837",
     "avr-libc/avr/iom2560.h": "07727c7f618217e8e352f9dcba92bf69eb8e3cdc5b1600596f4afa795394c214",
     "avr-libc/avr/iomxx0_1.h": "00258e30e237a77d290ef0ea7637eba38160cdfad74e89b077180fbb31e59110",
     "sim/avr/avr_mcu_section.h": "26e5442565c86ee41fc534bca483d18d7ab346e13687a58f894dedf268df883a",
-    "cores/sim_megax8.c": "d621fc8a1b538b6bed6c6191f3082129b2c3fd8482a17d8ce22a7afdeacf7cd3",
-    "ROBOMOST_PATCHES.md": "df3b2ac2c92936a1630478c6d721f91b6c54d3285e5886054b014c6585a6c303"
+    "cores/sim_megax8.c": "8590e27b7e9e852eb9b9e0db2a896389666d845584931450944b9ba9a8e35345",
+    "ROBOMOST_PATCHES.md": "43dd1781e516edd8a9bfc559478afb153c98785cd162b4c465c005fee553eb1d",
+    "ROBOMOST_PORT.md": "60eef01ca944309fd18c875dda8344bf07c5e9b1efe34662cfd344c935e1cd04",
+    "port/gdb_disabled.c": "c59c12c03957269f82877ad2dd31b8aa2f4ff35e595c5adadb6a3d7e6f7823b8",
+    "port/sim_core_config.h": "fe94a25c4619558e1384335bfc051def9636c191869f4f5e92cdf9fed17af0cc",
+    "port/sim_core_decl.h": "2a76ed463754a912e6a27ca9846a9b9f5c81eb231fd60407a9b533fbe0f9e41d",
+    "port/win_compat.h": "b511ae6a62028c24fcc596d15e77355b71899d9228e5470131e7c67847a62e1a",
+    "sim/avr_usart.c": "7d54cbe7088aa661d3078219ebc095d96595d0a8d3a4d66d73f7d33ee9a5ac57",
+    "sim/avr_usart.h": "27204515317cbdeae08944d94284e5f9650d550b1a400401690fb670173c81f0"
   },
   "local_modifications": [
     {
@@ -92,6 +99,357 @@
           "path": "sim/avr_extint.h",
           "upstream_sha256": "6858cc3fcd7f4863e8d0bd09f5b9f3d6e8c67e86ae1b2763cd205caca1907e88",
           "sha256": "31f11e254ff112508f8867946f65dadd5208b3ecac6a0d6e2f39654e06112cd6"
+        }
+      ]
+    },
+    {
+      "id": "avr-io-write-one-semantics",
+      "date": "2026-12-08",
+      "description": "Preserve adjacent I/O bits during SBI/CBI and clear only selected timer, external interrupt and pin-change flags.",
+      "note": "ROBOMOST_PATCHES.md",
+      "files": [
+        {
+          "path": "sim/avr_extint.c",
+          "upstream_sha256": "5ac75316823420a55194e6690e1f2e9ba4653dc7c661004fa780b069739fbccd",
+          "previous_sha256": "16607f394716a903ce003192715dfd724b7d54ebfee34016bf7dec1e9567e0c2",
+          "sha256": "5931c4a9276bcc739adeee9ac596b52d0ddfba8cf3f159775aa38d298112cb1d"
+        },
+        {
+          "path": "sim/avr_ioport.c",
+          "upstream_sha256": "50a72e46e0f37e5249fe90b4ddc382f094157a0ac8d80f25bceaf47e389cf179",
+          "previous_sha256": "50a72e46e0f37e5249fe90b4ddc382f094157a0ac8d80f25bceaf47e389cf179",
+          "sha256": "0b2d9b52eeb01444ebd4a40b15e30444de2ad301e3826074c8f0bebfed16aed7"
+        },
+        {
+          "path": "sim/avr_timer.c",
+          "upstream_sha256": "4282c8451438623f2e20a327e7f30df063bb93f022b15dfe5bb393467f13c48b",
+          "previous_sha256": "4282c8451438623f2e20a327e7f30df063bb93f022b15dfe5bb393467f13c48b",
+          "sha256": "fe160ab51ae1669ced5184c177f583907f256a1efa2928159e95f468baed351e"
+        },
+        {
+          "path": "sim/sim_avr.h",
+          "upstream_sha256": "60b6e0095617e1767460a23b82d5324a0a64392b3d5d078e52c6f919fc38ed7d",
+          "previous_sha256": "60b6e0095617e1767460a23b82d5324a0a64392b3d5d078e52c6f919fc38ed7d",
+          "sha256": "d77855bce2fc4dfdceb367a1d6067c3d234282f38afccf3737fac514bb428f7d"
+        },
+        {
+          "path": "sim/sim_core.c",
+          "upstream_sha256": "44fac134b0b00d70d3a23fd63fe3dfdc1de15ee7cc46da1d4cd91eb5abe5457c",
+          "previous_sha256": "d22a0c785bec4ba242779913d7989339571e65163ac9e21caae7be9d37bb4375",
+          "sha256": "e4b7c4a29e2a11eb4322858609a6f45e9054f0e04eabf860c15ab8258a317f7e"
+        },
+        {
+          "path": "sim/sim_interrupts.c",
+          "upstream_sha256": "b90858de6b96370bd6199e5552d568d2a34b82c86da6eddc1e38a83b0dc3fd07",
+          "previous_sha256": "b01715116ac0262f14496624ad01345540883a59ea157f64cdabc1763aeb0650",
+          "sha256": "06e51cfa9bd9eb7a592efef31d8f8cb198a93c5b1aa6c4fdd3219b7bea9d1936"
+        },
+        {
+          "path": "sim/sim_interrupts.h",
+          "upstream_sha256": "a1d5b1a6b8a78b72d207774b4cbd1adbaa5b485ecf07893526642f7143222dc1",
+          "previous_sha256": "a1d5b1a6b8a78b72d207774b4cbd1adbaa5b485ecf07893526642f7143222dc1",
+          "sha256": "acefc795712801ae2e714068e1d733b3494bc36431e6032e8ac3fb43170d4dde"
+        },
+        {
+          "path": "sim/sim_io.c",
+          "upstream_sha256": "cade47983f2572363529690669dac23ef2542139968b1b596991a611ad2c45cd",
+          "previous_sha256": "1d99d64ff3cac551325a042521abfd7d1d7687128f7901f47e40d2e23033e659",
+          "sha256": "3a47387b288318daa31105f703b4b9565b55f4f2b2cac292334416efc09207e7"
+        },
+        {
+          "path": "sim/sim_io.h",
+          "upstream_sha256": "0ebcc19632d244b9889e6d8438db1c2970b58e7d3288470befe7a9676fca2438",
+          "previous_sha256": "0ebcc19632d244b9889e6d8438db1c2970b58e7d3288470befe7a9676fca2438",
+          "sha256": "a7204df30bdd293afb1b2dde3d754e871096bac56313f908b9c2e55f99baec66"
+        }
+      ]
+    },
+    {
+      "id": "atmega328p-device-timing-and-peripherals",
+      "date": "2026-12-08",
+      "description": "Emulate clock changes, GPIO multiplexing, SPI pins, sleep and interrupt timing, timer and ADC gates, and EEPROM programming.",
+      "note": "ROBOMOST_PATCHES.md",
+      "files": [
+        {
+          "path": "cores/sim_mega2560.h",
+          "upstream_sha256": "ef2a202dcac8fdd19c90f4f01c4a071877ad5ddb33515b5e9907393e04f52275",
+          "previous_sha256": "ef2a202dcac8fdd19c90f4f01c4a071877ad5ddb33515b5e9907393e04f52275",
+          "sha256": "1298690cbf0f5ea1bc6a129f0be8b2ffe7d632ec24441367faa8c3fc3f8156dd"
+        },
+        {
+          "path": "cores/sim_megax8.c",
+          "upstream_sha256": "d621fc8a1b538b6bed6c6191f3082129b2c3fd8482a17d8ce22a7afdeacf7cd3",
+          "previous_sha256": "d621fc8a1b538b6bed6c6191f3082129b2c3fd8482a17d8ce22a7afdeacf7cd3",
+          "sha256": "1814b51ccd88c91b2ee9e7ee96e06520e159e79734ff7488297e9a6ae1e4f7ef"
+        },
+        {
+          "path": "cores/sim_megax8.h",
+          "upstream_sha256": "f9bb7df3784e1678dc968ebb620882bc15b20bd363d459f51e508284b059f08a",
+          "previous_sha256": "f9bb7df3784e1678dc968ebb620882bc15b20bd363d459f51e508284b059f08a",
+          "sha256": "072ed104ccf22494f38949c2ed214dcc4295ee174382aef9e5afd5d358ded7a9"
+        },
+        {
+          "path": "sim/avr_adc.c",
+          "upstream_sha256": "0b5e2aab97117f3f46248cce6b59ffec1849367c12a4e2ecf953c9274e60290d",
+          "previous_sha256": "eab7491af1a8ae0a09214834604ddbf8a3249a63c36a1d6f218b01aff4b0dc92",
+          "sha256": "e84654a9bfbbeacc0c228f5164b2b1a18e0c1f85d1d681f62d0bb7d71a796b60"
+        },
+        {
+          "path": "sim/avr_adc.h",
+          "upstream_sha256": "cc60e9a7102f16ca1350d0e5190cebfc5dc038e341eb495b6211f9cc7193863f",
+          "previous_sha256": "cc60e9a7102f16ca1350d0e5190cebfc5dc038e341eb495b6211f9cc7193863f",
+          "sha256": "a609076f70c9a777a83bc820d7efe20704738c5e89293ff173e5bd1946efd5bb"
+        },
+        {
+          "path": "sim/avr_eeprom.c",
+          "upstream_sha256": "cd6a17ea1af23b337f43a4936d63e5f2a00d5e04a16f74568c8aca05778cbcc7",
+          "previous_sha256": "cd6a17ea1af23b337f43a4936d63e5f2a00d5e04a16f74568c8aca05778cbcc7",
+          "sha256": "bddd72eb5db54a24f189cdcedcbef86d3ae92fcf3d3132e6492c621b2e41c9e0"
+        },
+        {
+          "path": "sim/avr_eeprom.h",
+          "upstream_sha256": "570f633d23dc1efe234856c3fec3008c646529dbdac8c41e8365dec8c3382bec",
+          "previous_sha256": "570f633d23dc1efe234856c3fec3008c646529dbdac8c41e8365dec8c3382bec",
+          "sha256": "109df4b590769fdff1bcf132c277ffbb1381abb33843360504e7c05cd26c7103"
+        },
+        {
+          "path": "sim/avr_extint.c",
+          "upstream_sha256": "5ac75316823420a55194e6690e1f2e9ba4653dc7c661004fa780b069739fbccd",
+          "previous_sha256": "5931c4a9276bcc739adeee9ac596b52d0ddfba8cf3f159775aa38d298112cb1d",
+          "sha256": "1c68f7e59f68c566fc9fc1e3855ce93d2ceba76c4ab8abbb4639aaa830487f19"
+        },
+        {
+          "path": "sim/avr_ioport.c",
+          "upstream_sha256": "50a72e46e0f37e5249fe90b4ddc382f094157a0ac8d80f25bceaf47e389cf179",
+          "previous_sha256": "0b2d9b52eeb01444ebd4a40b15e30444de2ad301e3826074c8f0bebfed16aed7",
+          "sha256": "b3241ffbbf2392c65966103398affed1576483afca2623b639df174c5c292f11"
+        },
+        {
+          "path": "sim/avr_ioport.h",
+          "upstream_sha256": "106bce92b52d4abaa2bda1f0a8bf0af9c7a4422c37e68055ba919d54c2030566",
+          "previous_sha256": "106bce92b52d4abaa2bda1f0a8bf0af9c7a4422c37e68055ba919d54c2030566",
+          "sha256": "c13bb13262a7284211e82d71b483e26a01a265f7bd4e65bc4efb592914eff090"
+        },
+        {
+          "path": "sim/avr_spi.c",
+          "upstream_sha256": "dbaf5c8512d38dda306a8033c12d4941876779be1b6277346ada3ab9339a9bd7",
+          "previous_sha256": "dbaf5c8512d38dda306a8033c12d4941876779be1b6277346ada3ab9339a9bd7",
+          "sha256": "83c2ac4eef54aa6a1c02f5ea13bff7cdf24edfd9bc448014ab0fd2d6ebb8707f"
+        },
+        {
+          "path": "sim/avr_spi.h",
+          "upstream_sha256": "d55c75486b0567c690b5d8ad42d64f5227d983abffe1dea92a7da7894aca7db2",
+          "previous_sha256": "d55c75486b0567c690b5d8ad42d64f5227d983abffe1dea92a7da7894aca7db2",
+          "sha256": "64e024793380af3456220eefc7c5f27317a5bdb73022a51c46ea64814a0ae687"
+        },
+        {
+          "path": "sim/avr_timer.c",
+          "upstream_sha256": "4282c8451438623f2e20a327e7f30df063bb93f022b15dfe5bb393467f13c48b",
+          "previous_sha256": "fe160ab51ae1669ced5184c177f583907f256a1efa2928159e95f468baed351e",
+          "sha256": "945f3b4775b4550e6656fe91b7501fc4d8aaf144f31ee726343c20542c12c290"
+        },
+        {
+          "path": "sim/avr_timer.h",
+          "upstream_sha256": "5aef594da9b54ca7f9c8c748c99051c42f701eed9697e95108f9992434094b96",
+          "previous_sha256": "5aef594da9b54ca7f9c8c748c99051c42f701eed9697e95108f9992434094b96",
+          "sha256": "0b131d2c4a7373caf6025240709ba8fd9713831f0092481f03649ddccc269b0a"
+        },
+        {
+          "path": "sim/avr_watchdog.c",
+          "upstream_sha256": "c13864d6f21a9e608e500c9f75ad6b9b62d01f8ddf4af049e0a7f92b97c234b9",
+          "previous_sha256": "c13864d6f21a9e608e500c9f75ad6b9b62d01f8ddf4af049e0a7f92b97c234b9",
+          "sha256": "1402dc4bd004189ac8931f2e35c0b90569751d58bed346822f3339deb6fa3051"
+        },
+        {
+          "path": "sim/avr_watchdog.h",
+          "upstream_sha256": "76b72a7595b4b18aea57621d88a60ba145f8be78aab88f38b933a39ad8abe6c6",
+          "previous_sha256": "76b72a7595b4b18aea57621d88a60ba145f8be78aab88f38b933a39ad8abe6c6",
+          "sha256": "050166370dd2e272a4d2ab9b0d2bef058fab04ee177f6b461c4b8d7c3048004d"
+        },
+        {
+          "path": "sim/sim_avr.c",
+          "upstream_sha256": "0a452e12cfb7c93b11ef092fc19b6a1a18d39b8592376a309c8c51d014fc89f8",
+          "previous_sha256": "e90be0371b3bb1bee4406d06cd86eed7865ee91e56e84a8c9fb563a45ea5ba28",
+          "sha256": "2183084e9cd4f1110b4e53fb79c1db4b760d32b7289c0ae1bdf2cf79482df091"
+        },
+        {
+          "path": "sim/sim_avr.h",
+          "upstream_sha256": "60b6e0095617e1767460a23b82d5324a0a64392b3d5d078e52c6f919fc38ed7d",
+          "previous_sha256": "d77855bce2fc4dfdceb367a1d6067c3d234282f38afccf3737fac514bb428f7d",
+          "sha256": "c4be4a3b4da5acce6a82637017ba543b198d62f9ff77e7dd4892fe70fd81574a"
+        },
+        {
+          "path": "sim/sim_core.c",
+          "upstream_sha256": "44fac134b0b00d70d3a23fd63fe3dfdc1de15ee7cc46da1d4cd91eb5abe5457c",
+          "previous_sha256": "e4b7c4a29e2a11eb4322858609a6f45e9054f0e04eabf860c15ab8258a317f7e",
+          "sha256": "a12c643aeaabee09f5696f0f2d35889a19b18f929a90d042c20e66060ea9dd66"
+        },
+        {
+          "path": "sim/sim_interrupts.c",
+          "upstream_sha256": "b90858de6b96370bd6199e5552d568d2a34b82c86da6eddc1e38a83b0dc3fd07",
+          "previous_sha256": "06e51cfa9bd9eb7a592efef31d8f8cb198a93c5b1aa6c4fdd3219b7bea9d1936",
+          "sha256": "fc6469d1969d3fe8e6f765da72e9633027334fa2f9176de1d5f9f1770512e3f8"
+        }
+      ]
+    },
+    {
+      "id": "atmega328p-pin-protocols-reset-boot-async",
+      "date": "2026-12-08",
+      "description": "Pin-level USART and TWI, power and wake behavior, boot Flash, ADC auto triggers and asynchronous Timer2 synchronization.",
+      "note": "ROBOMOST_PATCHES.md",
+      "files": [
+        {
+          "path": "ROBOMOST_PATCHES.md",
+          "sha256": "43dd1781e516edd8a9bfc559478afb153c98785cd162b4c465c005fee553eb1d",
+          "previous_sha256": "2b5643abae626d4efe6d4da55f3bf92cfb546d23bbceceb681e553c06378c0dc"
+        },
+        {
+          "path": "ROBOMOST_PORT.md",
+          "sha256": "60eef01ca944309fd18c875dda8344bf07c5e9b1efe34662cfd344c935e1cd04"
+        },
+        {
+          "path": "cores/sim_megax8.c",
+          "sha256": "8590e27b7e9e852eb9b9e0db2a896389666d845584931450944b9ba9a8e35345",
+          "previous_sha256": "1814b51ccd88c91b2ee9e7ee96e06520e159e79734ff7488297e9a6ae1e4f7ef"
+        },
+        {
+          "path": "cores/sim_megax8.h",
+          "sha256": "c8dbd9c6d66d516e67fa4c4d308295f3e66a52b7b9dd193f2f1d101715fb08c8",
+          "previous_sha256": "072ed104ccf22494f38949c2ed214dcc4295ee174382aef9e5afd5d358ded7a9"
+        },
+        {
+          "path": "port/gdb_disabled.c",
+          "sha256": "c59c12c03957269f82877ad2dd31b8aa2f4ff35e595c5adadb6a3d7e6f7823b8"
+        },
+        {
+          "path": "port/sim_core_config.h",
+          "sha256": "fe94a25c4619558e1384335bfc051def9636c191869f4f5e92cdf9fed17af0cc"
+        },
+        {
+          "path": "port/sim_core_decl.h",
+          "sha256": "2a76ed463754a912e6a27ca9846a9b9f5c81eb231fd60407a9b533fbe0f9e41d"
+        },
+        {
+          "path": "port/win_compat.h",
+          "sha256": "b511ae6a62028c24fcc596d15e77355b71899d9228e5470131e7c67847a62e1a"
+        },
+        {
+          "path": "sim/avr_acomp.c",
+          "sha256": "36148e334f08704501564914abbd7458809cd97f16804884e1131615e8610601",
+          "previous_sha256": "eee49d433c861933f31e4e3ef192bfa8c283a14d449ad272a65dc42f36320d75"
+        },
+        {
+          "path": "sim/avr_adc.c",
+          "sha256": "f6a7d7c490fefe91222c40396d93c78196f69d24f80433bb8af310e94386ec95",
+          "previous_sha256": "e84654a9bfbbeacc0c228f5164b2b1a18e0c1f85d1d681f62d0bb7d71a796b60"
+        },
+        {
+          "path": "sim/avr_adc.h",
+          "sha256": "1ec944f99238ac33af7f4fa8dc6c443dddfc0a67a8eff77527c3ca600fe9937e",
+          "previous_sha256": "a609076f70c9a777a83bc820d7efe20704738c5e89293ff173e5bd1946efd5bb"
+        },
+        {
+          "path": "sim/avr_eeprom.c",
+          "sha256": "f9d341027931f5fc99b216dc440a4a1c7eef2444f73cb200107c905823b881e8",
+          "previous_sha256": "bddd72eb5db54a24f189cdcedcbef86d3ae92fcf3d3132e6492c621b2e41c9e0"
+        },
+        {
+          "path": "sim/avr_flash.c",
+          "sha256": "b2e3d98bb8798e878f663994e11d5e0e2d56b91b3fb51a238b1f4d1e091ffeff",
+          "previous_sha256": "3682bc50b0cc2c020f500cf60b40e038c6ce0b0d83b24f3d930b3d982fa7556d"
+        },
+        {
+          "path": "sim/avr_flash.h",
+          "sha256": "3401d2938884c548df67f79b297a46bfc5b7ca73cbce5186d902860508ee2c91",
+          "previous_sha256": "f497a999d41c2d529e6bb5ce205dc3b3f392d67783b1ae5ad0977269c12ca13e"
+        },
+        {
+          "path": "sim/avr_ioport.h",
+          "sha256": "ecf629f11b10255416d9996f174a93cae982f988ad9285857333c5f1d9d4d97d",
+          "previous_sha256": "c13bb13262a7284211e82d71b483e26a01a265f7bd4e65bc4efb592914eff090"
+        },
+        {
+          "path": "sim/avr_timer.c",
+          "sha256": "5a6f6aad597873a2f19d7689105a8d7cdb134792cbf089bd6161ecd456786b07",
+          "previous_sha256": "945f3b4775b4550e6656fe91b7501fc4d8aaf144f31ee726343c20542c12c290"
+        },
+        {
+          "path": "sim/avr_timer.h",
+          "sha256": "90ad451b4d8c68c9f73ca5eaf59a68b31bcfaa236ff8b171886dadfcd069c19d",
+          "previous_sha256": "0b131d2c4a7373caf6025240709ba8fd9713831f0092481f03649ddccc269b0a"
+        },
+        {
+          "path": "sim/avr_twi.c",
+          "sha256": "aa8fe09cb171f9f5ee6735b0119da52069dc008dab9f67200102a77f065128c5",
+          "previous_sha256": "56d11b446156eb26b2977d0fb01655071899d94871e35453e7eb204b50a825cb"
+        },
+        {
+          "path": "sim/avr_twi.h",
+          "sha256": "b044cf72f611d8bd2b39a2c8078f28b149b08d9411ab84f0225ce3e9337f02b1",
+          "previous_sha256": "76f459a74a5d8acf92f9530edf88cf5706134b8639c39531b99da27393cd60fa"
+        },
+        {
+          "path": "sim/avr_uart.c",
+          "sha256": "d491bad5371e40611e18b70a83e0bca420cac283bb40f880f4d02e721de2c61a",
+          "previous_sha256": "f6ec776604f17d863d37e8d8afa15131fae69bcf9a8ab87f8c21e707cede204c"
+        },
+        {
+          "path": "sim/avr_usart.c",
+          "sha256": "7d54cbe7088aa661d3078219ebc095d96595d0a8d3a4d66d73f7d33ee9a5ac57"
+        },
+        {
+          "path": "sim/avr_usart.h",
+          "sha256": "27204515317cbdeae08944d94284e5f9650d550b1a400401690fb670173c81f0"
+        },
+        {
+          "path": "sim/avr_watchdog.c",
+          "sha256": "2f3f1e13c60d0cb3f6e148504cb088f4cddd1d29cdca5eceb98036dff872663f",
+          "previous_sha256": "1402dc4bd004189ac8931f2e35c0b90569751d58bed346822f3339deb6fa3051"
+        },
+        {
+          "path": "sim/fifo_declare.h",
+          "sha256": "356cb9520a61ff8c8e9a63e9ecffa1a47e4c0c0fd075601d48a63f4ddbb660f1",
+          "previous_sha256": "99ca703c1db1174ced8bf3b115bdd2c9ad04dfa6a650a5bbe5bed1a102fe98cb"
+        },
+        {
+          "path": "sim/sim_avr.c",
+          "sha256": "b977e37f2fe30852f0a74ff0a1f1c95eede90d28b362fb11f8489281ea7c31c7",
+          "previous_sha256": "2183084e9cd4f1110b4e53fb79c1db4b760d32b7289c0ae1bdf2cf79482df091"
+        },
+        {
+          "path": "sim/sim_avr.h",
+          "sha256": "3803a8364aaba3d2bc66891e6b37944cbb27d8d7cc24ad497a83f2bad747f290",
+          "previous_sha256": "c4be4a3b4da5acce6a82637017ba543b198d62f9ff77e7dd4892fe70fd81574a"
+        },
+        {
+          "path": "sim/sim_core.c",
+          "sha256": "933dadcd6b3b07acb025e303a7820057b4d8246e7e1bbafab70ddcef93f2c9d2",
+          "previous_sha256": "a12c643aeaabee09f5696f0f2d35889a19b18f929a90d042c20e66060ea9dd66"
+        },
+        {
+          "path": "sim/sim_cycle_timers.c",
+          "sha256": "c9df2cc4af2b2bca65cd938dcf3934199067e267326f809c2fd34da06ba044a0",
+          "previous_sha256": "3b1b55ae974b85c14ea444e9b5158f490b206cfa92f5b6318453ddb24c50d8f8"
+        },
+        {
+          "path": "sim/sim_hex.c",
+          "sha256": "7bae4fe14d56ecd74860f7ae8960fe5499e22bd19c53eb2dc5c6ce75273110d9",
+          "previous_sha256": "9cef96fa15918dc9197c084e7edf9ee0d12170e2d5e92f7e2b514172165545be"
+        },
+        {
+          "path": "sim/sim_interrupts.c",
+          "sha256": "2a3bba8863477ee8af53d504d32aad15da42434989eb4d2ff7973f210dfcac12",
+          "previous_sha256": "fc6469d1969d3fe8e6f765da72e9633027334fa2f9176de1d5f9f1770512e3f8"
+        },
+        {
+          "path": "sim/sim_regbit.h",
+          "sha256": "00332397892d59a754b5b2341a03d10b45ed255ddcc04b6a918304842d9c5907",
+          "previous_sha256": "5deaade30a18e8873e0518b160de081c2bf08e891fca5095786ab720292c07d1"
+        },
+        {
+          "path": "sim/sim_vcd_file.c",
+          "sha256": "b7cf349092efa28f8cfb2d1115cbb2e3da8c405131e7956c674d3d95bae9b357",
+          "previous_sha256": "9c298a0135d6621a47ef839e3379ccd80d133174b25f733cbb53569d746736e1"
         }
       ]
     }

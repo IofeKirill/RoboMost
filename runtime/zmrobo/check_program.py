@@ -1,9 +1,12 @@
 """Parse a program without importing or running user code; UTF-8 JSON in/out."""
 import ast
+import builtins
+import dis
 import json
 import sys
 from difflib import get_close_matches
 from pathlib import Path
+from types import CodeType
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'simulator'))
 from error_help import explain
@@ -103,10 +106,68 @@ def check_command(names, module, name, lines, line, start, end):
     return [report(lines, line, start, end, message)]
 
 
+def undefined_names(code, tree, lines):
+    # A star import or dynamic execution can supply names unavailable to the editor.
+    nodes = list(ast.walk(tree))
+    for node in nodes:
+        if isinstance(node, ast.ImportFrom) and any(item.name == '*' for item in node.names):
+            return []
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == 'exec':
+            return []
+
+    # The compiler already distinguishes locals, globals and captured variables,
+    # including inside lambdas, classes and comprehensions. Inspect only loads
+    # that must resolve against a namespace, without running any bytecode.
+    scopes = [code]
+    for scope in scopes:
+        scopes.extend(item for item in scope.co_consts if isinstance(item, CodeType))
+    instructions = [list(dis.get_instructions(scope)) for scope in scopes]
+    module_names = set(vars(builtins)) | {'__file__', '__builtins__', '__package__', '__spec__',
+                                         '__loader__', '__cached__', '__doc__'}
+    module_names.update(item.argval for item in instructions[0] if item.opname == 'STORE_NAME')
+    module_names.update(item.argval for scope in instructions for item in scope
+                        if item.opname == 'STORE_GLOBAL')
+
+    # Restrict diagnostics to names in the source. The compiler can also emit
+    # synthetic loads such as __annotations__ in an annotated assignment.
+    locations = {}
+    for node in nodes:
+        if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load):
+            locations.setdefault((node.lineno, node.id), set()).add((node.col_offset, node.end_col_offset))
+
+    unresolved = set()
+    for scope in instructions:
+        local_names = {item.argval for item in scope if item.opname == 'STORE_NAME'}
+        line = None
+        for item in scope:
+            line = item.starts_line or line
+            if item.opname not in ('LOAD_GLOBAL', 'LOAD_NAME') or item.argval in module_names:
+                continue
+            if item.opname == 'LOAD_NAME' and item.argval in local_names:
+                continue
+            position = getattr(item, 'positions', None)
+            if position:
+                columns = position.col_offset, position.end_col_offset
+                if columns in locations.get((position.lineno, item.argval), ()):
+                    unresolved.add((position.lineno, *columns, item.argval))
+            # Before Python 3.11, use the AST range if the line has one match.
+            elif len(locations.get((line, item.argval), ())) == 1:
+                start, end = next(iter(locations[line, item.argval]))
+                unresolved.add((line, start, end, item.argval))
+
+    diagnostics = []
+    for line, start_byte, end_byte, name in sorted(unresolved)[:50]:
+        text = lines[line - 1].encode('utf-8')
+        start = len(text[:start_byte].decode('utf-8'))
+        end = len(text[:end_byte].decode('utf-8'))
+        diagnostics.append(report(lines, line, start, end, f'Имя «{name}» не определено.'))
+    return diagnostics
+
+
 def live_diagnostics(source, filename, commands):
     lines = source.split('\n')
     try:
-        compile(source, filename, 'exec')
+        code = compile(source, filename, 'exec', dont_inherit=True, optimize=0)
     except SyntaxError as error:
         detail = explain(error, filename)
         line = max(1, min(error.lineno or 1, len(lines)))
@@ -114,9 +175,11 @@ def live_diagnostics(source, filename, commands):
         end = ((getattr(error, 'end_offset', None) or 0) - 1
                if getattr(error, 'end_lineno', line) == line else len(lines[line - 1]))
         return [report(lines, line, start, end, detail['message'] + '\n' + detail['hint'])]
-    if not commands:
-        return []
-    return command_diagnostics(ast.parse(source, filename), lines, commands)
+    tree = ast.parse(source, filename)
+    missing = undefined_names(code, tree, lines)
+    if commands:
+        missing.extend(command_diagnostics(tree, lines, commands))
+    return missing[:50]
 
 
 if hasattr(sys.stdin, 'reconfigure'):

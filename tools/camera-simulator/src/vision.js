@@ -186,14 +186,13 @@ export class VisionCamera{
   frame.targets=list.filter(t=>this.mode===12?['object','can','cube','ball','image'].includes(t.kind):t.kind===expected)
    .map(t=>({...t,id:kind?this.findLearned(kind,t):Number(t.value)}))
    .filter(t=>this.mode===3?/^\d+$/.test(t.value)&&t.id<=237:
-    this.mode===4?this.parameter===0||colorSlot(t)+1===this.parameter:
+    this.mode===4?colorSlot(t)===this.parameter:
     this.mode===6||this.mode===10||this.mode===12||
     integer(t.id,1,({7:3,8:10,11:3,13:5})[this.mode]||255));
   const target=frame.targets.sort((a,b)=>b.width*b.height-a.width*a.height)[0];
   if(!target)return;
   const [x,y,, ,size]=this.numeric(target);
-  if(this.mode===4)frame.data=[x,y];
-  else if(this.mode===6)frame.data=[x,y,size];
+  if(this.mode===4||this.mode===6)frame.data=[x,y,size];
   else if(this.mode===7)frame.data=[target.id];
   else if(this.mode===12)frame.data=[target.id!=null?target.id-1:0];
   else frame.data=[target.id??0,x,y,this.mode===8?Math.round(target.width*240):size];

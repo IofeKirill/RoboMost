@@ -5,6 +5,7 @@
 #include <QJsonObject>
 #include <QTimer>
 #include <functional>
+#include "SimulationClock.h"
 
 namespace studio { namespace arduino {
 // The GPL simavr helper runs in its own process. The application exchanges only
@@ -34,7 +35,9 @@ public:
     // Optional idle sampling for autonomous sensors. Zero keeps edge-only IO;
     // otherwise invoke IO at this MCU-cycle interval even when outputs are quiet.
     void setIoQuantum(quint64 cycles);
-    void start(const QString &elfPath, const QString &boardId);
+    void start(const QString &elfPath, const QString &boardId,
+               quint64 frequencyHz = SimulationClock::Frequency);
+    quint64 frequencyHz() const { return frequencyHz_; }
     void advance(quint64 cycles, const QMap<QString, double> &inputs = {}, bool allowPartial = false);
     void writeSerial(const QByteArray &data);
     void stop();
@@ -54,6 +57,7 @@ private:
     int i2cRequests_ = 0;
     int ioRequests_ = 0;
     quint64 ioQuantumCycles_ = 0;
+    quint64 frequencyHz_ = SimulationClock::Frequency;
     quint64 stepProcessedCycles_ = 0;
     quint64 lastStepTotalCycles_ = 0;
     quint64 requestedStepCycles_ = 0;

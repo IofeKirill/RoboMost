@@ -17,8 +17,10 @@ class BlocksEditor : public QWidget {
 public:
     explicit BlocksEditor(QWidget *parent = nullptr);
     static QJsonObject emptyProject(const QString &controller = QStringLiteral("EV3"));
-    static QJsonObject emptyDiagram(const QString &controller = QStringLiteral("EV3"));
+    static QJsonObject emptyDiagram(const QString &controller = QStringLiteral("EV3"),
+                                    const QString &spikeProfile = {});
     static bool validateProject(const QJsonObject &project, QString *error = nullptr);
+    static QString assetDirectory();
 
     void setProject(const QJsonObject &project);
     QJsonObject project() const;
@@ -28,11 +30,15 @@ public:
     bool isActive() const;
     void setRobotConfiguration(const QJsonObject &robot);
     void setProgramPortNames(const QJsonObject &names);
+    void setDeviceConfiguration(const QJsonObject &configuration);
     void setInitialSensorModes(const QJsonObject &modes);
     void setDarkTheme(bool dark, bool blue = false);
     void setDeviceConnected(bool connected, const QString &name = {});
     void setBusy(bool busy, const QString &text = {});
     QString cppSource() const;
+    QString ev3Source(const QString &language, QString *error) const;
+    QString e6CSource(QString *error) const;
+    QJsonObject ev3Configuration() const;
     QStringList errors() const;
     bool isReady() const;
     bool flush(QString *error = nullptr, int timeoutMs = 2500);
@@ -50,6 +56,7 @@ signals:
     void generatedCodeChanged(const QString &source);
     void compileRequested(const QString &source);
     void uploadRequested(const QString &source);
+    void ev3UploadMenuRequested();
     void open2DRequested(const QString &source);
     void run2DRequested(const QString &source);
     void fileActionRequested(const QString &action);
@@ -68,9 +75,9 @@ protected:
 private:
     QJsonObject robotForGenerator() const;
     void receive(const QJsonObject &message);
+    void transferSubprogram(const QString &action, const QJsonObject &subprogram, quint64 revision);
     void synchronize();
     void showFailure(const QString &message);
-    QString assetDirectory() const;
 
     BlocksWebView *m_view = nullptr;
     QWidget *m_statusPage = nullptr;

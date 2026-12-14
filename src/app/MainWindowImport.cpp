@@ -1,4 +1,6 @@
+#include "Localization.h"
 #include "MainWindow.h"
+#include "ControllerProfile.h"
 #include "ProjectImport.h"
 #include "UserPaths.h"
 #include "../blocks/BlocksEditor.h"
@@ -7,7 +9,9 @@
 #include <QtWidgets>
 #include <QCryptographicHash>
 #include <QEventLoop>
+#include <QSaveFile>
 #include <QScopedValueRollback>
+#include <optional>
 
 namespace studio {
 namespace {
@@ -21,23 +25,69 @@ QByteArray diagramSourceDigest(const QString &path) {
     QCryptographicHash hash(QCryptographicHash::Sha256);
     return source.open(QIODevice::ReadOnly) && hash.addData(&source) ? hash.result() : QByteArray{};
 }
+
+QByteArray ev3DiagramGeneratorDigest() {
+    const auto assets = BlocksEditor::assetDirectory();
+    if (assets.isEmpty())
+        return {};
+    const QDir directory(assets);
+    QCryptographicHash hash(QCryptographicHash::Sha256);
+    hash.addData(QCoreApplication::applicationVersion().toUtf8());
+    for (const auto *name : {"diagram.html", "ev3-diagram.js", "ev3-diagram-generator.js",
+                             "ev3-diagram-expressions.js", "ev3-catalog.js", "ev3-blocks.js"}) {
+        const auto digest = diagramSourceDigest(directory.filePath(QString::fromLatin1(name)));
+        if (digest.isEmpty())
+            return {};
+        hash.addData(digest);
+    }
+    return hash.result();
+}
+
+QByteArray ev3DiagramBuildKey(const QByteArray &inputs, const QByteArray &generator) {
+    return generator.isEmpty() ? QByteArray{} :
+           QCryptographicHash::hash(inputs + generator, QCryptographicHash::Sha256);
+}
+
+QByteArray preparedDiagramSourceDigest(const QString &path, const QByteArray &key) {
+    QFile manifest(path + ".diagram-build.json");
+    if (key.isEmpty() || !manifest.open(QIODevice::ReadOnly))
+        return {};
+    const auto proof = QJsonDocument::fromJson(manifest.readAll()).object();
+    if (proof.value("version").toInt() != 1 || proof.value("key").toString().toLatin1() != key.toHex())
+        return {};
+    const auto digest = diagramSourceDigest(path);
+    return digest.toHex() == proof.value("sourceSha256").toString().toLatin1() ? digest : QByteArray{};
+}
+
+void savePreparedDiagramProof(const QString &path, const QByteArray &key, const QByteArray &sourceDigest) {
+    if (key.isEmpty())
+        return;
+    const QJsonObject proof{{"version", 1}, {"key", QString::fromLatin1(key.toHex())},
+                            {"sourceSha256", QString::fromLatin1(sourceDigest.toHex())}};
+    const auto bytes = QJsonDocument(proof).toJson(QJsonDocument::Compact);
+    QSaveFile manifest(path + ".diagram-build.json");
+    // The prepared source is already saved. An unwritable cache must not
+    // prevent the current compilation.
+    if (manifest.open(QIODevice::WriteOnly) && manifest.write(bytes) == bytes.size())
+        manifest.commit();
+}
 }
 
 void MainWindow::addProjectToScene(const QString &selectedPath) {
     if (waterWorkspaceActive()) return;
     if (m_running || buildBusy()) {
-        statusBar()->showMessage("Останови выполнение перед добавлением проекта.", 5000);
+        statusBar()->showMessage(studio::Localization::text("Останови выполнение перед добавлением проекта."), 5000);
         return;
     }
     auto path = selectedPath;
     if (path.isEmpty())
-        path = QFileDialog::getOpenFileName(this, "Добавить роботов из проекта", UserPaths::programDirectory(),
-            "Проекты и программы (*.robomost *.ev3project *.zmblocks *.rmdiagram *.cpp *.cc *.cxx *.py *.nxc);;Все файлы (*)");
+        path = QFileDialog::getOpenFileName(this, studio::Localization::text("Добавить роботов из проекта"), UserPaths::programDirectory(),
+            "Проекты и программы (*.robomost *.ev3project *.zmblocks *.rmdiagram *.cpp *.cc *.cxx *.py *.nxc *.bas *.sb *.bp);;Все файлы (*)");
     if (path.isEmpty()) return;
     if (VisualProgram::isVisual(m_kind) && !m_blockProgramFiles.contains(m_contextRobot) && m_blocks->isReady()) {
         QString error;
         if (!m_blocks->flush(&error)) {
-            QMessageBox::warning(this, "Добавление проекта", error);
+            QMessageBox::warning(this, studio::Localization::text("Добавление проекта"), error);
             return;
         }
         m_blockProjects[m_contextRobot] = m_blocks->project();
@@ -47,21 +97,21 @@ void MainWindow::addProjectToScene(const QString &selectedPath) {
         directory = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation) +
             "/workspaces/" + QUuid::createUuid().toString(QUuid::WithoutBraces);
         if (!QDir().mkpath(directory)) {
-            QMessageBox::warning(this, "Добавление проекта", "Не удалось создать рабочую папку общего проекта.");
+            QMessageBox::warning(this, studio::Localization::text("Добавление проекта"), studio::Localization::text("Не удалось создать рабочую папку общего проекта."));
             return;
         }
     }
     ProjectImport::Prepared imported;
     QString error;
     if (!ProjectImport::prepare(path, directory, m_world->scene(), &imported, &error)) {
-        QMessageBox::warning(this, "Добавление проекта", error);
+        QMessageBox::warning(this, studio::Localization::text("Добавление проекта"), error);
         return;
     }
     {
         QScopedValueRollback<bool> loading(m_loading, true);
         if (!m_world->loadScene(imported.scene, &error)) {
             QDir(imported.directory).removeRecursively();
-            QMessageBox::warning(this, "Добавление проекта", error);
+            QMessageBox::warning(this, studio::Localization::text("Добавление проекта"), error);
             return;
         }
         m_projectDir = directory;
@@ -100,7 +150,7 @@ void MainWindow::addProjectToScene(const QString &selectedPath) {
     syncWorkspaceLanguage();
     updateMonitor();
     m_canvas->fitToView();
-    statusBar()->showMessage(QString("Из проекта «%1» добавлено роботов: %2").arg(imported.title).arg(imported.addedRobots.size()), 6000);
+    statusBar()->showMessage(studio::Localization::text("Из проекта «%1» добавлено роботов: %2").arg(imported.title).arg(imported.addedRobots.size()), 6000);
 }
 
 bool MainWindow::prepareImportedBlocks(QString *error, int onlyRobot) {
@@ -110,6 +160,7 @@ bool MainWindow::prepareImportedBlocks(QString *error, int onlyRobot) {
         return false;
     }
     QScopedValueRollback<bool> preparing(m_preparingImportedBlocks, true);
+    std::optional<QByteArray> generator;
     // The simulator prepares runtime code from the same file shown in the code tab.
     for (auto it = m_blockProgramFiles.cbegin(); it != m_blockProgramFiles.cend(); ++it) {
         const int id = it.key();
@@ -129,8 +180,25 @@ bool MainWindow::prepareImportedBlocks(QString *error, int onlyRobot) {
             return false;
         }
         if (VisualProgram::kind(project) == "diagram") {
+            auto inputs = diagramInputs(it.value(), project, robot);
+            if (robot.value("controller") == "EV3" && !m_projectDir.isEmpty()) {
+                if (!generator)
+                    generator = ev3DiagramGeneratorDigest();
+                inputs = ev3DiagramBuildKey(inputs, *generator);
+                const auto generated = generatedBlockSourcePath(id);
+                const auto digest = preparedDiagramSourceDigest(generated, inputs);
+                if (!digest.isEmpty()) {
+                    m_programs[id] = generated;
+                    if (id == m_contextRobot)
+                        m_entry = generated;
+                    m_diagramBuilds[id] = {inputs, digest};
+                    m_blockProjects[id] = project;
+                    m_pendingImportedBlocks.remove(id);
+                    continue;
+                }
+            }
             const auto build = m_diagramBuilds.value(id);
-            if (build.inputs == diagramInputs(it.value(), project, robot) &&
+            if (build.inputs == inputs &&
                 !build.source.isEmpty() && build.source == diagramSourceDigest(m_programs.value(id))) {
                 m_blockProjects[id] = project;
                 m_pendingImportedBlocks.remove(id);
@@ -148,7 +216,28 @@ bool MainWindow::prepareImportedBlocks(QString *error, int onlyRobot) {
             }
             m_blockProjects[id] = project;
             m_pendingImportedBlocks.insert(id);
-        } else if (project != m_blockProjects.value(id) || !QFileInfo(m_programs.value(id)).isFile()) {
+        } else {
+            if (project == m_blockProjects.value(id) && QFileInfo(m_programs.value(id)).isFile() &&
+                !m_pendingImportedBlocks.contains(id))
+                continue;
+            auto *editor = qobject_cast<BlocksEditor *>(m_editors->currentWidget());
+            const QFileInfo programFile(it.value());
+            if (robot.value("controller") == "EV3" && editor && editor->isReady() && editor->isActive() &&
+                QFileInfo(editor->property("path").toString()) == programFile && editor->project() == project &&
+                robotBoundToProgram2D(it.value()) == id) {
+                editor->setRobotConfiguration(robot);
+                QString syncError;
+                if (editor->flush(&syncError) && editor->project() == project &&
+                    editor->errors().isEmpty() && !editor->cppSource().trimmed().isEmpty()) {
+                    if (!writeBlocksSource(id, editor->cppSource())) {
+                        if (error) *error = "Не удалось подготовить программу из блоков.";
+                        return false;
+                    }
+                    m_blockProjects[id] = project;
+                    m_pendingImportedBlocks.remove(id);
+                    continue;
+                }
+            }
             m_blockProjects[id] = project;
             m_pendingImportedBlocks.insert(id);
         }
@@ -226,14 +315,22 @@ bool MainWindow::writePreparedDiagram(int robotId, BlocksEditor &editor, const Q
         const auto code = editor.cppSource();
         if (project.value("controller") != robot.value("controller"))
             failure = "Программа предназначена для другого контроллера.";
+        else if (project.value("controller") == "SPIKE" &&
+                 project.value("spikeProfile") != ControllerProfile::spikeProfile(robot))
+            failure = "Блок-схема предназначена для другого профиля SPIKE.";
         else if (!editor.errors().isEmpty())
             failure = editor.errors().join('\n');
         else if (!writeBlocksSource(robotId, code))
             failure = "Не удалось подготовить блок-схему к сборке.";
         else {
             m_blockProjects[robotId] = project;
-            m_diagramBuilds[robotId] = {diagramInputs(m_blockProgramFiles.value(robotId), project, robot),
-                                      QCryptographicHash::hash(code.toUtf8(), QCryptographicHash::Sha256)};
+            auto inputs = diagramInputs(m_blockProgramFiles.value(robotId), project, robot);
+            const auto sourceDigest = QCryptographicHash::hash(code.toUtf8(), QCryptographicHash::Sha256);
+            if (robot.value("controller") == "EV3") {
+                inputs = ev3DiagramBuildKey(inputs, ev3DiagramGeneratorDigest());
+                savePreparedDiagramProof(m_programs.value(robotId), inputs, sourceDigest);
+            }
+            m_diagramBuilds[robotId] = {inputs, sourceDigest};
             m_pendingImportedBlocks.remove(robotId);
             return true;
         }
@@ -253,11 +350,11 @@ bool MainWindow::prepareActiveBoundBlocks() {
     if (diagram && diagram->isReady() && !editing3DProgram() &&
         QFileInfo(diagram->property("path").toString()) == QFileInfo(path)) {
         if (writePreparedDiagram(m_contextRobot, *diagram, m_world->robotConfig(m_contextRobot), &error)) return true;
-        QMessageBox::warning(this, "Блок-схема", error);
+        QMessageBox::warning(this, studio::Localization::text("Блок-схема"), error);
         return false;
     }
     if (!prepareImportedBlocks(&error, m_contextRobot)) {
-        QMessageBox::warning(this, "Программа из блоков", error);
+        QMessageBox::warning(this, studio::Localization::text("Программа из блоков"), error);
         return false;
     }
     m_entry = m_programs.value(m_contextRobot);
@@ -269,7 +366,7 @@ bool MainWindow::selectDiagramRobot() {
     if (VisualProgram::fileKind(path) != "diagram" || editing3DProgram()) return true;
     const int id = robotBoundToProgram2D(path);
     if (id < 0) {
-        QMessageBox::information(this, "Блок-схема", "Нажми «2D» и выбери совместимого робота для блок-схемы.");
+        QMessageBox::information(this, studio::Localization::text("Блок-схема"), studio::Localization::text("Нажми «2D» и выбери совместимого робота для блок-схемы."));
         return false;
     }
     m_robotCombo->setCurrentIndex(m_robotCombo->findData(id));

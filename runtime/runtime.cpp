@@ -460,6 +460,18 @@ void SetMotorSpeed(std::initializer_list<MotorPort> ports, double percent) {
         SetMotorSpeed(port, percent);
 }
 
+void SetMotorSpeedPair(MotorPort first, double firstPercent, MotorPort second, double secondPercent) {
+    ValidateMotorPorts({first, second});
+    const auto firstValue = Number(firstPercent);
+    const auto secondValue = Number(secondPercent);
+#ifdef EV3STUDIO_BRICK
+    Request("motor_speed_percent", {Port(first), firstValue});
+    Request("motor_speed_percent", {Port(second), secondValue});
+#else
+    Request("motor_speed_pair", {Port(first), firstValue, Port(second), secondValue});
+#endif
+}
+
 void SetMotorDegrees(MotorPort port, double speed, double degrees, bool brake, bool wait) {
     MotorDegrees(port, speed, degrees, brake, wait);
 }

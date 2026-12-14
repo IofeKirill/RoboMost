@@ -51,6 +51,9 @@ class Robot:
         self.sensors = {int(k):v for k,v in self.sensors.items()}
         for name in ('cells','encoders','targets'):
             setattr(self,name,Slots(name))
+    def initial_cells(self):
+        return call('initial_cells')
+
     def system_time(self):
         return call('system_time')
 
@@ -78,9 +81,18 @@ if __name__ == '__main__':
     request=None
     try:
         request = json.loads(inp.readline())
+        # The 3D environment can also be installed without ZMROBO.
+        if request.get('robot',{}).get('model') in ('E6','E7','M6'):
+            helper=Path(__file__).resolve().parents[2]/'zmrobo'/'simulator'/'control_scan.py'
+            if helper.is_file():
+                import runpy
+                request['_scan']=(runpy.run_path(str(helper))['prepare'],call)
         run(request,send,Robot(request['robot']),lambda d: call('advance',d))
     except SystemExit as exc:
         if exc.code not in (None,0):
             send('error',text=str(exc.code))
     except Exception as exc:
-        send('error',text=traceback.format_exc(limit=8),details=explain(exc,(request or {}).get('program',{}).get('filename')))
+        if type(exc).__name__ == 'ModelError' and type(exc).__module__ == 'simulator':
+            send('error', text='C/C++', native=exc.report)
+        else:
+            send('error',text=traceback.format_exc(limit=8),details=explain(exc,(request or {}).get('program',{}).get('filename')))

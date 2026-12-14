@@ -25,23 +25,26 @@
 #include "sim_time.h"
 #include "avr_adc.h"
 
+static void avr_adc_start_conversion(avr_adc_t *p, avr_cycle_count_t start, int triggered);
+
 static avr_cycle_count_t
 avr_adc_int_raise(
 		struct avr_t * avr, avr_cycle_count_t when, void * param)
 {
 	avr_adc_t * p = (avr_adc_t *)param;
+	p->converting = 0;
 	if (avr_regbit_get(avr, p->aden)) {
-		// if the interrupts are not used, still raised the UDRE and TXC flag
-		avr_raise_interrupt(avr, &p->adc);
-		avr_regbit_clear(avr, p->adsc);
-		if( p->adts_mode == avr_adts_free_running )
-			avr_raise_irq(p->io.irq + ADC_IRQ_IN_TRIGGER, 1);
                 if (!p->read_status) {
                     /* Update I/O registers. */
 
                     avr->data[p->r_adcl] = p->result & 0xff;
                     avr->data[p->r_adch] = p->result >> 8;
                 }
+		if (p->adts_mode == avr_adts_free_running)
+			avr_adc_start_conversion(p, when, 0);
+		else
+			avr_regbit_clear(avr, p->adsc);
+		avr_raise_interrupt(avr, &p->adc);
 	}
 	return 0;
 }
@@ -135,7 +138,7 @@ avr_adc_convert(struct avr_t * avr, avr_cycle_count_t when, void * param)
                                 clipped = 0x1ff;
                 }
         } else {
-            reg = (reg * (int32_t)0x3ff) / vref;	// scale to 10 bits
+            reg = (reg * (p->quantize_10bit ? (int32_t)1024 : (int32_t)1023)) / vref;
             if (reg < 0 || reg > (int32_t)0x3ff)
                 clipped = 0x3ff;
         }
@@ -151,10 +154,11 @@ avr_adc_convert(struct avr_t * avr, avr_cycle_count_t when, void * param)
 //	printf("ADC to 9/10 bits %x shifted %d\n", reg, shift);
         p->result = reg;
 
-        /* Schedule the interrupt in 11 ADC cycles. */
+        /* Complete the conversion 11.5 ADC clocks after sampling. */
 
-        avr_cycle_timer_register(avr, p->current_prescale * 11,
-                                 avr_adc_int_raise, p);
+	const avr_cycle_count_t deadline = when + 23 * p->current_prescale / 2;
+	avr_cycle_timer_register(avr, deadline > avr->cycle ? deadline - avr->cycle : 0,
+			avr_adc_int_raise, p);
         return 0;
 }
 
@@ -186,59 +190,78 @@ avr_adc_read_h(
         return avr_core_watch_read(avr, addr);
 }
 
-static void
-avr_adc_configure_trigger(
-		struct avr_t * avr, avr_io_addr_t addr, uint8_t v, void * param)
+static void avr_adc_start_conversion(avr_adc_t *p, avr_cycle_count_t start, int triggered)
 {
-	avr_adc_t * p = (avr_adc_t *)param;
-	
-	uint8_t adate = avr_regbit_get(avr, p->adate);
-	uint8_t old_adts = p->adts_mode;
-	
-	static char * auto_trigger_names[] = {
-		"none",
-		"free_running",
-		"analog_comparator_0",
-		"analog_comparator_1",
-		"analog_comparator_2",
-		"analog_comparator_3",
-		"external_interrupt_0",
-		"timer_0_compare_match_a",
-		"timer_0_compare_match_b",
-		"timer_0_overflow",
-		"timer_1_compare_match_b",
-		"timer_1_overflow",
-		"timer_1_capture_event",
-		"pin_change_interrupt",
-		"psc_module_0_sync_signal",
-		"psc_module_1_sync_signal",
-		"psc_module_2_sync_signal",
-	};
-	
-	if( adate ) {
-		uint8_t adts = avr_regbit_get_array(avr, p->adts, ARRAY_SIZE(p->adts));
-		p->adts_mode = p->adts_op[adts];
-		
-		switch(p->adts_mode) {
-			case avr_adts_free_running: {
-				// do nothing at free running mode
-			}	break;
-			// TODO: implement the other auto trigger modes
-			default: {
-				AVR_LOG(avr, LOG_WARNING,
-						"ADC: unimplemented auto trigger mode: %s\n",
-						auto_trigger_names[p->adts_mode]);
-				p->adts_mode = avr_adts_none;
-			}	break;
-		}
-	} else {
-		// TODO: remove previously configured auto triggers
-		p->adts_mode = avr_adts_none;
+	avr_t *avr = p->io.avr;
+	if (p->clock_gated || p->converting || !avr_regbit_get(avr, p->aden))
+		return;
+
+	p->converting = 1;
+	avr_regbit_set(avr, p->adsc);
+	p->current_muxi = avr_regbit_get_array(avr, p->mux, ARRAY_SIZE(p->mux));
+	p->current_refi = avr_regbit_get_array(avr, p->ref, ARRAY_SIZE(p->ref));
+	const uint8_t divider = avr_regbit_get_array(avr, p->adps, ARRAY_SIZE(p->adps));
+	p->current_prescale = 1 << (divider ? divider : 1);
+	p->current_extras.bipolar = p->bin.reg && avr_regbit_get(avr, p->bin);
+	p->current_extras.negate = p->ipr.reg && avr_regbit_get(avr, p->ipr);
+	p->current_extras.adjust = avr_regbit_get(avr, p->adlar);
+
+	// Hardware auto-trigger starts at a defined prescaler phase. The ADC
+	// samples after two ADC clocks and three clkCPU synchronization clocks.
+	if (triggered) {
+		start += 3;
+		p->prescale_start = start;
 	}
-	
-	if( old_adts != p->adts_mode )
-		AVR_LOG(avr, LOG_TRACE, "ADC: auto trigger configured: %s\n",
-				auto_trigger_names[p->adts_mode]);
+	const avr_cycle_count_t sample = start
+		+ p->current_prescale * (p->first ? 27 : triggered ? 4 : 3) / 2;
+	avr_cycle_timer_register(avr, sample > avr->cycle ? sample - avr->cycle : 0,
+			avr_adc_convert, p);
+}
+
+static void avr_adc_start_manual(avr_adc_t *p)
+{
+	avr_t *avr = p->io.avr;
+	if (p->converting || !avr_regbit_get(avr, p->aden))
+		return;
+	const uint8_t select = avr_regbit_get_array(avr, p->adps, ARRAY_SIZE(p->adps));
+	const unsigned divider = 1u << (select ? select : 1);
+	/* ADSC is synchronized to the next rising edge of the running ADC clock. */
+	const avr_cycle_count_t phase = (avr->cycle - p->prescale_start) % divider;
+	avr_adc_start_conversion(p, avr->cycle + divider - phase, 0);
+}
+
+static void avr_adc_select_trigger(avr_adc_t *p)
+{
+	avr_t *avr = p->io.avr;
+	const uint8_t select = avr_regbit_get_array(avr, p->adts, ARRAY_SIZE(p->adts));
+	avr_int_vector_t *source = p->trigger_sources[select];
+	const int enabled = avr_regbit_get(avr, p->adate);
+	const int high = source && avr_regbit_get(avr, source->raised);
+	const int source_edge = source != p->trigger_source && !p->trigger_high && high;
+	p->trigger_source = source;
+	p->trigger_high = high;
+	p->adts_mode = enabled ? p->adts_op[select] : avr_adts_none;
+	if (enabled && source_edge)
+		avr_adc_start_conversion(p, avr->cycle, 1);
+}
+
+static void avr_adc_trigger_notify(avr_irq_t *irq, uint32_t value, void *param)
+{
+	avr_adc_t *p = param;
+	if (!p->trigger_source || irq != p->trigger_source->irq + AVR_INT_IRQ_PENDING)
+		return;
+	const int rising = !p->trigger_high && value;
+	p->trigger_high = !!value;
+	if (rising && avr_regbit_get(p->io.avr, p->adate))
+		avr_adc_start_conversion(p, p->io.avr->cycle, 1);
+}
+
+void avr_adc_connect_trigger(avr_adc_t *p, uint8_t select, avr_int_vector_t *vector)
+{
+	if (select == 0 || select >= ARRAY_SIZE(p->trigger_sources) || !vector->raised.reg)
+		return;
+	p->trigger_sources[select] = vector;
+	avr_irq_register_notify(vector->irq + AVR_INT_IRQ_PENDING, avr_adc_trigger_notify, p);
 }
 
 static void
@@ -247,9 +270,9 @@ avr_adc_write_adcsra(
 {
 	
 	avr_adc_t * p = (avr_adc_t *)param;
-	uint8_t adsc = avr_regbit_get(avr, p->adsc);
+	if (p->clock_gated)
+		return;
 	uint8_t aden = avr_regbit_get(avr, p->aden);
-	uint8_t new_aden;
 
         if (p->adc.raised.reg == addr) {
                 uint8_t mask;
@@ -265,68 +288,73 @@ avr_adc_write_adcsra(
                 }
         }
 
-	avr->data[p->adsc.reg] = v;
-        new_aden = avr_regbit_get(avr, p->aden);
-
-	// can't write zero to adsc
-	if (adsc && !avr_regbit_get(avr, p->adsc)) {
-		avr_regbit_set(avr, p->adsc);
-		v = avr->data[p->adsc.reg];
-	}
+	const uint8_t start_bit = 1 << p->adsc.bit;
+	const int request_start = v & start_bit;
+	v &= ~start_bit;
+	if (p->converting)
+		v |= start_bit; // ADSC stays set until completion or ADEN clear.
+	avr_core_watch_write(avr, addr, v);
+	const uint8_t new_aden = avr_regbit_get(avr, p->aden);
 	if (!aden && new_aden) {
 		// first conversion
 		p->first = 1;
+		p->prescale_start = avr->cycle;
 		AVR_LOG(avr, LOG_TRACE, "ADC: Start AREF %d AVCC %d\n", avr->aref, avr->avcc);
 	}
-	if (aden && !avr_regbit_get(avr, p->aden)) {
+	if (aden && !new_aden) {
 		// stop ADC
 
                 avr_cycle_timer_cancel(avr, avr_adc_convert, p);
 		avr_cycle_timer_cancel(avr, avr_adc_int_raise, p);
 		avr_regbit_clear(avr, p->adsc);
-		v = avr->data[p->adsc.reg];	// Peter Ross pross@xvid.org
-	}
-	if (new_aden && !adsc && avr_regbit_get(avr, p->adsc)) {
-		// start one!
-
-                /* Copy mux, prescaler and ADSRB settings, as they may change
-                 * before conversion.
-                 */
-
-		p->current_muxi = avr_regbit_get_array(avr, p->mux,
-                                                       ARRAY_SIZE(p->mux));
-                p->current_refi = avr_regbit_get_array(avr, p->ref,
-                                                       ARRAY_SIZE(p->ref));
-
-		// clock prescaler are just a bit shift.. and 0 means 1
-
-		uint32_t div = avr_regbit_get_array(avr, p->adps,
-                                                    ARRAY_SIZE(p->adps));
-		if (!div) div++;
-
-		if (p->first)
-			AVR_LOG(avr, LOG_TRACE, "ADC: starting at %uKHz\n",
-                                (avr->frequency >> div) / 13 / 100);
-		div = (1 << div);
-		div *= (p->first ? 14 : 2);	// first conversion is longer
-                p->current_prescale = div;
-                avr_cycle_timer_register(avr, div, avr_adc_convert, p);
-                p->current_extras.bipolar =
-                        p->bin.reg && avr_regbit_get(avr, p->bin);
-                p->current_extras.negate =
-                        p->ipr.reg && avr_regbit_get(avr, p->ipr);
-                p->current_extras.adjust = avr_regbit_get(avr, p->adlar);
+		p->converting = 0;
         }
-	avr_core_watch_write(avr, addr, v);
-	avr_adc_configure_trigger(avr, addr, v, param);
+	if (request_start)
+		avr_adc_start_manual(p);
+	avr_adc_select_trigger(p);
+}
+
+void avr_adc_clock_gate(avr_adc_t * p, int gate)
+{
+	avr_t * avr = p->io.avr;
+	if (!!gate == p->clock_gated)
+		return;
+	p->clock_gated = !!gate;
+	if (gate) {
+		p->gated_at = avr->cycle;
+		p->gated_sample = avr_cycle_timer_status(avr, avr_adc_convert, p);
+		p->gated_complete = avr_cycle_timer_status(avr, avr_adc_int_raise, p);
+		avr_cycle_timer_cancel(avr, avr_adc_convert, p);
+		avr_cycle_timer_cancel(avr, avr_adc_int_raise, p);
+	} else {
+		p->prescale_start += avr->cycle - p->gated_at;
+		if (p->gated_sample)
+			avr_cycle_timer_register(avr, p->gated_sample - 1, avr_adc_convert, p);
+		if (p->gated_complete)
+			avr_cycle_timer_register(avr, p->gated_complete - 1, avr_adc_int_raise, p);
+	}
+}
+
+void avr_adc_sleep_start(avr_adc_t * p)
+{
+	avr_t * avr = p->io.avr;
+	if (!avr_regbit_get(avr, p->aden) || avr_regbit_get(avr, p->adsc))
+		return;
+	uint8_t value = avr->data[p->r_adcsra] | (1 << p->adsc.bit);
+	if (p->adc.raised.reg == p->r_adcsra)
+		value &= ~(1 << p->adc.raised.bit);
+	avr_adc_write_adcsra(avr, p->r_adcsra, value, p);
 }
 
 static void
 avr_adc_write_adcsrb(
 		struct avr_t * avr, avr_io_addr_t addr, uint8_t v, void * param)
 {
+	avr_adc_t * p = (avr_adc_t *)param;
+	if (p->clock_gated)
+		return;
 	avr_core_watch_write(avr, addr, v);
-	avr_adc_configure_trigger(avr, addr, v, param);
+	avr_adc_select_trigger(p);
 }
 
 static void
@@ -346,26 +374,8 @@ avr_adc_irq_notify(
 			p->temp = value;
 		}	break;
 		case ADC_IRQ_IN_TRIGGER: {
-			if (avr_regbit_get(avr, p->adate)) {
-				// start a conversion only if it's not running
-				// otherwise ignore the trigger
-				if(!avr_regbit_get(avr, p->adsc) ) {
-			  		uint8_t addr = p->adsc.reg;
-					if (addr) {
-						uint8_t val = avr->data[addr] | (1 << p->adsc.bit);
-                                                if (p->adc.raised.reg == addr) {
-                                                    uint8_t mask;
-
-                                                    mask = 1 << p->adc.raised.bit;
-                                                    val &= ~mask;
-                                                }
-
-						// write ADSC to ADCSRA
-
-						avr_adc_write_adcsra(avr, addr, val, param);
-					}
-				}
-			}
+			if (value && avr_regbit_get(avr, p->adate))
+				avr_adc_start_conversion(p, avr->cycle, 1);
 		}
                 break;
 	}
@@ -376,8 +386,14 @@ static void avr_adc_reset(avr_io_t * port)
 	avr_adc_t * p = (avr_adc_t *)port;
 
 	// stop ADC
+	avr_cycle_timer_cancel(p->io.avr, avr_adc_convert, p);
 	avr_cycle_timer_cancel(p->io.avr, avr_adc_int_raise, p);
 	avr_regbit_clear(p->io.avr, p->adsc);
+	p->clock_gated = p->read_status = 0;
+	p->converting = p->trigger_high = 0;
+	p->trigger_source = NULL;
+	p->adts_mode = avr_adts_none;
+	p->gated_sample = p->gated_complete = 0;
 
 	for (int i = 0; i < ADC_IRQ_COUNT; i++)
 		avr_irq_register_notify(p->io.irq + i, avr_adc_irq_notify, p);

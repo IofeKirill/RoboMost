@@ -76,9 +76,10 @@ bool load(const QString &path, const QString &temporary, QJsonObject *manifest,
     if (QStringList{"cpp", "cc", "cxx", "c", "py", "nxc"}.contains(suffix)) {
         const auto text = QString::fromUtf8(bytes);
         const bool spike = suffix == "py" && QRegularExpression("(^|\\n)\\s*(from\\s+(hub|spike)\\b|import\\s+(hub|motor_pair|runloop)\\b)").match(text).hasMatch();
-        const auto controller = suffix == "nxc" ? QString("NXT") : suffix == "py" ? (spike ? QString("SPIKE") : QString("E6")) : QString("EV3");
+        const bool nativeZm = QStringList{"c", "cpp", "cc", "cxx"}.contains(suffix) && text.contains("zmrobo.h");
+        const auto controller = nativeZm ? QString("E6") : suffix == "nxc" ? QString("NXT") : suffix == "py" ? (spike ? QString("SPIKE") : QString("E6")) : QString("EV3");
         auto scene = World::defaultScene("empty"); scene["robots"] = QJsonArray{robotFor(controller)};
-        const auto kind = suffix == "py" ? "python" : suffix == "nxc" ? "nxc" : "cpp";
+        const auto kind = suffix == "c" && nativeZm ? "c" : suffix == "py" ? "python" : suffix == "nxc" ? "nxc" : "cpp";
         *manifest = {{"format", "ev3-studio-project"}, {"version", 2}, {"scene", scene}, {"language", kind},
                      {"entry", info.fileName()}, {"files", QJsonArray{info.fileName()}},
                      {"programs", QJsonArray{QJsonObject{{"robot", 0}, {"file", info.fileName()}, {"kind", kind}}}}};

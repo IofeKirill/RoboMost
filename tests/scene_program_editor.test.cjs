@@ -25,7 +25,8 @@ async function createHost(t, {autoReply = true, sceneCall = () => null} = {}) {
         if (message.type === 'request') {
             const {id, action, data} = message;
             let result = null;
-            if (action === 'saveFile' || action === 'openFile') result = entries[action];
+            if (action === 'saveFile' || action === 'openFile')
+                result = action === 'openFile' ? entries.openFiles?.shift() ?? entries.openFile : entries.saveFile;
             if (action === 'adoptProgramFile') result = entries.adopted.get(data.path) ?? data.path;
             if (action === 'openEditor') { entries.opened.push(data); result = true; }
             if (action === 'editArduinoSketch') { entries.sketches.push(data); result = true; }

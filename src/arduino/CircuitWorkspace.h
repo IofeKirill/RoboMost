@@ -17,6 +17,7 @@ public:
     explicit CircuitWorkspace(QWidget *parent = nullptr);
     ~CircuitWorkspace() override;
     CircuitDocument document() const;
+    void newProject(const QString &board = {});
     bool setDocument(const CircuitDocument &document, QString *error = nullptr);
     bool saveProject(const QString &path, QString *error = nullptr);
     bool saveProjectInteractive(bool saveAs = false);
@@ -28,13 +29,15 @@ public:
     void setApplicationMenusEnabled(bool enabled);
     bool isCodePage() const;
     void showCode();
+    void copySelectionToClipboard();
+    void pasteSelectionFromClipboard();
     void setWaterProgramAccess(bool enabled);
     void configureConnection();
     QJsonArray commandCatalog() const;
     void insertCommand(const QString &text);
     QString addComponent(const QString &typeId, const QPointF &position);
     bool connectPins(const PinRef &from, const PinRef &to,
-                     const QColor &color = QColor(QStringLiteral("#dd3c40")));
+                     const QColor &color = QColor());
     bool setSourceFile(const QString &name, const QString &source);
     QUndoStack *undoStack() const;
     ArduinoToolchain *toolchain() const;
@@ -52,6 +55,7 @@ signals:
     void commandCatalogChanged();
     void circuitChanged();
     void circuitDocumentReplaced();
+    void projectFileAccessed(const QString &path);
     void schematicRequested();
     void robotModelRequested(bool threeDimensional);
     void simulationRequested(const studio::arduino::CircuitDocument &document);

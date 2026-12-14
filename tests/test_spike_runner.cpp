@@ -171,7 +171,7 @@ import runloop
 async def main():
     motor_pair.pair(motor_pair.PAIR_1, port.B, port.C)
     await motor_pair.move_for_degrees(motor_pair.PAIR_1, 90, 0, velocity=360)
-    await motor_pair.move_tank_for_time(motor_pair.PAIR_1, 100, 200, 200)
+    await motor_pair.move_tank_for_time(motor_pair.PAIR_1, 200, 200, 100)
     motor_pair.stop(motor_pair.PAIR_1)
     try:
         motor.run(port.A, 100)

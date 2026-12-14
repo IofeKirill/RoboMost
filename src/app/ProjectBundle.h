@@ -12,5 +12,6 @@ class ProjectBundle {
     static bool open(const QString &bundlePath, const QString &destinationDir, QJsonObject *manifest,
                      QString *error = nullptr);
     static bool isBundle(const QString &path);
+    static QByteArray inflateRawProject(const QByteArray &deflate, int expandedSize);
 };
 } // namespace studio

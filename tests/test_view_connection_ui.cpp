@@ -78,23 +78,26 @@ void inspectDiscovery(studio::MainWindow &window) {
         auto *dialog = window.findChild<QDialog *>("zmConnectionDialog");
         try {
             check(dialog && dialog->isVisible(), "real ZMROBO discovery dialog opens");
-            auto *transport = dialog->findChild<QComboBox *>("zmTransport");
+            auto *serial = dialog->findChild<QPushButton *>("zmDebugMethod");
+            auto *bluetooth = dialog->findChild<QPushButton *>("zmBluetoothMethod");
+            auto *storage = dialog->findChild<QPushButton *>("zmStorageMethod");
+            auto *back = dialog->findChild<QPushButton *>("zmConnectionMethods");
+            if (auto *remember = dialog->findChild<QCheckBox *>("zmRememberConnectionMethod")) remember->setChecked(false);
             auto *devices = dialog->findChild<QComboBox *>("zmDevicePicker");
             auto *mounts = dialog->findChild<QComboBox *>("zmMountPicker");
             auto *scan = dialog->findChild<QPushButton *>("zmScanDevices");
             auto *connect = dialog->findChild<QPushButton *>("connectZmDevice");
             auto *status = dialog->findChild<QLabel *>("zmDiscoveryStatus");
-            check(transport && devices && mounts && scan && connect && status, "real discovery controls are present");
-            check(!transport->isEditable() && !devices->isEditable() && !mounts->isEditable() &&
-                      dialog->findChildren<QLineEdit *>().isEmpty(),
-                  "connection and mount choices offer no manual text entry");
+            check(serial && bluetooth && storage && back && devices && !mounts && scan && connect && status, "Discovery separates storage, serial and Bluetooth");
+            check(!devices->isEditable() && dialog->findChildren<QLineEdit *>().isEmpty(), "Only discovered addresses can be selected");
+            serial->click();
             check(devices->count() == 0 && !connect->isEnabled(), "Connect starts disabled without a discovered selection");
             using Device = studio::ZMROBOConnection;
             window.m_zmDevice->devicesFound(QJsonArray{QJsonObject{{"address", "wrong-transport"}}}, Device::Bluetooth);
             check(devices->count() == 0 && !connect->isEnabled(), "late results for a different transport are ignored");
             window.m_zmDevice->devicesFound({}, Device::USBSerial);
-            check(!connect->isEnabled() && scan->isEnabled() && transport->isEnabled() &&
-                      status->text().contains(QString::fromUtf8("Устройства не найдены")) &&
+            check(!connect->isEnabled() && scan->isEnabled() && back->isEnabled() &&
+                      status->text().contains(QString::fromUtf8("Роботы не найдены")) &&
                       !status->text().contains(QString::fromUtf8("вручную")),
                   "empty search offers retry without a manual-address fallback");
             window.m_zmDevice->devicesFound(QJsonArray{QJsonObject{{"name", "Missing address"}},
@@ -109,39 +112,24 @@ void inspectDiscovery(studio::MainWindow &window) {
             window.m_zmDevice->devicesFound(usb, Device::USBSerial);
             check(devices->count() == 2 && devices->currentData().toString() == "COM_TEST_1" && connect->isEnabled(),
                   "USB discovery hides H-labelled and H-metadata rows while preserving supported devices");
-            check(mounts->isVisible() && mounts->count() == 2 && !mounts->isEditable() &&
-                      mounts->itemData(0).toString() == "/media/one" && mounts->itemData(1).toString() == "/media/two",
-                  "USB mount choices contain only deduplicated discovered paths");
-            mounts->setCurrentIndex(1);
-            check(mounts->currentData().toString() == "/media/two", "user can select a discovered alternate USB mount");
             devices->setCurrentIndex(1);
-            check(connect->isEnabled() && devices->currentData().toString() == "COM_TEST_2" &&
-                      mounts->count() == 0 && mounts->isHidden(),
-                  "changing a discovered device removes the previous device's mount choices");
-            // Select the transport under a signal blocker: this tests the real
-            // result/filter handlers without invoking system USB/Bluetooth APIs.
-            {
-                QSignalBlocker block(transport);
-                transport->setCurrentIndex(transport->findData(int(Device::Bluetooth)));
-            }
+            check(connect->isEnabled() && devices->currentData().toString()=="COM_TEST_2", "Serial selection follows the chosen robot");
+            back->click(); bluetooth->click();
             window.m_zmDevice->devicesFound(QJsonArray{
                 QJsonObject{{"address", "00:00:00:00:00:01"}, {"model", "H-RCU"}},
                 QJsonObject{{"address", "00:00:00:00:00:02"}, {"name", "RCU_H"}},
                 QJsonObject{{"address", "AA:BB:CC:DD:EE:FF"}, {"name", "E7 Bluetooth motor H"}}},
                 Device::Bluetooth);
-            check(devices->count() == 1 && connect->isEnabled() && mounts->isHidden() &&
+            check(devices->count() == 1 && connect->isEnabled() && !mounts &&
                       devices->currentData().toString() == "AA:BB:CC:DD:EE:FF",
                   "Bluetooth selects only a discovered address without exposing mount editing");
-            {
-                QSignalBlocker block(transport);
-                transport->setCurrentIndex(transport->findData(int(Device::USBStorage)));
-            }
+            back->click(); storage->click();
             window.m_zmDevice->devicesFound(QJsonArray{
                 QJsonObject{{"path", "/media/OPAQUE_REMOVED"}, {"name", "ZMROBO HRCU"}},
                 QJsonObject{{"path", "/media/ROBOT_TEST"},
                                                                    {"name", "H USB disk"},
                                                                    {"mountpoint", "/media/ROBOT_TEST"}}}, Device::USBStorage);
-            check(devices->count() == 1 && connect->isEnabled() && mounts->isHidden() &&
+            check(devices->count() == 1 && connect->isEnabled() && !mounts &&
                       devices->currentData().toString() == "/media/ROBOT_TEST",
                   "USB storage uses only its discovered path");
             window.m_zmDevice->devicesFound({}, Device::USBStorage);

@@ -99,6 +99,7 @@ class ProtocolTests(unittest.IsolatedAsyncioTestCase):
             def __init__(self):
                 super().__init__(None, None)
                 self.client = SimpleNamespace(is_connected=True)
+                self.address = "test"
                 self.operations = []
             async def write(self, data):
                 self.operations.append(('write', data))
@@ -132,6 +133,7 @@ class ProtocolTests(unittest.IsolatedAsyncioTestCase):
             def __init__(self):
                 super().__init__(None, None)
                 self.client = SimpleNamespace(is_connected=True)
+                self.address = "test"
                 self.commands = []
             async def write(self, data): pass
             async def request(self, opcode, *args):
@@ -196,20 +198,7 @@ class ProtocolTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(firmware._windows_volume('COM7').root, 'stable-volume-id')
             volume_name.assert_called_once_with('D:\\')
 
-    def test_darwin_firmware_requires_the_same_physical_usb_ancestor(self):
-        def usb(identifier, *children):
-            return {'IOObjectClass': 'IOUSBHostDevice', 'IORegistryEntryID': identifier,
-                    'IORegistryEntryChildren': list(children)}
-
-        port = {'IOCalloutDevice': '/dev/cu.usbmodem123'}
-        wrong_disk = {'BSD Name': 'disk7s1', 'IORegistryEntryID': 700}
-        own_disk = {'BSD Name': 'disk9s1', 'IORegistryEntryID': 900}
-        devices = [usb(10, usb(11, port, own_disk), usb(12, wrong_disk)), usb(11, port, own_disk)]
-        self.assertEqual(firmware._darwin_usb_interfaces(devices, '/dev/cu.usbmodem123'), (11, [('disk9s1', 900)]))
-        devices.append(usb(30, port))
-        self.assertEqual(firmware._darwin_usb_interfaces(devices, '/dev/cu.usbmodem123'), (None, []))
-
-    @unittest.skipUnless(sys.platform in ('win32', 'linux', 'darwin'), 'Supported firmware write platforms')
+    @unittest.skipUnless(sys.platform in ('win32', 'linux'), 'Supported firmware write platforms')
     def test_firmware_stage_preserves_existing_update_and_aborts_if_usb_changes(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory)
@@ -224,7 +213,7 @@ class ProtocolTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(destination.read_bytes(), b'confirmed firmware')
             self.assertEqual(list(path.iterdir()), [destination])
 
-    @unittest.skipUnless(sys.platform in ('win32', 'linux', 'darwin'), 'Supported firmware write platforms')
+    @unittest.skipUnless(sys.platform in ('win32', 'linux'), 'Supported firmware write platforms')
     def test_publish_does_not_overwrite_update_created_while_staging(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory)

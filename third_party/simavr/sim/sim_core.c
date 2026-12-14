@@ -122,6 +122,8 @@ _avr_flash_read16le(
 	avr_t * avr,
 	avr_flashaddr_t addr)
 {
+	if (addr >= avr->flashend || (avr->flash_controller && avr_flash_fetch_blocked(avr, addr)))
+		return 0xffff;
 	return(avr->flash[addr] | (avr->flash[addr + 1] << 8));
 }
 
@@ -932,12 +934,7 @@ run_one_again:
 			} else switch (opcode) {
 				case 0x9588: { // SLEEP -- 1001 0101 1000 1000
 					STATE("sleep\n");
-					/* Don't sleep if there are interrupts about to be serviced.
-					 * Without this check, it was possible to incorrectly enter a state
-					 * in which the cpu was sleeping and interrupts were disabled. For more
-					 * details, see the commit message. */
-					if (!avr_has_pending_interrupts(avr) || !avr->sreg[S_I])
-						avr->state = cpu_Sleeping;
+					avr_enter_sleep(avr);
 				}	break;
 				case 0x9598: { // BREAK -- 1001 0101 1001 1000
 					STATE("break\n");
@@ -991,7 +988,7 @@ run_one_again:
 					uint16_t z = avr->data[R_ZL] | (avr->data[R_ZH] << 8);
 					STATE("lpm %s, (Z[%04x])\n", avr_regname(0), z);
 					cycle += 2; // 3 cycles
-					_avr_set_r(avr, 0, avr->flash[z]);
+					_avr_set_r(avr, 0, avr_flash_read_lpm(avr, z));
 				}	break;
 				case 0x95d8: {	// ELPM -- Load Program Memory R0 <- (Z) -- 1001 0101 1101 1000
 					if (!avr->rampz)
@@ -1017,7 +1014,7 @@ run_one_again:
 							uint16_t z = avr->data[R_ZL] | (avr->data[R_ZH] << 8);
 							int op = opcode & 1;
 							STATE("lpm %s, (Z[%04x]%s)\n", avr_regname(d), z, op ? "+" : "");
-							_avr_set_r(avr, d, avr->flash[z]);
+							_avr_set_r(avr, d, avr_flash_read_lpm(avr, z));
 							if (op) {
 								z++;
 								_avr_set_r16le_hl(avr, R_ZL, z);
@@ -1265,7 +1262,8 @@ run_one_again:
 								}	break;
 								case 0x9800: {	// CBI -- Clear Bit in I/O Register -- 1001 1000 AAAA Abbb
 									get_io5_b3mask(opcode);
-									uint8_t res = _avr_get_ram(avr, io) & ~mask;
+								uint8_t write_one = avr->io_write_one_mask[AVR_DATA_TO_IO(io)];
+								uint8_t res = _avr_get_ram(avr, io) & ~(mask | write_one);
 									STATE("cbi %s[%04x], 0x%02x = %02x\n", avr_regname(io), avr->data[io], mask, res);
 									_avr_set_ram(avr, io, res);
 									cycle++;
@@ -1284,7 +1282,8 @@ run_one_again:
 								}	break;
 								case 0x9a00: {	// SBI -- Set Bit in I/O Register -- 1001 1010 AAAA Abbb
 									get_io5_b3mask(opcode);
-									uint8_t res = _avr_get_ram(avr, io) | mask;
+								uint8_t write_one = avr->io_write_one_mask[AVR_DATA_TO_IO(io)];
+								uint8_t res = (_avr_get_ram(avr, io) & ~write_one) | mask;
 									STATE("sbi %s[%04x], 0x%02x = %02x\n", avr_regname(io), avr->data[io], mask, res);
 									_avr_set_ram(avr, io, res);
 									cycle++;
@@ -1431,9 +1430,12 @@ run_one_again:
 
 	}
 	avr->cycle += cycle;
+	if (avr->interrupt_vector_hold)
+		avr->interrupt_vector_hold--;
 
 	if ((avr->state == cpu_Running) &&
 		(avr->run_cycle_count > cycle) &&
+		(avr->flash_stall_until <= avr->cycle) &&
 		(avr->interrupt_state == 0))
 	{
 		avr->run_cycle_count -= cycle;

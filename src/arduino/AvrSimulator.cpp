@@ -63,7 +63,7 @@ void AvrSimulator::setIoHandler(std::function<QJsonObject(const QJsonObject &)> 
     ioHandler_ = std::move(handler);
 }
 void AvrSimulator::setIoQuantum(quint64 cycles) { ioQuantumCycles_ = qMin<quint64>(cycles, 160000); }
-void AvrSimulator::start(const QString &elfPath, const QString &boardId) {
+void AvrSimulator::start(const QString &elfPath, const QString &boardId, quint64 frequencyHz) {
     stop();
     const auto helper = helperPath();
     if (helper.isEmpty()) { emit failed("Не установлен AVR-движок robomost-avr-helper. Электрические схемы без платы доступны."); return; }
@@ -73,7 +73,9 @@ void AvrSimulator::start(const QString &elfPath, const QString &boardId) {
     stopping_ = false; buffer_.clear(); error_.clear(); pullups_.clear(); pending_ = true; i2cRequests_ = ioRequests_ = 0;
     stepProcessedCycles_ = lastStepTotalCycles_ = 0;
     requestedStepCycles_ = 0; allowPartialStep_ = lastStepYielded_ = false;
-    process_.setProgram(helper); process_.setArguments({"--elf", elfPath, "--board", boardId});
+    frequencyHz_ = frequencyHz;
+    process_.setProgram(helper);
+    process_.setArguments({"--elf", elfPath, "--board", boardId, "--frequency", QString::number(frequencyHz)});
     process_.start(); watchdog_.start(10000);
 }
 void AvrSimulator::advance(quint64 cycles, const QMap<QString,double> &inputs, bool allowPartial) {
@@ -106,7 +108,15 @@ void AvrSimulator::readOutput() {
         auto line = buffer_.left(buffer_.indexOf('\n')); buffer_.remove(0, line.size() + 1);
         const auto object = QJsonDocument::fromJson(line).object();
         const auto kind = object.value("event").toString();
-        if (kind == "ready") { watchdog_.stop(); pending_ = false; ready_ = true; emit ready(); }
+        if (kind == "ready") {
+            const auto frequency = object.value("frequency").toDouble(double(frequencyHz_));
+            if (!std::isfinite(frequency) || frequency < 1 || frequency > SimulationClock::MaximumFrequency) {
+                fail(QStringLiteral("Некорректная частота AVR-движка."));
+                return;
+            }
+            frequencyHz_ = quint64(frequency);
+            watchdog_.stop(); pending_ = false; ready_ = true; emit ready();
+        }
         else if (kind == "i2c" || kind == "io") {
             const bool i2c = kind == "i2c";
             const auto request = object.value("request").toObject();

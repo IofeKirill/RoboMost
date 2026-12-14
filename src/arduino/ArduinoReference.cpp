@@ -131,10 +131,10 @@ QJsonArray ArduinoReference::completionCommands()
 QString ArduinoReference::helpHtml(const QJsonObject &command, bool light)
 {
     if (command.isEmpty()) return QStringLiteral("<p>Справка для этой записи недоступна.</p>");
-    const auto ink = light ? "#203a31" : "#dce8ed";
-    const auto muted = light ? "#53665d" : "#a5bcc9";
-    const auto panel = light ? "#edf3ec" : "#14232e";
-    const auto border = light ? "#c2d0c6" : "#365062";
+    const auto ink = light ? "#203a31" : "#ececf0";
+    const auto muted = light ? "#53665d" : "#b5b5c1";
+    const auto panel = light ? "#edf3ec" : "#252529";
+    const auto border = light ? "#c2d0c6" : "#44444e";
     QString html = QStringLiteral("<html><head><meta charset='utf-8'><style>"
         "body{color:%1;font-family:sans-serif;font-size:10pt;}h2{font-size:15pt;}"
         "h3{font-size:11pt;margin-top:15px;}pre{background:%2;padding:9px;white-space:pre-wrap;}"

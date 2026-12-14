@@ -8,6 +8,7 @@
 #include "ui/Theme.h"
 #include <QApplication>
 #include <QAction>
+#include <QClipboard>
 #include <QComboBox>
 #include <QCompleter>
 #include <QDoubleSpinBox>
@@ -60,11 +61,93 @@ bool completion(const studio::CodeEditor &e,const QString &word){const auto *mod
 void key(QWidget *widget,int code,Qt::KeyboardModifiers modifiers=Qt::NoModifier){QKeyEvent event(QEvent::KeyPress,code,modifiers);QApplication::sendEvent(widget,&event);settle();}
 void mouse(QGraphicsView *view,QEvent::Type type,QPointF scene,Qt::MouseButton button=Qt::NoButton,Qt::MouseButtons buttons=Qt::NoButton){const auto position=view->mapFromScene(scene);QMouseEvent event(type,QPointF(position),button,buttons,Qt::NoModifier);QApplication::sendEvent(view->viewport(),&event);settle();}
 void click(QGraphicsView *view,QPointF scene,Qt::MouseButton button=Qt::LeftButton){mouse(view,QEvent::MouseButtonPress,scene,button,button);mouse(view,QEvent::MouseButtonRelease,scene,button);}
-void wheel(QGraphicsView *view,int angle){const auto point=view->viewport()->rect().center();QWheelEvent event(QPointF(point),QPointF(view->viewport()->mapToGlobal(point)),QPoint(),QPoint(0,angle),Qt::NoButton,Qt::NoModifier,Qt::NoScrollPhase,false);QApplication::sendEvent(view->viewport(),&event);settle();}
+void wheelAt(QGraphicsView *view, int angle, const QPoint &point) {
+    QWheelEvent event(QPointF(point), QPointF(view->viewport()->mapToGlobal(point)), QPoint(),
+                      QPoint(0, angle), Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+    QApplication::sendEvent(view->viewport(), &event);
+    settle();
+}
+void wheel(QGraphicsView *view, int angle) { wheelAt(view, angle, view->viewport()->rect().center()); }
 QGraphicsItem *item(QGraphicsView *view,const QString &kind,const QString &id={}){for(auto *p:view->scene()->items())if(p->data(0).toString()==kind&&(id.isEmpty()||p->data(1).toString()==id))return p;return nullptr;}
+QImage renderPart(QGraphicsView *view, const QString &id) {
+    auto *part = item(view, "circuitPart", id);
+    if (!part) return {};
+    const auto bounds = part->boundingRect().adjusted(-16, -16, 16, 16);
+    QImage image((bounds.size() * 2).toSize(), QImage::Format_ARGB32_Premultiplied);
+    image.fill(Qt::transparent);
+    QPainter painter(&image);
+    painter.scale(2, 2);
+    painter.translate(-bounds.topLeft());
+    QStyleOptionGraphicsItem style;
+    part->paint(&painter, &style, nullptr);
+    painter.end();
+    return image;
+}
 PinDefinition pin(const QString &type,const QString &id){const auto *d=ComponentCatalog::find(type);if(d)for(const auto &p:d->pins)if(p.id==id)return p;return {};}
 CircuitComponent component(const QString &id,const QString &type,QPointF position){CircuitComponent c;c.id=id;c.typeId=type;c.position=position;c.parameters=ComponentCatalog::find(type)->defaults;return c;}
 void wire(CircuitDocument &d,const QString &a,const QString &ap,const QString &b,const QString &bp){CircuitWire w;w.id=QString::number(d.wires.size());w.from={a,ap};w.to={b,bp};d.wires.append(w);}
+
+void clipboardChecks() {
+    CircuitWorkspace workspace;
+    workspace.resize(980, 720);
+    auto *tabs = workspace.findChild<QTabWidget *>("arduinoSectionTabs");
+    auto *view = workspace.findChild<QGraphicsView *>("circuitView");
+    check(tabs && view, "Arduino clipboard fixture has a schematic canvas");
+    tabs->setCurrentIndex(1);
+    workspace.show();
+    CircuitDocument original;
+    original.components = {component("led", "led", {-200, -50}), component("res", "resistor", {100, -50}),
+        component("junction", wireJunctionType, {-30, -50}), component("branch", wireJunctionType, {-30, 50}),
+        component("other", "resistor", {100, 50})};
+    wire(original, "led", "n", "junction", "j");
+    wire(original, "junction", "j", "res", "a");
+    wire(original, "junction", "j", "branch", "j");
+    wire(original, "branch", "j", "other", "a");
+    original.wires.first().route = {{-100, -50}};
+    check(workspace.setDocument(original), "load a clipboard circuit with an intermediate junction and an external branch");
+    settle();
+    item(view, "circuitPart", "led")->setSelected(true);
+    item(view, "circuitPart", "res")->setSelected(true);
+    const auto beforeCopy = data(workspace);
+    key(view->viewport(), Qt::Key_C, Qt::ControlModifier);
+    check(data(workspace) == beforeCopy && !workspace.isModified() && !workspace.undoStack()->canUndo(),
+          "Ctrl+C copies without changing the saved circuit or undo history");
+    constexpr auto mimeType = "application/x-robomost-circuit-selection";
+    const auto clipboard = QApplication::clipboard()->mimeData()->data(mimeType);
+    check(!clipboard.isEmpty(), "Ctrl+C writes a circuit fragment to the clipboard");
+    key(view->viewport(), Qt::Key_V, Qt::ControlModifier);
+    const auto pasted = workspace.document();
+    check(pasted.components.size() == 8 && pasted.wires.size() == 6,
+          "Ctrl+V preserves selected nodes and internal wiring through the junction, excluding the external branch");
+    const auto &pastedWire = pasted.wires[4];
+    const auto offset = pasted.components[5].position - original.components[0].position;
+    check(pastedWire.from.componentId == pasted.components[5].id && pastedWire.to.componentId == pasted.components[7].id &&
+              pasted.wires[5].from.componentId == pasted.components[7].id && pasted.wires[5].to.componentId == pasted.components[6].id &&
+              pastedWire.route == QList<QPointF>{original.wires[0].route.first() + offset},
+          "pasted wires refer to new component IDs and translate their route with the selection");
+    workspace.undoStack()->undo();
+    check(data(workspace) == beforeCopy, "one undo removes the pasted circuit fragment");
+
+    CircuitDocument newProject;
+    newProject.boardId = "nano";
+    newProject.sources["sketch.ino"] = "void setup() {}\nvoid loop() {}\n";
+    check(workspace.setDocument(newProject), "switch to a different project before pasting");
+    key(view->viewport(), Qt::Key_V, Qt::ControlModifier);
+    check(workspace.document().components.size() == 3 && workspace.document().wires.size() == 2 &&
+              workspace.document().boardId == newProject.boardId && workspace.document().sources == newProject.sources,
+          "pasting into another project preserves that project's board and sources");
+    key(view->viewport(), Qt::Key_D, Qt::ControlModifier);
+    check(workspace.document().components.size() == 6 && workspace.document().wires.size() == 4 &&
+              QApplication::clipboard()->mimeData()->data(mimeType) == clipboard,
+          "Ctrl+D duplicates immediately without replacing the clipboard");
+    auto *invalid = new QMimeData;
+    invalid->setData(mimeType, "not valid JSON");
+    QApplication::clipboard()->setMimeData(invalid);
+    const auto beforeInvalidPaste = data(workspace);
+    key(view->viewport(), Qt::Key_V, Qt::ControlModifier);
+    check(data(workspace) == beforeInvalidPaste, "invalid clipboard data does not alter the circuit");
+}
+
 bool writeFixtureFile(const QString &path,const QByteArray &bytes){QFile file(path);return file.open(QIODevice::WriteOnly)&&file.write(bytes)==bytes.size();}
 QList<QJsonObject> peerCalls(const QString &path){
     QFile file(path);QList<QJsonObject> calls;if(!file.open(QIODevice::ReadOnly))return calls;
@@ -200,7 +283,9 @@ int main(int argc,char **argv){
     if(QFileInfo(QString::fromLocal8Bit(argv[0])).completeBaseName()=="arduino-cli"){QCoreApplication peer(argc,argv);return monitorUploadPeer(peer);}
     QApplication app(argc,argv);QTemporaryDir temporary;check(temporary.isValid(),"temporary files available");
     app.setOrganizationName("RoboMostCircuitTests");app.setApplicationName("CircuitWorkspace");QSettings::setPath(QSettings::IniFormat,QSettings::UserScope,temporary.path());QSettings::setDefaultFormat(QSettings::IniFormat);
-    studio::Theme::apply(false);CircuitWorkspace w;w.resize(1450,980);w.show();settle();
+    studio::Theme::apply(false);
+    clipboardChecks();
+    CircuitWorkspace w;w.resize(1450,980);w.show();settle();
     {
         auto *save = w.findChild<QAction *>("circuitSave");
         auto *copy = w.findChild<QAction *>("circuitSaveAs");
@@ -251,7 +336,25 @@ int main(int argc,char **argv){
     check(preview&&QLineF(preview->path().currentPosition(),QPointF(-80,-140)).length()<11,"wire end follows the moving cursor");
     const auto e=w.document().pinPosition({breadboard,"E4"}),f=w.document().pinPosition({breadboard,"F4"});const auto bend=(e+f)/2;
     click(view,bend);check(w.document().wires.isEmpty()&&item(view,"wirePreview"),"click in the breadboard channel adds a bend without finishing");
-    click(view,{-160,100});const auto end=w.document().pinPosition({source,"p"});click(view,end);
+    const QPointF nextBend(-160, 100);
+    mouse(view, QEvent::MouseMove, nextBend);
+    const auto zoomPoint = view->mapFromScene(nextBend);
+    const auto sceneAnchor = view->mapToScene(zoomPoint);
+    const auto pendingPath = preview->path();
+    const auto initialZoom = view->transform().m11();
+    wheelAt(view, 120, zoomPoint);
+    check(view->transform().m11() > initialZoom &&
+              (view->mapFromScene(sceneAnchor) - zoomPoint).manhattanLength() <= 2,
+          "zooming in while routing keeps the circuit under the pointer");
+    wheelAt(view, -120, zoomPoint);
+    check(std::abs(view->transform().m11() - initialZoom) < .001 &&
+              (view->mapFromScene(sceneAnchor) - zoomPoint).manhattanLength() <= 2,
+          "zooming out while routing keeps the circuit under the pointer");
+    check(item(view, "wirePreview") == preview && preview->path() == pendingPath && w.document().wires.isEmpty(),
+          "zooming leaves the active wire and its routed bends intact");
+    click(view, nextBend);
+    const auto end = w.document().pinPosition({source, "p"});
+    click(view, end);
     check(w.document().wires.size()==1&&!item(view,"wirePreview"),"final contact completes the wire and clears the preview");
     {
         const auto wireId=w.document().wires.first().id;auto *wireGraphic=item(view,"circuitWire",wireId);resistorItem=item(view,"circuitPart",resistor);
@@ -304,7 +407,51 @@ int main(int argc,char **argv){
     auto *mount=w.findChild<QAction*>("physicalBreadboardContacts");mount->setChecked(false);settle();check(!w.document().physicalContactsEnabled&&!item(view,"circuitPin","bb:A1")->data(3).toBool(),"legacy contact toggle disables implicit electrical insertion");mount->setChecked(true);
     check(w.saveProject(temporary.path()+"/roundtrip.rmcircuit",&error),"project save succeeds");check(!w.isModified(),"save clears dirty state");const auto saved=data(w);CircuitWorkspace restored;check(restored.loadProject(temporary.path()+"/roundtrip.rmcircuit",&error)&&data(restored)==saved,"roundtrip retains wiring, sources and physical insertion mode");
     check(!restored.setSourceFile("../escape.cpp",""),"source path traversal rejected");
-    CircuitDocument passive;passive.physicalContactsEnabled=false;passive.sources["sketch.ino"]="void setup(){}\nvoid loop(){}\n";passive.components={component("s","voltage-source",{-220,-100}),component("r","resistor",{40,0}),component("g","ground",{-100,100})};wire(passive,"s","p","r","a");wire(passive,"r","b","s","n");wire(passive,"s","n","g","gnd");check(w.setDocument(passive,&error),"passive verification network loads");sections->setCurrentIndex(0);w.findChild<QAction*>("circuitSimulate")->trigger();settle();auto *readingTable=w.findChild<QTableWidget*>("circuitReadings");check(readingTable->rowCount()==0,"hidden readings table is not rebuilt while the model runs");w.findChild<QAction*>("circuitOutputReadings")->trigger();settle();check(readingTable->rowCount()>0,"opening readings presents the latest solved network without restarting the model");w.findChild<QAction*>("circuitStop")->trigger();
+    CircuitDocument passive;passive.physicalContactsEnabled=false;passive.sources["sketch.ino"]="void setup(){}\nvoid loop(){}\n";passive.components={component("s","voltage-source",{-220,-100}),component("r","resistor",{40,0}),component("g","ground",{-100,100})};wire(passive,"s","p","r","a");wire(passive,"r","b","s","n");wire(passive,"s","n","g","gnd");check(w.setDocument(passive,&error),"passive verification network loads");
+    sections->setCurrentIndex(0);
+    auto *runPassive = w.findChild<QAction *>("circuitSimulate");
+    check(awaitCondition([&] { return runPassive->isEnabled(); }, 15000), "the workspace is ready to run the passive circuit");
+    runPassive->trigger();
+    settle();auto *readingTable=w.findChild<QTableWidget*>("circuitReadings");check(readingTable->rowCount()==0,"hidden readings table is not rebuilt while the model runs");w.findChild<QAction*>("circuitOutputReadings")->trigger();settle();check(readingTable->rowCount()>0,"opening readings presents the latest solved network without restarting the model");w.findChild<QAction*>("circuitStop")->trigger();
+    {
+        CircuitDocument lights;
+        lights.physicalContactsEnabled = false;
+        lights.sources = passive.sources;
+        auto supply = component("s", "voltage-source", {-200, -80});
+        supply.parameters["voltage"] = 5.;
+        auto limit = component("r1", "resistor", {-80, -80});
+        limit.parameters["resistance"] = 220.;
+        auto limitRgb = limit;
+        limitRgb.id = "r2";
+        limitRgb.position = {-80, -20};
+        lights.components = {supply, limit, limitRgb, component("led", "led", {30, -80}),
+                             component("rgb", "led-rgb", {30, -20})};
+        wire(lights, "s", "p", "r1", "a");
+        wire(lights, "r1", "b", "led", "p");
+        wire(lights, "led", "n", "s", "n");
+        wire(lights, "s", "p", "r2", "a");
+        wire(lights, "r2", "b", "rgb", "R");
+        wire(lights, "rgb", "COM", "s", "n");
+        check(w.setDocument(lights, &error), "passive LED stop fixture loads");
+        sections->setCurrentIndex(1);
+        settle();
+        const auto plainOff = renderPart(view, "led");
+        const auto rgbOff = renderPart(view, "rgb");
+        check(!plainOff.isNull() && !rgbOff.isNull(), "LED graphics render before the model runs");
+        auto *start = w.findChild<QAction *>("circuitSimulate");
+        auto *stop = w.findChild<QAction *>("circuitStop");
+        for (int run = 0; run < 2; ++run) {
+            start->trigger();
+            check(awaitCondition([&] {
+                return stop->isEnabled() && renderPart(view, "led") != plainOff && renderPart(view, "rgb") != rgbOff;
+            }), "both LED graphics glow during the model run");
+            stop->trigger();
+            settle();
+            check(renderPart(view, "led") == plainOff && renderPart(view, "rgb") == rgbOff,
+                  "stopping the model resets LED graphics without restarting the workspace");
+        }
+        check(w.document().toJson() == lights.toJson(), "stopping LED emission preserves the electrical document");
+    }
     {
         CircuitDocument dropDocument;dropDocument.sources["sketch.ino"]="void setup(){}\nvoid loop(){}\n";check(w.setDocument(dropDocument,&error),"drop verification document loads");sections->setCurrentIndex(1);settle();view->resetTransform();view->centerOn(0,0);settle();
         const QPointF target(130,80);const auto at=view->mapFromScene(target);QMimeData mime;mime.setData("application/x-robomost-circuit-component","led");QDragEnterEvent enter(at,Qt::CopyAction,&mime,Qt::LeftButton,Qt::NoModifier);QApplication::sendEvent(view->viewport(),&enter);check(enter.isAccepted(),"canvas accepts dragged catalogue components");QDropEvent drop(QPointF(at),Qt::CopyAction,&mime,Qt::LeftButton,Qt::NoModifier);QApplication::sendEvent(view->viewport(),&drop);settle();

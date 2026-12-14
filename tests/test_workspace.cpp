@@ -242,7 +242,11 @@ int main(int argc, char **argv) {
         auto standaloneCursor = standaloneEditor->textCursor(); standaloneCursor.movePosition(QTextCursor::End);
         standaloneCursor.insertText("\n# pending standalone source\n"); standaloneEditor->setTextCursor(standaloneCursor);
         const auto standaloneText = standaloneEditor->source();
+        // This scenario asks to save a new project, including changes outside the source file.
+        window.m_dirty = true;
         check(window.switchWorkspaceProject(projectA), "An unsaved standalone project can remain inactive");
+        // Change the shared scene explicitly. Merely switching projects is not a user edit.
+        window.m_world->setFieldDirt(17);
         const auto commonRobots = window.m_world->scene()["robots"];
         answer = QMessageBox::Discard;
         window.closeProjectToHome();
@@ -293,14 +297,17 @@ int main(int argc, char **argv) {
                 if ((*it)->data(0, Qt::UserRole).toString() == "zm:motor.SetMotor") { motor = *it; break; }
             check(motor, "The E6 catalog has a motor command");
             source->moveCursor(QTextCursor::End);
-            model.m_commands->itemDoubleClicked(motor, 0);
+            model.m_commands->itemClicked(motor, 0);
             check(source->source().contains("import motor\n") && source->source().contains("motor.SetMotor(") &&
                 !source->source().contains("SetMotorSpeed"),
                 "Inserting an E6 command writes Python and imports the required module");
             source->undo();
             check(source->source() == "import rcu\n\n", "Undo removes the snippet and its automatically added import together");
             source->redo();
+            // The project is unnamed. Cancelling its Save As must not undo the source file write.
+            cancelFileDialog=true;
             model.findChild<QAction *>("mainSaveAction")->trigger();
+            check(!cancelFileDialog, "Saving an unnamed 3D workspace offers a project location");
             check(read(python).contains("motor.SetMotor(") && !source->isModified(),
                   "Save writes the bound program file directly");
             const auto cameraProgram = temporary.filePath("CameraE7.py");

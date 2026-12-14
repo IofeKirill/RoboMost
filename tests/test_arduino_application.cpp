@@ -1,5 +1,5 @@
-// Real MainWindow regression: the independent circuits editor preserves its
-// buffers/view and never dispatches robot shortcuts into the hidden workspace.
+// Real MainWindow regression for the independent Arduino workspace and its
+// project lifecycle, including protection of the hidden robot workspace.
 #include <QtWidgets>
 #include <QtNetwork>
 #include <QtTest/QTest>
@@ -49,6 +49,17 @@ int main(int argc,char **argv){
         auto robotScene=studio::World::defaultScene("empty");robotScene["description"]="Arduino integration keeps the robot world";
         QString error;check(window.m_world->loadScene(robotScene,&error),qPrintable(error));
         const auto originalRobotScene=window.m_world->scene();const auto originalRobotState=window.m_world->state();
+        const auto chooseUno = [](std::function<void()> after = {}) {
+            QTimer::singleShot(0, [after] {
+                auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+                if (!dialog || dialog->objectName() != "projectLanguageDialog") qFatal("Missing Arduino picker");
+                auto *boards = dialog->findChild<QComboBox *>("projectController");
+                if (!boards || boards->currentData() != "UNO") qFatal("Expected Uno by default");
+                if (after) QTimer::singleShot(0, qApp, after);
+                dialog->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok)->click();
+            });
+        };
+        chooseUno();
         home->click();settle();
         auto *circuits=window.m_arduino;
         check(circuits&&window.m_stack->currentWidget()==circuits,"Home opens the independent circuits workspace");
@@ -248,12 +259,119 @@ int main(int argc,char **argv){
                   "Stop between compilation and queued upload prevents any firmware transfer");
         }
         circuits->closeRequested();settle();
-        check(window.m_stack->currentIndex()==0&&window.m_arduino==circuits,"Returning home retains the same circuits editor");
-        home=window.findChild<QPushButton *>("homeArduinoCircuits");check(home,"Arduino entry remains available on return home");home->click();settle();
-        check(window.m_arduino==circuits&&circuits->document().toJson()==document&&circuits->isModified()&&sections->currentIndex()==0,"Reopening circuits restores unsaved source, circuit state and active Code tab");
-        check(circuits->findChild<studio::CodeEditor *>()==edit&&edit->textCursor().selectedText()==selection&&view->scene()->selectedItems()==selected&&view->transform()==transform,"Home round trip preserves editor selection and graphics view objects");
+        check(window.m_stack->currentIndex()==0&&window.m_arduino==circuits,"Returning home retains Arduino until another project is chosen");
+        home=window.findChild<QPushButton *>("homeArduinoCircuits");
+        check(home,"Arduino entry remains available on return home");
+        chooseUno([] {
+            if (auto *prompt = qobject_cast<QMessageBox *>(QApplication::activeModalWidget()))
+                prompt->button(QMessageBox::Cancel)->click();
+        });
+        home->click();settle();
+        check(window.m_stack->currentIndex()==0&&circuits->document().toJson()==document&&circuits->isModified(),
+              "Cancel keeps unsaved Arduino code and circuit out of the new draft");
+        check(circuits->findChild<studio::CodeEditor *>()==edit&&edit->textCursor().selectedText()==selection&&view->scene()->selectedItems()==selected&&view->transform()==transform,
+              "Cancelling a replacement preserves editor selection and graphics view objects");
+
+        const auto savedProject = temp.filePath("Blink.rmcircuit");
+        bool offeredArduinoSave = false;
+        const auto chooseFile = [](QFileDialog *dialog, const QString &path) {
+            const QFileInfo file(path);
+            dialog->setDirectory(file.absolutePath());
+            dialog->selectFile(file.fileName());
+            if (auto *name = dialog->findChild<QLineEdit *>("fileNameEdit")) name->setText(file.fileName());
+            QMetaObject::invokeMethod(dialog, "accept");
+        };
+        const auto selectSavePath = [&](const QString &path) {
+            if (auto *dialog = qobject_cast<QFileDialog *>(QApplication::activeModalWidget())) {
+                offeredArduinoSave = dialog->nameFilters().contains(QStringLiteral("Проект Arduino (*.rmcircuit)"));
+                chooseFile(dialog, path);
+            }
+        };
+        chooseUno([&] {
+            if (auto *prompt = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+                QTimer::singleShot(0, [&] { selectSavePath(savedProject); });
+                prompt->button(QMessageBox::Save)->click();
+            }
+        });
+        home->click();settle();
+        check(offeredArduinoSave&&QFileInfo(savedProject).isFile(),"The replacement prompt offers to save a single Arduino project file");
+        check(window.m_stack->currentWidget()==circuits&&circuits->projectPath().isEmpty()&&circuits->document().components.isEmpty()&&
+              !circuits->isModified()&&sections->currentIndex()==0,"The Arduino home card opens a clean unbound draft");
+        check(QSettings().value("projects/recent").toStringList()==QStringList{savedProject},"Saving an Arduino project updates persisted history only for the named project");
+
+        circuits->closeRequested();settle();
+        QPushButton *recentCard=nullptr;
+        for (auto *button : window.findChildren<QPushButton *>())
+            if (button->property("projectPath").toString() == savedProject) { recentCard=button; break; }
+        check(recentCard&&recentCard->isVisible(),"Saved Arduino project appears among recent home cards immediately");
+        recentCard->click();settle();
+        check(circuits->projectPath()==savedProject&&circuits->document().toJson()==document&&!circuits->isModified(),
+              "Recent home card restores the saved Arduino board, source and wiring");
+        auto *recentMenu=window.findChild<QMenu *>("arduinoRecentProjectsMenu");
+        check(recentMenu&&QMetaObject::invokeMethod(recentMenu,"aboutToShow")&&!recentMenu->actions().isEmpty()&&
+              recentMenu->actions().first()->text()=="Blink",
+              "Arduino's project menu shows the same saved recent project");
+
+        const auto secondProject = temp.filePath("Blink-copy.rmcircuit");
+        offeredArduinoSave = false;
+        QTimer::singleShot(0, [&] { selectSavePath(secondProject); });
+        check(circuits->saveProjectInteractive(true)&&offeredArduinoSave&&
+              QSettings().value("projects/recent").toStringList()==QStringList{secondProject,savedProject},
+              "Arduino Save As promotes the new file without removing the original");
+
+        bool defaultProjectFilterIncludesArduino = false;
+        QTimer::singleShot(0, [&] {
+            if (auto *dialog = qobject_cast<QFileDialog *>(QApplication::activeModalWidget())) {
+                defaultProjectFilterIncludesArduino = dialog->selectedNameFilter().contains("*.rmcircuit");
+                chooseFile(dialog, savedProject);
+            }
+        });
+        window.openProjectDialog();settle();
+        check(defaultProjectFilterIncludesArduino&&circuits->projectPath()==savedProject&&
+              QSettings().value("projects/recent").toStringList()==QStringList{savedProject,secondProject},
+              "General Open Project displays Arduino files in its default filter and promotes the opened project");
+
+        const auto localData = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
+        const auto robotSketches = QDir(localData).filePath("robot-sketch-links");
+        check(QDir().mkpath(robotSketches),"Temporary robot sketch area is writable");
+        QTemporaryDir link(QDir(robotSketches).filePath("test-XXXXXX"));
+        const auto robotProject = link.filePath("robot-sketch.rmcircuit");
+        check(link.isValid()&&circuits->document().save(robotProject,&error),"Robot-linked sketch fixture saves like a model-created draft");
+        window.openArduinoRobotCode(robotProject,{},false,true,QStringLiteral("robot-1"));settle();
+        check(window.arduinoSceneProgramActive()&&circuits->projectPath()==robotProject&&circuits->document().toJson()==document&&
+              QSettings().value("projects/recent").toStringList()==QStringList{savedProject,secondProject},
+              "Reopening a linked robot sketch preserves its graph and never adds its internal file to history");
+        window.openArduinoRobotCode(robotProject,{},true,true,QStringLiteral("robot-2"));settle();
+        check(window.arduinoSceneProgramActive()&&window.m_arduinoSceneWater&&circuits->document().toJson()==document,
+              "Reentering a water-linked sketch resumes the same Arduino workspace");
+
+        circuits->closeRequested();settle();
+        bool pickedNano=false;
+        QTimer::singleShot(0, [&] {
+            if (auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget())) {
+                auto *controllers=dialog->findChild<QComboBox *>("projectController");
+                const int nano = controllers ? controllers->findData(QStringLiteral("NANO")) : -1;
+                pickedNano=nano>=0;
+                if (pickedNano) controllers->setCurrentIndex(nano);
+                dialog->accept();
+            }
+        });
+        window.findChild<QPushButton *>("homeNewProject")->click();settle();
+        check(pickedNano&&window.m_stack->currentWidget()==circuits&&circuits->projectPath().isEmpty()&&
+              circuits->document().boardId=="nano"&&circuits->document().sources.contains("sketch.ino")&&
+              sections->count()==2&&sections->widget(1)==assemblyPage,
+              "Creating an Arduino Nano project through the common dialog opens its code and circuit pages");
         check(window.m_world->scene()==originalRobotScene,"Circuits home round trip preserves existing robots and field");
-        window.showEditor();settle();
+        QFile robotProgram(temp.filePath("Robot.cpp"));
+        check(robotProgram.open(QIODevice::WriteOnly)&&robotProgram.write("int main() { return 0; }\n")>0,
+              "Robot command-dock verification has a real source file");
+        robotProgram.close();
+        {
+            const QScopedValueRollback<bool> loading(window.m_loading, true);
+            window.openSource(robotProgram.fileName());
+        }
+        window.m_stack->setCurrentWidget(window.m_workspace);
+        window.showCodePage();settle();
         auto *commands=window.findChild<QDockWidget *>("commandsDock");
         check(commands&&commands->isVisible()&&window.dockWidgetArea(commands)==Qt::RightDockWidgetArea&&
               !window.findChild<QDockWidget *>("projectDock"),"Robot editor restores its right-hand command list");
@@ -266,7 +384,7 @@ int main(int argc,char **argv){
             // temporary test circuit, never expose this fixture as a lesson.
             circuits->closeRequested();settle();
             auto *captureHome=window.findChild<QPushButton *>("homeArduinoCircuits");
-            check(captureHome,"Layout capture can reopen the existing circuits workspace");captureHome->click();settle();
+            check(captureHome,"Layout capture can reopen the existing circuits workspace");chooseUno();captureHome->click();settle();
             studio::arduino::CircuitDocument captureDocument;
             captureDocument.sources["sketch.ino"]="void setup() {\n    pinMode(13, OUTPUT);\n}\n\nvoid loop() {\n    digitalWrite(13, HIGH);\n    delay(1000);\n    digitalWrite(13, LOW);\n    delay(1000);\n}\n";
             check(circuits->setDocument(captureDocument,&error),"Temporary layout verification document loads");
@@ -332,8 +450,9 @@ int main(int argc,char **argv){
         recoveryWindow.openProject(extensionless);settle();
         auto *recoveryCircuits=recoveryWindow.m_arduino;
         check(recoveryCircuits&&recoveryWindow.m_stack->currentWidget()==recoveryCircuits&&
-              recoveryCircuits->document().toJson()==recover.toJson(),
-              "General Open recognizes extensionless Arduino content and restores its entire document");
+              recoveryCircuits->document().toJson()==recover.toJson()&&
+              QSettings().value("projects/recent").toStringList().value(0)==extensionless,
+              "General Open restores historical extensionless Arduino projects and records them in history");
         check(recoveryWindow.m_world->scene()==recoveryRobot,
               "Extensionless recovery does not replace the robot workspace");
         const auto copyPath=temp.filePath("Arduino copy.rmcircuit");
@@ -421,7 +540,7 @@ int main(int argc,char **argv){
             modelDeadline.setSingleShot(true);sample.setInterval(5);launch.setInterval(10);
             bool timedOut=false,compileFailed=false,launched=false,sawFirst=false,lastOn=false;
             QVector<qint64> edges;
-            int litLens = -1, unlitLens = -1;
+            QVector<int> litSamples, darkSamples;
             QObject::connect(&modelDeadline,&QTimer::timeout,&modelLoop,[&]{timedOut=true;modelLoop.quit();});
             QObject::connect(&launch,&QTimer::timeout,&modelLoop,[&]{
                 if(recoveryCircuits->toolchain()->initializing()||recoveryCircuits->toolchain()->busy())return;
@@ -439,9 +558,12 @@ int main(int argc,char **argv){
                     sawFirst = true;
                     lastOn = on;
                     edges.append(realClock.elapsed());
-                    if (litLens < 0 && on) litLens = lensBrightness();
-                    if (unlitLens < 0 && !on) unlitLens = lensBrightness();
                     if (edges.size() >= 7) modelLoop.quit();
+                } else if (litSamples.size() + darkSamples.size() < edges.size() &&
+                           realClock.elapsed() - edges.last() >= 100) {
+                    // The lens integrates current over 20 ms. Sample the middle
+                    // of each 200 ms interval, after the visual response settles.
+                    (on ? litSamples : darkSamples).append(lensBrightness());
                 }
             });
             launch.start();sample.start();modelDeadline.start(45000);modelLoop.exec();
@@ -449,7 +571,9 @@ int main(int argc,char **argv){
             recoveryCircuits->findChild<QAction *>("circuitStop")->trigger();settle();
             check(!timedOut&&!compileFailed&&edges.size()==7,
                   "Real compiled firmware produces six alternating LED intervals through the full GUI");
-            check(unlitLens >= 0 && litLens >= unlitLens + 25,
+            check(litSamples.size() == 3 && darkSamples.size() == 3 &&
+                      *std::min_element(litSamples.cbegin(), litSamples.cend()) >=
+                          *std::max_element(darkSamples.cbegin(), darkSamples.cend()) + 25,
                   "The rendered LED lens brightens when the compiled Blink sketch drives the pin");
             QJsonArray intervals;double largestError=0;
             for(int i=1;i<edges.size();++i){const auto interval=edges[i]-edges[i-1];intervals.append(interval);largestError=std::max(largestError,std::abs(double(interval)-200));}

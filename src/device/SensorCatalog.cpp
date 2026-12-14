@@ -1,4 +1,5 @@
 #include "SensorCatalog.h"
+#include "../app/VexIQ.h"
 #include "../sim/ZMRobotData.h"
 
 #include <QRegularExpression>
@@ -106,12 +107,10 @@ const QList<SensorTypeInfo> &SensorCatalog::all() {
          true,
          false},
         {"compass",
-         "Компас",
+         "Компас HiTechnic",
          {{"heading", "Направление, °"}},
-         "В модели показание следует направлению робота; его можно задать вручную. "
-         "Аппаратный драйвер для реального EV3 пока не реализован.",
-         true,
-         false}};
+         "Курс 0–359° с компаса HiTechnic на EV3. В модели показание следует направлению робота; его можно задать вручную.",
+         true}};
     return types;
 }
 
@@ -149,6 +148,15 @@ QList<SensorTypeInfo> SensorCatalog::forRobot(const QJsonObject &robot) {
                 {"ultrasonic", "Датчик расстояния (SPIKE)", {{"distanceMm", "Расстояние, мм"}}, "SPIKE Python: distance_sensor.distance. Вне диапазона возвращает −1.", false},
                 {"touch", "Датчик силы (SPIKE)", {{"force", "Усилие, 0–100"}, {"pressed", "Нажатие"}}, "SPIKE Python: force_sensor.force и force_sensor.pressed.", false}};
     }
+    if (robot.value("platform")=="vex") {
+        return {{"none","Не подключён",{}, {},false},
+                {"color","Датчик цвета",{{"reflected","Отражение, %"},{"color","Цвет"}},{},false},
+                {"ultrasonic","Датчик расстояния",{{"distanceMm","Расстояние, мм"}},{},false},
+                {"touch","Датчик касания",{{"touch","Нажатие"}},{},false},
+                {"gyro","Гироскоп",{{"angle","Угол"},{"rate","Угловая скорость"}},{},false},
+                {"vex_vision","Камера",{{"objects","Объекты"}},{},false},
+                {"vex_pneumatic","Пневматический клапан",{{"cylinders","Цилиндры"}},{},false}};
+    }
     if (robot.value("controller").toString() == "NXT") {
         QList<SensorTypeInfo> result;
         for (const auto &entry : all())
@@ -170,12 +178,18 @@ SensorTypeInfo SensorCatalog::find(const QString &type, const QString &platform)
 
 SensorTypeInfo SensorCatalog::find(const QString &type, const QJsonObject &robot) {
     const auto id=robot.value("platform").toString()=="zmrobo"?type:normaliseType(type);
-    for(const auto &entry:forRobot(robot))if(entry.id==id)return entry;
+    for (auto entry : forRobot(robot)) {
+        if (entry.id != id) continue;
+        if (robot.value("platform") == "vex" && robot.contains("vexDevice"))
+            entry.title = VexIQ::hardware(VexIQ::sensorDevice(robot)).value("title").toString(entry.title);
+        return entry;
+    }
     return find(type,robot.value("platform").toString());
 }
 
 QString SensorCatalog::normaliseMode(const QString &type,const QJsonValue &mode,const QJsonObject &robot) {
-    if(robot.value("controller").toString()!="SPIKE"&&robot.value("platform").toString()!="zmrobo")return normaliseMode(type,mode);
+    if(robot.value("controller").toString()!="SPIKE" && robot.value("platform")!="zmrobo" && robot.value("platform")!="vex")
+        return normaliseMode(type,mode);
     const auto entry=find(type,robot);if(entry.modes.isEmpty())return {};
     if(mode.isDouble()){const int n=mode.toInt(-1);if(n>=0&&n<entry.modes.size())return entry.modes[n].id;}
     auto value=mode.toString();

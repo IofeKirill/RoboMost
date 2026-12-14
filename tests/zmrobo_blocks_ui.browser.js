@@ -13,7 +13,7 @@ const pause=()=>new Promise(r=>setTimeout(r,100));
  const toolbar=document.querySelector('.actionToolbar'),host=document.getElementById('workspace');
  const toolbarRect=toolbar.getBoundingClientRect(),hostRect=host.getBoundingClientRect();
  assert(toolbar.parentElement===host&&!document.querySelector('body>.runbar'),'actions float inside workspace instead of occupying a top text row');
- assert(toolbar.querySelectorAll('button').length===4&&[...toolbar.querySelectorAll('button')].every(button=>button.querySelector('svg')&&button.textContent.trim()===''),'four icon actions have no replacement text labels');
+ assert(toolbar.querySelectorAll('button').length===5&&[...toolbar.querySelectorAll('button')].every(button=>button.querySelector('svg')&&button.textContent.trim()===''),'toolbar actions use icons without replacement text labels');
  assert(toolbarRect.right<=hostRect.right&&hostRect.right-toolbarRect.right<=22&&toolbarRect.bottom<=hostRect.bottom&&hostRect.bottom-toolbarRect.bottom<=24,'floating actions stay at the bottom-right of the workspace');
  assert(['compile','upload','simulate','stop'].every((id,index)=>{const button=document.getElementById(id);return button.getAttribute('aria-label')&&button.title.includes(['F7','F6','F5','Shift+F5'][index]);}),'icon action names and keyboard equivalents remain accessible');
  const sent=[];const collect=event=>sent.push(event.detail);window.addEventListener('robomost-outgoing',collect);
@@ -104,7 +104,8 @@ const project=(controller,xml)=>({format:'robomost-blocks',version:1,platform:'z
 }
 const categoryLabels=[...document.querySelectorAll('.scratchCategoryMenuItem')].map(n=>n.textContent.trim());
 assert(categoryLabels.filter(t=>t==='Математика').length===1&&!categoryLabels.some(t=>/Операторы|Математика C\+\+/.test(t)),'ZM sidebar has one Math category');
-assert(!document.body.textContent.includes('C++'),'Python page has no C++ label');
+const outputLanguage=document.getElementById('e6CodeLanguage');
+assert(outputLanguage.value==='python'&&[...outputLanguage.options].map(o=>o.value).join(',')==='python,c,cpp','ZMROBO defaults to Python and can generate C and C++');
 assert(typeof RoboMostGenerator==='undefined'&&typeof RoboMostCatalog==='undefined','LEGO catalog/generator absent');
 assert(editor.project().platform==='zmrobo'&&editor.compile().code.includes('def task1()'),'native default generates Python');
 for(const d of ref.blocks.filter(x=>!x.separator)){

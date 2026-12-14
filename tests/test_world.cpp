@@ -31,6 +31,17 @@ QVariant call(World &w, const QString &op, const QStringList &args = {}, int rob
     return result;
 }
 
+void fieldDirtChecks() {
+    World world;
+    auto scene = World::defaultScene("empty");
+    scene["fieldDirt"] = 0;
+    check(world.loadScene(scene) && world.fieldDirtImage().isNull(), "Clean floor has no dirt layer");
+    scene["fieldDirt"] = 50;
+    check(world.loadScene(scene) && !world.fieldDirtImage().isNull(), "Dirty floor creates a dirt layer");
+    scene["fieldDirt"] = 101;
+    check(!world.loadScene(scene), "Invalid dirt percentage rejected");
+}
+
 void advance(World &w, double seconds) {
     while (seconds > 1e-9) {
         const double d = std::min(.05, seconds);
@@ -548,6 +559,7 @@ int main(int argc, char **argv) {
     studio::test::installDiagnostics();
     QGuiApplication app(argc, argv);
     studio::test::checkpoint("application initialized");
+    fieldDirtChecks();
     World w;
     studio::test::checkpoint("world constructed");
     check(call(w, "color_reflected", {"1"}).toDouble() < 15, "Initial color sensor is on the black line");
@@ -580,6 +592,23 @@ int main(int argc, char **argv) {
     call(w, "motor", {"C", "-30"});
     advance(w, .5);
     check(call(w, "gyro_angle", {"3"}).toDouble() > 40, "Counter rotation changes gyro angle");
+    w.reset();
+    const auto turnStart = w.snapshot();
+    check(call(w, "motor_speed_pair", {"B", "30", "C", "-30"}).toBool(),
+          "Paired motor targets are accepted together");
+    advance(w, .01);
+    check(std::abs(w.snapshot()["angle"].toDouble() - turnStart["angle"].toDouble()) > .01 &&
+              std::abs(w.snapshot()["x"].toDouble() - turnStart["x"].toDouble()) < .001 &&
+              std::abs(w.snapshot()["y"].toDouble() - turnStart["y"].toDouble()) < .001,
+          "Paired counter rotation turns in place from the first physics step");
+    w.reset();
+    QString pairError;
+    w.command(0, "motor_speed_pair", {"B", "30", "C", "invalid"}, &pairError);
+    advance(w, .1);
+    check(!pairError.isEmpty() && std::abs(call(w, "encoder", {"B"}).toDouble()) < .001,
+          "An invalid second speed leaves the first motor unchanged");
+    call(w, "motor_speed_pair", {"B", "30", "C", "-30"});
+    advance(w, .5);
     call(w, "gyro_reset", {"3"});
     check(std::abs(call(w, "gyro_angle", {"3"}).toDouble()) < .001, "Gyro reset uses a relative zero");
     QString error;

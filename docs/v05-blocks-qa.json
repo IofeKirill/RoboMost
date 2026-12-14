@@ -7,7 +7,7 @@
   "browserChecks": 194,
   "mainWindowPasses": 2,
   "mainWindowChecks": [
-    "real .iofe open",
+    "open an embedded block project",
     "named motor alias LEFT_DRIVE",
     "live Scratch field edit before change debounce",
     "browser Ctrl+S",

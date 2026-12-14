@@ -313,7 +313,8 @@ void chooseComponentHelp(QWidget *viewport, const QPoint &point, const QString &
         for (auto *entry : menu->actions()) if (entry->objectName() == expectedAction) {
             check(entry->text() == QString::fromUtf8("Информация о компоненте…"), "context menu exposes the child-facing component information action");
             selected = true;
-            QTest::mouseClick(menu, Qt::LeftButton, Qt::NoModifier, menu->actionGeometry(entry).center());
+            menu->setActiveAction(entry);
+            QTest::keyClick(menu, Qt::Key_Return);
             return;
         }
     });

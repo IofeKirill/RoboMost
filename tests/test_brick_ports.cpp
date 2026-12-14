@@ -11,6 +11,7 @@
 #include <QKeyEvent>
 #include <QMouseEvent>
 #include <QPushButton>
+#include <QStandardItemModel>
 #include <QVector>
 
 namespace {
@@ -130,9 +131,14 @@ int main(int argc, char **argv) {
     check(sensor(result, 3).value("type").toString() == "gyro" && sensor(result, 3).contains("x"),
           "new sensor receives a usable field position");
     select(ports, "motorTypeA", "medium");
-    select(ports, "motorRoleA", "left");
-    check(!apply->isEnabled(), "duplicate wheel assignment prevents applying");
+    const auto roleEnabled = [](QComboBox *box, const QString &role) {
+        return qobject_cast<QStandardItemModel *>(box->model())->item(box->findData(role))->isEnabled();
+    };
+    auto *roleA = combo(ports, "motorRoleA");
+    check(!roleEnabled(roleA, "left"), "an assigned wheel role is disabled on the other ports");
     select(ports, "motorRoleB", "aux");
+    check(roleEnabled(roleA, "left"), "the role is available again when it is cleared");
+    select(ports, "motorRoleA", "left");
     check(apply->isEnabled(), "wheel assignment can move to another port");
     auto *reverseA = ports.findChild<QCheckBox *>("motorReverseA");
     check(reverseA, "reverse setting exists");
@@ -142,10 +148,23 @@ int main(int argc, char **argv) {
           "wheel role and reverse follow selected port");
     check(motor(result, "B").value("role").toString() == "aux", "old wheel becomes auxiliary motor");
     select(ports, "motorTypeC", "none");
-    check(!apply->isEnabled(), "disconnected drive motor cannot be applied");
-    select(ports, "motorTypeC", "large");
+    check(apply->isEnabled() && roleEnabled(roleA, "right"), "a single drive motor can be saved");
+    check(ports.configuration().value("rightPort").toString("missing").isEmpty(),
+          "disconnection clears the right wheel rather than reassigning it");
     apply->click();
     check(ports.result() == QDialog::Accepted, "Apply accepts actual port configuration");
+
+    studio::PortsDialog spike(QJsonObject{{"controller", "SPIKE"}, {"leftPort", ""}, {"rightPort", ""},
+                                          {"motorTypes", QJsonObject{{"A", "large"}}}});
+    select(spike, "motorTypeA", "large");
+    auto *applySpike = spike.findChild<QPushButton *>("applyPorts");
+    check(applySpike && applySpike->isEnabled(), "SPIKE accepts a single auxiliary motor");
+    const auto oneMotor = spike.configuration();
+    check(oneMotor.value("leftPort").toString("missing").isEmpty() &&
+          oneMotor.value("rightPort").toString("missing").isEmpty() &&
+          motor(oneMotor, "A").value("role").toString() == "aux" &&
+          oneMotor.value("motorDevices").toArray().size() == 1,
+          "a SPIKE auxiliary motor retains its port without reserving either wheel");
 
     studio::BrickWidget brick;
     brick.resize(480, 640);

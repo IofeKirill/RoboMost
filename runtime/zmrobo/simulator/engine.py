@@ -9,7 +9,7 @@ import mechanisms
 import car_model
 import optics
 from devices import Devices
-from hardware import MOTOR_PROFILES, CONTROLLER_PROFILES
+from hardware import MEMORY_CELL_COUNT, MOTOR_PROFILES, CONTROLLER_PROFILES
 
 WIDTH, HEIGHT = 800, 500
 MAX_SPEED = 42.0  # cm/s at power 100
@@ -344,7 +344,8 @@ class World(Devices):
                 self.light_leds[p] = True
             elif kind == 'led':
                 self.lamps[p] = 0
-        self.cells = {int(k): number(v,-1e9,1e9) for k,v in scene.get('cells',{}).items()}
+        self.cells = {port(int(k), MEMORY_CELL_COUNT): number(v, -1e9, 1e9)
+                      for k, v in scene.get('cells', {}).items()}
         self.light_min = number(scene.get('black', 100),0,65535)
         self.light_max = number(scene.get('white', 1000),self.light_min,65535)
         self.color_codes = {str(k): int(v) for k,v in scene.get('colors',dict(black=1,white=6,red=5,green=2,blue=3,yellow=4)).items()}

@@ -75,6 +75,11 @@ void
 avr_register_vector(
 		struct avr_t *avr,
 		avr_int_vector_t * vector);
+// Install write-one-to-clear handling for a dedicated interrupt flag register.
+void
+avr_register_interrupt_flags(
+		struct avr_t *avr,
+		avr_io_addr_t addr);
 // raise an interrupt (if enabled). The interrupt is latched and will be called later
 // return non-zero if the interrupt was raised and is now pending
 int

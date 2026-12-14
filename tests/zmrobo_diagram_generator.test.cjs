@@ -72,7 +72,10 @@ test('all ZMROBO palette commands generate compilable Python on each available c
             const main = graph([['start','start'],['op','command',fields],['end','end']], [['start','op'],['op','end']]);
             const result = compile(project(main, controller, [], taskAction ? [task] : []));
             assert.ok(result.commands.includes(command.id));
-            if (!taskAction) assert.ok(result.code.includes(command.function + '('), command.id);
+            if (command.buttonWait) {
+                assert.ok(result.code.includes('while '+command.buttonWait+':'), command.id);
+                assert.ok(result.code.includes('rcu.SetWaitForTime(0.01)'), command.id);
+            } else if (!taskAction) assert.ok(result.code.includes(command.function + '('), command.id);
             all.push([command.id,result.code]);
         }
     }

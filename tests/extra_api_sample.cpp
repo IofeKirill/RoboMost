@@ -1,4 +1,5 @@
 #include "ev3.h"
+#include "blocks_runtime.h"
 #include <cmath>
 #include <stdexcept>
 
@@ -46,8 +47,9 @@ int ev3_user_main() {
         return 10;
     auto path = FileDataPath("records/результат.txt");
     WriteTextFile(path, "Привет\n");
-    WriteTextFile(path, "EV3", true);
-    if (!FileExists(path) || ReadTextFile(path) != "Привет\nEV3")
+    WriteTextFile(path, RoboMost::Text(GetMotorEncoder(B)) + "\n", true);
+    WriteTextFile(path, RoboMost::Text(GetMotorEncoder(B) + 2), true);
+    if (!FileExists(path) || ReadTextFile(path) != "Привет\n42.5\n44.5")
         return 11;
     if (std::abs(SinDegrees(90) - 1) > 1e-9 || std::abs(CosDegrees(180) + 1) > 1e-9 || Sign(-2) != -1)
         return 12;

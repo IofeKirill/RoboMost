@@ -1,4 +1,8 @@
+#include "../app/Localization.h"
 #include "PortsDialog.h"
+#include "PortMapWidget.h"
+#include <QScrollArea>
+#include "MotorRoles.h"
 #include "../device/SensorCatalog.h"
 
 #include <QCheckBox>
@@ -76,36 +80,43 @@ protected:
 } // namespace
 
 PortsDialog::PortsDialog(const QJsonObject &robot, QWidget *parent, Scope scope, const QJsonObject &initialModes,
-                         const QJsonValue &portNames)
-    : QDialog(parent), m_robot(robot), m_scope(scope), m_initialSensorModes(initialModes) {
+                         const QJsonValue &portNames, PortValidator portValidator)
+    : QDialog(parent), m_robot(robot), m_scope(scope), m_initialSensorModes(initialModes),
+      m_portValidator(std::move(portValidator)) {
     m_nxt = robot.value("controller").toString() == "NXT";
     m_spike = robot.value("controller").toString() == "SPIKE";
+    const bool water = robot.value("aqua3D").toBool();
     const bool essential = m_spike && robot["spikeModel"] == "Essential";
     const bool readOnlyRobot = m_scope == Scope::DiagramReadOnlyRobot;
     const QString spikePorts = essential ? QStringLiteral("A–B") : QStringLiteral("A–F");
     m_motorCount = m_spike ? (essential ? 2 : 6) : m_nxt ? 3 : 4;
     m_sensorCount = m_spike ? m_motorCount : 4;
-    setWindowTitle(m_spike ? "Устройства и порты SPIKE" : m_nxt ? "Устройства и порты NXT" : "Устройства и порты EV3");
-    setMinimumWidth(820);
+    setWindowTitle(m_spike ? studio::Localization::text("Устройства и порты SPIKE") : m_nxt ? studio::Localization::text("Устройства и порты NXT") : studio::Localization::text("Устройства и порты EV3"));
+    resize(820, 560);
     auto *layout = new QVBoxLayout(this);
+    auto *detailPane = new QScrollArea(this);
+    detailPane->setWidgetResizable(true);
+    auto *detail = new QWidget(detailPane);
+    detailPane->setWidget(detail);
+    auto *details = new QVBoxLayout(detail);
     if (m_spike || m_nxt) {
         auto *description = new QLabel(m_spike
-            ? QStringLiteral("Порты %1. К каждому подключается один мотор или датчик. "
+            ? studio::Localization::text("Порты %1. К каждому подключается один мотор или датчик. "
                               "В SPIKE App 3 используется port.A, в Pybricks — Port.A.").arg(spikePorts)
-            : QStringLiteral("Выбери подключения и задай имена для программы NXC. "
+            : studio::Localization::text("Выбери подключения и задай имена для программы NXC. "
                               "Моторные выходы обозначаются OUT_A–OUT_C, входы датчиков — IN_1–IN_4. "
                               "Датчики размещаются перетаскиванием на поле."));
         description->setWordWrap(true);
-        layout->addWidget(description);
+        details->addWidget(description);
     }
-    auto *motorGroup = new QGroupBox(m_spike ? QStringLiteral("Порты %1 · моторы").arg(spikePorts) : m_nxt ? "Выходы A–C · моторы NXT" : "Выходы A–D · моторы");
+    auto *motorGroup = new QGroupBox(m_spike ? studio::Localization::text("Порты %1 · моторы").arg(spikePorts) : m_nxt ? studio::Localization::text("Выходы A–C · моторы NXT") : studio::Localization::text("Выходы A–D · моторы"));
     auto *motors = new QGridLayout(motorGroup);
-    motors->addWidget(new QLabel("Порт"), 0, 0);
-    motors->addWidget(new QLabel("Имя в программе"), 0, 1);
+    motors->addWidget(new QLabel(studio::Localization::text("Порт")), 0, 0);
+    motors->addWidget(new QLabel(studio::Localization::text("Имя в программе")), 0, 1);
     if (!readOnlyRobot) {
-        motors->addWidget(new QLabel("Мотор"), 0, 2);
-        motors->addWidget(new QLabel("Назначение"), 0, 3);
-        motors->addWidget(new QLabel("Реверс"), 0, 4);
+        motors->addWidget(new QLabel(studio::Localization::text("Мотор")), 0, 2);
+        motors->addWidget(new QLabel(studio::Localization::text("Назначение")), 0, 3);
+        motors->addWidget(new QLabel(studio::Localization::text("Реверс")), 0, 4);
     }
     const auto motorTypes = robot.value("motorTypes").toObject();
     const auto motorDevices = robot.value("motorDevices").toArray();
@@ -121,29 +132,29 @@ PortsDialog::PortsDialog(const QJsonObject &robot, QWidget *parent, Scope scope,
         const auto existing = deviceForPort(motorDevices, port);
         auto *name = m_motorNames[i] = new QLineEdit;
         name->setObjectName("motorName" + port);
-        name->setPlaceholderText("Необязательно");
+        name->setPlaceholderText(studio::Localization::text("Необязательно"));
         name->setText(motorNames.value(port).toString(portNames.isObject() ? QString() : existing.value("name").toString()));
-        name->setToolTip("Имя порта в программе: буквы, цифры и _. Например, MOTOR_LEFT.");
+        name->setToolTip(studio::Localization::text("Имя порта в программе: буквы, цифры и _. Например, MOTOR_LEFT."));
         auto *type = m_motorTypes[i] = new QComboBox(motorGroup);
         type->setObjectName("motorType" + port);
-        type->addItem("Не подключён", "none");
-        type->addItem(m_spike ? "Большой угловой мотор" : m_nxt ? "Мотор NXT" : "Большой мотор", "large");
-        if (!m_nxt) type->addItem(m_spike ? "Средний угловой мотор" : "Средний мотор", "medium");
+        type->addItem(studio::Localization::text("Не подключён"), "none");
+        type->addItem(m_spike ? studio::Localization::text("Большой угловой мотор") : m_nxt ? studio::Localization::text("Мотор NXT") : studio::Localization::text("Большой мотор"), "large");
+        if (!m_nxt) type->addItem(m_spike ? studio::Localization::text("Средний угловой мотор") : studio::Localization::text("Средний мотор"), "medium");
         const QString defaultType = (port == leftPort || port == rightPort) ? "large" : "none";
         const auto initialType = existing.value("type").toString(motorTypes.value(port).toString(defaultType));
         if (type->findData(initialType) < 0)
-            type->addItem("Недоступный мотор: " + initialType, initialType);
+            type->addItem(studio::Localization::text("Недоступный мотор: ") + initialType, initialType);
         selectData(type, initialType);
         auto *role = m_motorRoles[i] = new QComboBox(motorGroup);
         role->setObjectName("motorRole" + port);
-        role->addItem("Дополнительный", "aux");
-        role->addItem(car ? "Тяга" : "Левое колесо", "left");
-        role->addItem(car ? "Руль" : "Правое колесо", "right");
+        role->addItem(studio::Localization::text("Другой"), "aux");
+        role->addItem(car ? studio::Localization::text("Тяга") : studio::Localization::text("Левое колесо"), "left");
+        role->addItem(car ? studio::Localization::text("Руль") : studio::Localization::text("Правое колесо"), "right");
         selectData(role, port == leftPort ? "left" : port == rightPort ? "right" : "aux");
         auto *reverse = m_motorReverse[i] = m_nxt || m_spike ? new QCheckBox : new MotorReverseCheckBox;
         reverse->setObjectName("motorReverse" + port);
-        reverse->setAccessibleName("Реверс мотора " + port);
-        reverse->setToolTip("Изменить направление вращения этого мотора");
+        reverse->setAccessibleName(studio::Localization::text("Реверс мотора ") + port);
+        reverse->setToolTip(studio::Localization::text("Изменить направление вращения этого мотора"));
         reverse->setParent(motorGroup);
         reverse->setChecked(motorReverse.contains(port) ? motorReverse.value(port).toBool()
                             : existing.contains("reverse") ? existing.value("reverse").toBool()
@@ -169,14 +180,31 @@ PortsDialog::PortsDialog(const QJsonObject &robot, QWidget *parent, Scope scope,
         motors->setColumnStretch(2, 1);
         motors->setColumnStretch(3, 1);
     }
-    layout->addWidget(motorGroup);
+    details->addWidget(motorGroup);
+    if (water) {
+        auto *cargo = new QLabel(this);
+        cargo->setWordWrap(true);
+        const auto updateCargo = [this, cargo] {
+            QStringList freePorts;
+            for (int i = 0; i < m_motorCount; ++i)
+                if (m_motorRoles[i]->currentData().toString() == "aux") freePorts.append(portName(i));
+            cargo->setVisible(freePorts.size() == 2);
+            if (freePorts.size() == 2)
+                cargo->setText(Localization::text("В водной модели выдвижение манипулятора — %1, захват — %2. Свободные от гребных колёс порты назначаются автоматически.")
+                    .arg(freePorts.at(0), freePorts.at(1)));
+        };
+        for (int i = 0; i < m_motorCount; ++i)
+            connect(m_motorRoles[i], qOverload<int>(&QComboBox::currentIndexChanged), this, updateCargo);
+        updateCargo();
+        details->addWidget(cargo);
+    }
 
-    auto *sensorGroup = new QGroupBox(m_spike ? QStringLiteral("Порты %1 · датчики").arg(spikePorts) : "Входы S1–S4 · датчики");
+    auto *sensorGroup = new QGroupBox(m_spike ? studio::Localization::text("Порты %1 · датчики").arg(spikePorts) : studio::Localization::text("Входы S1–S4 · датчики"));
     auto *sensors = new QGridLayout(sensorGroup);
-    sensors->addWidget(new QLabel("Порт"), 0, 0);
-    sensors->addWidget(new QLabel("Имя в программе"), 0, 1);
-    sensors->addWidget(new QLabel("Датчик"), 0, 2);
-    sensors->addWidget(new QLabel("Начальный режим"), 0, 3);
+    sensors->addWidget(new QLabel(studio::Localization::text("Порт")), 0, 0);
+    sensors->addWidget(new QLabel(studio::Localization::text("Имя в программе")), 0, 1);
+    sensors->addWidget(new QLabel(studio::Localization::text("Датчик")), 0, 2);
+    sensors->addWidget(new QLabel(studio::Localization::text("Начальный режим")), 0, 3);
     const auto sensorNames = (portNames.isObject() ? programNames : robot).value("sensorNames").toObject();
     for (int i = 0; i < m_sensorCount; ++i) {
         const auto port = QString::number(i + 1);
@@ -187,20 +215,30 @@ PortsDialog::PortsDialog(const QJsonObject &robot, QWidget *parent, Scope scope,
         m_sensorBases[i] = existing;
         auto *name = m_sensorNames[i] = new QLineEdit;
         name->setObjectName("sensorName" + port);
-        name->setPlaceholderText("Необязательно");
+        name->setPlaceholderText(studio::Localization::text("Необязательно"));
         name->setText(sensorNames.value(port).toString(portNames.isObject() ? QString() : existing.value("name").toString()));
-        name->setToolTip("Имя датчика в программе, например COLOR_LEFT.");
+        name->setToolTip(studio::Localization::text("Имя датчика в программе, например COLOR_LEFT."));
         auto *type = m_sensorTypes[i] = new QComboBox;
         type->setObjectName("sensorType" + port);
         for (const auto &entry : SensorCatalog::forRobot(m_robot)) {
-            type->addItem(entry.title, entry.id);
+            if (m_robot.value("aqua3D").toBool() &&
+                !QStringList{"none", "color", "gyro", "ultrasonic"}.contains(entry.id)) continue;
+            if (m_robot.value("simulation3D").toBool() &&
+                !QStringList{"none", "color", "gyro", "ultrasonic", "touch", "ir", "compass", "irseeker",
+                             "nxt_light", "nxt_color", "nxt_touch", "nxt_ultrasonic"}.contains(entry.id)) continue;
+            type->addItem(Localization::displayText(entry.title), entry.id);
             if (!m_availableSensorTypes.contains(entry.id)) m_availableSensorTypes.append(entry.id);
         }
         const auto initialType = connected.isEmpty()
                                      ? QString("none")
                                      : SensorCatalog::normaliseType(existing.value("type").toString("none"));
-        if (type->findData(initialType) < 0)
-            type->addItem(m_nxt || m_spike ? "Недоступен для " + m_robot["controller"].toString() + ": " + SensorCatalog::find(initialType).title : initialType, initialType);
+        if (type->findData(initialType) < 0) {
+            const auto title = Localization::displayText(SensorCatalog::find(initialType).title);
+            const auto label = m_nxt || m_spike
+                ? Localization::text("Недоступен для %1: %2").arg(m_robot["controller"].toString(), title)
+                : initialType;
+            type->addItem(label, initialType);
+        }
         selectData(type, initialType);
         auto *mode = m_sensorModes[i] = new QComboBox;
         mode->setObjectName("sensorMode" + port);
@@ -234,14 +272,102 @@ PortsDialog::PortsDialog(const QJsonObject &robot, QWidget *parent, Scope scope,
     sensors->setColumnStretch(1, 1);
     sensors->setColumnStretch(2, 1);
     sensors->setColumnStretch(3, 1);
-    layout->addWidget(sensorGroup);
-    auto *modeHint = new QLabel(m_scope == Scope::Robot
+    details->addWidget(sensorGroup);
+    auto *modeHint = new QLabel(editsDeviceModes()
         ? tr("Режимы и параметры зависят от типа датчика. Команды чтения могут переключать режим автоматически. "
              "Параметры отдельного датчика открываются щелчком по нему на поле.")
         : tr("Имена портов и начальные режимы сохраняются в блок-схеме. «Как у робота» использует настройку робота. "
              "Команды чтения могут переключать режим во время выполнения."));
     modeHint->setWordWrap(true);
-    layout->addWidget(modeHint);
+    details->addWidget(modeHint);
+    if (readOnlyRobot) {
+        layout->addWidget(detailPane, 1);
+    } else {
+        const auto readMotor = [this](int i) {
+            const auto type = m_motorTypes[i]->currentData().toString();
+            auto title = m_motorNames[i]->text().trimmed();
+            if (title.isEmpty()) title = m_motorRoles[i]->currentData() == "aux"
+                ? m_motorTypes[i]->currentText() : m_motorRoles[i]->currentText();
+            return QJsonObject{{"title", type == "none" ? QString() : title}, {"type", type},
+                               {"role", m_motorRoles[i]->currentData().toString()},
+                               {"reverse", m_motorReverse[i]->isChecked()}, {"name", m_motorNames[i]->text()}};
+        };
+        const auto writeMotor = [this](int i, const QJsonObject &state) {
+            selectData(m_motorTypes[i], state.value("type").toString("none"));
+            selectData(m_motorRoles[i], state.value("role").toString("aux"));
+            m_motorReverse[i]->setChecked(state.value("reverse").toBool());
+            m_motorNames[i]->setText(state.value("name").toString());
+        };
+        const auto readSensor = [this](int i) {
+            const auto type = m_sensorTypes[i]->currentData().toString();
+            auto title = m_sensorNames[i]->text().trimmed();
+            if (title.isEmpty()) {
+                title = m_sensorTypes[i]->currentText();
+                const auto y = m_sensorBases[i].value("y").toDouble();
+                if (qAbs(y) > 1) title += y < 0 ? Localization::text(" · левый") : Localization::text(" · правый");
+            }
+            QJsonObject profiles;
+            for (auto it = m_sensorProfiles[i].cbegin(); it != m_sensorProfiles[i].cend(); ++it) profiles[it.key()] = it.value();
+            return QJsonObject{{"title", type == "none" ? QString() : title}, {"type", type},
+                               {"name", m_sensorNames[i]->text()}, {"mode", m_sensorModes[i]->currentData().toString()},
+                               {"base", m_sensorBases[i]}, {"profiles", profiles}, {"settings", m_sensorSettings[i]}};
+        };
+        const auto writeSensor = [this](int i, const QJsonObject &state) {
+            const QSignalBlocker blockType(m_sensorTypes[i]);
+            const QSignalBlocker blockMode(m_sensorModes[i]);
+            const auto type = state.value("type").toString("none");
+            m_currentSensorTypes[i] = type;
+            m_sensorBases[i] = state.value("base").toObject();
+            m_sensorSettings[i] = state.value("settings").toObject();
+            m_sensorProfiles[i].clear();
+            const auto profiles = state.value("profiles").toObject();
+            for (auto it = profiles.constBegin(); it != profiles.constEnd(); ++it) m_sensorProfiles[i][it.key()] = it.value().toObject();
+            selectData(m_sensorTypes[i], type);
+            m_sensorModes[i]->clear();
+            updateSensorType(i, state.value("mode").toString());
+            if (!editsDeviceModes()) selectData(m_sensorModes[i], state.value("mode").toString());
+            m_sensorNames[i]->setText(state.value("name").toString());
+        };
+        QList<PortMapWidget::Binding> bindings;
+        if (m_spike) {
+            for (int i = 0; i < m_sensorCount; ++i) {
+                const auto port = portName(i);
+                bindings.append({{"smart:" + port, port, QStringLiteral("Разъёмы SPIKE")},
+                    [readMotor, readSensor, i] {
+                        const auto motor = readMotor(i), sensor = readSensor(i);
+                        const auto motorTitle = motor.value("title").toString();
+                        return QJsonObject{{"motor", motor}, {"sensor", sensor}, {"title", motorTitle.isEmpty()
+                            ? sensor.value("title").toString() : motorTitle}};
+                    }, [writeMotor, writeSensor, i](const QJsonObject &state) {
+                        writeMotor(i, state.value("motor").toObject());
+                        writeSensor(i, state.value("sensor").toObject());
+                    }, [this, i](const QJsonObject &state) {
+                        return m_motorTypes[i]->findData(state.value("motor").toObject().value("type").toString()) >= 0 &&
+                               m_sensorTypes[i]->findData(state.value("sensor").toObject().value("type").toString()) >= 0;
+                    }});
+            }
+        } else {
+            for (int i = 0; i < m_motorCount; ++i) {
+                const auto port = portName(i);
+                bindings.append({{"motor:" + port, port, QStringLiteral("Выходы моторов")},
+                    [readMotor, i] { auto state = readMotor(i); state["group"] = "motor"; return state; },
+                    [writeMotor, i](const QJsonObject &state) { writeMotor(i, state); },
+                    [this, i](const QJsonObject &state) {
+                        return state.value("group") == "motor" && m_motorTypes[i]->findData(state.value("type").toString()) >= 0;
+                    }});
+            }
+            for (int i = 0; i < m_sensorCount; ++i) {
+                const auto port = QString::number(i + 1);
+                bindings.append({{"input:" + port, "S" + port, QStringLiteral("Входы датчиков")},
+                    [readSensor, i] { auto state = readSensor(i); state["group"] = "sensor"; return state; },
+                    [writeSensor, i](const QJsonObject &state) { writeSensor(i, state); },
+                    [this, i](const QJsonObject &state) {
+                        return state.value("group") == "sensor" && m_sensorTypes[i]->findData(state.value("type").toString()) >= 0;
+                    }});
+            }
+        }
+        PortMapWidget::addTab(*layout, detailPane, bindings, robot.value("portMapSelection").toString());
+    }
     m_validation = new QLabel;
     m_validation->setObjectName("portValidation");
     auto validationPalette = m_validation->palette();
@@ -251,9 +377,9 @@ PortsDialog::PortsDialog(const QJsonObject &robot, QWidget *parent, Scope scope,
     layout->addWidget(m_validation);
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
     m_apply = buttons->button(QDialogButtonBox::Ok);
-    m_apply->setText("Применить");
+    m_apply->setText(studio::Localization::text("Применить"));
     m_apply->setObjectName("applyPorts");
-    buttons->button(QDialogButtonBox::Cancel)->setText("Отмена");
+    buttons->button(QDialogButtonBox::Cancel)->setText(studio::Localization::text("Отмена"));
     connect(buttons, &QDialogButtonBox::accepted, this, [this] {
         updateValidation();
         if (validationError().isEmpty())
@@ -272,7 +398,7 @@ void PortsDialog::updateSensorType(int i, const QString &requestedMode) {
     const bool initial = m_sensorModes[i]->count() == 0;
     if (!initial && previousType != "none") {
         auto profile = m_sensorProfiles[i].value(previousType);
-        if (m_scope == Scope::Robot) profile["mode"] = m_sensorModes[i]->currentData().toString();
+        if (editsDeviceModes()) profile["mode"] = m_sensorModes[i]->currentData().toString();
         profile["settings"] = m_sensorSettings[i];
         m_sensorProfiles[i][previousType] = profile;
         auto &base = m_sensorBases[i];
@@ -296,21 +422,21 @@ void PortsDialog::updateSensorType(int i, const QString &requestedMode) {
     QSignalBlocker block(m_sensorModes[i]);
     m_sensorModes[i]->clear();
     if (entry.modes.isEmpty())
-        m_sensorModes[i]->addItem("Не применимо", QString());
+        m_sensorModes[i]->addItem(studio::Localization::text("Не применимо"), QString());
     else {
-        if (m_scope != Scope::Robot) {
+        if (!editsDeviceModes()) {
             const auto inherited = std::find_if(entry.modes.cbegin(), entry.modes.cend(),
                 [&](const SensorModeInfo &mode) { return mode.id == defaultMode; });
             m_sensorModes[i]->addItem(inherited == entry.modes.cend() ? tr("Как у робота")
-                : tr("Как у робота · %1").arg(inherited->title), QString());
+                : tr("Как у робота · %1").arg(Localization::displayText(inherited->title)), QString());
         }
         for (const auto &mode : entry.modes)
-            m_sensorModes[i]->addItem(mode.title, mode.id);
+            m_sensorModes[i]->addItem(Localization::displayText(mode.title), mode.id);
     }
-    if (m_scope == Scope::Robot) selectData(m_sensorModes[i], defaultMode);
+    if (editsDeviceModes()) selectData(m_sensorModes[i], defaultMode);
     else if (initial) selectData(m_sensorModes[i], m_initialSensorModes.value(QString::number(i + 1)).toString());
     m_sensorModes[i]->setEnabled(!entry.modes.isEmpty() && type != "none");
-    m_sensorModes[i]->setToolTip(entry.settingsHint);
+    m_sensorModes[i]->setToolTip(Localization::displayText(entry.settingsHint));
     m_currentSensorTypes[i] = type;
 }
 
@@ -322,16 +448,19 @@ QString PortsDialog::validationError() const {
         if (m_sensorNames[i])
             names.append(m_sensorNames[i]->text());
     }
-    if (m_scope == Scope::DiagramReadOnlyRobot)
-        return SensorCatalog::aliasError(names);
+    if (m_scope == Scope::DiagramReadOnlyRobot) {
+        const auto error = SensorCatalog::aliasError(names);
+        return error.isEmpty() && m_portValidator ? m_portValidator(m_robot, programPortNames()) : error;
+    }
     if (m_nxt || m_spike) {
         for (int i = 0; i < m_motorCount; ++i) {
             const auto type = m_motorTypes[i]->currentData().toString();
-            if (type != "none" && type != "large" && (!m_spike || type != "medium")) return "Выбери совместимый мотор " + m_robot["controller"].toString() + " на порту " + portName(i) + ".";
+            if (type != "none" && type != "large" && (!m_spike || type != "medium"))
+                return tr("Выбери совместимый мотор %1 на порту %2.").arg(m_robot["controller"].toString(), portName(i));
         }
         for (int i = 0; i < m_sensorCount; ++i)
             if (!m_availableSensorTypes.contains(m_sensorTypes[i]->currentData().toString()))
-                return QString("Датчик на %1 недоступен для %2. Выбери совместимый датчик.").arg(m_spike ? portName(i) : "S" + QString::number(i + 1), m_robot["controller"].toString());
+                return tr("Датчик на %1 недоступен для %2. Выбери совместимый датчик.").arg(m_spike ? portName(i) : "S" + QString::number(i + 1), m_robot["controller"].toString());
     }
     if (m_spike) {
         const auto mechanism = m_robot["mechanism"].toObject();
@@ -339,51 +468,42 @@ QString PortsDialog::validationError() const {
             const bool mechanismMotor = mechanism["type"].toString("fixed") != "fixed" && mechanism["port"].toString("A") == portName(i);
             if (m_sensorTypes[i]->currentData().toString() != "none" &&
                 (m_motorTypes[i]->currentData().toString() != "none" || mechanismMotor))
-                return "Общий порт " + portName(i) + " уже занят мотором. Выбери один тип устройства для этого порта.";
+                return tr("Общий порт %1 уже занят мотором. Выбери один тип устройства для этого порта.").arg(portName(i));
         }
     }
     const auto aliasError = SensorCatalog::aliasError(names);
     if (!aliasError.isEmpty())
         return aliasError;
-    int left = 0, right = 0;
-    for (int i = 0; i < m_sensorCount; ++i) {
-        if (!m_motorRoles[i])
-            continue;
-        const auto role = m_motorRoles[i]->currentData().toString();
-        if (role == "left" || role == "right") {
-            if (m_motorTypes[i]->currentData().toString() == "none" && m_robot["spikeModel"] != "Essential")
-                return "Для колеса выбери подключённый мотор.";
-            if (role == "left")
-                ++left;
-            else
-                ++right;
-        }
-    }
-    if (left != 1 || right != 1) {
-        const QString range = m_spike ? (m_motorCount == 2 ? QStringLiteral("A–B") : QStringLiteral("A–F")) : m_nxt ? QStringLiteral("A–C") : QStringLiteral("A–D");
-        return m_robot.value("drive").toObject().value("type").toString() == "car"
-            ? QString("Назначь один мотор тяги и один мотор руля на разных портах %1.").arg(range)
-            : QString("Назначь ровно одно левое и одно правое колесо на разных портах %1.").arg(range);
-    }
-    return {};
+    return m_portValidator ? m_portValidator(configuration(), programPortNames()) : QString();
 }
 
 void PortsDialog::updateValidation() {
-    for (int i = 0; i < m_sensorCount; ++i) {
-        if (m_motorTypes[i] && m_motorReverse[i])
-            m_motorReverse[i]->setEnabled(m_scope != Scope::DiagramReadOnlyRobot &&
-                                          m_motorTypes[i]->currentData().toString() != "none");
+    if (m_scope != Scope::DiagramReadOnlyRobot) {
+        QList<QComboBox *> roles;
+        for (int i = 0; i < m_motorCount; ++i) {
+            if (!m_motorTypes[i] || !m_motorRoles[i] || !m_motorReverse[i]) continue;
+            const bool connected = m_motorTypes[i]->currentData().toString() != "none";
+            m_motorRoles[i]->setEnabled(connected);
+            m_motorReverse[i]->setEnabled(connected);
+            roles.append(m_motorRoles[i]);
+        }
+        MotorRoles::update(roles, {"left", "right"});
     }
     if (!m_validation || !m_apply)
         return;
     const auto error = validationError();
-    m_validation->setText(error);
+    m_validation->setText(Localization::displayText(error));
     m_validation->setVisible(!error.isEmpty());
     m_apply->setEnabled(error.isEmpty());
 }
 
 QJsonObject PortsDialog::configuration() const {
     auto result = m_robot;
+    result.remove("portMapSelection");
+    result["leftPort"] = QString();
+    result["rightPort"] = QString();
+    result["reverseLeft"] = false;
+    result["reverseRight"] = false;
     auto motorTypes = m_robot.value("motorTypes").toObject();
     auto reverseByPort = m_robot.value("motorReverse").toObject();
     auto motorNames = m_robot.value("motorNames").toObject();
@@ -404,6 +524,8 @@ QJsonObject PortsDialog::configuration() const {
         const bool reverse = m_motorReverse[i]->isChecked();
         motorTypes[port] = type;
         reverseByPort[port] = reverse;
+        if (type == "none")
+            continue;
         if (role == "left") {
             result["leftPort"] = port;
             result["reverseLeft"] = reverse;
@@ -411,8 +533,6 @@ QJsonObject PortsDialog::configuration() const {
             result["rightPort"] = port;
             result["reverseRight"] = reverse;
         }
-        if (type == "none")
-            continue;
         auto device = deviceForPort(previousMotors, port);
         device["port"] = port;
         device["type"] = type;
@@ -485,7 +605,7 @@ QJsonObject PortsDialog::configuration() const {
             sensor.remove("name");
         else
             sensor["name"] = name;
-        const auto mode = m_scope == Scope::Robot ? m_sensorModes[i]->currentData().toString()
+        const auto mode = editsDeviceModes() ? m_sensorModes[i]->currentData().toString()
             : SensorCatalog::normaliseMode(type, m_sensorProfiles[i].value(type).value("mode"), m_robot);
         if (!mode.isEmpty())
             sensor["mode"] = mode;

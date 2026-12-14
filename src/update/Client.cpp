@@ -1,0 +1,184 @@
+#include "Client.h"
+#include "Update.h"
+#include "../app/Localization.h"
+#include <QMenu>
+#include <QMessageBox>
+#include <QProgressDialog>
+#include <QPushButton>
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
+#include <QTemporaryDir>
+#include <QCryptographicHash>
+#include <QSaveFile>
+#include <QStorageInfo>
+#include <QProcess>
+#include <QTimer>
+#include <QEventLoop>
+#include <QThread>
+#include <QPointer>
+#include <atomic>
+
+namespace studio::updates {
+namespace {
+using Localization::text;
+void ensure(bool ok){ if (!ok) throw Error("Update unavailable"); }
+bool ask(QWidget *parent, const QString &message,const QString &ok={}, const QString &cancel={}) {
+    QMessageBox box(QMessageBox::Information,"RoboMost",{},QMessageBox::NoButton,parent);
+    box.setTextFormat(Qt::PlainText);
+    box.setText(message);
+    if(ok.isEmpty()){box.setStandardButtons(QMessageBox::Ok);box.exec();return false;}
+    auto *button=box.addButton(ok,QMessageBox::AcceptRole);
+    auto *later=box.addButton(cancel,QMessageBox::RejectRole);
+    box.setDefaultButton(later);
+    box.setEscapeButton(later);
+    box.exec();
+    return box.clickedButton()==button;
+}
+class Progress : public QProgressDialog {
+public:
+    explicit Progress(QWidget *w):QProgressDialog(text("Проверяем версию…"),text("Отмена"),0,0,w) {
+        setWindowTitle("RoboMost");setWindowModality(Qt::ApplicationModal);
+        setMinimumDuration(0);setAutoClose(false);setAutoReset(false);show();
+    }
+};
+// No shared cookies, cache or credentials. All object URLs are reconstructed locally.
+QByteArray receive(QNetworkAccessManager &net,Progress &ui,const QString &dir={},const Blob &blob={}) {
+    const bool feed=dir.isEmpty();
+    const qint64 limit=feed?maxFeed:blob.size;
+    QSaveFile file(dir+"/"+blob.hash);
+    ensure(!ui.wasCanceled() && (feed||file.open(QIODevice::WriteOnly)));
+    QNetworkRequest req(QUrl(site+(feed?stablePath:blob.path())));
+    req.setAttribute(QNetworkRequest::RedirectPolicyAttribute,QNetworkRequest::ManualRedirectPolicy);
+    req.setAttribute(QNetworkRequest::CookieLoadControlAttribute,QNetworkRequest::Manual);
+    req.setAttribute(QNetworkRequest::CookieSaveControlAttribute,QNetworkRequest::Manual);
+    req.setAttribute(QNetworkRequest::AuthenticationReuseAttribute,QNetworkRequest::Manual);
+    req.setRawHeader("Accept",feed?"application/json":"application/octet-stream");
+    req.setRawHeader("Accept-Encoding","identity");
+    req.setTransferTimeout(15000);
+    QScopedPointer<QNetworkReply> reply(net.get(req));
+    reply->setReadBufferSize(65537);
+    QByteArray bytes;
+    QCryptographicHash hash(QCryptographicHash::Sha256);
+    qint64 count=0;
+    QEventLoop loop;
+    QTimer clock;
+    clock.setSingleShot(true);
+    bool failed=false;
+    const auto stop=[&](){failed=true;reply->abort();loop.quit();};
+    const auto drain=[&](){
+        while(!failed && reply->bytesAvailable()>0){
+            auto part=reply->read(65536);
+            if(part.isEmpty() || (count+=part.size())>limit){stop();return;}
+            if(feed)bytes.append(part);
+            else if(file.write(part)!=part.size()){stop();return;}
+            else hash.addData(part);
+        }
+    };
+    QObject::connect(&ui,&QProgressDialog::canceled,&loop,stop);
+    QObject::connect(&clock,&QTimer::timeout,&loop,stop);
+    QObject::connect(reply.data(),&QNetworkReply::readyRead,&loop,drain);
+    QObject::connect(reply.data(),&QNetworkReply::finished,&loop,&QEventLoop::quit);
+    clock.start(feed?15000:int(qMin<qint64>(3600000,60000+limit/128)));
+    if(!reply->isFinished())loop.exec();
+    clock.stop();
+    drain();
+    const int status=reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+    ensure(!failed && !ui.wasCanceled() && reply->error()==QNetworkReply::NoError);
+    if(feed && status==204 && bytes.isEmpty())return {};
+    ensure(status==200);
+    if(feed)ensure(!bytes.isEmpty());
+    else ensure(count==limit && hash.result().toHex()==blob.hash.toLatin1() && file.commit());
+    return bytes;
+}
+Plan inspect(Progress &ui,const QString &root,const QString &current,const Release &release,const QByteArray &manifest) {
+    std::atomic<bool> cancel{false};
+    Plan result;
+    std::exception_ptr failure;
+    QEventLoop loop;
+    QScopedPointer<QThread> thread(QThread::create([&]{
+        try{result=plan(root,current,release,manifest,[&]{return cancel.load();});}
+        catch(...){failure=std::current_exception();}
+    }));
+    QObject::connect(&ui,&QProgressDialog::canceled,&loop,[&](){cancel=true;});
+    QObject::connect(thread.data(),&QThread::finished,&loop,&QEventLoop::quit);
+    thread->start();loop.exec();thread->wait();
+    if(failure)std::rethrow_exception(failure);
+    ensure(!ui.wasCanceled());
+    return result;
+}
+void check(QWidget *parent) {
+    const auto current=QCoreApplication::applicationVersion();
+    if(!stable(current))return;
+    const auto root=QCoreApplication::applicationDirPath();
+    const auto key=pinnedKey();
+    bool offerManual=false;
+    Progress ui(parent);
+    try {
+        ensure(!key.isEmpty());
+        QNetworkAccessManager net;
+        const auto raw=receive(net,ui);
+        ui.hide();
+        if(raw.isEmpty()){ask(parent,text("Стабильная версия ещё не опубликована."));return;}
+        const auto release=verified(raw,key);
+        if(!newer(release.version,current)){
+            ask(parent,text("Установлена актуальная версия RoboMost %1.").arg(current));return;
+        }
+        if(!ask(parent,text("Доступна версия RoboMost %1.").arg(release.version)+"\n\n"+release.notes,
+                text("Обновить"),text("Позже")))return;
+        offerManual=true;
+        QTemporaryDir stage(QDir::tempPath()+"/RoboMost-XXXXXXXXXXXX");
+        ensure(stage.isValid());
+        atomicWrite(stage.filePath("release.json"),raw);
+        ui.setLabelText(text("Проверяем установленные файлы…"));ui.show();
+        receive(net,ui,stage.path(),release.manifest);
+        const auto manifest=readObject(stage.filePath(release.manifest.hash),release.manifest);
+        const auto changes=inspect(ui,root,current,release,manifest);
+        const auto helper=checkedPath(root,"RoboMostMaintenance.exe");
+        ensure(QFileInfo(helper).isFile());
+        QStorageInfo disk(stage.path()),appDisk(root);
+        ensure(disk.isValid() && disk.isReady() && disk.bytesAvailable()>changes.bytes+
+               (disk.device()==appDisk.device()?changes.staging:0)+(64LL<<20));
+        int index=0;
+        for(const auto &file:changes.fetch) {
+            ui.setLabelText(text("Загружаем файлы (%1 из %2)…").arg(++index).arg(changes.fetch.size()));
+            receive(net,ui,stage.path(),file);
+        }
+        ui.hide();
+        if(!ask(parent,text("Сохраните открытые проекты. RoboMost закроется и запустится после обновления."),
+                text("Закрыть и обновить"),text("Отмена")))return;
+        QPointer<QWidget> window(parent);
+        if(!parent->close())return;
+        if(!QProcess::startDetached(helper,{"--wait",QString::number(QCoreApplication::applicationPid()),
+                                  QDir::toNativeSeparators(stage.path())},root)){
+            ask(nullptr,text("Не удалось запустить помощник обновления."));
+            return;
+        }
+        stage.setAutoRemove(false);
+        QCoreApplication::quit();
+    } catch(const std::exception &) {
+        ui.hide();
+        if(!ui.wasCanceled())ask(parent,offerManual?text("Автоматическое обновление недоступно. Страница загрузки")+
+            "\n"+manual:text("Не удалось проверить обновления"));
+    }
+}
+}
+QAction *versionAction(QWidget *window) {
+    if (!stable(QCoreApplication::applicationVersion())) return nullptr;
+    const auto name = QStringLiteral("checkVersionAction");
+    if (auto *existing = window->findChild<QAction *>(name, Qt::FindDirectChildrenOnly))
+        return existing;
+    auto *action = new QAction(text("Проверить версию"), window);
+    action->setObjectName(name);
+    QObject::connect(action, &QAction::triggered, window, [window, action] {
+        QPointer<QAction> guard(action);
+        action->setEnabled(false);
+        check(window);
+        if (guard) guard->setEnabled(true);
+    });
+    return action;
+}
+
+void addVersionAction(QMenu *menu, QWidget *window) {
+    if (auto *action = versionAction(window)) menu->addAction(action);
+}
+}

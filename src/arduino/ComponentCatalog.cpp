@@ -1,6 +1,7 @@
 #include "ComponentCatalog.h"
 #include "ComponentAppearance.h"
 #include "CircuitModelSupport.h"
+#include "CircuitDocument.h"
 
 namespace studio { namespace arduino {
 namespace {
@@ -275,6 +276,15 @@ const QList<ComponentDefinition>& ComponentCatalog::all()
 
 const ComponentDefinition* ComponentCatalog::find(const QString& id)
 {
+    if (id == QLatin1String(wireJunctionType)) {
+        static const auto junction = [] {
+            auto part = definition(wireJunctionType, QStringLiteral("Узел соединения"), {}, wireJunctionType,
+                                   {{wireJunctionPin, QStringLiteral("Узел соединения"), {}}});
+            part.catalogVisible = false;
+            return part;
+        }();
+        return &junction;
+    }
     const auto& entries = all();
     for (const auto& entry : entries)
         if (entry.id == id) return &entry;

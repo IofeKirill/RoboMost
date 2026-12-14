@@ -120,6 +120,10 @@ def stage(args, installed):
     for tree in ("resources", "runtime", "docs", "licenses", "third_party/simavr"):
         shutil.copytree(SOURCE / tree, installed / tree, ignore=distribution_files,
                         copy_function=materialize)
+    if args.e6_toolchain:
+        if not (args.e6_toolchain / "bin/arm-none-eabi-gcc").is_file():
+            raise ValueError("--e6-toolchain must contain the Linux ARM GCC")
+        shutil.copytree(args.e6_toolchain, installed / "toolchains/e6", copy_function=materialize)
     copy_file(SOURCE / "THIRD_PARTY_NOTICES.md", installed / "THIRD_PARTY_NOTICES.md")
     shutil.copytree(args.qt_licenses, installed / "licenses/qt", copy_function=materialize)
     copy_file(args.node / "bin/node", installed / "bin/node")
@@ -173,7 +177,14 @@ def pack(args, installed, work):
         checksum = hashlib.file_digest(stream, "sha256").hexdigest()
     rules = runpy.run_path(str(SOURCE / "scripts/package-alpha.py"))
     header = (SOURCE / "scripts/RoboMostLinuxInstaller.sh").read_text(encoding="utf-8")
-    header = header.replace("@VERSION@", args.version).replace("@PAYLOAD_HASH@", checksum)
+    messages = (SOURCE / "scripts/installer-translations.sh").read_text(encoding="utf-8")
+    header = header.replace("@INSTALL_MESSAGES@\n", messages)
+    numeric_version, channel = args.version.split("-", 1)
+    beta = channel == "beta"
+    app_name = "RoboMost Beta" if beta else "RoboMost Alpha"
+    reported_version = f"{numeric_version} Beta" if beta else args.version
+    header = header.replace("@VERSION@", reported_version).replace("@PAYLOAD_HASH@", checksum)
+    header = header.replace("@APP_NAME@", app_name)
     header = header.replace("@ALL_COMPONENTS@", str(rules["SELECTION_ALL"]))
     paths = "".join(path + "\n" for path in component_paths(installed, rules))
     header = header.replace("@COMPONENT_FILES@\n", paths)
@@ -190,12 +201,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("build", "qt", "qt-licenses", "node", "python-packages", "arduino-sdk", "output"):
         parser.add_argument(f"--{name}", required=True, type=lambda text: Path(text).resolve())
+    parser.add_argument("--e6-toolchain", type=lambda path: Path(path).resolve(),
+                        help="Staged GNU Arm Embedded Toolchain for Linux")
     parser.add_argument("--legacy-manifest", type=Path,
                         help="File ownership manifest for an earlier release")
     parser.add_argument("--version", required=True)
     args = parser.parse_args()
-    if not re.fullmatch(r"\d+\.\d+\.\d+-alpha(?:\.\d+)?", args.version):
-        parser.error("Expected an alpha version such as 0.3.0-alpha")
+    if not re.fullmatch(r"\d+\.\d+\.\d+-(?:alpha(?:\.\d+)?|beta)", args.version):
+        parser.error("Expected a version such as 0.4.5-alpha or 0.5.0-beta")
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".package-linux-", dir=args.output.parent) as work:
         directory = Path(work)

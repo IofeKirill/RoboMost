@@ -1,5 +1,6 @@
 #include "SensorGeometry.h"
 #include "SensorCatalog.h"
+#include "../app/VexIQ.h"
 #include "../sim/ZMSensorArtwork.h"
 #include <QTransform>
 #include <algorithm>
@@ -9,6 +10,7 @@ namespace studio {
 namespace SensorGeometry {
 
 QString kind(const QJsonObject &sensor) {
+    if (sensor.value("platform") == "vex" && VexIQ::sensorDevice(sensor) == "distance") return "laser";
     auto type = SensorCatalog::normaliseType(sensor.value("type").toString());
     if (type == "light" || type == "nxt_light" || type == "nxt_color")
         return "color";
@@ -20,6 +22,11 @@ QString kind(const QJsonObject &sensor) {
 }
 
 PhysicalSize physicalSize(const QJsonObject &sensor) {
+    if (sensor.value("platform")=="vex") {
+        const auto dimensions=VexIQ::hardware(VexIQ::sensorDevice(sensor)).value("size").toArray();
+        return dimensions.size()==2 ? PhysicalSize{dimensions.at(0).toDouble(26),0,0,dimensions.at(1).toDouble(26)}
+                                    : PhysicalSize{26,0,0,26};
+    }
     if (sensor.value("platform").toString() == "zmrobo") {
         const auto r = ZMSensorArtwork::bodyRect(sensor);
         return {r.height(), 0, 0, r.width()};
@@ -38,6 +45,17 @@ PhysicalSize physicalSize(const QJsonObject &sensor) {
 }
 
 SpriteSpec sprite(const QJsonObject &sensor) {
+    if (sensor.value("platform")=="vex") {
+        const auto device = VexIQ::sensorDevice(sensor);
+        const auto artwork = VexIQ::fieldArtwork().value("sensors").toObject().value(device).toObject()
+            .value(direction(sensor)).toObject();
+        if (!artwork.isEmpty())
+            return {QStringLiteral(":/vex/field/") + artwork.value("image").toString(),
+                    VexIQ::artworkRect(artwork), 0, {}};
+        const auto dimensions=physicalSize(sensor);
+        return {QStringLiteral(":/vex/device/%1.png").arg(device),
+                {-dimensions.lengthMm/2,-dimensions.widthMm/2,dimensions.lengthMm,dimensions.widthMm},0,{}};
+    }
     if (sensor.value("platform").toString() == "zmrobo") {
         const auto s = ZMSensorArtwork::sprite(sensor);
         return {s.resource, s.target, s.rotation, s.source};
@@ -72,6 +90,11 @@ QRectF bodyRect(const QJsonObject &sensor) {
 }
 
 QPainterPath bodyPath(const QJsonObject &sensor) {
+    if (sensor.value("platform")=="vex") {
+        QPainterPath body;
+        body.addRect(sprite(sensor).artworkRect);
+        return body;
+    }
     if (sensor.value("platform").toString() == "zmrobo")
         return ZMSensorArtwork::bodyPath(sensor);
     if (sensor.value("controller").toString() == "SPIKE") {
@@ -105,6 +128,10 @@ double mountAngle(const QJsonObject &sensor) {
     return sensor.value("angle").toDouble();
 }
 
+double rangeHalfAngle(const QJsonObject &sensor) {
+    return kind(sensor) == "ultrasonic" ? 15.0 : 0.0;
+}
+
 QPointF sensingOrigin(const QJsonObject &sensor) {
     if (kind(sensor) == "touch")
         return {bodyRect(sensor).right(), 0};
@@ -122,6 +149,8 @@ int heightModules(const QJsonObject &sensor) {
 }
 
 double heightMm(const QJsonObject &sensor) {
+    if (sensor.value("platform") == "vex" && sensor.value("height").isDouble())
+        return std::max(0., sensor.value("height").toDouble());
     return heightModules(sensor) * (sensor.value("platform").toString() == "zmrobo" ? 10 : moduleMm);
 }
 

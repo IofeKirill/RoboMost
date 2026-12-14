@@ -341,6 +341,16 @@ int es_sensor_extra(int port, const char *type, const char *mode, int address7bi
             return -1;
         return es_sensor_decode_values(data, read_len, format, out, capacity);
     }
+    if (equal(type, "compass") || equal(type, "nxt_compass")) {
+        if (!equal(mode, "heading"))
+            return error_text("Unknown HiTechnic Compass mode");
+        if (iic_transfer(port, 1, 0x42, NULL, 0, 2, 0, data) < 0)
+            return -1;
+        if (data[0] > 179 || data[1] > 1)
+            return error_text("Invalid heading from HiTechnic Compass");
+        out[0] = 2 * data[0] + data[1];
+        return 1;
+    }
     if (equal(type, "nxt_ultrasonic")) {
         const unsigned char command = 2;
         if (!equal(mode, "distanceCm") && !equal(mode, "distanceInches"))

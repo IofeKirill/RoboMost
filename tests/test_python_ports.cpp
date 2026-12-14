@@ -133,6 +133,22 @@ int main(int argc, char **argv) {
           "A program-owned names block survives synchronization with an unconfigured robot");
     check(studio::PythonPortDeclarations::readNames(owned.text, renamed).value("motorNames").toObject() == renamed.value("motorNames").toObject(),
           "Reopening the port dialog can recover the program names from the saved block");
+    auto e6 = studio::ZMRobotData::defaults("E6");
+    auto full = e6;
+    full["motorNames"] = QJsonObject{{"A","RIGHT_MOTOR"},{"C","LEFT_MOTOR"}};
+    full["sensorNames"] = QJsonObject{{"1","FRONT_LASER"},{"2","RIGHT_LASER"},{"6","COLOR_SENSOR"},{"7","LAMPA_PORT"}};
+    const auto oldBlock = studio::PythonPortDeclarations::synchronize("import rcu\n# student\nprint(FRONT_LASER)\n", full).text;
+    check(studio::PythonPortDeclarations::synchronize(oldBlock, e6).text == oldBlock, "E6 empty model retains legacy aliases");
+    auto names = studio::PythonPortDeclarations::readNames(oldBlock, e6);
+    auto sensors = names["sensorNames"].toObject();
+    check(sensors.size()==4 && names["motorNames"].toObject().size()==2,"E6 recovers six names");
+    sensors.remove("2");
+    full["sensorNames"] = sensors;
+    check(studio::PythonPortDeclarations::synchronize(oldBlock, full).text == oldBlock,"Partial scene preserves program");
+    const auto changed = studio::PythonPortDeclarations::synchronize(oldBlock,full,true).text;
+    check(!changed.contains("RIGHT_LASER") && changed.contains("LAMPA_PORT") && changed.contains("# student") &&
+          studio::PythonPortDeclarations::synchronize(changed,e6).text==changed,"Explicit deletion and reopen");
+    check(!studio::PythonPortDeclarations::synchronize(changed,e6,true).text.contains("LEFT_MOTOR"),"Explicit clear");
     std::cout << checks << " Python port checks, " << failures << " failures\n";
     return failures ? 1 : 0;
 }

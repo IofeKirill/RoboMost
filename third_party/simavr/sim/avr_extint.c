@@ -179,6 +179,10 @@ static void avr_extint_irq_notify(struct avr_irq_t * irq, uint32_t value, void *
 	// Asynchronous interrupts, eg int2 in m16, m32 etc. support only down/up
 	if (isc_bits == 1)
 		mode +=2;
+	// On the 328P the INT0/INT1 edge detector requires the synchronous I/O clock.
+	if (mode && avr->sleep_register && avr->state == cpu_Sleeping &&
+		avr->sleep_mode && !avr->wake_cycle)
+		return;
 
 	switch (mode) {
 		case 0: // Level triggered (low level) interrupt
@@ -273,8 +277,10 @@ void avr_extint_init(avr_t * avr, avr_extint_t * p)
 	p->io = _io;
 
 	avr_register_io(avr, &p->io);
-	for (int i = 0; i < EXTINT_COUNT; i++)
+	for (int i = 0; i < EXTINT_COUNT; i++) {
 		avr_register_vector(avr, &p->eint[i].vector);
+		avr_register_interrupt_flags(avr, p->eint[i].vector.raised.reg);
+	}
 
 	// allocate this module's IRQ
 	avr_io_setirqs(&p->io, AVR_IOCTL_EXTINT_GETIRQ(), EXTINT_COUNT, NULL);

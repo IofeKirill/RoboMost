@@ -26,6 +26,7 @@ class World final : public QObject {
     explicit World(QObject *parent = nullptr);
     QJsonObject scene() const;
     bool loadScene(const QJsonObject &, QString *error = nullptr);
+    bool editScene(const QJsonObject &, QString *error = nullptr, int movedRobot = -1);
     QJsonObject snapshot(int robotId = 0) const;
     QJsonObject state() const;
 
@@ -38,14 +39,22 @@ class World final : public QObject {
     QJsonValue spikeCommand(int robotId, const QString &op, const QJsonArray &args, QString *error = nullptr);
     QJsonObject zmMetadata(int robotId) const;
     QJsonValue zmCommand(int robotId, const QString &op, const QJsonArray &args, QString *error = nullptr);
+    QJsonValue vexCommand(int robotId, const QString &op, const QJsonArray &args, QString *error = nullptr);
+    QImage zmDisplayImage(int robotId) const;
+    void updateZmDisplay(int robotId, const QJsonObject &command);
     void step(double seconds);
     void reset();
+    void restartRelayAttempt();
+    bool finishRelayAttemptEarly();
+    bool relayRestartRequired() const;
+    bool relayAttemptFinished() const;
     void stopAll();
     int addRobot(const QJsonObject &configuration = {});
     QJsonObject arduinoSensors(int id) const;
     void applyArduinoFrame(int id, const QJsonArray &motors, const QJsonArray &servos);
     bool removeRobot(int id);
     bool replaceRobot(int id, const QJsonObject &, QString *error = nullptr);
+    bool setRobotStart(int id, const QPointF &position, double heading);
     void setInitialCells(int id, const QJsonObject &cells, bool updateLive);
     QJsonObject robotConfig(int id) const;
     void setButton(int robotId, int bit, bool pressed);
@@ -53,6 +62,8 @@ class World final : public QObject {
     void setFieldLocked(bool locked);
     void setWear(double percent);
     void setRobotWear(int robotId, double percent);
+    void setFieldDirt(double percent);
+    const QImage &fieldDirtImage() const { return m_fieldDirtImage; }
     static QJsonObject defaultScene(const QString &preset = QStringLiteral("line"));
     static QPainterPath itemPath(const QJsonObject &item);
 
@@ -80,9 +91,15 @@ class World final : public QObject {
         QJsonObject config;
         QPointF position;
         double heading = 0, gyroOffset = 0, angularVelocity = 0;
-        std::array<Motor, 8> motors;
-        std::array<double, 8> gyroOffsets{};
-        std::array<int, 8> colorModes{{-1, -1, -1, -1, -1, -1, -1, -1}};
+        double vexInitialHeading = 0;
+        QPointF vexAcceleration;
+        QMap<int,QJsonObject> vexOutputs;
+        QMap<int,QPointF> vexRangeSamples;
+        QMap<int,double> vexRangeRates;
+        QMap<int,QJsonArray> vexCameraFrames;
+        std::array<Motor, 12> motors;
+        std::array<double, 12> gyroOffsets{};
+        std::array<int, 12> colorModes{{-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1}};
         int buttons = 0, led = 0, peer = -1;
         bool blocked = false;
         bool nxtPowerOn = true;
@@ -90,11 +107,14 @@ class World final : public QObject {
         QMap<int,QByteArray> nxtI2CConfig;
         QJsonArray screen;
         QString screenFrame;
+        QImage zmDisplay;
+        QColor zmDisplayBackground = Qt::black;
+        QMap<int, QRect> zmDisplayRows;
         std::array<int, 6> pressCounts{}, releaseCounts{};
         QMap<int, QString> sensorModes;
-        std::array<int, 8> touchBumps{};
-        std::array<bool, 8> touchRaw{}, touchStable{}, touchArmed{};
-        std::array<double, 8> touchChanged{};
+        std::array<int, 12> touchBumps{};
+        std::array<bool, 12> touchRaw{}, touchStable{}, touchArmed{};
+        std::array<double, 12> touchChanged{};
         int soundVolume = 50, powerTimer = 0, soundSerial = 0;
         QString soundPath;
 
@@ -123,6 +143,7 @@ class World final : public QObject {
         double gripGoal = -1, liftGoal = -1, liftAngle = 0;
         double steeringAngle = 0, carSpeed = 0, carYaw = 0;
         std::array<double, 2> carWheelSpeeds{}, carSlip{};
+        std::array<double, 2> wheelDirt{};
         QPointF linearVelocity;
         bool mechanismBlocked = false, steeringBlocked = false;
         double toneUntil = 0;
@@ -132,9 +153,13 @@ class World final : public QObject {
     struct Prop {
         int itemIndex = -1, heldBy = -1;
         QPointF position, velocity, localHeld;
+        QPointF motionOrigin, motionAxis;
+        double motionMin = 0, motionMax = 0, motionSpeed = 0;
+        int motionDirection = 1;
         double radius = 33, mass = 1, drag = 8, bounce = 0;
         QColor color = QColor("#d9dce2");
         QString type;
+        bool smoothCylinder = false;
         bool inactive = false;
     };
 
@@ -150,8 +175,9 @@ class World final : public QObject {
     QVector<Prop> m_props;
     QVector<QPainterPath> m_obstacles;
     QVector<QColor> m_obstacleColors;
-    QImage m_floor, m_opticalCoatings;
+    QImage m_floor, m_opticalCoatings, m_fieldDirtImage;
     double m_floorScale = 1, m_time = 0;
+    double m_relayElapsedOffset = 0;
     QJsonObject m_task;
     QJsonObject m_judge;
     QJsonObject m_customTaskMemory;
@@ -167,8 +193,11 @@ class World final : public QObject {
 
     Robot *findRobot(int);
     const Robot *findRobot(int) const;
-    void rebuild();
+    bool loadScene(const QJsonObject &, QString *error, bool editing, int movedRobot);
+    void rebuild(bool atStart = false, const QMap<int, QJsonObject> &livePoses = {});
     void paintFloor();
+    double fieldDirtAt(const QPointF &position) const;
+    void accumulateWheelDirt(Robot &, const QPointF &previousPosition, double previousHeading);
     void integrate(double dt);
     QJsonObject robotState(const Robot &) const;
     QPointF sensorPosition(const Robot &, const QJsonObject &) const;
@@ -177,6 +206,7 @@ class World final : public QObject {
     QColor zmOpticalSample(const QPointF &position, bool &fullyReflective) const;
     QColor objectColor(const Robot &, const QJsonObject &) const;
     double range(const Robot &, const QJsonObject &, double maxDistance) const;
+    double vexRangeLimit(const Robot &, const QJsonObject &) const;
     RayHit castRay(const Robot &, const QJsonObject &, double heading, double maxDistance,
                    int ignoredRobot = -1) const;
     QJsonObject opticalState(const Robot &, const QJsonObject &) const;

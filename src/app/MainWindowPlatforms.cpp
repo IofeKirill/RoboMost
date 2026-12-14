@@ -1,11 +1,21 @@
+#include "Localization.h"
+#include "EV3PythonCompiler.h"
 #include "../device/NXTSetupDialog.h"
 #include "MainWindow.h"
+#include "../ui/PortMapWidget.h"
+#include "UserPaths.h"
 #include "InstalledComponents.h"
 #include "PythonRunner.h"
 #include "PythonPortDeclarations.h"
+#include "ProgramPortNames.h"
+#include "ProgramDevices.h"
+#include "Simulation3DPage.h"
 #include "ControllerProfile.h"
+#include "E6CProgram.h"
 #include "InstalledComponents.h"
 #include "NXCCompiler.h"
+#include "EV3BasicCompiler.h"
+#include "../ui/MotorRoles.h"
 #include "../arduino/UnoRobotWiring.h"
 #include "../sim/World.h"
 #include "../sim/Canvas.h"
@@ -22,6 +32,7 @@
 #include "../ui/CommandBrowser.h"
 #include "../ui/Theme.h"
 #include "../ui/MemoryGrid.h"
+#include "../ui/ZMRobotMemoryExchange.h"
 #include "../ui/ScrollSafeSpinBox.h"
 #include "../ui/SensorProperties.h"
 #include "../device/SensorGeometry.h"
@@ -32,8 +43,10 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QSaveFile>
+#include <QSettings>
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace studio {
 QString MainWindow::activePlatform() const {
@@ -42,12 +55,15 @@ QString MainWindow::activePlatform() const {
     if (m_workspace && m_workspace->currentIndex() == 0 && !activeProgramPath().isEmpty())
         return editorRobotProfile(editor()).value("platform").toString("ev3");
     const int id = m_contextRobot >= 0 ? m_contextRobot : m_robotCombo && m_robotCombo->currentIndex() >= 0 ? m_robotCombo->currentData().toInt() : 0;
-    return ZMRobotData::isZM(m_world->robotConfig(id)) ? QStringLiteral("zmrobo") : QStringLiteral("ev3");
+    return m_world->robotConfig(id).value("platform").toString("ev3");
 }
 
 QString MainWindow::activeLanguage() const {
-    if (const auto *diagram = activeDiagramEditor())
-        return diagram->project().value("language").toString("cpp");
+    if (const auto *diagram = activeDiagramEditor()) {
+        const auto project = diagram->project();
+        if (project.value("controller") == "IQ2") return project.value("codeLanguage").toString("cpp");
+        return project.value("language").toString("cpp");
+    }
     const auto path = activeProgramPath();
     if (!path.isEmpty() && VisualProgram::fileKind(path).isEmpty())
         return ControllerProfile::sourceKind(path);
@@ -64,7 +80,9 @@ QJsonObject MainWindow::editorRobotProfile(const CodeEditor *code) const {
             const auto robot = m_world->robotConfig(id);
             if (robot.value("controller") == controller) return robot;
         }
-        return {{"platform", project.value("platform")}, {"controller", controller}};
+        QJsonObject profile{{"platform", project.value("platform")}, {"controller", controller}};
+        if (controller == "SPIKE") ControllerProfile::setSpikeProfile(profile, project.value("spikeProfile").toString());
+        return profile;
     }
     if (code) {
         const auto path = QFileInfo(code->property("path").toString()).absoluteFilePath();
@@ -74,23 +92,50 @@ QJsonObject MainWindow::editorRobotProfile(const CodeEditor *code) const {
         auto controller = programController(path);
         if (controller.isEmpty()) controller = code->property("controller3D").toString();
         if (controller.isEmpty()) controller = m_defaultProgramController;
-        if (controller.isEmpty() && ControllerProfile::sourceKind(path) == "python") controller = "E6";
+        if (controller.isEmpty() && ControllerProfile::sourceKind(path) == "python") {
+            const auto context = m_world->robotConfig(m_contextRobot);
+            if (ControllerProfile::ev3Python(context, path) || ControllerProfile::python(context) ||
+                context.value("controller") == "IQ2") return context;
+            controller = "E6";
+        }
         if (!controller.isEmpty()) {
             const bool zm = ZMRobotData::supportedController(controller);
-            return {{"platform", zm ? "zmrobo" : controller == "UNO" ? "arduino" : "ev3"}, {"controller", controller}};
+            QJsonObject profile{{"platform", zm ? "zmrobo" : controller == "UNO" ? "arduino" : VexIQ::isController(controller) ? "vex" : "ev3"}, {"controller", controller}};
+            if (VexIQ::matches(profile)) {
+                if (m_simulation3D && !code->property("controller3D").toString().isEmpty()) {
+                    const auto id = m_simulation3D->boundRobotId(path, code->property("robot3D").toString());
+                    const auto configured = m_simulation3D->portsRobotConfiguration(id);
+                    if (configured.value("controller") == controller) return configured;
+                }
+                return ProgramDevices::apply(profile, ProgramDevices::readText(code->source(),
+                    ControllerProfile::sourceKind(path) == "python"));
+            }
+            if (controller == "SPIKE") {
+                const auto configured = m_world->robotConfig(m_contextRobot);
+                if (configured.value("controller") == "SPIKE") {
+                    ControllerProfile::setSpikeProfile(profile, ControllerProfile::spikeProfile(configured));
+                } else {
+                    static const QRegularExpression pybricksImport(
+                        R"((?:^|\n)[ \t]*(?:from[ \t]+pybricks\.|import[ \t]+pybricks(?:\b|\.)))");
+                    if (pybricksImport.match(code->source()).hasMatch())
+                        ControllerProfile::setSpikeProfile(profile, code->source().contains("EssentialHub")
+                            ? QStringLiteral("pybricks-essential") : QStringLiteral("pybricks-prime"));
+                }
+            }
+            return profile;
         }
     }
     const auto robot = m_world->robotConfig(m_contextRobot);
     if (robot.isEmpty() && !m_defaultProgramController.isEmpty()) {
         const auto &controller = m_defaultProgramController;
         const bool zm = ZMRobotData::supportedController(controller);
-        return {{"platform", zm ? "zmrobo" : controller == "UNO" ? "arduino" : "ev3"}, {"controller", controller}};
+        return {{"platform", zm ? "zmrobo" : controller == "UNO" ? "arduino" : VexIQ::isController(controller) ? "vex" : "ev3"}, {"controller", controller}};
     }
     return robot;
 }
 
 bool MainWindow::buildBusy() const {
-    return m_ev3Connecting || m_builder->busy() ||
+    return m_ev3Connecting || m_builder->busy() || m_vexBuilder ||
            (m_nxcBuilder && m_nxcBuilder->state() != QProcess::NotRunning) || m_unoCompiler;
 }
 
@@ -102,7 +147,7 @@ bool MainWindow::programCompatible(int id) const {
     if (!controller.isEmpty() && controller.compare(robot.value("controller").toString("EV3"), Qt::CaseInsensitive) != 0)
         return false;
     if (!VisualProgram::isVisual(kind)) {
-        if (kind != ControllerProfile::language(robot)) return false;
+        if (!ControllerProfile::acceptsText(robot, kind)) return false;
         if (kind == "python") {
             const auto path = QFileInfo(m_programs.value(id)).absoluteFilePath();
             for (auto *editor : findChildren<CodeEditor *>())
@@ -113,8 +158,13 @@ bool MainWindow::programCompatible(int id) const {
         }
         return true;
     }
-    if (m_blockProgramFiles.contains(id))
-        return kind != "diagram" || VisualProgram::supportsDiagram(robot["controller"].toString("EV3"));
+    if (m_blockProgramFiles.contains(id)) {
+        if (kind != "diagram") return true;
+        const auto target = robot.value("controller").toString("EV3");
+        if (target == "SPIKE")
+            return m_blockProjects.value(id).value("spikeProfile") == ControllerProfile::spikeProfile(robot);
+        return VisualProgram::supportsDiagram(target);
+    }
     const auto project = id == m_contextRobot && m_blocks ? m_blocks->project() : m_blockProjects.value(id);
     return VisualProgram::kind(project) == kind && project["controller"].toString("EV3") == robot["controller"].toString("EV3");
 }
@@ -122,12 +172,15 @@ bool MainWindow::programCompatible(int id) const {
 void MainWindow::compileNXCBrick(bool uploadAfterBuild) {
     if (buildBusy() || !programCompatible(m_contextRobot) || !saveSources()) return;
     QString error; const auto compiler = NXCCompiler::brickCompiler(&error);
-    if (compiler.isEmpty()) { log(error + "\nПроверяем программу для 2D."); buildOnly(); return; }
+    if (compiler.isEmpty()) { log(error + studio::Localization::text("\nПроверяем программу для 2D.")); buildOnly(); return; }
     const auto active = activeProgramPath();
     const auto source = active.endsWith(".nxc", Qt::CaseInsensitive) ? active : m_programs.value(m_contextRobot, m_entry);
-    if (!QFileInfo(source).isFile()) { log("Открой программу NXC."); return; }
+    if (!QFileInfo(source).isFile()) { log(studio::Localization::text("Открой программу NXC.")); return; }
     stop(); const auto directory = QDir(m_projectDir).filePath(".build/nxt"); QDir().mkpath(directory);
-    const auto result = QDir(directory).filePath("robot-" + QString::number(m_contextRobot+1) + ".rxe"); QFile::remove(result);
+    const auto resultName = UserPaths::isDraftProject(m_projectPath)
+        ? QStringLiteral("Untitled.rxe") : QString("robot-%1.rxe").arg(m_contextRobot + 1);
+    const auto result = QDir(directory).filePath(resultName);
+    QFile::remove(result);
     const auto robotId=m_contextRobot; const auto configAtBuild=m_world->robotConfig(robotId); const auto project=m_projectDir; QFile originalSource(source); originalSource.open(QIODevice::ReadOnly); const auto sourceBytes=originalSource.readAll();
     auto *process = new QProcess(this); m_nxcBuilder = process; process->setProcessChannelMode(QProcess::MergedChannels); process->setWorkingDirectory(m_projectDir);
     connect(process, &QProcess::readyReadStandardOutput, this, [this, process] { log(QString::fromUtf8(process->readAllStandardOutput())); });
@@ -141,16 +194,16 @@ void MainWindow::compileNXCBrick(bool uploadAfterBuild) {
         const bool current=!edited&&m_world->robotConfig(robotId)==configAtBuild&&robotId==m_contextRobot&&project==m_projectDir&&currentPath==source&&currentSource.readAll()==sourceBytes;
         const bool ok = !cancelled && status == QProcess::NormalExit && code == 0 && validRXE;
         if (m_nxcBuilder == process) m_nxcBuilder.clear();
-        if (ok) { log("Программа NXT собрана: " + result); m_stateLabel->setText("NXC: сборка .rxe завершена"); }
-        else if (!cancelled) { log("NBC не собрал программу NXT."); m_stateLabel->setText("Ошибка NXC"); }
+        if (ok) { log(studio::Localization::text("Программа NXT собрана: ") + result); m_stateLabel->setText(studio::Localization::text("NXC: сборка .rxe завершена")); }
+        else if (!cancelled) { log(studio::Localization::text("NBC не собрал программу NXT.")); m_stateLabel->setText(studio::Localization::text("Ошибка NXC")); }
         process->deleteLater(); syncWorkspaceLanguage();
-        if(ok&&uploadAfterBuild&&!current)log("После начала сборки программа или настройки изменились. Повтори проверку перед загрузкой.");
+        if(ok&&uploadAfterBuild&&!current)log(studio::Localization::text("После начала сборки программа или настройки изменились. Повтори проверку перед загрузкой."));
         if(ok && uploadAfterBuild && current) { NXTSetupDialog dialog(this,result); dialog.exec(); if(dialog.firmwareChecked && robotId==m_contextRobot && project==m_projectDir){auto config=m_world->robotConfig(robotId);config["nxtEnhancedFirmware"]=dialog.verifiedEnhanced;m_canvas->applyRobotConfiguration(robotId,config);} }
     });
     connect(process, &QProcess::errorOccurred, this, [this, process](QProcess::ProcessError code) {
         if (code == QProcess::FailedToStart) { log(process->errorString()); if (m_nxcBuilder == process) m_nxcBuilder.clear(); process->deleteLater(); syncWorkspaceLanguage(); }
     });
-    m_stateLabel->setText("Компиляция NXC для NXT…"); process->start(compiler, NXCCompiler::brickArguments(source, result, m_world->robotConfig(m_contextRobot)["nxtEnhancedFirmware"].toBool())); syncWorkspaceLanguage();
+    m_stateLabel->setText(studio::Localization::text("Компиляция NXC для NXT…")); process->start(compiler, NXCCompiler::brickArguments(source, result, m_world->robotConfig(m_contextRobot)["nxtEnhancedFirmware"].toBool())); syncWorkspaceLanguage();
 }
 
 void MainWindow::returnToHome() {
@@ -221,25 +274,36 @@ void MainWindow::switchProgramContext(int id) {
 }
 
 void MainWindow::programFinished() {
-    if (!m_running || !m_processes.isEmpty() || m_python->running() || !m_unoProcesses.isEmpty()) {
+    if (!m_processes.isEmpty() || m_python->running() || !m_unoProcesses.isEmpty()) {
         refreshSimulationControls();
         return;
     }
-    m_running = false; m_canvas->setRunning(false); m_world->stopAll();
-    m_stateLabel->setText("Программа завершена"); syncWorkspaceLanguage(); updateMonitor();
+    const bool finishedRelay = m_world->finishRelayAttemptEarly();
+    if (!m_running && !finishedRelay) {
+        refreshSimulationControls();
+        return;
+    }
+    updateSimulationTimeLabel();
+    setPlanarRunning(false);
+    m_canvas->setRunning(false);
+    m_world->stopAll();
+    m_stateLabel->setText(m_simulationErrorLabel->text().isEmpty() ? tr("Программа завершена")
+                                                                 : tr("Ошибка выполнения"));
+    syncWorkspaceLanguage();
+    updateMonitor();
 }
 
 void MainWindow::addRobot(const QString &controllerFilter) {
     if (m_running || buildBusy() || !m_unoProcesses.isEmpty()) return;
     if (m_world->scene()["robots"].toArray().size() >= 8) {
-        statusBar()->showMessage("На поле допускается до восьми роботов.", 5000);
+        statusBar()->showMessage(studio::Localization::text("На поле допускается до восьми роботов."), 5000);
         return;
     }
-    QDialog dlg(this); dlg.setObjectName("addRobotDialog"); dlg.setWindowTitle("Добавить робота");
+    QDialog dlg(this); dlg.setObjectName("addRobotDialog"); dlg.setWindowTitle(studio::Localization::text("Добавить робота"));
     auto *layout = new QVBoxLayout(&dlg); auto *form = new QFormLayout;
-    auto *family = new QComboBox; family->addItem("LEGO Mindstorms", "ev3"); family->addItem("ZMROBO", "zmrobo"); family->addItem("Arduino", "arduino");
+    auto *family = new QComboBox; family->addItem("LEGO Mindstorms", "ev3"); family->addItem("ZMROBO", "zmrobo"); family->addItem("Arduino", "arduino"); family->addItem("VEX IQ", "vex");
     using InstalledComponents::Component;
-    const Component families[] = {Component::Lego, Component::Zmrobo, Component::Uno};
+    const Component families[] = {Component::Lego, Component::Zmrobo, Component::Uno, Component::VexIQ};
     int firstAvailable = -1;
     for (int row = 0; row < family->count(); ++row)
         if (InstalledComponents::configureItem(*family, row, families[row]) && firstAvailable < 0)
@@ -247,20 +311,27 @@ void MainWindow::addRobot(const QString &controllerFilter) {
     family->setCurrentIndex(firstAvailable);
     auto *controller = new QComboBox; auto *chassis = new QComboBox;
     family->setObjectName("addRobotPlatform"); controller->setObjectName("addRobotController"); chassis->setObjectName("addRobotChassis");
-    form->addRow("Конструктор", family); form->addRow("Контроллер", controller); form->addRow("Робот", chassis); layout->addLayout(form);
+    form->addRow(studio::Localization::text("Конструктор"), family); form->addRow(studio::Localization::text("Контроллер"), controller); form->addRow(studio::Localization::text("Робот"), chassis); layout->addLayout(form);
     auto fillChassis = [=] {
         chassis->clear();
         if (family->currentData() == "zmrobo") {
-            chassis->addItem("E6 — обычная", "e6-standard");
-            chassis->addItem("E6 — спортивная", "e6-sport");
-            chassis->addItem("M6", "m6");
-            chassis->addItem("Автомобиль с рулём", "car");
-            chassis->setCurrentIndex(controller->currentData() == "M6" ? 2 : 0);
+            const auto selected = controller->currentData().toString();
+            if (selected == "E6") {
+                chassis->addItem(studio::Localization::text("E6 — обычная"), "e6-standard");
+                chassis->addItem(studio::Localization::text("E6 — спортивная"), "e6-sport");
+                chassis->addItem(studio::Localization::text("Автомобиль с рулём"), "car");
+            } else if (selected == "M6") {
+                chassis->addItem("M6", "m6");
+            } else if (selected == "E7") {
+                chassis->addItem("E7", "e6-standard");
+            }
         } else if (family->currentData() == "arduino") {
-            chassis->addItem("Робот с захватом", "arduino-uno");
+            chassis->addItem(studio::Localization::text("Робот с захватом"), "arduino-uno");
+        } else if (family->currentData() == "vex") {
+            chassis->addItem(studio::Localization::text("Стандартный робот"), "vex-sprint");
         } else {
-            chassis->addItem("Двухколёсная", "standard");
-            if (controller->currentData() == "EV3") chassis->addItem("Ралли", "ev3-rally");
+            chassis->addItem(studio::Localization::text("Двухколёсная"), "standard");
+            if (controller->currentData() == "EV3") chassis->addItem(studio::Localization::text("Ралли"), "ev3-rally");
         }
     };
     auto fill = [=] {
@@ -272,6 +343,8 @@ void MainWindow::addRobot(const QString &controllerFilter) {
         } else if (family->currentData() == "zmrobo")
             for (auto c : {"E6", "M6", "E7"}) controller->addItem(QString(c) + "-RCU", c);
         else if (family->currentData() == "arduino") controller->addItem("Arduino Uno", "UNO");
+        else if (family->currentData() == "vex")
+            for (const auto *c : {"IQ2", "IQ1"}) controller->addItem(VexIQ::title(c), c);
         else
             for (auto c : {"EV3", "NXT", "SPIKE"}) controller->addItem(c, c);
         int selected = -1;
@@ -290,7 +363,7 @@ void MainWindow::addRobot(const QString &controllerFilter) {
             statusBar()->showMessage(InstalledComponents::unavailableReason(component), 5000);
             return;
         }
-        const auto platform = id == "UNO" ? "arduino" :
+        const auto platform = id == "UNO" ? "arduino" : VexIQ::isController(id) ? "vex" :
                               QStringList{"E6", "M6", "E7"}.contains(id) ? "zmrobo" : "ev3";
         family->setCurrentIndex(family->findData(platform));
         fill();
@@ -307,7 +380,7 @@ void MainWindow::addRobot(const QString &controllerFilter) {
     connect(controller, qOverload<int>(&QComboBox::currentIndexChanged), &dlg, fillChassis);
     connect(family, qOverload<int>(&QComboBox::currentIndexChanged), &dlg, fill);
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
-    buttons->button(QDialogButtonBox::Ok)->setText("Добавить"); buttons->button(QDialogButtonBox::Cancel)->setText("Отмена"); layout->addWidget(buttons);
+    buttons->button(QDialogButtonBox::Ok)->setText(studio::Localization::text("Добавить")); buttons->button(QDialogButtonBox::Cancel)->setText(studio::Localization::text("Отмена")); layout->addWidget(buttons);
     buttons->button(QDialogButtonBox::Ok)->setEnabled(firstAvailable >= 0);
     connect(buttons, &QDialogButtonBox::accepted, &dlg, &QDialog::accept); connect(buttons, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
     if (dlg.exec() != QDialog::Accepted) return;
@@ -334,6 +407,8 @@ int MainWindow::addBareRobot2D(const QString &controller, const QString &chassis
             if (device.key.startsWith("sensor:"))
                 for (const auto &signal : device.connections) pins[signal.id] = QString();
         robot["arduinoPins"] = pins;
+    } else if (VexIQ::isController(controller)) {
+        robot = VexIQ::baseBot(controller, id);
     } else if (controller == "E6" || controller == "M6" || controller == "E7") {
         const auto model = chassis.isEmpty() ? (controller == "M6" ? "m6" : "e6-standard") : chassis;
         robot = ZMRobotData::defaults(controller, model, id);
@@ -353,7 +428,7 @@ int MainWindow::addBareRobot2D(const QString &controller, const QString &chassis
         robot["name"] = controller + " " + QString::number(id + 1);
         if (chassis == "ev3-rally") robot = rallyRobot(robot);
     }
-    robot["sensors"] = QJsonArray{};
+    if (!VexIQ::isController(controller)) robot["sensors"] = QJsonArray{};
     return m_world->addRobot(robot);
 }
 
@@ -380,67 +455,251 @@ void MainWindow::removeSelectedRobot() {
     refreshConfiguration();
 }
 
-void MainWindow::connectZMROBO() {
-    if (m_zmDevice->isConnected()) {
-        if (!m_zmPendingUpload.isEmpty()) {
-            const auto filename = QFileInfo(m_zmPendingUpload).fileName(), source = m_zmPendingSource;
-            const bool play = m_zmPendingPlay;
-            m_zmPendingUpload.clear();
-            m_zmPendingSource.clear();
-            m_zmPendingPlay = false;
-            const auto mounts = m_zmDevice->mountCandidates();
-            if (!play && m_zmDevice->mountpoint().isEmpty() && mounts.size() > 1) {
-                bool accepted = false;
-                const auto path = QInputDialog::getItem(this, "USB-диск робота", "Выбери диск контроллера",
-                                                       mounts, 0, false, &accepted);
-                if (!accepted) return;
-                m_zmDevice->selectMountpoint(path);
-            }
-            if (play) m_zmDevice->play(filename, source);
-            else m_zmDevice->upload(filename, source);
+QString MainWindow::ZMROBOProgram::filename() const {
+    return destination.isEmpty() ? QFileInfo(path).fileName() : destination;
+}
+
+BlocksEditor *MainWindow::activeZMROBODiagram() const {
+    auto *diagram = activeDiagramEditor();
+    if (!diagram || editing3DProgram()) return nullptr;
+    return ZMRobotData::supportedController(diagram->project().value("controller").toString())
+        ? diagram : nullptr;
+}
+
+QString MainWindow::zmroboDiagramProgramName(const QString &diagramPath) const {
+    auto name = QFileInfo(diagramPath).completeBaseName();
+    if (name.isEmpty()) name = QFileInfo(m_projectPath).completeBaseName();
+    if (name.isEmpty()) name = QStringLiteral("program");
+    return name + QStringLiteral(".py");
+}
+
+void MainWindow::processZMROBODiagram(BlocksEditor *diagram, ZMROBODiagramAction action, QString source) {
+    if (!diagram || activeZMROBODiagram() != diagram || buildBusy()) return;
+    const bool sending = action != ZMROBODiagramAction::Check;
+    const auto controller = diagram->project().value("controller").toString();
+    const auto component = InstalledComponents::forController(controller);
+    if (!InstalledComponents::available(component)) {
+        QMessageBox::information(this, studio::Localization::text("Программа робота"), InstalledComponents::unavailableReason(component));
+        return;
+    }
+    if (!diagram->isReady()) {
+        statusBar()->showMessage(studio::Localization::text("Блочный редактор ещё открывается. Дождись появления рабочего поля."), 5000);
+        return;
+    }
+    const auto path = activeProgramPath();
+    if (source.isNull()) {
+        QString error;
+        if (!diagram->flush(&error)) {
+            statusBar()->showMessage(error, 9000);
             return;
         }
-        QMessageBox connection(QMessageBox::Information, "ZMROBO",
-                               "Подключён " + m_zmDevice->name(), QMessageBox::Close, this);
-        auto *disconnectButton = connection.addButton("Отключить", QMessageBox::ActionRole);
-        auto *firmwareButton = connection.addButton("Обновление прошивки…", QMessageBox::ActionRole);
-        const auto component = InstalledComponents::Component::Zmrobo;
-        const bool installed = InstalledComponents::available(component);
-        const bool serial = m_zmDevice->transport() == ZMROBOConnection::USBSerial;
-        firmwareButton->setEnabled(installed && serial && !m_zmDevice->busy());
-        if (!installed) firmwareButton->setToolTip(InstalledComponents::unavailableReason(component));
-        else if (!serial) firmwareButton->setToolTip("Подключи контроллер по USB для проверки прошивки.");
-        connection.exec();
-        if (connection.clickedButton() == disconnectButton)
-            m_zmDevice->disconnectDevice();
-        else if (connection.clickedButton() == firmwareButton)
-            checkZMROBOFirmware();
+        if (activeZMROBODiagram() != diagram || activeProgramPath() != path ||
+            diagram->project().value("controller") != controller) return;
+        if (!diagram->errors().isEmpty()) {
+            statusBar()->showMessage(diagram->errors().join(' '), 9000);
+            return;
+        }
+        source = diagram->cppSource();
+    }
+    if (sending && (m_zmConnectionDialogOpen || m_zmDevice->busy() || !m_zmPendingProgram.path.isEmpty())) {
+        statusBar()->showMessage(studio::Localization::text("Дождись завершения текущей команды ZMROBO."), 4000);
+        return;
+    }
+    if (source.trimmed().isEmpty()) {
+        statusBar()->showMessage(studio::Localization::text("В программе нет исполняемых блоков."), 9000);
         return;
     }
 
+    const auto filename = zmroboDiagramProgramName(path);
+    QString error;
+    if (!m_python->check(filename, source, &error)) {
+        QMessageBox::warning(this, "Python", error);
+        return;
+    }
+    if (!sending) {
+        log(studio::Localization::text("Python: синтаксис проверен."));
+        m_stateLabel->setText(studio::Localization::text("Python: проверка завершена"));
+        statusBar()->showMessage(studio::Localization::text("Блок-схема проверена."), 5000);
+        return;
+    }
+    const auto validation = ZMROBOConnection::validFileName(filename);
+    if (!validation.isEmpty()) {
+        QMessageBox::warning(this, studio::Localization::text("Файл для загрузки"), validation);
+        return;
+    }
+    if (action == ZMROBODiagramAction::Upload)
+        statusBar()->showMessage(studio::Localization::text("Загрузка «%1» на контроллер…").arg(filename), 6000);
+    auto sourcePath = path.isEmpty() ? m_projectPath : path;
+    if (sourcePath.isEmpty()) sourcePath = filename;
+    m_zmPendingProgram = {sourcePath, source, controller, action == ZMROBODiagramAction::Run, {}, filename};
+    connectZMROBO();
+}
+
+void MainWindow::sendPendingZMROBOProgram() {
+    const auto program = std::exchange(m_zmPendingProgram, {});
+    if (program.path.isEmpty()) return;
+    if (!m_zmDevice->isConnected()) {
+        statusBar()->showMessage(studio::Localization::text("Контроллер отключился. Повтори отправку программы."), 9000);
+        return;
+    }
+    const auto transport = m_zmDevice->transport();
+    const auto model = m_zmDevice->controllerModel();
+    if (!model.isEmpty() && ZMRobotData::supportedController(program.controller) && model != program.controller) {
+        statusBar()->showMessage(studio::Localization::text("Подключи контроллер %1 для этой программы.").arg(program.controller), 9000);
+        return;
+    }
+    if (program.play && program.destination == "E6Play.py") {
+        if (model != "E6" || (transport != ZMROBOConnection::USBSerial && transport != ZMROBOConnection::Bluetooth)) {
+            const auto message = Localization::text("Для отладки подключи E6 по USB COM или Bluetooth.");
+            log(message);
+            statusBar()->showMessage(message, 9000);
+            return;
+        }
+    }
+    const auto filename = program.filename();
+    if (!program.binary.isEmpty()) m_zmDevice->uploadBinary(filename, program.binary);
+    else if (program.play) m_zmDevice->play(filename, program.source, program.path);
+    else if (transport == ZMROBOConnection::USBStorage || transport == ZMROBOConnection::Bluetooth)
+        m_zmDevice->upload(filename, program.source, program.path);
+    else statusBar()->showMessage(studio::Localization::text("Для отправки файла выбери «Загрузка программы»."), 9000);
+}
+
+void MainWindow::connectZMROBO(bool usbOnly) {
+    if (m_zmConnectionDialogOpen) return;
+    if (m_zmDevice->busy()) {
+        statusBar()->showMessage(studio::Localization::text("Дождись завершения текущей команды ZMROBO."), 4000);
+        return;
+    }
+    const bool sendingProgram = !usbOnly && !m_zmPendingProgram.path.isEmpty();
+    const bool playingProgram = sendingProgram && m_zmPendingProgram.play;
+    const bool uploadingProgram = sendingProgram && !playingProgram;
+#ifdef Q_OS_WIN
+    const QString preferredMethodKey = QStringLiteral("zmrobo/preferredConnection");
+    const auto preferredMethod = QSettings().value(preferredMethodKey).toString();
+#else
+    const QString preferredMethod;
+#endif
+    const auto currentTransport = m_zmDevice->transport();
+    const bool bluetoothConnected = m_zmDevice->isConnected() && currentTransport == ZMROBOConnection::Bluetooth;
+    const bool preferBluetooth = bluetoothConnected || preferredMethod == "bluetooth";
+    const bool uploadOverUsb = uploadingProgram && !preferBluetooth;
+    const auto sendOnUsbDisk = [this](const QString &address = {}, const QString &identity = {}) {
+        const auto program = m_zmPendingProgram;
+        if (program.path.isEmpty() || program.play ||
+            !m_zmDevice->uploadToUsb(program.filename(), program.source, program.controller,
+                                    address, identity, program.path, program.binary)) return false;
+        m_zmPendingProgram = {};
+        return true;
+    };
+    if (uploadOverUsb && sendOnUsbDisk()) return;
+    if (sendingProgram && m_zmDevice->isConnected() &&
+        (bluetoothConnected ||
+         (uploadOverUsb && currentTransport == ZMROBOConnection::USBStorage &&
+          QFileInfo(m_zmDevice->mountpoint()).isDir()) ||
+         (playingProgram && !preferBluetooth && currentTransport == ZMROBOConnection::USBSerial))) {
+        sendPendingZMROBOProgram();
+        return;
+    }
+    if (sendingProgram && m_zmPendingProgram.connectAction.isEmpty()) {
+        const bool recoverBluetooth = preferBluetooth ||
+            (playingProgram && preferredMethod.isEmpty() && currentTransport == ZMROBOConnection::Bluetooth);
+        if (recoverBluetooth && m_zmPendingProgram.controller == "E7") {
+            m_zmPendingProgram.connectAction = QStringLiteral("reconnect");
+            if (m_zmDevice->reconnectBluetooth(m_zmPendingProgram.controller)) {
+                statusBar()->showMessage(studio::Localization::text("Восстанавливаем подключение по Bluetooth…"), 3000);
+                return;
+            }
+        } else if (playingProgram && (preferredMethod == "usb" || preferredMethod == "storage")) {
+            m_zmPendingProgram.connectAction = QStringLiteral("connect_usb");
+            if (m_zmDevice->connectUsb(m_zmPendingProgram.controller)) {
+                statusBar()->showMessage(studio::Localization::text("Подключаем контроллер для отладки по USB…"), 3000);
+                return;
+            }
+        }
+        if (m_zmPendingProgram.path.isEmpty()) return;
+        m_zmPendingProgram.connectAction.clear();
+    }
+
+    bool chooseMethod = false;
+    if (!usbOnly && !sendingProgram && m_zmDevice->isConnected()) {
+        const auto mode = currentTransport == ZMROBOConnection::USBStorage ? QStringLiteral("Загрузка программы")
+                        : currentTransport == ZMROBOConnection::USBSerial ? QStringLiteral("Отладка по USB")
+                                                                          : QStringLiteral("Bluetooth");
+        QMessageBox connection(QMessageBox::Information, "ZMROBO", mode + " · " + m_zmDevice->name(), QMessageBox::Close, this);
+        auto *methodsButton = connection.addButton(studio::Localization::text("Способы подключения…"), QMessageBox::ActionRole);
+        auto *disconnectButton = connection.addButton(studio::Localization::text("Отключить"), QMessageBox::ActionRole);
+        auto *firmwareButton = connection.addButton(studio::Localization::text("Обновление прошивки…"), QMessageBox::ActionRole);
+        const auto component = InstalledComponents::Component::Zmrobo;
+        const bool installed = InstalledComponents::available(component);
+#ifdef Q_OS_WIN
+        firmwareButton->setEnabled(installed);
+        if (installed) firmwareButton->setToolTip(studio::Localization::text("Скачать прошивку на USB-диск контроллера."));
+#else
+        const bool serial = currentTransport == ZMROBOConnection::USBSerial;
+        firmwareButton->setEnabled(installed && serial);
+        if (installed && !serial) firmwareButton->setToolTip(studio::Localization::text("Для прошивки выбери «Отладка по USB»."));
+#endif
+        if (!installed) firmwareButton->setToolTip(InstalledComponents::unavailableReason(component));
+        connection.exec();
+        if (connection.clickedButton() == disconnectButton) m_zmDevice->disconnectDevice();
+        else if (connection.clickedButton() == firmwareButton) checkZMROBOFirmware();
+        chooseMethod = connection.clickedButton() == methodsButton;
+        if (!chooseMethod) return;
+    }
+
+    QScopedValueRollback<bool> selecting(m_zmConnectionDialogOpen, true);
     QDialog dialog(this);
     dialog.setObjectName("zmConnectionDialog");
-    dialog.setWindowTitle("Подключение к роботу");
+    dialog.setWindowTitle(uploadingProgram ? studio::Localization::text("Загрузка программы") : studio::Localization::text("Подключение к роботу"));
     dialog.setMinimumWidth(460);
     auto *layout = new QVBoxLayout(&dialog);
+    if (uploadingProgram) {
+        const QFileInfo file(m_zmPendingProgram.path);
+        auto *source = new QLabel(studio::Localization::text("Файл для загрузки: %1").arg(m_zmPendingProgram.filename()), &dialog);
+        source->setTextFormat(Qt::PlainText);
+        source->setWordWrap(true);
+        if (file.isAbsolute()) source->setToolTip(QDir::toNativeSeparators(file.absoluteFilePath()));
+        source->setObjectName("zmUploadSource");
+        layout->addWidget(source);
+    }
     auto *pages = new QStackedWidget(&dialog);
     auto *methods = new QWidget(pages);
     auto *choices = new QVBoxLayout(methods);
-    choices->addWidget(new QLabel("Выбери способ подключения", methods));
+    choices->addWidget(new QLabel(usbOnly ? studio::Localization::text("Выбери COM-порт для отладки по USB.")
+                                         : studio::Localization::text("Выбери способ подключения"), methods));
     auto *tiles = new QHBoxLayout;
-    auto *usb = new QPushButton("USB", methods);
+    auto *disk = new QPushButton(studio::Localization::text("Загрузка программы"), methods);
+    auto *debug = new QPushButton(studio::Localization::text("Отладка по USB"), methods);
     auto *bluetooth = new QPushButton("Bluetooth", methods);
-    for (auto *tile : {usb, bluetooth}) { tile->setMinimumHeight(76); tiles->addWidget(tile); }
+    disk->setObjectName("zmStorageMethod");
+    debug->setObjectName("zmDebugMethod");
+    bluetooth->setObjectName("zmBluetoothMethod");
+    for (auto *tile : {disk, debug, bluetooth}) { tile->setMinimumHeight(76); tiles->addWidget(tile); }
+    disk->setVisible(!usbOnly && !playingProgram);
+    debug->setVisible(!uploadingProgram);
+    bluetooth->setVisible(!usbOnly);
     choices->addLayout(tiles);
+#ifdef Q_OS_WIN
+    auto *rememberMethod = new QCheckBox(studio::Localization::text("Запомнить способ подключения"), methods);
+    rememberMethod->setObjectName("zmRememberConnectionMethod");
+    rememberMethod->setChecked(true);
+    rememberMethod->setVisible(!usbOnly);
+    choices->addWidget(rememberMethod);
+    connect(rememberMethod, &QCheckBox::toggled, &dialog, [preferredMethodKey](bool checked) {
+        if (!checked) QSettings().remove(preferredMethodKey);
+    });
+#endif
     choices->addStretch();
     pages->addWidget(methods);
 
     auto *results = new QWidget(pages);
     auto *foundLayout = new QVBoxLayout(results);
     auto *navigation = new QHBoxLayout;
-    auto *back = new QPushButton("← Способы подключения", results);
-    auto *scan = new QPushButton("Найти снова", results);
+    auto *back = new QPushButton(studio::Localization::text("← Способы подключения"), results);
+    auto *scan = new QPushButton(studio::Localization::text("Найти снова"), results);
+    back->setObjectName("zmConnectionMethods");
     scan->setObjectName("zmScanDevices");
+    back->setVisible(!usbOnly);
     navigation->addWidget(back);
     navigation->addStretch();
     navigation->addWidget(scan);
@@ -452,12 +711,14 @@ void MainWindow::connectZMROBO() {
     auto *devices = new QComboBox(results);
     devices->setObjectName("zmDevicePicker");
     foundLayout->addWidget(devices);
-    auto *storage = new QPushButton("Только USB-диск", results);
-    storage->setToolTip("Подключить диск робота для загрузки программы");
-    foundLayout->addWidget(storage);
-    auto *connectButton = new QPushButton("Подключить", results);
+    auto *connectButton = new QPushButton(results);
     connectButton->setObjectName("connectZmDevice");
     foundLayout->addWidget(connectButton);
+#ifdef Q_OS_WIN
+    auto *browseDisk = new QPushButton(studio::Localization::text("Указать USB-диск вручную…"), results);
+    browseDisk->setObjectName("zmBrowseUsbDisk");
+    foundLayout->addWidget(browseDisk);
+#endif
     foundLayout->addStretch();
     pages->addWidget(results);
     layout->addWidget(pages);
@@ -465,30 +726,54 @@ void MainWindow::connectZMROBO() {
     auto transport = ZMROBOConnection::USBSerial;
     bool searching = false;
     bool connecting = false;
+#ifdef Q_OS_WIN
+    bool automaticDiskUpload = uploadOverUsb;
+    bool browsingDisk = false;
+#endif
     const auto updateControls = [&] {
         const bool ready = !searching && !connecting;
         back->setEnabled(!connecting);
         scan->setEnabled(ready);
         devices->setEnabled(ready && devices->count() > 0);
         connectButton->setEnabled(ready && devices->currentIndex() >= 0);
-        storage->setVisible(transport == ZMROBOConnection::USBSerial);
-        storage->setEnabled(ready);
+        connectButton->setText(transport == ZMROBOConnection::USBSerial ? studio::Localization::text("Отладка по USB")
+            : transport == ZMROBOConnection::Bluetooth ? studio::Localization::text("Подключить по Bluetooth")
+            : uploadingProgram ? studio::Localization::text("Загрузить на выбранный диск") : studio::Localization::text("Подключить выбранный диск"));
+#ifdef Q_OS_WIN
+        browseDisk->setVisible(transport == ZMROBOConnection::USBStorage);
+        browseDisk->setEnabled(!connecting);
+#endif
     };
-    const auto discover = [&](ZMROBOConnection::Transport method) {
+    const auto discover = [&](ZMROBOConnection::Transport method, bool refresh = false) {
+        if (method != transport || pages->currentWidget() != results) devices->clear();
         transport = method;
         searching = true;
-        devices->clear();
         pages->setCurrentWidget(results);
-        status->setText(transport == ZMROBOConnection::Bluetooth ? "Ищем роботов по Bluetooth…"
-                        : transport == ZMROBOConnection::USBStorage ? "Ищем USB-диски роботов…"
-                                                                    : "Ищем роботов по USB…");
+        status->setText(transport == ZMROBOConnection::Bluetooth ? studio::Localization::text("Ищем роботов по Bluetooth…")
+                        : transport == ZMROBOConnection::USBStorage ? studio::Localization::text("Ищем USB-диски роботов…")
+                                                                    : studio::Localization::text("Ищем COM-порты для отладки по USB…"));
         updateControls();
-        m_zmDevice->scan(transport);
+        m_zmDevice->scan(transport, refresh);
     };
-    connect(usb, &QPushButton::clicked, &dialog, [&] { discover(ZMROBOConnection::USBSerial); });
-    connect(bluetooth, &QPushButton::clicked, &dialog, [&] { discover(ZMROBOConnection::Bluetooth); });
-    connect(storage, &QPushButton::clicked, &dialog, [&] { discover(ZMROBOConnection::USBStorage); });
-    connect(scan, &QPushButton::clicked, &dialog, [&] { discover(transport); });
+    connect(disk, &QPushButton::clicked, &dialog, [&] {
+#ifdef Q_OS_WIN
+        if (rememberMethod->isChecked()) QSettings().setValue(preferredMethodKey, "storage");
+#endif
+        discover(ZMROBOConnection::USBStorage);
+    });
+    connect(debug, &QPushButton::clicked, &dialog, [&] {
+#ifdef Q_OS_WIN
+        if (!usbOnly && rememberMethod->isChecked()) QSettings().setValue(preferredMethodKey, "usb");
+#endif
+        discover(ZMROBOConnection::USBSerial);
+    });
+    connect(bluetooth, &QPushButton::clicked, &dialog, [&] {
+#ifdef Q_OS_WIN
+        if (rememberMethod->isChecked()) QSettings().setValue(preferredMethodKey, "bluetooth");
+#endif
+        discover(ZMROBOConnection::Bluetooth);
+    });
+    connect(scan, &QPushButton::clicked, &dialog, [&] { discover(transport, true); });
     connect(back, &QPushButton::clicked, &dialog, [&] {
         m_zmDevice->cancelConnectionAttempt();
         pages->setCurrentWidget(methods);
@@ -500,6 +785,7 @@ void MainWindow::connectZMROBO() {
             [&](const QJsonArray &found, ZMROBOConnection::Transport method) {
         if (method != transport || pages->currentWidget() != results || connecting) return;
         const auto previous = devices->currentData().toString();
+        const auto previousVolumeId = devices->currentData(Qt::UserRole + 1).toString();
         const QSignalBlocker guard(devices);
         devices->clear();
         for (const auto &value : found) {
@@ -507,17 +793,43 @@ void MainWindow::connectZMROBO() {
             if (!ZMROBOConnection::isSupportedDevice(device)) continue;
             const auto address = device.value("address").toString(
                 device.value("port").toString(device.value("path").toString()));
-            if (address.isEmpty()) continue;
+            if (address.trimmed().isEmpty()) continue;
             const auto model = device.value("controller").toString();
             auto title = device.value("name").toString(address);
-            if (method == ZMROBOConnection::USBSerial)
-                title = ZMRobotData::supportedController(model) ? "ZMROBO " + model + " · " + address
-                                                               : address + " · модель не определена";
+            if (method == ZMROBOConnection::USBStorage) {
+                const auto expected = m_zmPendingProgram.controller;
+                if (uploadingProgram && ZMRobotData::supportedController(expected) &&
+                    ZMRobotData::supportedController(model) && model != expected) continue;
+            } else if (method == ZMROBOConnection::USBSerial) {
+                if (ZMRobotData::supportedController(model)) title = "ZMROBO " + model + " · " + address;
+                else title = address + (device.value("identifying").toBool() ? " · определяем модель…"
+                                                                             : " · модель не определена");
+            }
             devices->addItem(title, address);
+            devices->setItemData(devices->count() - 1, device.value("volumeId").toString(), Qt::UserRole + 1);
         }
-        devices->setCurrentIndex(qMax(0, devices->findData(previous)));
+        auto selection = devices->findData(previous);
+        if (transport == ZMROBOConnection::USBStorage) {
+            if (selection >= 0 && devices->itemData(selection, Qt::UserRole + 1).toString() != previousVolumeId) selection = -1;
+            if (previous.isEmpty() && devices->count() == 1) selection = 0;
+        } else {
+            selection = qMax(0, selection);
+        }
+        devices->setCurrentIndex(selection);
         searching = false;
-        status->setText(devices->count() ? "Выбери робота" : "Роботы не найдены. Проверь подключение и повтори поиск.");
+        if (transport == ZMROBOConnection::USBStorage) {
+#ifdef Q_OS_WIN
+            if (devices->count() > 1) automaticDiskUpload = false;
+#endif
+            if (devices->count()) status->setText(studio::Localization::text("Выбери USB-диск контроллера."));
+#ifdef Q_OS_WIN
+            else status->setText("USB-диск контроллера не найден автоматически. Если диск виден в Проводнике, укажи его вручную.");
+#else
+            else status->setText("USB-диск контроллера не найден. Подключи его и повтори поиск.");
+#endif
+        } else {
+            status->setText(devices->count() ? studio::Localization::text("Выбери робота") : studio::Localization::text("Роботы не найдены. Проверь подключение и повтори поиск."));
+        }
         updateControls();
     });
     connect(m_zmDevice, &ZMROBOConnection::errorOccurred, &dialog, [&](const QString &error) {
@@ -528,43 +840,98 @@ void MainWindow::connectZMROBO() {
     connect(m_zmDevice, &ZMROBOConnection::pairingRequired, &dialog, [status](const QString &text) {
         status->setText(text);
     });
-    connect(m_zmDevice, &ZMROBOConnection::connectedChanged, &dialog, [&](bool connected) {
-        if (connected && connecting) dialog.accept();
+    connect(m_zmDevice, &ZMROBOConnection::operationFinished, &dialog, [&](const QString &action, bool ok) {
+        const auto expected = transport == ZMROBOConnection::USBStorage ? "connect_storage" : "connect";
+        if (connecting && ok && action == expected && m_zmDevice->isConnected()) dialog.accept();
     });
-    connect(connectButton, &QPushButton::clicked, &dialog, [&] {
-        const auto address = devices->currentData().toString();
+    const auto connectTarget = [&](const QString &address, const QString &identity) {
         if (address.isEmpty()) return;
         connecting = true;
-        status->setText("Подключаем робота…");
+        status->setText(transport == ZMROBOConnection::USBStorage ? studio::Localization::text("Выбираем USB-диск…") : studio::Localization::text("Подключаем робота…"));
         updateControls();
-        m_zmDevice->connectDevice(transport, address);
+#ifdef Q_OS_WIN
+        if (uploadingProgram && transport == ZMROBOConnection::USBStorage) {
+            automaticDiskUpload = false;
+            if (sendOnUsbDisk(address, identity)) dialog.accept();
+            else {
+                connecting = false;
+                status->setText(studio::Localization::text("Выбранный USB-диск изменился, недоступен для записи или принадлежит другому контроллеру. Повтори выбор."));
+                updateControls();
+            }
+            return;
+        }
+#endif
+        m_zmDevice->connectDevice(transport, address, {}, identity);
+    };
+    connect(connectButton, &QPushButton::clicked, &dialog, [&] {
+        connectTarget(devices->currentData().toString(), devices->currentData(Qt::UserRole + 1).toString());
     });
-    if (dialog.exec() != QDialog::Accepted) {
+#ifdef Q_OS_WIN
+    connect(browseDisk, &QPushButton::clicked, &dialog, [&] {
+        QScopedValueRollback<bool> selectingDisk(browsingDisk, true);
+        automaticDiskUpload = false;
+        const auto path = QFileDialog::getExistingDirectory(&dialog, studio::Localization::text("Выбрать корень USB-диска контроллера"),
+            devices->currentData().toString(), QFileDialog::ShowDirsOnly);
+        if (path.isEmpty()) return;
+        const auto selected = ZMROBOConnection::usbStorageDevice(path);
+        if (selected.isEmpty()) {
+            status->setText(studio::Localization::text("Укажи корень доступного для записи USB-диска контроллера, например «E:\\»."));
+            return;
+        }
+        connectTarget(selected.value("address").toString(), selected.value("volumeId").toString());
+    });
+    QTimer usbDiskWatch;
+    if (uploadingProgram) {
+        connect(&usbDiskWatch, &QTimer::timeout, &dialog, [&] {
+            if (transport != ZMROBOConnection::USBStorage || pages->currentWidget() != results ||
+                searching || connecting || browsingDisk || m_zmPendingProgram.path.isEmpty() || m_zmDevice->busy()) return;
+            if (automaticDiskUpload && sendOnUsbDisk()) dialog.accept();
+            else if (automaticDiskUpload && !devices->count()) discover(ZMROBOConnection::USBStorage);
+        });
+        usbDiskWatch.start(500);
+    }
+#endif
+    if (usbOnly) discover(ZMROBOConnection::USBSerial);
+    else if (!chooseMethod) {
+        if (uploadOverUsb || (!sendingProgram && preferredMethod == "storage")) discover(ZMROBOConnection::USBStorage);
+        else if (preferBluetooth) discover(ZMROBOConnection::Bluetooth);
+        else if (preferredMethod == "usb" || (playingProgram && preferredMethod == "storage"))
+            discover(ZMROBOConnection::USBSerial);
+    }
+    if (dialog.exec() == QDialog::Accepted) {
+        if (sendingProgram) sendPendingZMROBOProgram();
+    } else {
         m_zmDevice->cancelConnectionAttempt();
-        m_zmPendingUpload.clear();
-        m_zmPendingSource.clear();
-        m_zmPendingPlay = false;
+        if (sendingProgram) m_zmPendingProgram = {};
     }
 }
 
 void MainWindow::checkZMROBOFirmware() {
-    const QString title = QStringLiteral("Обновление прошивки ZMROBO");
+    const auto title = Localization::text("Обновление прошивки ZMROBO");
     const auto component = InstalledComponents::Component::Zmrobo;
     if (!InstalledComponents::available(component)) {
         QMessageBox::information(this, title, InstalledComponents::unavailableReason(component));
         return;
     }
+    if (m_zmDevice->busy()) {
+        QMessageBox::information(this, title, studio::Localization::text("Дождись завершения текущей команды ZMROBO."));
+        return;
+    }
+#ifdef Q_OS_WIN
+    ZMROBOConnection diskFirmware;
+    auto *firmware = &diskFirmware;
+#else
+    auto *firmware = m_zmDevice;
+    const auto usbConnected = [&] {
+        return firmware->isConnected() && firmware->transport() == ZMROBOConnection::USBSerial;
+    };
     if (!m_zmDevice->isConnected()) connectZMROBO();
     if (!m_zmDevice->isConnected()) return;
-    if (m_zmDevice->transport() != ZMROBOConnection::USBSerial) {
-        QMessageBox::information(this, title, "Для проверки прошивки подключи контроллер по USB.");
+    if (!usbConnected()) {
+        QMessageBox::information(this, title, studio::Localization::text("Для проверки прошивки подключи контроллер по USB."));
         return;
     }
-    if (m_zmDevice->busy()) {
-        QMessageBox::information(this, title, "Дождись завершения текущей команды ZMROBO.");
-        return;
-    }
-
+#endif
     class FirmwareDialog : public QDialog {
       public:
         explicit FirmwareDialog(QWidget *parent) : QDialog(parent) {}
@@ -578,79 +945,263 @@ void MainWindow::checkZMROBOFirmware() {
     dialog.setWindowTitle(title);
     dialog.setMinimumWidth(460);
     auto *layout = new QVBoxLayout(&dialog);
-    auto *status = new QLabel("Проверяем версию подключённого контроллера…", &dialog);
+#ifdef Q_OS_WIN
+    auto *diskPicker = new QComboBox(&dialog);
+    diskPicker->setObjectName("zmFirmwareDiskPicker");
+    diskPicker->setAccessibleName(studio::Localization::text("USB-диск контроллера"));
+    diskPicker->hide();
+    layout->addWidget(diskPicker);
+#endif
+    auto *status = new QLabel(&dialog);
+    status->setObjectName("zmFirmwareStatus");
     status->setTextFormat(Qt::PlainText);
     status->setWordWrap(true);
     layout->addWidget(status);
+    const auto setStatusText = [&](const QString &text) {
+        status->setText(text);
+        const auto margins = layout->contentsMargins();
+        const auto minimumTextWidth = dialog.minimumWidth() - margins.left() - margins.right();
+        status->setMinimumHeight(status->heightForWidth(minimumTextWidth));
+    };
+#ifndef Q_OS_WIN
+    setStatusText(Localization::text("Проверяем версию подключённого контроллера…"));
+#endif
     auto *progress = new QProgressBar(&dialog);
     progress->setRange(0, 0);
+    progress->hide();
     layout->addWidget(progress);
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dialog);
     auto *close = buttons->button(QDialogButtonBox::Close);
-    auto *install = buttons->addButton("Загрузить прошивку", QDialogButtonBox::ActionRole);
+    auto *install = buttons->addButton(studio::Localization::text("Загрузить прошивку"), QDialogButtonBox::ActionRole);
+#ifdef Q_OS_WIN
+    auto *retry = buttons->addButton(studio::Localization::text("Обновить список"), QDialogButtonBox::ActionRole);
+    retry->setAutoDefault(false);
+#endif
     install->setObjectName("zmInstallFirmware");
     install->setAutoDefault(false);
     install->setEnabled(false);
     close->setDefault(true);
     layout->addWidget(buttons);
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    QJsonObject versions;
+    bool checking = false;
+    const auto showStatus = [&](const QString &message) {
+        QStringList details;
+        if (!versions.isEmpty()) {
+            const auto model = versions["controller"].toString();
+            if (!model.isEmpty()) details << Localization::text("Контроллер %1-RCU").arg(model);
+            const auto current = versions["currentVersion"].toString();
+            if (!current.isEmpty()) details << Localization::text("Установлена версия %1").arg(current);
+            const auto latest = versions["latestVersion"].toString();
+            if (!latest.isEmpty()) details << Localization::text("Версия на сервере %1").arg(latest);
+            details << QString();
+        }
+        const auto lines = message.split('\n');
+        for (const auto &line : lines) details << Localization::displayText(line);
+        setStatusText(details.join('\n'));
+    };
+    const auto showProgress = [&](int percent = -1) {
+        progress->setRange(0, percent < 0 ? 0 : 100);
+        if (percent >= 0) progress->setValue(percent);
+        progress->show();
+    };
     const auto finish = [&] {
+        checking = false;
         dialog.installing = false;
         progress->hide();
         close->setEnabled(true);
         install->setEnabled(false);
+#ifdef Q_OS_WIN
+        diskPicker->setEnabled(true);
+        retry->setEnabled(true);
+#endif
     };
-    connect(m_zmDevice, &ZMROBOConnection::errorOccurred, &dialog, [&](const QString &error) {
-        finish();
-        status->setText(error);
-    });
-    connect(m_zmDevice, &ZMROBOConnection::connectedChanged, &dialog, [&](bool connected) {
-        if (!connected && !dialog.installing) {
+    const auto startCheck = [&] {
+        if (checking || dialog.installing) return;
+#ifdef Q_OS_WIN
+        const auto disk = diskPicker->currentData().toJsonObject();
+        versions = {};
+        if (disk.isEmpty()) {
             finish();
-            status->setText("USB-подключение потеряно. Подключись и проверь обновление снова.");
+            showStatus(diskPicker->count() == 0
+                ? Localization::text("Подключи USB-диск E6-RCU, M6-RCU или E7-RCU и нажми «Обновить список».")
+                : Localization::text("Выбери USB-диск контроллера для записи прошивки."));
+            return;
+        }
+        versions = {{"controller", disk.value("controller")}};
+        diskPicker->setEnabled(false);
+        retry->setEnabled(false);
+        showStatus(Localization::text("Проверяем выбранный USB-диск…"));
+#else
+        if (!usbConnected()) return;
+        versions = {};
+        showStatus(Localization::text("Проверяем версию подключённого контроллера…"));
+#endif
+        checking = true;
+        install->setEnabled(false);
+        showProgress();
+#ifdef Q_OS_WIN
+        firmware->checkDiskFirmware(disk);
+#else
+        firmware->checkFirmware();
+#endif
+    };
+#ifdef Q_OS_WIN
+    const auto refreshDisks = [&] {
+        if (checking || dialog.installing) return;
+        const QSignalBlocker block(diskPicker);
+        diskPicker->clear();
+        const auto volumes = ZMROBOConnection::storageDevices();
+        for (const auto &entry : volumes) {
+            const auto disk = entry.toObject();
+            const auto model = disk.value("controller").toString();
+            if (model.isEmpty() || disk.value("volumeId").toString().isEmpty()) continue;
+            const auto mount = QDir::toNativeSeparators(disk.value("mountpoint").toString());
+            diskPicker->addItem(QStringLiteral("%1-RCU (%2)").arg(model, mount), disk);
+        }
+        diskPicker->setVisible(diskPicker->count() > 0);
+        if (diskPicker->count() > 1) {
+            diskPicker->insertItem(0, studio::Localization::text("Выбери USB-диск"));
+            diskPicker->setCurrentIndex(0);
+        }
+        startCheck();
+    };
+    connect(retry, &QPushButton::clicked, &dialog, refreshDisks);
+    connect(diskPicker, qOverload<int>(&QComboBox::currentIndexChanged), &dialog, startCheck);
+#endif
+    connect(firmware, &ZMROBOConnection::errorOccurred, &dialog, [&](const QString &error) {
+        finish();
+        showStatus(error);
+    });
+#ifndef Q_OS_WIN
+    connect(firmware, &ZMROBOConnection::connectedChanged, &dialog, [&](bool connected) {
+        if (!connected && !dialog.installing && (checking || install->isEnabled())) {
+            finish();
+            showStatus(Localization::text("USB-подключение потеряно. Повтори проверку после подключения."));
         }
     });
-    connect(m_zmDevice, &ZMROBOConnection::firmwareChecked, &dialog, [&](const QJsonObject &update) {
+#endif
+    connect(firmware, &ZMROBOConnection::firmwareStatus, &dialog, [&](const QJsonObject &update) {
+        const auto nextVersions = update["update"].toObject();
+        if (!nextVersions.isEmpty()) versions = nextVersions;
+        const auto stage = update["stage"].toString();
+        QString message;
+        if (stage == "server") message = Localization::text("Проверяем версию на сервере ZMROBO…");
+        else if (stage == "disk") message = Localization::text("Проверяем выбранный USB-диск…");
+        else if (stage == "download") message = Localization::text("Скачиваем прошивку…");
+        else if (stage == "verifyDisk") message = Localization::text("Проверяем USB-диск перед записью…");
+        else if (stage == "write") message = Localization::text("Записываем прошивку на USB-диск…");
+        else if (stage == "commit") message = Localization::text("Проверяем USB-диск и завершаем запись…");
+        else return;
+        if (dialog.installing) message += Localization::text("\nОставь кабель подключённым.");
+        showStatus(message);
+        showProgress(update["percent"].toInt(-1));
+    });
+    connect(firmware, &ZMROBOConnection::firmwareChecked, &dialog, [&](const QJsonObject &update) {
+        versions = update;
+        const auto mount = QDir::toNativeSeparators(update["mountpoint"].toString());
+        const bool available = update["updateAvailable"].toBool();
         finish();
-        auto details = QStringLiteral("Контроллер %1-RCU\nУстановлена версия %2\nВерсия на сервере %3")
-                           .arg(update["controller"].toString(), update["currentVersion"].toString(),
-                                update["latestVersion"].toString());
-        const auto mount = update["mountpoint"].toString();
-        if (!update["updateAvailable"].toBool()) {
-            details += "\n\nОбновление не требуется.";
+        if (!available) {
+            showStatus(Localization::text("Обновление не требуется."));
         } else if (mount.isEmpty()) {
-            details += "\n\n" + update["installError"].toString();
+            showStatus(update["installError"].toString());
         } else {
-            details += QStringLiteral("\n\nФайл будет записан на USB-диск %1. Оставь кабель подключённым до окончания записи.")
-                           .arg(mount);
-            install->setEnabled(m_zmDevice->isConnected());
+#ifdef Q_OS_WIN
+            showStatus(Localization::text("UPDATE.DAT будет записан в корень диска %1. После записи перезапусти контроллер вручную.")
+                           .arg(mount));
+            install->setEnabled(true);
+#else
+            showStatus(Localization::text("Файл будет записан на USB-диск %1. Оставь кабель подключённым до окончания записи.")
+                           .arg(mount));
+            install->setEnabled(usbConnected());
+#endif
         }
-        status->setText(details);
     });
     connect(install, &QPushButton::clicked, &dialog, [&] {
         dialog.installing = true;
-        progress->show();
         close->setEnabled(false);
         install->setEnabled(false);
-        status->setText("Скачиваем и записываем прошивку. Оставь кабель подключённым.");
-        m_zmDevice->installFirmware();
+#ifdef Q_OS_WIN
+        diskPicker->setEnabled(false);
+        retry->setEnabled(false);
+        showStatus(Localization::text("Проверяем выбранный USB-диск перед скачиванием прошивки…"));
+#else
+        showStatus(Localization::text("Скачиваем и записываем прошивку. Оставь кабель подключённым."));
+#endif
+        showProgress();
+#ifdef Q_OS_WIN
+        firmware->installDiskFirmware();
+#else
+        firmware->installFirmware();
+#endif
     });
-    connect(m_zmDevice, &ZMROBOConnection::firmwareInstalled, &dialog, [&](const QJsonObject &update) {
+    connect(firmware, &ZMROBOConnection::firmwareInstalled, &dialog, [&](const QJsonObject &update) {
         finish();
-        status->setText(QStringLiteral("Прошивка %1 для %2-RCU записана на %3. Извлеки USB-диск средствами "
+        setStatusText(studio::Localization::text("Прошивка %1 для %2-RCU записана на %3. Извлеки USB-диск средствами "
                                        "системы, затем выключи и снова включи контроллер. Дождись завершения обновления.")
                             .arg(update["version"].toString(), update["controller"].toString(),
-                                 update["mountpoint"].toString()));
+                                 QDir::toNativeSeparators(update["mountpoint"].toString())));
     });
-    QTimer::singleShot(0, &dialog, [this] { m_zmDevice->checkFirmware(); });
+#ifdef Q_OS_WIN
+    QTimer::singleShot(0, &dialog, refreshDisks);
+#else
+    QTimer::singleShot(0, &dialog, startCheck);
+#endif
     dialog.exec();
 }
 
 void MainWindow::runOnZMROBO() {
     if (activePlatform() != "zmrobo") return;
+    const auto language = activeLanguage();
+    if (language == "c" || language == "cpp") {
+        const auto report = [this](const QString &text) {
+            log(text);
+            statusBar()->showMessage(text, 10000);
+        };
+        if (editorRobotProfile(editor()).value("controller").toString() != "E6" ||
+            activeDiagramEditor() || activeE6Visual()) {
+            report(Localization::text("Загрузи файл .bin клавишей F6 и запусти его из меню контроллера."));
+            return;
+        }
+        if (buildBusy() || m_zmConnectionDialogOpen || m_zmDevice->busy() || !m_zmPendingProgram.path.isEmpty()) {
+            report(Localization::text("Дождись завершения текущей команды ZMROBO."));
+            return;
+        }
+        if (m_zmDevice->running()) {
+            report(Localization::text("Сначала останови текущую программу на E6."));
+            return;
+        }
+        if (!saveSources()) return;
+        const auto current = activeProgramPath();
+        const auto path = current.isEmpty() ? m_programs.value(m_contextRobot, m_entry) : current;
+        QString error;
+        const auto source = E6CProgram::debugSource(path, language, &error);
+        if (!source.startsWith(QStringLiteral("# RoboMost E6 Play\n"))) {
+            if (!error.isEmpty()) log(error);
+            report(Localization::text("Запуск через отладчик E6 недоступен. Проверь код. Для полной версии используй F6 и меню контроллера."));
+            return;
+        }
+        if (buildBusy() || m_zmConnectionDialogOpen || m_zmDevice->busy() || m_zmDevice->running() ||
+            !m_zmPendingProgram.path.isEmpty()) {
+            report(Localization::text("Дождись завершения текущей команды ZMROBO."));
+            return;
+        }
+        m_zmPendingProgram = {path, source, QStringLiteral("E6"), true, {}, QStringLiteral("E6Play.py")};
+        connectZMROBO();
+        return;
+    }
+    if (auto *diagram = activeZMROBODiagram()) {
+        processZMROBODiagram(diagram, ZMROBODiagramAction::Run);
+        return;
+    }
+    if (m_zmConnectionDialogOpen || m_zmDevice->busy() || !m_zmPendingProgram.path.isEmpty()) {
+        statusBar()->showMessage(studio::Localization::text("Дождись завершения текущей команды ZMROBO."), 4000);
+        return;
+    }
     if (activeDiagramEditor() && editing3DProgram()) return;
     if (!selectDiagramRobot()) return;
-    if (!programCompatible(m_contextRobot)) { log("Программа предназначена для другого контроллера. Назначь совместимую программу. Исходная программа сохранена."); return; }
+    if (!programCompatible(m_contextRobot)) { log(studio::Localization::text("Программа предназначена для другого контроллера. Назначь совместимую программу. Исходная программа сохранена.")); return; }
     if (VisualProgram::isVisual(m_kind) && !m_blockProgramFiles.contains(m_contextRobot) && !m_dispatchingBlocks) { m_pendingBlocksAction = "zmplay"; m_blocks->requestCompile(); return; }
     if (!prepareActiveBoundBlocks()) return;
     if (!saveSources()) return;
@@ -661,23 +1212,49 @@ void MainWindow::runOnZMROBO() {
     if (!input.open(QIODevice::ReadOnly)) { log(input.errorString()); return; }
     const auto source = QString::fromUtf8(input.readAll());
     if (!m_python->check(filename, source, &error)) { log(error); return; }
-    m_zmPendingUpload = filename; m_zmPendingSource = source; m_zmPendingPlay = true; connectZMROBO();
+    m_zmPendingProgram = {filename, source, editorRobotProfile(editor()).value("controller").toString(), true, {}, {}};
+    connectZMROBO();
+}
+
+void MainWindow::stopOnZMROBO() {
+    if (!m_zmPendingProgram.path.isEmpty() && m_zmPendingProgram.play) {
+        m_zmPendingProgram = {};
+        m_zmDevice->cancelConnectionAttempt();
+        statusBar()->showMessage(studio::Localization::text("Запуск программы отменён."), 4000);
+        refreshHardwareControls();
+        return;
+    }
+    m_zmDevice->stopProgram();
 }
 
 void MainWindow::configureProgramMemory() {
     const auto path = activeProgramPath();
     if (path.isEmpty()) return;
     QDialog dialog(this);
-    dialog.setWindowTitle(QStringLiteral("Ячейки памяти · ") + QFileInfo(path).fileName());
-    dialog.resize(560, 620);
+    dialog.setWindowTitle(studio::Localization::text("Ячейки памяти · ") + QFileInfo(path).fileName());
+    dialog.resize(680, 620);
     auto *layout = new QVBoxLayout(&dialog);
+    auto *pages = new QTabWidget(&dialog);
     auto *grid = new MemoryGrid([this, path](const QJsonObject &cells) {
         setProgramCells(path, cells);
-    }, &dialog);
+    }, pages);
     grid->setValues(programCells(path));
-    layout->addWidget(grid, 1);
+    pages->addTab(grid, Localization::text("В программе"));
+    auto *exchange = new ZMRobotMemoryExchange(*m_zmDevice, editorRobotProfile(editor()).value("controller").toString(),
+        [this, path] { return programCells(path); },
+        [this, path, grid](const QJsonObject &selected) {
+            auto merged = programCells(path);
+            for (auto it = selected.begin(); it != selected.end(); ++it) merged[it.key()] = it.value();
+            setProgramCells(path, merged);
+            grid->setValues(programCells(path));
+        }, [this] { connectZMROBO(); }, pages);
+    pages->addTab(exchange, Localization::text("Реальный робот"));
+    connect(pages, &QTabWidget::currentChanged, exchange, [pages, exchange](int index) {
+        if (pages->widget(index) == exchange) exchange->refresh();
+    });
+    layout->addWidget(pages, 1);
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dialog);
-    buttons->button(QDialogButtonBox::Close)->setText(QStringLiteral("Готово"));
+    buttons->button(QDialogButtonBox::Close)->setText(studio::Localization::text("Готово"));
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::accept);
     layout->addWidget(buttons);
     dialog.exec();
@@ -688,74 +1265,126 @@ void MainWindow::refreshRobotMemory() {
     const int id = m_robotCombo->currentIndex() < 0 ? -1 : m_robotCombo->currentData().toInt();
     const auto robot = m_world->robotConfig(id);
     const bool hasMemory = ZMRobotData::isZM(robot);
-    m_robotPanel->setTabEnabled(m_robotPanel->indexOf(m_robotMemory), hasMemory);
+    if (!hasMemory && m_robotPanel->currentWidget() == m_robotMemory)
+        m_robotPanel->setCurrentWidget(m_robotConfiguration);
+    m_robotPanel->setTabVisible(m_robotPanel->indexOf(m_robotMemory), hasMemory);
     m_robotMemory->setEnabled(hasMemory && !m_running && m_processes.isEmpty());
     const auto cells = robot.value("cells").toObject();
     m_robotMemory->setValues(hasMemory ? programCells(robotProgramFile(id), cells) : QJsonObject{});
 }
 
-void MainWindow::configureZMPorts(int id, BlocksEditor *diagram) {
-    if (m_running || !m_processes.isEmpty()) return;
-    const auto robot = m_world->robotConfig(id);
-    if (!ZMRobotData::isZM(robot)) return;
-    const auto storedNames = diagram ? diagram->project().value("portNames") : QJsonValue();
+void MainWindow::configureZMPorts(const QJsonObject &robot, BlocksEditor *diagram, CodeEditor *code,
+                                  const ApplyPortDevices &applyRobot) {
+    for (auto *existing : findChildren<QDialog *>(QStringLiteral("zmPortsDialog"))) {
+        if (!existing->isVisible()) continue;
+        existing->showNormal();
+        existing->raise();
+        existing->activateWindow();
+        return;
+    }
+    const bool programAliases = diagram || code;
+    const auto storedNames = code ? QJsonValue(ProgramPortNames::read(code, robot))
+        : diagram ? diagram->project().value("portNames") : QJsonValue();
     const auto motorNameDefaults = (storedNames.isObject() ? storedNames.toObject() : robot).value("motorNames").toObject();
     const auto sensorNameDefaults = (storedNames.isObject() ? storedNames.toObject() : robot).value("sensorNames").toObject();
     const auto drive = robot.value("drive").toObject();
     const bool car = drive.value("type") == "car";
-    QDialog dialog(this);
-    dialog.setObjectName("zmPortsDialog");
-    dialog.setWindowTitle(QStringLiteral("Устройства и порты · ") + robot.value("controller").toString());
-    dialog.resize(diagram ? 750 : 600, 620);
-    auto *layout = new QVBoxLayout(&dialog);
-    auto *scroll = new QScrollArea(&dialog);
+    const auto drivePorts = robot.value("driveMotorPorts").toArray();
+    const auto driveReversals = robot.value("driveMotorReverse").toArray();
+    const bool threeD = robot.value("simulation3D").toBool();
+    const bool water = robot.value("aqua3D").toBool();
+    auto *dialog = new QDialog(this);
+    dialog->setObjectName("zmPortsDialog");
+    dialog->setWindowTitle(studio::Localization::text("Устройства и порты · ") + robot.value("controller").toString());
+    dialog->resize(programAliases ? 750 : 600, 620);
+    auto *layout = new QVBoxLayout(dialog);
+    auto *scroll = new QScrollArea(dialog);
     scroll->setWidgetResizable(true);
     scroll->setFrameShape(QFrame::NoFrame);
     auto *body = new QWidget(scroll);
     auto *content = new QVBoxLayout(body);
     scroll->setWidget(body);
-    layout->addWidget(scroll, 1);
 
-    auto *motorGroup = new QGroupBox(QStringLiteral("Порты моторов"), body);
+    auto *motorGroup = new QGroupBox(studio::Localization::text("Порты моторов"), body);
     auto *motorLayout = new QFormLayout(motorGroup);
-    QList<QComboBox *> motorPorts;
+    QList<QComboBox *> motorRoles;
     QList<QCheckBox *> motorReversals;
     const int motorCount = ZMRobotData::motorCount(robot);
-    for (int i = 0; i < 2; ++i) {
+    const bool fourWheels = drivePorts.size() == 4;
+    const QStringList driveNames = fourWheels ? QStringList{
+        tr("Переднее левое колесо"), tr("Переднее правое колесо"),
+        tr("Заднее левое колесо"), tr("Заднее правое колесо")}
+        : car ? QStringList{tr("Руль"), tr("Тяга")} : QStringList{tr("Левое колесо"), tr("Правое колесо")};
+    QMap<int, int> currentRoles;
+    for (int i = 0; i < driveNames.size(); ++i) {
+        const auto assigned = i < drivePorts.size() ? drivePorts.at(i)
+            : car ? drive.value(i == 0 ? "steeringPort" : "tractionPort")
+                  : robot.value(i == 0 ? "leftPort" : "rightPort");
+        const auto index = ZMRobotData::motorIndex(assigned);
+        if (index >= 0) currentRoles[index] = i;
+    }
+    QSet<QString> exclusiveRoles;
+    for (int i = 0; i < driveNames.size(); ++i) exclusiveRoles.insert(QString::number(i));
+    for (int i = 0; i < motorCount; ++i) {
         auto *row = new QWidget(motorGroup);
         auto *fields = new QHBoxLayout(row);
         fields->setContentsMargins(0, 0, 0, 0);
-        auto *port = new QComboBox(row);
-        for (int j = 0; j < motorCount; ++j) port->addItem(QStringLiteral("M%1").arg(j + 1), ZMRobotData::portName(j));
-        const auto defaultPort = robot.value(i == 0 ? "leftPort" : "rightPort").toString(i == 0 ? "A" : "C");
-        const auto assigned = car ? drive.value(i == 0 ? "steeringPort" : "tractionPort").toString(defaultPort) : defaultPort;
-        port->setCurrentIndex(port->findData(assigned));
-        auto *reverse = new QCheckBox(QStringLiteral("Реверс"), row);
-        reverse->setChecked(robot.value(i == 0 ? "reverseLeft" : "reverseRight").toBool());
-        fields->addWidget(port, 1);
+        auto *role = new QComboBox(row);
+        role->addItem(Localization::text("Другой"), "aux");
+        for (int j = 0; j < driveNames.size(); ++j) role->addItem(driveNames.at(j), QString::number(j));
+        const int assigned = currentRoles.value(i, -1);
+        role->setCurrentIndex(assigned + 1);
+        auto *reverse = new QCheckBox(studio::Localization::text("Реверс"), row);
+        const bool reversed = assigned < 0
+            ? robot.value("motorReverse").toObject().value(ZMRobotData::portName(i)).toBool()
+            : assigned < driveReversals.size() ? driveReversals.at(assigned).toBool()
+            : robot.value(assigned == 0 ? "reverseLeft" : "reverseRight").toBool();
+        reverse->setChecked(reversed);
+        fields->addWidget(role, 1);
         fields->addWidget(reverse);
-        motorLayout->addRow(car ? (i == 0 ? QStringLiteral("Руль") : QStringLiteral("Тяга"))
-                                : (i == 0 ? QStringLiteral("Левый мотор") : QStringLiteral("Правый мотор")), row);
-        motorPorts.append(port);
+        motorLayout->addRow(QStringLiteral("M%1").arg(i + 1), row);
+        motorRoles.append(role);
         motorReversals.append(reverse);
+    }
+    const auto refreshRoles = [motorRoles, exclusiveRoles] { MotorRoles::update(motorRoles, exclusiveRoles); };
+    for (auto *role : motorRoles)
+        connect(role, qOverload<int>(&QComboBox::currentIndexChanged), dialog, refreshRoles);
+    refreshRoles();
+    if (water) {
+        auto *cargo = new QLabel(motorGroup);
+        cargo->setWordWrap(true);
+        const auto updateCargo = [cargo, motorRoles] {
+            QStringList freePorts;
+            for (int i = 0; i < motorRoles.size(); ++i)
+                if (motorRoles.at(i)->currentData() == "aux") freePorts.append(QStringLiteral("M%1").arg(i + 1));
+            cargo->setVisible(freePorts.size() == 2);
+            if (freePorts.size() == 2)
+                cargo->setText(Localization::text("В водной модели выдвижение манипулятора — %1, захват — %2. Свободные от гребных колёс порты назначаются автоматически.")
+                    .arg(freePorts.at(0), freePorts.at(1)));
+        };
+        for (auto *role : motorRoles)
+            connect(role, qOverload<int>(&QComboBox::currentIndexChanged), dialog, updateCargo);
+        updateCargo();
+        motorLayout->addRow(cargo);
     }
     content->addWidget(motorGroup);
 
-    QMap<int, QJsonObject> sensors;
+    auto sensors = std::make_shared<QMap<int, QJsonObject>>();
     for (const auto &value : robot.value("sensors").toArray()) {
         const auto sensor = value.toObject();
-        sensors[sensor.value("port").toInt()] = sensor;
+        (*sensors)[sensor.value("port").toInt()] = sensor;
     }
     const auto definitions = SensorCatalog::forRobot(robot);
     const auto hasAngle = [](const QString &kind) { return kind == "light" || kind == "color"; };
     const int sensorCount = ZMRobotData::sensorCount(robot);
-    struct SensorRow { QComboBox *type; QSpinBox *height; QComboBox *direction; QLineEdit *name; QDoubleSpinBox *x, *y; };
+    struct SensorRow { QComboBox *type; QSpinBox *height; QComboBox *direction; QComboBox *mode; QLineEdit *name; QDoubleSpinBox *x, *y; };
     QList<SensorRow> rows;
-    auto *sensorGroup = new QGroupBox(QStringLiteral("Датчики"), body);
+    auto *sensorGroup = new QGroupBox(studio::Localization::text("Датчики"), body);
     auto *sensorLayout = new QGridLayout(sensorGroup);
     sensorLayout->setColumnStretch(1, 1);
-    QStringList sensorHeaders{"Порт", "Устройство", "Высота, см", "Направление"};
-    if (diagram) sensorHeaders.append("Имя в программе");
+    QStringList sensorHeaders{tr("Порт"), tr("Устройство"), tr("Высота, см"), tr("Направление")};
+    if (programAliases) sensorHeaders.append(tr("Имя в программе"));
+    sensorHeaders.append(tr("Режим"));
     for (int col = 0; col < sensorHeaders.size(); ++col)
         sensorLayout->addWidget(new QLabel(sensorHeaders.at(col)), 0, col);
     content->addWidget(sensorGroup);
@@ -776,13 +1405,12 @@ void MainWindow::configureZMPorts(int id, BlocksEditor *diagram) {
                          [toggle](bool open) { toggle->setArrowType(open ? Qt::DownArrow : Qt::RightArrow); });
         return qMakePair(toggle, panel);
     };
-    const auto lighting = section(QStringLiteral("Подсветка датчика"));
+    const auto lighting = section(tr("Подсветка датчика"));
     auto *lightingLayout = new QVBoxLayout(lighting.second);
     auto *lightingPort = new QComboBox(lighting.second);
     lightingLayout->addWidget(lightingPort);
-    SensorPropertiesEditor *lightingEditor = nullptr;
 
-    const auto details = section(QStringLiteral("Подробности портов"));
+    const auto details = section(tr("Подробности портов"));
     auto *detailsLayout = new QVBoxLayout(details.second);
     auto *selectedPort = new QComboBox(details.second);
     auto *placements = new QStackedWidget(details.second);
@@ -794,38 +1422,61 @@ void MainWindow::configureZMPorts(int id, BlocksEditor *diagram) {
         auto *name = new QLineEdit(motorNameDefaults.value(ZMRobotData::portName(i)).toString());
         name->setObjectName("motorName" + ZMRobotData::portName(i));
         name->setPlaceholderText(tr("Необязательно"));
-        motorNamesForm->addRow(QStringLiteral("Имя M%1 в программе").arg(i + 1), name);
+        motorNamesForm->addRow(studio::Localization::text("Имя M%1 в программе").arg(i + 1), name);
         motorNames.append(name);
     }
-    if (diagram)
+    if (programAliases)
         motorLayout->addRow(motorNamesForm);
     else
         detailsLayout->addLayout(motorNamesForm);
     connect(selectedPort, qOverload<int>(&QComboBox::currentIndexChanged), placements, &QStackedWidget::setCurrentIndex);
 
     for (int port = 1; port <= sensorCount; ++port) {
-        const auto sensor = sensors.value(port);
-        const auto label = QString(diagram ? "P%1" : "S%1").arg(port);
+        const auto sensor = sensors->value(port);
+        const auto label = QString("P%1").arg(port);
         auto *type = new QComboBox(sensorGroup);
-        type->addItem(QStringLiteral("Не подключён"), "none");
-        for (const auto &info : definitions) type->addItem(info.title, info.id);
+        for (const auto &info : definitions) {
+            if (water && !QStringList{"none", "sonar", "gyro", "color"}.contains(info.id)) continue;
+            if (threeD && QStringList{"sound", "nfc", "rf", "iot"}.contains(info.id)) continue;
+            const auto controller = robot.value("controller").toString();
+            if (threeD && info.id == "ai_camera" && !(controller == "E7" ? port >= 7 : port == sensorCount)) continue;
+            if (type->findData(info.id) < 0)
+                type->addItem(Localization::displayText(info.title), info.id);
+        }
         type->setCurrentIndex(qMax(0, type->findData(sensor.value("type").toString())));
-        type->setAccessibleName(label + QStringLiteral(" · устройство"));
-        auto *height = new ScrollSafeSpinBox<QSpinBox>(sensorGroup);
+        type->setAccessibleName(label + studio::Localization::text(" · устройство"));
+        auto *height = new SensorHeightSpinBox(sensorGroup);
         height->setRange(1, 5);
         auto optical = sensor;
         optical["platform"] = "zmrobo";
         height->setValue(SensorGeometry::heightModules(optical));
-        height->setAccessibleName(label + QStringLiteral(" · высота"));
+        height->setAccessibleName(label + studio::Localization::text(" · высота"));
         auto *direction = new QComboBox(sensorGroup);
-        direction->addItem(QStringLiteral("Вниз"), "down");
-        direction->addItem(QStringLiteral("Вперёд"), "forward");
+        direction->addItem(studio::Localization::text("Вниз"), "down");
+        direction->addItem(studio::Localization::text("Вперёд"), "forward");
         direction->setCurrentIndex(sensor.value("direction") == "forward" ? 1 : 0);
-        direction->setAccessibleName(label + QStringLiteral(" · направление"));
+        direction->setAccessibleName(label + studio::Localization::text(" · направление"));
+        auto *mode = new QComboBox(sensorGroup);
+        mode->setAccessibleName(label + tr(" · режим"));
+        sensorLayout->addWidget(mode, port, programAliases ? 5 : 4);
+        const auto refreshMode = [=] {
+            const auto kind = type->currentData().toString();
+            const auto info = SensorCatalog::find(kind, robot);
+            mode->clear();
+            for (const auto &option : info.modes)
+                mode->addItem(Localization::displayText(option.title), option.id);
+            if (sensor.value("type").toString() == kind) {
+                const int initial = mode->findData(sensor.value("mode").toString());
+                if (initial >= 0) mode->setCurrentIndex(initial);
+            }
+            mode->setVisible(mode->count() > 1);
+        };
+        connect(type, qOverload<int>(&QComboBox::currentIndexChanged), dialog, refreshMode);
+        refreshMode();
 
         auto *page = new QWidget(placements);
         auto *form = new QFormLayout(page);
-        auto *name = new QLineEdit(diagram ? sensorNameDefaults.value(QString::number(port)).toString(
+        auto *name = new QLineEdit(programAliases ? sensorNameDefaults.value(QString::number(port)).toString(
             storedNames.isObject() ? QString() : sensor.value("name").toString()) : sensor.value("name").toString());
         name->setObjectName("sensorName" + QString::number(port));
         name->setPlaceholderText(tr("Необязательно"));
@@ -834,15 +1485,15 @@ void MainWindow::configureZMPorts(int id, BlocksEditor *diagram) {
         for (auto *coordinate : {x, y}) { coordinate->setRange(-1000, 1000); coordinate->setDecimals(1); }
         x->setValue(sensor.value("x").toDouble(100));
         y->setValue(sensor.value("y").toDouble(0));
-        if (diagram)
+        if (programAliases)
             sensorLayout->addWidget(name, port, 4);
         else
-            form->addRow(QStringLiteral("Имя в программе"), name);
-        form->addRow(QStringLiteral("Вперёд, мм"), x);
-        form->addRow(QStringLiteral("Вправо, мм"), y);
+            form->addRow(studio::Localization::text("Имя в программе"), name);
+        form->addRow(studio::Localization::text("Вперёд, мм"), x);
+        form->addRow(studio::Localization::text("Вправо, мм"), y);
         selectedPort->addItem(label, port);
         placements->addWidget(page);
-        rows.append({type, height, direction, name, x, y});
+        rows.append({type, height, direction, mode, name, x, y});
         sensorLayout->addWidget(new QLabel(label, sensorGroup), port, 0);
         sensorLayout->addWidget(type, port, 1);
         sensorLayout->addWidget(height, port, 2);
@@ -852,28 +1503,27 @@ void MainWindow::configureZMPorts(int id, BlocksEditor *diagram) {
             direction->setVisible(hasAngle(kind));
             height->setVisible(kind == "line" || (hasAngle(kind) && direction->currentData() == "down"));
         };
-        connect(type, qOverload<int>(&QComboBox::currentIndexChanged), &dialog, refreshGeometry);
-        connect(direction, qOverload<int>(&QComboBox::currentIndexChanged), &dialog, refreshGeometry);
+        connect(type, qOverload<int>(&QComboBox::currentIndexChanged), dialog, refreshGeometry);
+        connect(direction, qOverload<int>(&QComboBox::currentIndexChanged), dialog, refreshGeometry);
         refreshGeometry();
     }
 
-    const auto showLightingEditor = [&] {
-        delete lightingEditor;
-        lightingEditor = nullptr;
+    const auto showLightingEditor = [=] {
+        delete lighting.second->findChild<SensorPropertiesEditor *>();
         const int port = lightingPort->currentData().toInt();
         if (port < 1 || port > rows.size()) return;
-        auto sensor = sensors.value(port);
+        auto sensor = sensors->value(port);
         sensor["port"] = port;
         sensor["type"] = rows.at(port - 1).type->currentData().toString();
         sensor["platform"] = "zmrobo";
-        lightingEditor = new SensorPropertiesEditor(sensor, lighting.second, true, false);
+        auto *lightingEditor = new SensorPropertiesEditor(sensor, lighting.second, true, false);
         lightingLayout->addWidget(lightingEditor);
-        connect(lightingEditor, &SensorPropertiesEditor::changed, &dialog, [&, port] {
+        connect(lightingEditor, &SensorPropertiesEditor::changed, dialog, [sensors, lightingEditor, port] {
             QJsonObject updated;
-            if (lightingEditor->configuration(&updated)) sensors[port]["settings"] = updated.value("settings");
+            if (lightingEditor->configuration(&updated)) (*sensors)[port]["settings"] = updated.value("settings");
         });
     };
-    const auto refreshLighting = [&] {
+    const auto refreshLighting = [=] {
         const int previous = lightingPort->currentData().toInt();
         const QSignalBlocker guard(lightingPort);
         lightingPort->clear();
@@ -881,25 +1531,84 @@ void MainWindow::configureZMPorts(int id, BlocksEditor *diagram) {
             auto *device = rows.at(i).type;
             const auto kind = device->currentData().toString();
             if (kind == "line" || kind == "eye")
-                lightingPort->addItem(QStringLiteral("S%1 · %2").arg(i + 1).arg(device->currentText()), i + 1);
+                lightingPort->addItem(QStringLiteral("P%1 · %2").arg(i + 1).arg(device->currentText()), i + 1);
         }
         lightingPort->setCurrentIndex(qMax(0, lightingPort->findData(previous)));
         lighting.first->setVisible(lightingPort->count() > 0);
         lighting.second->setVisible(lightingPort->count() > 0 && lighting.first->isChecked());
         showLightingEditor();
     };
-    connect(lightingPort, qOverload<int>(&QComboBox::currentIndexChanged), &dialog, showLightingEditor);
+    connect(lightingPort, qOverload<int>(&QComboBox::currentIndexChanged), dialog, showLightingEditor);
     for (const auto &row : rows)
-        connect(row.type, qOverload<int>(&QComboBox::currentIndexChanged), &dialog, refreshLighting);
+        connect(row.type, qOverload<int>(&QComboBox::currentIndexChanged), dialog, refreshLighting);
     refreshLighting();
-    if (diagram) {
-        auto *hint = new QLabel(tr("Имена портов сохраняются в блок-схеме."), &dialog);
+    if (programAliases) {
+        auto *hint = new QLabel(diagram ? tr("Имена портов сохраняются в блок-схеме.")
+                                        : tr("Имена портов сохраняются в программе."), dialog);
         hint->setWordWrap(true);
         content->addWidget(hint);
     }
     content->addStretch();
 
-    const auto readProgramNames = [&] {
+    QList<PortMapWidget::Binding> bindings;
+    auto connectedMotors = std::make_shared<QJsonObject>(robot.value("motorTypes").toObject());
+    for (int i = 0; i < motorCount; ++i) {
+        const auto label = QStringLiteral("M%1").arg(i + 1);
+        auto *role = motorRoles.at(i);
+        auto *reverse = motorReversals.at(i);
+        auto *name = motorNames.at(i);
+        const auto port = ZMRobotData::portName(i);
+        bindings.append({{"motor:" + label, label, QStringLiteral("Выходы моторов")},
+            [role, reverse, name, connectedMotors, port] {
+                const auto existing = connectedMotors->value(port).toString();
+                const bool assigned = role->currentData() != "aux" || (!existing.isEmpty() && existing != "none")
+                                      || !name->text().trimmed().isEmpty();
+                const auto title = !name->text().trimmed().isEmpty() ? name->text().trimmed()
+                    : role->currentData() != "aux" ? role->currentText() : Localization::text("Мотор");
+                return QJsonObject{{"group", "motor"}, {"title", assigned ? title : QString()},
+                    {"role", role->currentData().toString()}, {"reverse", reverse->isChecked()}, {"name", name->text()},
+                    {"type", assigned ? (existing.isEmpty() || existing == "none" ? QStringLiteral("large") : existing)
+                                       : QStringLiteral("none")}};
+            }, [role, reverse, name, connectedMotors, port](const QJsonObject &state) {
+                (*connectedMotors)[port] = state.value("type");
+                role->setCurrentIndex(qMax(0, role->findData(state.value("role").toString())));
+                reverse->setChecked(state.value("reverse").toBool());
+                name->setText(state.value("name").toString());
+            }, [](const QJsonObject &state) { return state.value("group") == "motor"; }});
+    }
+    for (int i = 0; i < rows.size(); ++i) {
+        const auto row = rows.at(i);
+        const auto label = QStringLiteral("P%1").arg(i + 1);
+        bindings.append({{"input:" + label, label, QStringLiteral("Входы датчиков")},
+            [row, sensors, i] {
+                const auto type = row.type->currentData().toString();
+                auto name = row.name->text().trimmed();
+                if (name.isEmpty()) {
+                    name = row.type->currentText();
+                    if (qAbs(row.y->value()) > 1) name += row.y->value() < 0
+                        ? Localization::text(" · левый") : Localization::text(" · правый");
+                }
+                return QJsonObject{{"group", "sensor"}, {"title", type == "none" ? QString() : name},
+                    {"type", type}, {"height", row.height->value()}, {"direction", row.direction->currentData().toString()},
+                    {"mode", row.mode->currentData().toString()}, {"name", row.name->text()},
+                    {"x", row.x->value()}, {"y", row.y->value()}, {"sensor", sensors->value(i + 1)}};
+            }, [row, sensors, refreshLighting, i](const QJsonObject &state) {
+                (*sensors)[i + 1] = state.value("sensor").toObject();
+                row.type->setCurrentIndex(qMax(0, row.type->findData(state.value("type").toString())));
+                row.height->setValue(state.value("height").toInt());
+                row.direction->setCurrentIndex(qMax(0, row.direction->findData(state.value("direction").toString())));
+                row.mode->setCurrentIndex(qMax(0, row.mode->findData(state.value("mode").toString())));
+                row.name->setText(state.value("name").toString());
+                row.x->setValue(state.value("x").toDouble());
+                row.y->setValue(state.value("y").toDouble());
+                refreshLighting();
+            }, [row](const QJsonObject &state) {
+                return state.value("group") == "sensor" && row.type->findData(state.value("type").toString()) >= 0;
+            }});
+    }
+    PortMapWidget::addTab(*layout, scroll, bindings, robot.value("portMapSelection").toString());
+
+    const auto readProgramNames = [motorNames, rows] {
         QJsonObject motors, sensorAliases;
         for (int i = 0; i < motorNames.size(); ++i)
             motors[ZMRobotData::portName(i)] = motorNames.at(i)->text().trimmed();
@@ -907,28 +1616,71 @@ void MainWindow::configureZMPorts(int id, BlocksEditor *diagram) {
             sensorAliases[QString::number(i + 1)] = rows.at(i).name->text().trimmed();
         return QJsonObject{{"motorNames", motors}, {"sensorNames", sensorAliases}};
     };
-    const auto initialNames = diagram ? readProgramNames() : QJsonObject{};
+    const auto initialNames = programAliases ? readProgramNames() : QJsonObject{};
 
-    auto *status = new QLabel(&dialog);
+    auto *status = new QLabel(dialog);
     status->setWordWrap(true);
     layout->addWidget(status);
-    auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
-    buttons->button(QDialogButtonBox::Ok)->setText(QStringLiteral("Применить"));
-    buttons->button(QDialogButtonBox::Cancel)->setText(QStringLiteral("Отмена"));
+    auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, dialog);
+    buttons->button(QDialogButtonBox::Ok)->setText(studio::Localization::text("Применить"));
+    buttons->button(QDialogButtonBox::Cancel)->setText(studio::Localization::text("Отмена"));
     layout->addWidget(buttons);
-    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
-    connect(buttons, &QDialogButtonBox::accepted, &dialog, [&] {
-        const auto left = motorPorts.at(0)->currentData().toString();
-        const auto right = motorPorts.at(1)->currentData().toString();
-        if (left.isEmpty() || right.isEmpty() || left == right) {
-            status->setText(QStringLiteral("Выбери разные порты моторов."));
+    const QPointer<CodeEditor> targetCode(code);
+    const QPointer<BlocksEditor> targetDiagram(diagram);
+    const bool modeless = code != nullptr;
+    const auto path = code ? code->property("path").toString() : QString();
+    const auto staleSettings = Localization::text("Настройки изменились. Закрой окно и открой «Устройства и порты» снова.");
+    connect(buttons, &QDialogButtonBox::rejected, dialog, &QDialog::reject);
+    connect(buttons, &QDialogButtonBox::accepted, dialog,
+            [this, dialog, status, targetCode, targetDiagram, modeless, path, staleSettings, motorRoles, motorReversals, fourWheels,
+             motorNames, robot, car, drive, rows, sensors, hasAngle, programAliases, readProgramNames, initialNames,
+             connectedMotors, applyRobot] {
+        if (modeless && (!targetCode || m_editors->indexOf(targetCode) < 0 || targetCode->property("path").toString() != path)) {
+            status->setText(staleSettings);
             return;
         }
+        if (modeless && (m_running || !m_processes.isEmpty())) {
+            status->setText(tr("Останови программу перед изменением подключений."));
+            return;
+        }
+        std::array<int, 4> selected{-1, -1, -1, -1};
+        std::array<bool, 4> reversed{};
+        QJsonObject extraReverse;
+        for (int i = 0; i < motorRoles.size(); ++i) {
+            bool driveRole = false;
+            const auto seat = motorRoles.at(i)->currentData().toString().toInt(&driveRole);
+            if (driveRole) {
+                selected.at(seat) = i;
+                reversed.at(seat) = motorReversals.at(i)->isChecked();
+            } else if (motorReversals.at(i)->isChecked()) {
+                extraReverse[ZMRobotData::portName(i)] = true;
+            }
+        }
+        const auto left = selected[0] < 0 ? QString() : ZMRobotData::portName(selected[0]);
+        const auto right = selected[1] < 0 ? QString() : ZMRobotData::portName(selected[1]);
         auto next = robot;
+        next.remove("portMapSelection");
         next["leftPort"] = left;
         next["rightPort"] = right;
-        next["reverseLeft"] = motorReversals.at(0)->isChecked();
-        next["reverseRight"] = motorReversals.at(1)->isChecked();
+        next["reverseLeft"] = reversed[0];
+        next["reverseRight"] = reversed[1];
+        next["motorReverse"] = extraReverse;
+        auto motorTypes = *connectedMotors;
+        for (const int index : selected) {
+            if (index < 0) continue;
+            const auto port = ZMRobotData::portName(index);
+            if (motorTypes.value(port) == "none") motorTypes[port] = "large";
+        }
+        if (!motorTypes.isEmpty()) next["motorTypes"] = motorTypes;
+        if (fourWheels) {
+            QJsonArray mappedPorts, mappedReversals;
+            for (int i = 0; i < int(selected.size()); ++i) {
+                mappedPorts.append(selected[i] + 1);
+                mappedReversals.append(reversed[i]);
+            }
+            next["driveMotorPorts"] = mappedPorts;
+            next["driveMotorReverse"] = mappedReversals;
+        }
         if (car) {
             auto steering = drive;
             steering["steeringPort"] = left;
@@ -940,17 +1692,18 @@ void MainWindow::configureZMPorts(int id, BlocksEditor *diagram) {
             const auto name = motorNames.at(i)->text().trimmed();
             if (!name.isEmpty()) names[ZMRobotData::portName(i)] = name;
         }
-        if (!diagram) next["motorNames"] = names;
+        if (!programAliases) next["motorNames"] = names;
         QJsonArray connected;
         for (int i = 0; i < rows.size(); ++i) {
             const auto &row = rows.at(i);
             const auto type = row.type->currentData().toString();
             if (type == "none") continue;
-            auto sensor = sensors.value(i + 1);
+            auto sensor = sensors->value(i + 1);
             sensor["port"] = i + 1;
             sensor["type"] = type;
+            sensor["mode"] = row.mode->currentData().toString();
             sensor["platform"] = "zmrobo";
-            if (!diagram) sensor["name"] = row.name->text().trimmed();
+            if (!programAliases) sensor["name"] = row.name->text().trimmed();
             sensor["x"] = row.x->value();
             sensor["y"] = row.y->value();
             if (hasAngle(type) || type == "line") {
@@ -961,30 +1714,180 @@ void MainWindow::configureZMPorts(int id, BlocksEditor *diagram) {
             connected.append(sensor);
         }
         next["sensors"] = connected;
-        const auto programNames = diagram ? readProgramNames() : QJsonObject{};
+        auto programNames = programAliases ? readProgramNames() : QJsonObject{};
+        const bool changedNames = programNames != initialNames;
+        if (targetCode) {
+            const auto namesInEditor = ProgramPortNames::read(targetCode, robot);
+            for (const auto *group : {"motorNames", "sensorNames"}) {
+                auto aliases = programNames.value(group).toObject();
+                const auto initialAliases = initialNames.value(group).toObject();
+                const auto currentAliases = namesInEditor.value(group).toObject();
+                for (auto entry = aliases.begin(); entry != aliases.end(); ++entry)
+                    if (entry.value() == initialAliases.value(entry.key()))
+                        entry.value() = currentAliases.value(entry.key()).toString();
+                programNames[group] = aliases;
+            }
+        }
         auto aliasConfiguration = next;
-        if (diagram) {
+        if (programAliases) {
             aliasConfiguration["motorNames"] = programNames.value("motorNames");
             aliasConfiguration["sensorNames"] = programNames.value("sensorNames");
         }
         auto error = PythonPortDeclarations::validatePortNames(aliasConfiguration);
-        if (diagram && programNames != initialNames && error.isEmpty()) {
+        if (targetDiagram && changedNames && error.isEmpty()) {
             for (const auto &group : programNames)
                 for (const auto &name : group.toObject())
                     if (name.toString().contains(','))
                         error = tr("Для блоков укажи одно имя на порт.");
         }
         if (!error.isEmpty()) {
-            status->setText(error);
+            status->setText(Localization::displayText(error));
             return;
         }
-        if (m_canvas->applyRobotConfiguration(id, next)) {
-            if (diagram && programNames != initialNames) diagram->setProgramPortNames(programNames);
-            synchronizePortDeclarations();
-            dialog.accept();
+        const auto codeUpdate = targetCode
+            ? ProgramPortNames::prepareDevices(targetCode, next, programNames, changedNames)
+            : PortDeclarationUpdate{};
+        if (!codeUpdate.error.isEmpty()) {
+            status->setText(Localization::displayText(codeUpdate.error));
+            return;
         }
+        const QPointer<QDialog> dialogGuard(dialog);
+        const bool applied = applyRobot(next);
+        if (!dialogGuard) return;
+        if (!applied) {
+            if (modeless) status->setText(staleSettings);
+            return;
+        }
+        if (targetDiagram) {
+            if (changedNames) targetDiagram->setProgramPortNames(programNames);
+            targetDiagram->setDeviceConfiguration(next);
+            targetDiagram->setRobotConfiguration(next);
+        }
+        if (targetCode) ProgramPortNames::apply(targetCode,
+            ProgramPortNames::prepareDevices(targetCode, next, programNames, changedNames), programNames, next);
+        synchronizePortDeclarations();
+        dialog->accept();
     });
-    dialog.exec();
+    if (modeless) {
+        dialog->setAttribute(Qt::WA_DeleteOnClose);
+        connect(code, &QObject::destroyed, dialog, &QDialog::reject);
+        connect(m_stack, &QStackedWidget::currentChanged, dialog, [this, dialog] {
+            if (m_stack->currentWidget() != m_workspace) dialog->reject();
+        });
+        dialog->show();
+    } else {
+        dialog->exec();
+        delete dialog;
+    }
+}
+
+QJsonArray MainWindow::ev3PythonCommands() const {
+    static const QRegularExpression call(QStringLiteral(
+        R"(^\s*(?:::)?(?:std::)?[A-Za-z_][A-Za-z_0-9]*\((.*)\);?\s*$)"));
+    QJsonArray commands;
+    for (const auto &entry : EV3PythonCompiler::commandCatalog()) {
+        const auto row = entry.toObject();
+        const auto name = row.value("name").toString();
+        const auto id = row.value("catalog").toString();
+        const auto variants = name == "SendMessage"
+            ? QStringList{"SendMessage.number", "SendMessage.text", "SendMessage.bool"} : QStringList{id};
+        for (const auto &variant : variants) {
+            if (!CommandCatalog::isVisible(variant)) continue;
+            const auto cpp = CommandCatalog::find(variant);
+            const auto pythonName = QStringLiteral("ev3.") + name;
+            const auto pythonSyntax = [](QString arguments) {
+                arguments.replace(QRegularExpression("\\btrue\\b"), "True");
+                arguments.replace(QRegularExpression("\\bfalse\\b"), "False");
+                arguments.replace("::", ".");
+                return arguments;
+            };
+            const auto opening = cpp.signature.indexOf('(');
+            auto signature = pythonName + (opening < 0 ? QStringLiteral("()") : pythonSyntax(cpp.signature.mid(opening)));
+            auto matched = call.match(cpp.snippet);
+            auto snippet = matched.hasMatch() ? pythonName + '(' + pythonSyntax(matched.captured(1)) + ')' : signature;
+            if (name == "task") snippet = "@ev3.task\ndef Monitor():\n    pass";
+            if (name == "mt19937") snippet = "generator = ev3.mt19937(12345)";
+            if (name == "SharedValue") snippet = "counter = ev3.SharedValue(0)";
+            auto category = cpp.category;
+            if (!cpp.sensorGroup.isEmpty()) category += " / " + cpp.sensorGroup;
+            commands.append(QJsonObject{{"id", "ev3-python:" + variant}, {"name", pythonName},
+                {"title", cpp.title}, {"signature", signature}, {"snippet", snippet}, {"category", category},
+                {"description", cpp.description}, {"example", "import ev3\n\n" + snippet},
+                {"basic", CommandBrowser::isBasicTextCommand("EV3", variant)}});
+        }
+    }
+    return commands;
+}
+
+QJsonArray MainWindow::textCommandCatalog(const QJsonObject &robot, bool includeReference) const {
+    const auto controller = robot.value("controller").toString();
+    if (controller == "NXT") return NXCCompiler::catalog();
+    if (VexIQ::matches(robot)) return VexIQ::catalogue(dataDirectory("blocks") + "/vex-catalog.js", robot, activeLanguage() == "python");
+    const auto group = ControllerProfile::resourceGroup(robot);
+    if (group.isEmpty()) return {};
+
+    const QDir directory(dataDirectory(group));
+    const auto filename = ControllerProfile::pybricks(robot) ? "commands-pybricks.json" : "commands.json";
+    QFile file(directory.filePath(filename));
+    if (!file.open(QIODevice::ReadOnly)) return {};
+
+    QJsonArray commands;
+    for (const auto &item : QJsonDocument::fromJson(file.readAll()).array()) {
+        auto command = item.toObject();
+        if (group == "zmrobo" && !command.value("controllers").toArray().contains(controller)) continue;
+        const auto models = command.value("models").toArray();
+        if (!models.isEmpty() && !models.contains(robot.value("spikeModel").toString("Prime"))) continue;
+        const auto overrides = command.value("controllerOverrides").toObject().value(controller).toObject();
+        for (auto it = overrides.constBegin(); it != overrides.constEnd(); ++it) command.insert(it.key(), it.value());
+        commands.append(command);
+    }
+    if (includeReference && group == "zmrobo")
+        return CommandBrowser::withReference(commands, directory.filePath("commands-info.html"));
+    return commands;
+}
+
+static QJsonArray e6CMenuCatalog(const QJsonArray &python, const QString &controller) {
+    QHash<QString, QJsonObject> byName;
+    for (const auto &entry : python) {
+        const auto row = entry.toObject();
+        byName.insert(row.value("id").toString().section('.', -1), row);
+    }
+    QJsonArray result;
+    QSet<QString> added;
+    static const QRegularExpression parameterName(QStringLiteral("([a-zA-Z_][a-zA-Z_0-9]*)$"));
+    for (const auto &entry : E6CProgram::commands(controller)) {
+        const auto row = entry.toObject();
+        if (row.value("unavailable").toBool()) continue;
+        const auto name = row.value("name").toString();
+        if (name.isEmpty() || added.contains(name)) continue;
+        added.insert(name);
+        const auto parameters = row.value("parameters").toString().trimmed();
+        const auto base = byName.value(name);
+        const auto sourceId = base.value("id").toString();
+        QStringList arguments, names;
+        if (!parameters.isEmpty() && parameters != "void") {
+            for (const auto &parameter : parameters.split(',')) {
+                const auto param = parameterName.match(parameter.trimmed()).captured(1);
+                names << (param.isEmpty() ? QStringLiteral("arg%1").arg(names.size()+1) : param);
+                if (parameter.contains('*')) arguments << (parameter.contains("char") || parameter.contains("int8_t")
+                    ? QStringLiteral("(") + parameter.section('*', 0, 0).trimmed() + QStringLiteral(" *)\"hello\"") : QStringLiteral("NULL"));
+                else if (parameter.contains("speed", Qt::CaseInsensitive)) arguments << "30";
+                else arguments << "1";
+            }
+        }
+        const auto signature = row.value("returnType").toString() + ' ' + name + '(' +
+            (parameters.isEmpty() ? QStringLiteral("void") : parameters) + ')';
+        const auto snippet = name + '(' + arguments.join(", ") + ");";
+        auto category = base.value("categories").toObject().value(controller).toString(base.value("category").toString());
+        if (category.isEmpty()) category = QStringLiteral("Дополнительные команды");
+        result.append(QJsonObject{{"id", "e6c." + name}, {"name", name}, {"title", name},
+            {"signature", signature}, {"snippet", snippet}, {"category", category},
+            {"treeId", sourceId}, {"displayCode", name + '(' + names.join(", ") + ')'},
+            {"controllers", QJsonArray{controller}}, {"description", base.value("description")},
+            {"example", "#include \"zmrobo.h\"\n\nvoid task1(void) {\n    " + snippet + "\n}"},
+            {"basic", base.value("basic").toBool(CommandBrowser::isBasicTextCommand("ZMROBO", sourceId))}});
+    }
+    return result;
 }
 
 void MainWindow::refreshPlatformCommands() {
@@ -993,12 +1896,31 @@ void MainWindow::refreshPlatformCommands() {
     const bool zm = ZMRobotData::isZM(robot);
     const auto controller = robot["controller"].toString("EV3");
     const bool uno = ControllerProfile::arduino(robot);
-    const auto context = (uno ? "arduino/" : zm ? "zmrobo/" : "lego/") + controller;
+    const bool vex = VexIQ::matches(robot);
+    const bool basic = controller == "EV3" && activeLanguage() == "basic";
+    const bool e6C = ControllerProfile::zmNative(controller, activeLanguage());
+    // The SDK catalogue is fixed for the lifetime of the window. Reuse it across
+    // editor and toolbar refreshes, also when toggling C/C++ and the colour theme.
+    if (e6C && !m_zmNativeMenus.contains(controller))
+        m_zmNativeMenus.insert(controller, e6CMenuCatalog(textCommandCatalog(robot), controller));
+    const auto cCatalog = e6C ? m_zmNativeMenus.value(controller) : QJsonArray();
+    if (e6C && editor()) editor()->setCppCommands(cCatalog);
+    const bool ev3Python = ControllerProfile::ev3Python(robot, activeProgramPath());
+    const auto context = (uno ? "arduino/" : zm ? "zmrobo/" : vex ? "vex/" : "lego/") + controller +
+        (controller == "SPIKE" ? "/" + ControllerProfile::spikeProfile(robot)
+         : vex ? "/" + activeLanguage() : e6C ? "/" + activeLanguage() : basic ? QStringLiteral("/basic") : ev3Python ? QStringLiteral("/python") : QString());
     const auto previousHelpContext = m_commands->property("commandControllerContext").toString();
     if (!previousHelpContext.isEmpty() && previousHelpContext != context)
         CommandBrowser::clearHelp(this);
+    const auto targetContext = context + '/' + activeProgramPath();
+    const auto targets = m_vexCommandTargets.value(targetContext);
+    QJsonObject targetSignature;
+    for (auto it = targets.cbegin(); it != targets.cend(); ++it) targetSignature[it.key()] = it.value();
     const auto key = context + (CommandBrowser::coloured() ? "/coloured" : "/monochrome") +
-        (Theme::isLight() ? "/light" : "/dark");
+        (Theme::isLight() ? "/light" : "/dark") +
+        (vex ? targetContext + (m_commandScope->isChecked() ? "/full" : "/basic") +
+            QString::fromUtf8(QJsonDocument(ProgramDevices::extract(robot)).toJson(QJsonDocument::Compact)) +
+            QString::fromUtf8(QJsonDocument(targetSignature).toJson(QJsonDocument::Compact)) : QString());
     if (m_commands->property("platformContext").toString() == key) {
         // The tree can restore header geometry independently of its controller
         // context. Always keep the favorites gutter available after that restore.
@@ -1030,8 +1952,17 @@ void MainWindow::refreshPlatformCommands() {
     QSignalBlocker blocked(m_commands);
     m_commands->setProperty("commandControllerContext", context);
     m_commands->setProperty("platformContext", key); m_commands->clear();
-    m_commandsDock->setWindowTitle(uno ? QStringLiteral("Команды Arduino Uno")
-        : zm ? QStringLiteral("Команды ZMROBO · ") + controller : QStringLiteral("Команды LEGO · ") + controller);
+    m_commandsDock->setWindowTitle(uno ? studio::Localization::text("Команды Arduino Uno")
+        : vex ? studio::Localization::text("Команды VEX IQ")
+        : zm ? studio::Localization::text("Команды ZMROBO · ") + controller + (e6C ? (activeLanguage() == "cpp" ? QStringLiteral(" · C++") : QStringLiteral(" · C")) : QString())
+        : controller == "SPIKE" ? tr("Команды SPIKE · %1").arg(
+              ControllerProfile::pybricks(robot) ? QStringLiteral("Pybricks") : QStringLiteral("LEGO SPIKE App 3"))
+        : basic ? studio::Localization::text("Команды BASIC для EV3")
+        : ev3Python ? Localization::text("Команды Python для EV3")
+        : studio::Localization::text("Команды LEGO · ") + controller);
+    const auto templates = basic ? QJsonArray{} : CommandBrowser::controlTemplates(activeLanguage());
+    QSet<QString> templateIds;
+    for (const auto &value : templates) templateIds.insert(value.toObject().value("id").toString());
     if (uno) {
         QHash<QString, QJsonObject> byName;
         for (const auto &entry : arduino::ArduinoReference::commands()) {
@@ -1048,33 +1979,39 @@ void MainWindow::refreshPlatformCommands() {
             item->setData(0, Qt::UserRole, "ino:" + row.value("id").toString());
             item->setData(0, Qt::UserRole + 2, row);
             CommandBrowser::applyAppearance(item, category);
-            item->setToolTip(0, row.value("description").toString());
+            item->setToolTip(0, studio::Localization::displayText(row.value("description").toString()));
         }
-    } else if (zm || controller == "SPIKE" || controller == "NXT") {
-        QJsonArray catalog;
-        if (controller == "NXT") catalog = NXCCompiler::catalog();
-        else {
-            const auto group = ControllerProfile::resourceGroup(robot);
-            if (!group.isEmpty()) {
-                QFile file(dataDirectory(group) + "/commands.json");
-                if (file.open(QIODevice::ReadOnly)) catalog = QJsonDocument::fromJson(file.readAll()).array();
-            }
-        }
-        const auto addCommand = [this, zm](const QJsonObject &cmd, const QString &path) {
+    } else if (basic || ev3Python || zm || vex || controller == "SPIKE" || controller == "NXT") {
+        const auto entries = e6C ? cCatalog : basic ? EV3BasicCompiler::catalog() :
+                             ev3Python ? ev3PythonCommands() : textCommandCatalog(robot, true);
+        const auto vexCatalogue = vex
+            ? VexIQ::browserCatalogue(entries, m_commandScope->isChecked(), targets) : VexIQ::BrowserCatalogue{};
+        const auto &catalog = vex ? vexCatalogue.commands : entries;
+        const auto addCommand = [this, zm, vex](const QJsonObject &cmd, const QString &path) {
             auto *group = CommandBrowser::category(m_commands, path, zm);
-            auto *item = new QTreeWidgetItem(group, {CommandBrowser::title(cmd)});
+            auto label = cmd.value("displayCode").toString(CommandBrowser::title(cmd));
+            auto *item = new QTreeWidgetItem(group, {label});
             item->setData(0, Qt::UserRole, "zm:" + cmd["id"].toString());
             item->setData(0, Qt::UserRole + 2, cmd);
             CommandBrowser::applyAppearance(item, zm ? path.section(QStringLiteral(" / "), 0, 0) : path);
-            item->setToolTip(0, CommandBrowser::title(cmd) + "\n" + cmd["description"].toString());
+            if (vex) {
+                const auto color = CommandBrowser::coloured()
+                    ? CommandCatalog::displayColor(CommandCatalog::categoryColor(path), Theme::isLight())
+                    : palette().color(QPalette::Text);
+                const auto icon = VexIQ::commandIcon(cmd, color);
+                if (!icon.isNull()) item->setIcon(0, icon);
+            }
+            item->setToolTip(0, label + "\n" + studio::Localization::displayText(cmd["description"].toString()));
         };
         QList<QJsonObject> commands;
         QHash<QString, QJsonObject> byId;
         for (const auto &value : catalog) {
             const auto cmd = value.toObject();
-            if (!cmd["visible"].toBool(true) || (zm && !cmd["controllers"].toArray().contains(controller)) || cmd["snippet"].toString().isEmpty()) continue;
+            if (!cmd["visible"].toBool(true) || templateIds.contains(cmd["id"].toString()) ||
+                (zm && !cmd["controllers"].toArray().contains(controller)) || cmd["snippet"].toString().isEmpty()) continue;
             commands.append(cmd);
-            byId.insert(cmd["id"].toString(), cmd);
+            const auto treeId = e6C ? cmd.value("treeId").toString() : cmd["id"].toString();
+            if (!treeId.isEmpty()) byId.insert(treeId, cmd);
         }
         QSet<QString> placed;
         QStringList sectionOrder;
@@ -1082,8 +2019,9 @@ void MainWindow::refreshPlatformCommands() {
             QFile order(dataDirectory(QStringLiteral("zmrobo")) + "/command-trees.json");
             if (order.open(QIODevice::ReadOnly)) {
                 const auto trees = QJsonDocument::fromJson(order.readAll()).object();
-                const auto tree = trees[controller].toArray();
-                for (const auto &section : (tree.isEmpty() ? trees["E6"].toArray() : tree))
+                auto tree = trees[controller].toArray();
+                if (tree.isEmpty()) tree = trees["E6"].toArray();
+                for (const auto &section : tree)
                     sectionOrder.append(section.toObject()["label"].toString());
                 const auto addSection = [&](const auto &visit, const QJsonArray &nodes, const QString &path) -> void {
                     for (const auto &node : nodes) {
@@ -1097,8 +2035,10 @@ void MainWindow::refreshPlatformCommands() {
                         const auto id = entry["commandId"].toString();
                         const auto command = byId.constFind(id);
                         if (command == byId.cend()) continue;
+                        const auto actualId = command->value("id").toString();
+                        if (placed.contains(actualId)) continue;
                         addCommand(*command, path);
-                        placed.insert(id);
+                        placed.insert(actualId);
                     }
                 };
                 addSection(addSection, tree, {});
@@ -1106,11 +2046,42 @@ void MainWindow::refreshPlatformCommands() {
         }
         for (const auto &cmd : commands) {
             if (!placed.contains(cmd["id"].toString()))
-                addCommand(cmd, CommandBrowser::categoryPath(cmd, controller));
+                addCommand(cmd, vex ? cmd.value("category").toString() : CommandBrowser::categoryPath(cmd, controller));
+        }
+        for (auto it = vexCatalogue.selectors.cbegin(); it != vexCatalogue.selectors.cend(); ++it) {
+            const auto section = it.key();
+            const auto &selector = it.value();
+            auto *branch = CommandBrowser::category(m_commands, section);
+            auto *row = new QTreeWidgetItem;
+            row->setFlags(Qt::ItemIsEnabled);
+            row->setFirstColumnSpanned(true);
+            branch->insertChild(0, row);
+            auto *choice = new QComboBox(m_commands);
+            choice->setObjectName("vexCommandTarget");
+            choice->setProperty("vexTargetSection", section);
+            choice->setAccessibleName(Localization::text("Устройство для команд") + QStringLiteral(" · ") +
+                                      Localization::displayText(section.section(QStringLiteral(" / "), -1)));
+            choice->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+            for (const auto &option : selector.options) {
+                const auto name = option.id == "inertial:0"
+                    ? Localization::text("Встроенный инерциальный датчик") : option.name;
+                choice->addItem(option.port > 0
+                    ? Localization::text("%1 · порт %2").arg(name).arg(option.port) : name, option.id);
+            }
+            choice->setCurrentIndex(choice->findData(selector.selected));
+            choice->setEnabled(choice->count() > 1);
+            m_commands->setItemWidget(row, 0, choice);
+            connect(choice, qOverload<int>(&QComboBox::currentIndexChanged), this,
+                    [this, choice, targetContext, section] {
+                m_vexCommandTargets[targetContext][section] = choice->currentData().toString();
+                CommandBrowser::clearHelp(this);
+                // Rebuild after the native popup finishes dispatching the selection.
+                QTimer::singleShot(0, this, &MainWindow::refreshPlatformCommands);
+            });
         }
         if (!sectionOrder.isEmpty()) {
             const auto rank = [&sectionOrder](const QTreeWidgetItem *item) {
-                const auto name = item->text(0);
+                const auto name = item->data(0, CommandBrowser::CategoryPathRole).toString();
                 const int index = sectionOrder.indexOf(name);
                 if (name == "Циклы, условия и функции") return int(sectionOrder.size()) + 1;
                 return index < 0 ? int(sectionOrder.size()) : index;
@@ -1130,10 +2101,53 @@ void MainWindow::refreshPlatformCommands() {
             auto *item = new QTreeWidgetItem(group, {cmd.signature});
             item->setData(0, Qt::UserRole, cmd.id);
             CommandBrowser::applyAppearance(item, cmd.subtype.isEmpty() ? path : cmd.subtype, cmd.color);
-            item->setToolTip(0, cmd.signature + "\n" + cmd.description);
+            item->setToolTip(0, cmd.signature + "\n" + studio::Localization::displayText(cmd.description));
         }
     }
-    if (m_favorites) { m_favorites->setContext(controller); m_favorites->refresh(); }
+    // The ZMROBO Python catalogue supplies elif, while True and sgn alongside
+    // the shared Python templates. Keep their original IDs for favourites.
+    QTreeWidgetItem *zmControls = nullptr;
+    for (const auto &value : templates) {
+        auto cmd = value.toObject();
+        if (zm && !e6C) cmd.insert("category", QStringLiteral("Циклы, условия и функции"));
+        const auto path = cmd.value("category").toString();
+        auto *group = CommandBrowser::category(m_commands, path);
+        if (zm && !e6C) zmControls = group;
+        auto *item = new QTreeWidgetItem(group, {CommandBrowser::title(cmd)});
+        item->setData(0, Qt::UserRole, "zm:" + cmd.value("id").toString());
+        item->setData(0, Qt::UserRole + 2, cmd);
+        item->setToolTip(0, CommandBrowser::example(cmd));
+        CommandBrowser::applyAppearance(item, path);
+    }
+    if (zmControls) {
+        const QStringList order{"control.if", "control.ifelse", "control.ifelifelse",
+                                "control.while", "control.whiletrue", "control.for", "control.sgn"};
+        const auto rank = [&order](const QTreeWidgetItem *item) {
+            const auto i = order.indexOf(item->data(0, Qt::UserRole + 2).toJsonObject().value("id").toString());
+            return i < 0 ? order.size() : i;
+        };
+        auto children = zmControls->takeChildren();
+        std::stable_sort(children.begin(), children.end(), [&rank](auto *a, auto *b) {
+            return rank(a) < rank(b);
+        });
+        zmControls->addChildren(children);
+    }
+    if (m_favorites) {
+        if (vex) {
+            const auto favoritesKey = QStringLiteral("commands/favorites/") + controller;
+            QSettings settings;
+            const auto saved = settings.value(favoritesKey).toStringList();
+            auto migrated = saved;
+            for (auto &id : migrated)
+                if (id.startsWith("zm:vex.")) id = "zm:" + VexIQ::browserActionId(id.mid(3));
+            migrated.removeDuplicates();
+            if (migrated != saved) settings.setValue(favoritesKey, migrated);
+        }
+        m_favorites->setContext(ev3Python ? QStringLiteral("EV3-Python")
+            : basic ? QStringLiteral("EV3-BASIC")
+            : ControllerProfile::pybricks(robot) ? QStringLiteral("SPIKE-Pybricks") : controller);
+        m_favorites->refresh();
+    }
     for (QTreeWidgetItemIterator it(m_commands); *it; ++it) {
         auto *item = *it;
         item->setExpanded(preserve && expanded.contains(itemPath(item)));
@@ -1148,21 +2162,23 @@ void MainWindow::filterPlatformCommands() {
     const auto context = m_commands->property("commandControllerContext").toString();
     const auto platform = context.startsWith("arduino/") ? QStringLiteral("Arduino") :
         context.startsWith("zmrobo/") ? QStringLiteral("ZMROBO") :
-        context.isEmpty() ? QStringLiteral("EV3") : context.section('/', 1);
+        context.isEmpty() ? QStringLiteral("EV3") : context.section('/', 1, 1);
     const bool showAll = m_commandScope->isChecked();
     const auto filter = [&](const auto &visit, QTreeWidgetItem *item) -> bool {
         if (item->data(0, CommandFavorites::FolderRole).toBool()) return true;
+        if (m_commands->itemWidget(item, 0)) return false;
         bool matches = showAll;
         if (item->childCount()) {
             for (int i = 0; i < item->childCount(); ++i)
                 matches = visit(visit, item->child(i)) || matches;
         } else if (!showAll) {
+            const auto command = item->data(0, Qt::UserRole + 2).toJsonObject();
             auto id = item->data(0, Qt::UserRole).toString();
             if (id.startsWith("ino:"))
                 id = item->data(0, Qt::UserRole + 2).toJsonObject().value("name").toString();
             else if (id.startsWith("zm:"))
                 id.remove(0, 3);
-            matches = CommandBrowser::isBasicTextCommand(platform, id);
+            matches = command.value("basic").toBool(CommandBrowser::isBasicTextCommand(platform, id));
         }
         item->setHidden(!matches);
         return matches;

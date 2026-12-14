@@ -1,4 +1,4 @@
-"""Official firmware manifests and staging on the USB volume of the active controller."""
+"""Official firmware manifests and staging on a verified controller USB volume."""
 from contextlib import contextmanager
 import ctypes
 from dataclasses import dataclass
@@ -21,10 +21,13 @@ from usb_identity import windows_usb_interfaces
 
 ORIGIN = 'https://oss.zmrobo.com/firmware/'
 MODELS = {'E6', 'M6', 'E7'}
+VOLUME_MODEL = re.compile(r'(E6|M6|E7)[- _]?RCU\Z', re.I)
+WINDOWS_VOLUME_ID = re.compile(r'\\\\\?\\Volume\{[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\}\\?\Z', re.I)
 FILENAME = 'UPDATE.DAT'
 VERSION = re.compile(r'[0-9]{1,3}(?:\.[0-9]{1,3}){2}\Z')
 MAX_MANIFEST = 16 * 1024
 MAX_FIRMWARE = 16 * 1024 * 1024
+TRANSFER_CHUNK = 64 * 1024
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -38,7 +41,7 @@ def firmware_version_key(version):
     return tuple(int(part) for part in version.split('.'))
 
 
-def _read(url, limit):
+def _read(url, limit, on_progress=None):
     try:
         with build_opener(NoRedirect()).open(
                 Request(url, headers={'Cache-Control': 'no-cache', 'Accept-Encoding': 'identity'}),
@@ -46,7 +49,19 @@ def _read(url, limit):
             size = reply.headers.get('Content-Length')
             if size is not None and (not size.isdecimal() or not 0 < int(size) <= limit):
                 raise ValueError('Сервер ZMROBO вернул недопустимый размер файла.')
-            data = reply.read(limit + 1)
+            if on_progress is None:
+                data = reply.read(limit + 1)
+            else:
+                received = bytearray()
+                total = int(size) if size is not None else 0
+                on_progress(0, total)
+                while len(received) <= limit:
+                    chunk = reply.read1(min(TRANSFER_CHUNK, limit + 1 - len(received)))
+                    if not chunk:
+                        break
+                    received.extend(chunk)
+                    on_progress(len(received), total)
+                data = bytes(received)
             if not 0 < len(data) <= limit or (size is not None and int(size) != len(data)):
                 raise ValueError('Не удалось полностью загрузить данные с сервера ZMROBO.')
             if limit == MAX_FIRMWARE and reply.headers.get_content_type() in ('text/html', 'application/json'):
@@ -71,10 +86,13 @@ def official_manifest(model):
     return version, manifest['url']
 
 
-def download_confirmed_firmware(model, confirmed):
+def download_confirmed_firmware(model, confirmed, on_progress=None):
     if official_manifest(model) != confirmed:
         raise ValueError('На сервере появилась другая прошивка. Проверь обновления снова.')
-    data = _read(confirmed[1], MAX_FIRMWARE)
+    if on_progress is None:
+        data = _read(confirmed[1], MAX_FIRMWARE)
+    else:
+        data = _read(confirmed[1], MAX_FIRMWARE, on_progress)
     # UPDATE.DAT is a mutable filename on the vendor's server.
     if official_manifest(model) != confirmed:
         raise ValueError('На сервере появилась другая прошивка. Проверь обновления снова.')
@@ -103,20 +121,111 @@ def _windows_volume_path(mount):
     return name.value
 
 
-def _windows_volume(address):
+def _windows_fixed_disk_is_usb(kernel, mount):
+    from ctypes import wintypes as wt
+    from windows_usb_devices import INVALID_HANDLE, api
+
+    class StorageDeviceDescriptor(ctypes.Structure):
+        _fields_ = [('version', wt.DWORD), ('size', wt.DWORD),
+                    ('deviceType', ctypes.c_ubyte), ('deviceTypeModifier', ctypes.c_ubyte),
+                    ('removableMedia', ctypes.c_ubyte), ('commandQueueing', ctypes.c_ubyte),
+                    ('vendorIdOffset', wt.DWORD), ('productIdOffset', wt.DWORD),
+                    ('productRevisionOffset', wt.DWORD), ('serialNumberOffset', wt.DWORD),
+                    ('busType', wt.DWORD), ('rawPropertiesLength', wt.DWORD)]
+
+    open_path = api(kernel, 'CreateFileW', wt.HANDLE, wt.LPCWSTR, wt.DWORD, wt.DWORD,
+                    ctypes.c_void_p, wt.DWORD, wt.DWORD, wt.HANDLE)
+    handle = open_path('\\\\.\\' + mount[:2], 0, 7, None, 3, 0, None)
+    if handle == INVALID_HANDLE:
+        return False
+    try:
+        device_io = api(kernel, 'DeviceIoControl', wt.BOOL, wt.HANDLE, wt.DWORD, ctypes.c_void_p,
+                        wt.DWORD, ctypes.c_void_p, wt.DWORD, ctypes.POINTER(wt.DWORD), ctypes.c_void_p)
+        # StorageDeviceProperty (0), PropertyStandardQuery (0), no additional parameters.
+        query = (wt.DWORD * 3)()
+        output = ctypes.create_string_buffer(1024)
+        size = wt.DWORD()
+        if not device_io(handle, 0x002D1400, ctypes.byref(query), ctypes.sizeof(query),
+                         output, len(output), ctypes.byref(size), None):
+            return False
+        return (size.value >= StorageDeviceDescriptor.rawPropertiesLength.offset and
+                StorageDeviceDescriptor.from_buffer(output).busType == 7)  # BusTypeUsb
+    finally:
+        api(kernel, 'CloseHandle', wt.BOOL, wt.HANDLE)(handle)
+
+
+def _windows_storage_details(mount, root):
+    from ctypes import wintypes as wt
+    from windows_usb_devices import api
+
+    kernel = ctypes.WinDLL('kernel32', use_last_error=True)
+    api(kernel, 'SetErrorMode', wt.UINT, wt.UINT)(0x1 | 0x8000)
+    drive_type = api(kernel, 'GetDriveTypeW', wt.UINT, wt.LPCWSTR)(mount)
+    if drive_type != 2 and (drive_type != 3 or not _windows_fixed_disk_is_usb(kernel, mount)):
+        raise ValueError('Выбранный том больше не является съёмным или USB-диском.')
+    dword_ptr = ctypes.POINTER(wt.DWORD)
+    volume_info = api(kernel, 'GetVolumeInformationW', wt.BOOL, wt.LPCWSTR, wt.LPWSTR,
+                      wt.DWORD, dword_ptr, dword_ptr, dword_ptr, wt.LPWSTR, wt.DWORD)
+    label = ctypes.create_unicode_buffer(261)
+    serial, flags = wt.DWORD(), wt.DWORD()
+    if not volume_info(root, label, len(label), ctypes.byref(serial), None, ctypes.byref(flags), None, 0):
+        raise ctypes.WinError(ctypes.get_last_error())
+    if flags.value & 0x00080000:  # FILE_READ_ONLY_VOLUME
+        raise ValueError('USB-диск контроллера доступен только для чтения.')
+    return label.value, serial.value
+
+
+def firmware_storage_volume(mount, volume_id, model):
+    if sys.platform != 'win32' or not isinstance(model, str) or model not in MODELS:
+        raise ValueError('Выбери модель контроллера на USB-диске.')
+    if (not isinstance(mount, str) or not re.fullmatch(r'[A-Za-z]:[/\\]', mount) or
+            not isinstance(volume_id, str) or not WINDOWS_VOLUME_ID.fullmatch(volume_id)):
+        raise ValueError('Не удалось определить USB-диск контроллера. Выбери диск снова.')
+    mount = mount[:2].upper() + '\\'
+    root = _windows_volume_path(mount)
+    expected = volume_id.rstrip('\\').casefold()
+    if root.rstrip('\\').casefold() != expected:
+        raise ValueError('USB-диск контроллера изменился. Выбери диск снова.')
+    label, serial = _windows_storage_details(mount, root)
+    match = VOLUME_MODEL.fullmatch(label.strip())
+    if not match or match[1].upper() != model:
+        raise ValueError('Метка USB-диска не соответствует модели ' + model + '-RCU.')
+    if _windows_volume_path(mount).rstrip('\\').casefold() != expected:
+        raise ValueError('USB-диск контроллера изменился. Выбери диск снова.')
+    return FirmwareVolume(mount[:2] + '/', root, model, expected, serial)
+
+
+def _windows_volume(address, *, diagnose=False):
+    def unable(reason):
+        if diagnose:
+            raise ValueError(f'{address}: {reason}')
+        return None
+
     # Include every COM port so a shared ContainerId cannot masquerade as a unique match.
-    identities = windows_usb_interfaces()
+    identities = windows_usb_interfaces(firmware_address=address)
     rows = identities['ports'] if isinstance(identities, dict) else identities
     matches = [row for row in rows if row.get('address', '').upper() == address.upper()]
-    if len(matches) != 1 or not matches[0].get('physicalId'):
-        return None
+    if not matches:
+        return unable('Windows не предоставила сведения об активном COM-порте.')
+    if len(matches) != 1:
+        return unable('Windows сообщила о нескольких устройствах с этим COM-портом.')
     match = matches[0]
     mounts = sorted(set(match.get('mountpoints') or []))
     disks = sorted(set(match.get('diskDevices') or []))
+    if not match.get('physicalId') or not disks:
+        return unable('Не удалось однозначно связать USB-диск с активным COM-портом.')
+    if not mounts:
+        return unable('USB-диск связан с контроллером, но Windows не предоставила его том для записи.')
     if len(mounts) != 1 or len(disks) != 1 or not re.fullmatch(r'[A-Za-z]:\\', mounts[0]):
-        return None
+        return unable('У контроллера не один подходящий том для прошивки.')
     mount = mounts[0].upper()
-    return FirmwareVolume(mount, _windows_volume_path(mount),
+    snapshot_root = (match.get('volumePaths') or {}).get(mount)
+    if isinstance(identities, dict) and identities.get('strategy') in ('SetupAPI', 'CIM') and not snapshot_root:
+        return unable('Windows не подтвердила постоянный идентификатор тома ' + mount + '.')
+    root = _windows_volume_path(mount)
+    if snapshot_root and root.casefold() != snapshot_root.casefold():
+        return unable('Том по букве ' + mount + ' изменился во время проверки. Повтори проверку.')
+    return FirmwareVolume(mount, root,
                           match.get('rootId') or match['physicalId'], disks[0])
 
 
@@ -222,7 +331,7 @@ def _darwin_volume(address):
 
 def firmware_volume(address):
     if sys.platform == 'win32':
-        return _windows_volume(address)
+        return _windows_volume(address, diagnose=True)
     if sys.platform == 'linux':
         return _linux_volume(address)
     if sys.platform == 'darwin':
@@ -309,7 +418,7 @@ def _stage_darwin_firmware(volume, data, verify):
         os.close(directory)
 
 
-def stage_firmware(volume, data, verify_volume):
+def stage_firmware(volume, data, verify_volume, on_progress=None):
     def verify():
         if verify_volume() != volume:
             raise OSError('USB-диск контроллера изменился. Подключи его заново и проверь обновление.')
@@ -325,9 +434,20 @@ def stage_firmware(volume, data, verify_volume):
         descriptor, temporary = tempfile.mkstemp(prefix='rmfw-', suffix='.part', dir=root)
         try:
             with os.fdopen(descriptor, 'wb') as output:
-                output.write(data)
+                if on_progress is None:
+                    output.write(data)
+                else:
+                    on_progress('write', 0, len(data))
+                    for offset in range(0, len(data), TRANSFER_CHUNK):
+                        chunk = data[offset:offset + TRANSFER_CHUNK]
+                        written = output.write(chunk)
+                        if written != len(chunk):
+                            raise OSError('Не удалось полностью записать файл прошивки.')
+                        on_progress('write', offset + written, len(data))
                 output.flush()
                 os.fsync(output.fileno())
+            if on_progress is not None:
+                on_progress('commit')
             verify()
             try:
                 _publish_new_file(temporary, destination)

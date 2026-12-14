@@ -1,0 +1,176 @@
+﻿NLF v6
+1087
+-
+-
+1251
+-
+# ^Branding
+Nullsoft Install System %s
+# ^SetupCaption
+$(^Name) орнату
+# ^UninstallCaption
+$(^Name) жою
+# ^LicenseSubCaption
+: Лицензиялық келісім
+# ^ComponentsSubCaption
+: Орнату параметрлері
+# ^DirSubCaption
+: Орнату қалтасы
+# ^InstallingSubCaption
+: Файлдарды көшіру
+# ^CompletedSubCaption
+: Әрекет аяқталды
+# ^UnComponentsSubCaption
+: Жою параметрлері
+# ^UnDirSubCaption
+: Жою қалтасы
+# ^ConfirmSubCaption
+: Растау
+# ^UninstallingSubCaption
+: Файлдарды жою
+# ^UnCompletedSubCaption
+: Әрекет аяқталды
+# ^BackBtn
+< &Артқа
+# ^NextBtn
+&Келесі >
+# ^AgreeBtn
+Келі&семін
+# ^AcceptBtn
+Келісім шарттарын қ&абылдаймын
+# ^DontAcceptBtn
+Келісім шарттарын қабылда&маймын
+# ^InstallBtn
+&Орнату
+# ^UninstallBtn
+&Жою
+# ^CancelBtn
+Бас тарту
+# ^CloseBtn
+&Жабу
+# ^BrowseBtn
+Ш&олу...
+# ^ShowDetailsBtn
+&Мәліметтер...
+# ^ClickNext
+Жалғастыру үшін «Келесі» түймесін бас.
+# ^ClickInstall
+Бағдарламаны орнату үшін «Орнату» түймесін бас.
+# ^ClickUninstall
+Бағдарламаны жою үшін «Жою» түймесін бас.
+# ^Name
+Атауы
+# ^Completed
+Дайын
+# ^LicenseText
+$(^NameDA) бағдарламасын орнатпас бұрын лицензиялық келісіммен таныс. Шарттарды қабылдасаң, «Келісемін» түймесін бас.
+# ^LicenseTextCB
+$(^NameDA) бағдарламасын орнатпас бұрын лицензиялық келісіммен таныс. Шарттарды қабылдасаң, төмендегі ұяшыққа белгі қой. $_CLICK
+# ^LicenseTextRB
+$(^NameDA) бағдарламасын орнатпас бұрын лицензиялық келісіммен таныс. Шарттарды қабылдасаң, төмендегі бірінші нұсқаны таңда. $_CLICK
+# ^UnLicenseText
+$(^NameDA) бағдарламасын орнатпас бұрын лицензиялық келісіммен таныс. Шарттарды қабылдасаң, «Келісемін» түймесін бас.
+# ^UnLicenseTextCB
+$(^NameDA) бағдарламасын орнатпас бұрын лицензиялық келісіммен таныс. Шарттарды қабылдасаң, төмендегі ұяшыққа белгі қой. $_CLICK
+# ^UnLicenseTextRB
+$(^NameDA) бағдарламасын орнатпас бұрын лицензиялық келісіммен таныс. Шарттарды қабылдасаң, төмендегі бірінші нұсқаны таңда. $_CLICK
+# ^Custom
+Таңдау бойынша
+# ^ComponentsText
+Орнатқың келетін бағдарлама құрамдастарын таңда. $_CLICK
+# ^ComponentsSubText1
+Орнату түрін таңда:
+# ^ComponentsSubText2_NoInstTypes
+Орнатылатын құрамдастарды таңда:
+# ^ComponentsSubText2
+Орнатылатын құрамдастарды таңда:
+# ^UnComponentsText
+Жойғың келетін бағдарлама құрамдастарын таңда. $_CLICK
+# ^UnComponentsSubText1
+Жою түрін таңда:
+# ^UnComponentsSubText2_NoInstTypes
+Жойылатын құрамдастарды таңда:
+# ^UnComponentsSubText2
+Жойылатын құрамдастарды таңда:
+# ^DirText
+Орнатқыш $(^NameDA) қолданбасын көрсетілген қалтаға орнатады. Басқа қалтаға орнату үшін «Шолу» түймесін басып, қалтаны таңда. $_CLICK
+# ^DirSubText
+Орнату қалтасы
+# ^DirBrowseText
+$(^NameDA) орнатылатын қалтаны көрсет:
+# ^UnDirText
+Жою бағдарламасы $(^NameDA) қолданбасын көрсетілген қалтадан жояды. Басқа қалтадан жою үшін «Шолу» түймесін басып, қалтаны таңда. $_CLICK
+# ^UnDirSubText
+Жою қалтасы
+# ^UnDirBrowseText
+$(^NameDA) бағдарламасы жойылатын қалтаны көрсет:
+# ^SpaceAvailable
+Бос орын:
+# ^SpaceRequired
+Қажетті орын:
+# ^UninstallingText
+$(^NameDA) бағдарламасы компьютеріңнен жойылады. $_CLICK
+# ^UninstallingSubText
+Мына қалтадан жою:
+# ^FileError
+Файлды жазу үшін ашу мүмкін емес: \r\n\t"$0"\r\n«Тоқтату»: орнатуды тоқтату;\r\n«Қайталау»: әрекетті қайталау;\r\n«Өткізу»: осы әрекетті өткізу.
+# ^FileError_NoIgnore
+Файлды жазу үшін ашу мүмкін емес: \r\n\t"$0"\r\n«Қайталау»: әрекетті қайталау;\r\n«Бас тарту»: орнатуды тоқтату.
+# ^CantWrite
+"Жазу мүмкін емес: "
+# ^CopyFailed
+Көшіру сәтсіз аяқталды
+# ^CopyTo
+Мына жерге көшіру:
+# ^Registering
+Тіркеу:
+# ^Unregistering
+Тіркеуден шығару:
+# ^SymbolNotFound
+"Таңба табылмады: "
+# ^CouldNotLoad
+"Жүктеу мүмкін емес: "
+# ^CreateFolder
+Қалта жасау:
+# ^CreateShortcut
+Таңбаша жасау:
+# ^CreatedUninstaller
+Жою бағдарламасы жасалды:
+# ^Delete
+Жою:
+# ^DeleteOnReboot
+Қайта жүктегенде жою:
+# ^ErrorCreatingShortcut
+Таңбаша жасау қатесі:
+# ^ErrorCreating
+Жасау қатесі:
+# ^ErrorDecompressing
+Архивті ашу қатесі:
+# ^ErrorRegistering
+Тіркеу қатесі:
+# ^ExecShell
+Қабықша арқылы іске қосу:
+# ^Exec
+Іске қосу:
+# ^Extract
+Шығарып алу:
+# ^ErrorWriting
+Жазу қатесі:
+# ^InvalidOpcode
+Жарамсыз операция коды
+# ^NoOLE
+"OLE табылмады: "
+# ^OutputFolder
+Шығыс қалтасы:
+# ^RemoveFolder
+Қалтаны жою:
+# ^RenameOnReboot
+Қайта жүктегенде атын өзгерту:
+# ^Rename
+Атын өзгерту:
+# ^Skipped
+Өткізілді:
+# ^CopyDetails
+Мәліметтерді алмасу буферіне көшіру
+# ^LogInstall
+Орнату журналын жүргізу

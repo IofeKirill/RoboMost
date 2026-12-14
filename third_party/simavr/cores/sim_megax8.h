@@ -29,7 +29,7 @@
 #include "avr_watchdog.h"
 #include "avr_extint.h"
 #include "avr_ioport.h"
-#include "avr_uart.h"
+#include "avr_usart.h"
 #include "avr_adc.h"
 #include "avr_timer.h"
 #include "avr_spi.h"
@@ -49,10 +49,11 @@ struct mcu_t {
 	avr_flash_t 	selfprog;
 	avr_extint_t	extint;
 	avr_ioport_t	portb,portc,portd;
-	avr_uart_t		uart;
+	avr_usart_t		usart;
 	avr_acomp_t		acomp;
 	avr_adc_t		adc;
 	avr_timer_t		timer0,timer1,timer2;
+	avr_regbit_t	psrsync, tsm;
 	avr_spi_t		spi;
 	avr_twi_t		twi;
 };
@@ -79,6 +80,8 @@ const struct mcu_t SIM_CORENAME = {
 
 		.init = mx8_init,
 		.reset = mx8_reset,
+		.sleep_register = SMCR,
+		.interrupt_entry_cycles = 4,
 	},
 	AVR_EEPROM_DECLARE(EE_READY_vect),
 #ifdef RWWSRE
@@ -87,12 +90,15 @@ const struct mcu_t SIM_CORENAME = {
 	AVR_SELFPROG_DECLARE_NORWW(SPMCSR, SELFPRGEN, SPM_READY_vect),
 #endif
 	AVR_WATCHDOG_DECLARE(WDTCSR, WDT_vect),
+	.psrsync = AVR_IO_REGBIT(GTCCR, PSRSYNC),
+	.tsm = AVR_IO_REGBIT(GTCCR, TSM),
 	.extint = {
 		AVR_EXTINT_DECLARE(0, 'D', 2),
 		AVR_EXTINT_DECLARE(1, 'D', 3),
 	},
 	.portb = {
 		.name = 'B', .r_port = PORTB, .r_ddr = DDRB, .r_pin = PINB,
+		.pud = AVR_IO_REGBIT(MCUCR, PUD),
 		.pcint = {
 			.enable = AVR_IO_REGBIT(PCICR, PCIE0),
 			.raised = AVR_IO_REGBIT(PCIFR, PCIF0),
@@ -102,6 +108,8 @@ const struct mcu_t SIM_CORENAME = {
 	},
 	.portc = {
 		.name = 'C', .r_port = PORTC, .r_ddr = DDRC, .r_pin = PINC,
+		.pud = AVR_IO_REGBIT(MCUCR, PUD),
+		.r_didr = DIDR0, .didr_mask = 0x3f,
 		.pcint = {
 			.enable = AVR_IO_REGBIT(PCICR, PCIE1),
 			.raised = AVR_IO_REGBIT(PCIFR, PCIF1),
@@ -111,6 +119,8 @@ const struct mcu_t SIM_CORENAME = {
 	},
 	.portd = {
 		.name = 'D', .r_port = PORTD, .r_ddr = DDRD, .r_pin = PIND,
+		.pud = AVR_IO_REGBIT(MCUCR, PUD),
+		.r_didr = DIDR1, .didr_mask = 0x03, .didr_shift = 6,
 		.pcint = {
 			.enable = AVR_IO_REGBIT(PCICR, PCIE2),
 			.raised = AVR_IO_REGBIT(PCIFR, PCIF2),
@@ -120,7 +130,7 @@ const struct mcu_t SIM_CORENAME = {
 	},
 
 	//PRR/PRUSART0, upe=UPE, reg/bit name index=0, no 'C' in RX/TX vector names
-	AVR_UART_DECLARE(PRR, PRUSART0, UPE, 0, ),
+	.usart = { AVR_UART_DECLARE(PRR, PRUSART0, UPE, 0, ), },
 
 	.acomp = {
 		.mux_inputs = 8,
@@ -146,6 +156,7 @@ const struct mcu_t SIM_CORENAME = {
 		}
 	},
 	.adc = {
+		.quantize_10bit = 1,
 		.r_admux = ADMUX,
 		.mux = { AVR_IO_REGBIT(ADMUX, MUX0), AVR_IO_REGBIT(ADMUX, MUX1),
 					AVR_IO_REGBIT(ADMUX, MUX2), AVR_IO_REGBIT(ADMUX, MUX3),},
@@ -196,9 +207,11 @@ const struct mcu_t SIM_CORENAME = {
 		.wgm = { AVR_IO_REGBIT(TCCR0A, WGM00), AVR_IO_REGBIT(TCCR0A, WGM01), AVR_IO_REGBIT(TCCR0B, WGM02) },
 		.wgm_op = {
 			[0] = AVR_TIMER_WGM_NORMAL8(),
+			[1] = AVR_TIMER_WGM_PHASE_PWM(8),
 			[2] = AVR_TIMER_WGM_CTC(),
 			[3] = AVR_TIMER_WGM_FASTPWM8(),
-			[7] = AVR_TIMER_WGM_OCPWM(),
+			[5] = AVR_TIMER_WGM_PHASE_TOP(ocra),
+			[7] = AVR_TIMER_WGM_OCFASTPWM(),
 		},
 		.cs = { AVR_IO_REGBIT(TCCR0B, CS00), AVR_IO_REGBIT(TCCR0B, CS01), AVR_IO_REGBIT(TCCR0B, CS02) },
 		.cs_div = { 0, 0, 3 /* 8 */, 6 /* 64 */, 8 /* 256 */, 10 /* 1024 */, AVR_TIMER_EXTCLK_CHOOSE, AVR_TIMER_EXTCLK_CHOOSE },
@@ -241,15 +254,20 @@ const struct mcu_t SIM_CORENAME = {
 					AVR_IO_REGBIT(TCCR1B, WGM12), AVR_IO_REGBIT(TCCR1B, WGM13) },
 		.wgm_op = {
 			[0] = AVR_TIMER_WGM_NORMAL16(),
+			[1] = AVR_TIMER_WGM_PHASE_PWM(8),
+			[2] = AVR_TIMER_WGM_PHASE_PWM(9),
+			[3] = AVR_TIMER_WGM_PHASE_PWM(10),
 			[4] = AVR_TIMER_WGM_CTC(),
 			[5] = AVR_TIMER_WGM_FASTPWM8(),
 			[6] = AVR_TIMER_WGM_FASTPWM9(),
 			[7] = AVR_TIMER_WGM_FASTPWM10(),
-			[8] = AVR_TIMER_WGM_ICPWM(),
-			[9] = AVR_TIMER_WGM_OCPWM(),
+			[8] = AVR_TIMER_WGM_PHASE_FREQ(icr),
+			[9] = AVR_TIMER_WGM_PHASE_FREQ(ocra),
+			[10] = AVR_TIMER_WGM_PHASE_TOP(icr),
+			[11] = AVR_TIMER_WGM_PHASE_TOP(ocra),
 			[12] = AVR_TIMER_WGM_ICCTC(),
-			[14] = AVR_TIMER_WGM_ICPWM(),
-			[15] = AVR_TIMER_WGM_OCPWM(),
+			[14] = AVR_TIMER_WGM_ICFASTPWM(),
+			[15] = AVR_TIMER_WGM_OCFASTPWM(),
 		},
 		.cs = { AVR_IO_REGBIT(TCCR1B, CS10), AVR_IO_REGBIT(TCCR1B, CS11), AVR_IO_REGBIT(TCCR1B, CS12) },
 		.cs_div = { 0, 0, 3 /* 8 */, 6 /* 64 */, 8 /* 256 */, 10 /* 1024 */, AVR_TIMER_EXTCLK_CHOOSE, AVR_TIMER_EXTCLK_CHOOSE },
@@ -259,8 +277,12 @@ const struct mcu_t SIM_CORENAME = {
 		.r_tcnth = TCNT1H,
 		.r_icr = ICR1L,
 		.r_icrh = ICR1H,
+		.atomic_16bit = 1,
 
 		.ices = AVR_IO_REGBIT(TCCR1B, ICES1),
+		.icnc = AVR_IO_REGBIT(TCCR1B, ICNC1),
+		.acic = AVR_IO_REGBIT(ACSR, ACIC),
+		.aco = AVR_IO_REGBIT(ACSR, ACO),
 		.icp = AVR_IO_REGBIT(PORTB, 0),
 
 		.overflow = {
@@ -304,9 +326,11 @@ const struct mcu_t SIM_CORENAME = {
 		.wgm = { AVR_IO_REGBIT(TCCR2A, WGM20), AVR_IO_REGBIT(TCCR2A, WGM21), AVR_IO_REGBIT(TCCR2B, WGM22) },
 		.wgm_op = {
 			[0] = AVR_TIMER_WGM_NORMAL8(),
+			[1] = AVR_TIMER_WGM_PHASE_PWM(8),
 			[2] = AVR_TIMER_WGM_CTC(),
 			[3] = AVR_TIMER_WGM_FASTPWM8(),
-			[7] = AVR_TIMER_WGM_OCPWM(),
+			[5] = AVR_TIMER_WGM_PHASE_TOP(ocra),
+			[7] = AVR_TIMER_WGM_OCFASTPWM(),
 		},
 
 		.cs = { AVR_IO_REGBIT(TCCR2B, CS20), AVR_IO_REGBIT(TCCR2B, CS21), AVR_IO_REGBIT(TCCR2B, CS22) },
@@ -316,6 +340,8 @@ const struct mcu_t SIM_CORENAME = {
 		
 		// asynchronous timer source bit.. if set, use 32khz frequency
 		.as2 = AVR_IO_REGBIT(ASSR, AS2),
+		.async_clock_pin = AVR_IO_REGBIT(PORTB, 6),
+		.async_prescaler_reset = AVR_IO_REGBIT(GTCCR, PSRASY),
 		
 		.overflow = {
 			.enable = AVR_IO_REGBIT(TIMSK2, TOIE2),
@@ -345,9 +371,11 @@ const struct mcu_t SIM_CORENAME = {
 			}
 		}
 	},
-	AVR_SPI_DECLARE(PRR, PRSPI),
+	AVR_SPI_DECLARE(PRR, PRSPI, PORTB, 2, 3, 4, 5),
 	.twi = {
 		.disabled = AVR_IO_REGBIT(PRR,PRTWI),
+		.sda_bit = AVR_IO_REGBIT(PORTC, 4),
+		.scl_bit = AVR_IO_REGBIT(PORTC, 5),
 
 		.r_twcr = TWCR,
 		.r_twsr = TWSR,

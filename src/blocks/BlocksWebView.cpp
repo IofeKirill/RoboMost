@@ -1,4 +1,5 @@
 #include "BlocksWebView.h"
+#include "../app/Localization.h"
 #include <QCoreApplication>
 #include <QDebug>
 #include <QDir>
@@ -159,7 +160,12 @@ public:
         if (url.scheme() == "qrc" || url.scheme() == "data" || url.scheme() == "blob" ||
             url == QUrl("about:blank")) return;
         const auto path = QFileInfo(url.toLocalFile()).canonicalFilePath();
-        if (!url.isLocalFile() || !path.startsWith(directory_)) request.block(true);
+        const auto localization = QFileInfo(directory_ + QStringLiteral("../i18n/")
+            + QFileInfo(path).fileName()).canonicalFilePath();
+        const auto name = QFileInfo(path).fileName();
+        const bool packagedTranslation = !path.isEmpty() && path == localization &&
+            (name == QStringLiteral("web.js") || name == QStringLiteral("web-catalog.js"));
+        if (!url.isLocalFile() || (!path.startsWith(directory_) && !packagedTranslation)) request.block(true);
     }
 private:
     QString directory_;
@@ -434,7 +440,8 @@ BlocksWebView::BlocksWebView(QWidget *parent, int messageLimit)
 #endif
 }
 BlocksWebView::~BlocksWebView() = default;
-void BlocksWebView::load(const QUrl &document) {
+void BlocksWebView::load(const QUrl &source) {
+    const auto document = Localization::pageUrl(source);
     if (!document.isLocalFile() || !QFileInfo(document.toLocalFile()).isFile()) {
         emit failed("Не найден локальный файл блочного редактора."); return;
     }

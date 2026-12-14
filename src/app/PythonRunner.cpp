@@ -1,5 +1,8 @@
 #include "ApplicationPaths.h"
 #include "PythonRunner.h"
+#include "ControlScan.h"
+#include "VexIQ.h"
+#include "PythonRuntime.h"
 #include "../sim/World.h"
 #include <QCoreApplication>
 #include <QDir>
@@ -11,6 +14,7 @@
 #include <QSettings>
 #include <QStandardPaths>
 #include <QTimer>
+#include <algorithm>
 #include <cmath>
 
 namespace studio {
@@ -18,7 +22,11 @@ struct PythonRunner::Session {
     QPointer<QProcess> process;
     QByteArray buffer;
     double resumeAt = 0;
-    bool waiting = false, failed = false, spike = false, exited = false, normalExit = false;
+    bool shortWait = false;
+    bool synchronizedScan = false, batchAllowed = false;
+    ControlScan scan;
+    QJsonArray nextLights;
+    bool waiting = false, failed = false, spike = false, vex = false, exited = false, normalExit = false;
 };
 
 PythonRunner::PythonRunner(World *world, QObject *parent) : QObject(parent), m_world(world) {
@@ -56,43 +64,8 @@ QString PythonRunner::spikeRuntimeDirectory() {
     return candidates.first();
 }
 
-QString PythonRunner::executable(QString *error) {
-    const auto configured = QSettings().value("tools/python").toString().trimmed();
-    if (!configured.isEmpty()) {
-        const auto resolved = QFileInfo(configured).isAbsolute() ? configured : QStandardPaths::findExecutable(configured);
-        if (QFileInfo(resolved).isFile()) return resolved;
-        if (error) *error = QStringLiteral("Не найден выбранный Python: ") + configured;
-        return {};
-    }
-#ifdef Q_OS_WIN
-    const QStringList bundled{QCoreApplication::applicationDirPath() + "/python/python.exe",
-                              runtimeDirectory() + "/python/python.exe"};
-    for (const auto &path : bundled)
-        if (QFileInfo(path).isFile()) return path;
-    const QStringList names{"python.exe", "python3.exe", "py.exe"};
-#else
-#ifdef Q_OS_MACOS
-    const auto bundled = QDir(ApplicationPaths::dataDirectory()).filePath("python/bin/python3");
-    if (QFileInfo(bundled).isExecutable()) return bundled;
-#endif
-    const QStringList names{"python3", "python"};
-#endif
-    for (const auto &name : names) {
-        const auto path = QStandardPaths::findExecutable(name);
-        if (!path.isEmpty()) return path;
-    }
-    if (error) *error = QStringLiteral("Не найден Python. Восстанови папку runtime/zmrobo/python из комплекта RoboMost или укажи Python в настройках.");
-    return {};
-}
-
-QProcessEnvironment PythonRunner::environment() {
-    auto env = QProcessEnvironment::systemEnvironment();
-    env.remove("PYTHONHOME"); env.remove("PYTHONPATH");
-    env.insert("PYTHONIOENCODING", "utf-8");
-    env.insert("PYTHONUNBUFFERED", "1");
-    env.insert("PYTHONDONTWRITEBYTECODE", "1");
-    return env;
-}
+QString PythonRunner::executable(QString *error) { return PythonRuntime::executable(error); }
+QProcessEnvironment PythonRunner::environment() { return PythonRuntime::environment(); }
 
 bool PythonRunner::check(const QString &filename, const QString &source, QString *error) {
     QString reason;
@@ -126,7 +99,8 @@ bool PythonRunner::check(const QString &filename, const QString &source, QString
 }
 
 void PythonRunner::checkInEditor(QObject *editor, const QString &filename, const QString &source,
-                                 const QStringList &commands, std::function<void(const QJsonArray &)> ready) {
+                                 const QStringList &commands, std::function<void(const QJsonArray &)> ready,
+                                 EditorTarget target) {
     if (auto *previous = m_editorChecks.take(editor))
         previous->kill();
     const auto python = executable();
@@ -157,24 +131,52 @@ void PythonRunner::checkInEditor(QObject *editor, const QString &filename, const
         if (error == QProcess::FailedToStart)
             finish(false);
     });
-    connect(process, &QProcess::started, process, [process, filename, source, commands] {
-        const QJsonObject request{{"filename", filename}, {"source", source}, {"live", true},
-                                  {"commands", QJsonArray::fromStringList(commands)}};
-        process->write(QJsonDocument(request).toJson(QJsonDocument::Compact) + '\n');
+    const bool ev3 = target == EditorTarget::EV3;
+    const auto request = ev3 ? source.toUtf8() :
+        QJsonDocument(QJsonObject{{"filename", filename}, {"source", source}, {"live", true},
+                                  {"commands", QJsonArray::fromStringList(commands)}}).toJson(QJsonDocument::Compact) + '\n';
+    connect(process, &QProcess::started, process, [process, request] {
+        process->write(request);
         process->closeWriteChannel();
     });
     QTimer::singleShot(5000, process, [process] { process->kill(); });
-    process->start(python, {"-I", "-B", "-u", runtimeDirectory() + "/check_program.py"});
+    QStringList arguments{"-I", "-B", "-u", ev3
+        ? ApplicationPaths::dataDirectory() + "/runtime/ev3-python/lower.py"
+        : runtimeDirectory() + "/check_program.py"};
+    if (ev3) arguments << "--check";
+    process->start(python, arguments);
 }
 
 bool PythonRunner::running(int robotId) const {
     return robotId < 0 ? !m_sessions.isEmpty() : m_sessions.contains(robotId);
 }
 
-bool PythonRunner::start(int id, const QString &filename, const QString &source, QString *error) {
+bool PythonRunner::runningOnlyZmrobo(bool includeVex) const {
+    for (const auto *session : m_sessions)
+        if (session->spike || (session->vex && !includeVex))
+            return false;
+    return !m_sessions.isEmpty();
+}
+
+double PythonRunner::stepBeforeWait(double budget, bool synchronized) const {
+    const double now = time();
+    for (auto *session : m_sessions) {
+        session->synchronizedScan = synchronized;
+        session->batchAllowed = synchronized && m_sessions.size()==1;
+        if (synchronized && (!session->waiting || session->resumeAt <= now + 1e-9))
+            return 0;
+        if (session->waiting && (synchronized || session->shortWait) && session->resumeAt > now + 1e-9)
+            budget = std::min(budget, session->resumeAt - now);
+    }
+    return budget;
+}
+
+bool PythonRunner::start(int id, const QString &filename, const QString &source, QString *error,
+                         const QString &workingDirectory) {
     const auto robot = m_world->robotConfig(id);
     const bool spike = robot["controller"].toString() == "SPIKE";
-    if (!spike && robot["platform"].toString() != "zmrobo") {
+    const bool vex = VexIQ::matches(robot);
+    if (!spike && !vex && robot["platform"].toString() != "zmrobo") {
         if (error) *error = QStringLiteral("Python-программа должна быть назначена роботу ZMROBO или SPIKE.");
         return false;
     }
@@ -185,7 +187,11 @@ bool PythonRunner::start(int id, const QString &filename, const QString &source,
     QString reason;
     const auto python = executable(&reason);
     if (python.isEmpty()) { if (error) *error = reason; return false; }
-    const auto worker = spike ? spikeRuntimeDirectory() + "/robot_worker.py" : runtimeDirectory() + "/simulator/robot_worker.py";
+    auto worker = spike ? spikeRuntimeDirectory() + "/robot_worker.py" : runtimeDirectory() + "/simulator/robot_worker.py";
+    if (vex) {
+        worker = ApplicationPaths::dataDirectory() + "/runtime/vex/robot_worker.py";
+        if (!QFileInfo(worker).isFile()) worker = QStringLiteral(STUDIO_SOURCE_DIR "/runtime/vex/robot_worker.py");
+    }
     if (!QFileInfo(worker).isFile()) {
         if (error) *error = QStringLiteral("В комплекте отсутствует Python-клиент 2D: ") + worker;
         return false;
@@ -193,11 +199,12 @@ bool PythonRunner::start(int id, const QString &filename, const QString &source,
     stop(id);
     auto *session = new Session;
     session->spike = spike;
+    session->vex = vex;
     auto *process = new QProcess(this);
     session->process = process;
     m_sessions.insert(id, session);
     process->setProcessEnvironment(environment());
-    const auto directory = QFileInfo(filename).absolutePath();
+    const auto directory = workingDirectory.isEmpty() ? QFileInfo(filename).absolutePath() : workingDirectory;
     if (QDir(directory).exists()) process->setWorkingDirectory(directory);
     connect(process, &QProcess::readyReadStandardOutput, this, [this, id] { receive(id); });
     connect(process, &QProcess::readyReadStandardError, this, [this, id, process] {
@@ -217,9 +224,9 @@ bool PythonRunner::start(int id, const QString &filename, const QString &source,
         m_sessions[id]->failed = true;
         if (code == QProcess::FailedToStart) finish(id, false);
     });
-    connect(process, &QProcess::started, this, [this, id, filename, source, spike] {
+    connect(process, &QProcess::started, this, [this, id, filename, source, spike, vex] {
         reply(id, QJsonObject{{"program", QJsonObject{{"filename", filename}, {"source", source}}},
-                             {"robot", spike ? m_world->spikeMetadata(id) : m_world->zmMetadata(id)}});
+                             {"robot", spike ? m_world->spikeMetadata(id) : vex ? QJsonObject{{"rightPort", m_world->robotConfig(id).value("vexRightPort").toInt(6)}} : m_world->zmMetadata(id)}});
     });
     process->start(python, {"-I", "-B", "-u", worker});
     return true;
@@ -239,9 +246,46 @@ void PythonRunner::wake() {
         auto *session = m_sessions.value(id, nullptr);
         if (session && session->waiting && session->resumeAt <= now + 1e-9) {
             session->waiting = false;
-            reply(id, QJsonObject{{"result", QJsonValue::Null}});
+            if (session->scan.period>0) {
+                if (session->scan.remaining>0) {
+                    scheduleScan(id,session);
+                } else {
+                    reply(id,{{"result",session->scan.result}});
+                    session->scan={};
+                }
+                continue;
+            }
+            QJsonObject response{{"result", QJsonValue::Null}};
+            if (session->synchronizedScan && !session->nextLights.isEmpty()) {
+                // In lockstep the world cannot move until this scan has finished.
+                // Return each requested port once, sampled after the physics step.
+                QJsonObject lights;
+                for (const auto &port : session->nextLights) {
+                    const int p = port.toInt();
+                    if (p < 1 || p > 8) continue;
+                    QString error;
+                    const auto value = m_world->zmCommand(id, "read", {p, "light"}, &error);
+                    if (error.isEmpty() && value.isDouble()) lights.insert(QString::number(p), value);
+                }
+                response.insert("lights", lights);
+            }
+            session->synchronizedScan = false;
+            session->nextLights = {};
+            reply(id, response);
         }
     }
+}
+
+void PythonRunner::scheduleScan(int id, Session *session) {
+    QString reason;
+    if (!session->scan.execute(*m_world,id,reason)) {
+        session->scan={};
+        reply(id,{{"error",reason.isEmpty()?QStringLiteral("Invalid control scan"):reason}});
+        return;
+    }
+    session->waiting=true;
+    session->shortWait=true;
+    session->resumeAt=time()+session->scan.period;
 }
 
 void PythonRunner::receive(int id) {
@@ -269,26 +313,61 @@ void PythonRunner::receive(int id) {
         if (kind == "call") {
             const auto op = message["op"].toString();
             const auto args = message["args"].toArray();
-            if (op == "advance") {
+            if (op == "control_scan") {
+                ControlScan scan;
+                if (session->spike || session->vex || m_sessions.size()!=1 ||
+                    !session->batchAllowed || session->waiting || !scan.load(args)) {
+                    reply(id,{{"result",QJsonValue::Null}});
+                    continue;
+                }
+                session->scan=std::move(scan);
+                session->nextLights={};
+                scheduleScan(id,session);
+                if (session->waiting) emit scanReady();
+            } else if (op == "advance") {
                 const auto duration = args.isEmpty() ? -1 : args[0].toDouble(-1);
                 if (!std::isfinite(duration) || duration < 0 || duration > 3600) {
                     reply(id, QJsonObject{{"error", QStringLiteral("Некорректная длительность ожидания.")}});
                 } else {
                     session->waiting = true;
+                    session->shortWait = duration > 0 && duration <= .004;
                     session->resumeAt = time() + duration;
                     if (duration == 0) QTimer::singleShot(0, this, &PythonRunner::wake);
+                    else if (!session->spike && !session->vex) {
+                        auto lights = message.value("lights").toArray();
+                        if (lights.size() <= 8) session->nextLights = lights;
+                        emit scanReady();
+                    }
                 }
             } else {
                 QString reason;
                 const auto result = session->spike ? m_world->spikeCommand(id, op, args, &reason)
-                                                   : m_world->zmCommand(id, op, args, &reason);
+                                                   : session->vex ? m_world->vexCommand(id, op, args, &reason)
+                                                                  : m_world->zmCommand(id, op, args, &reason);
                 reply(id, reason.isEmpty() ? QJsonObject{{"result", result}} : QJsonObject{{"error", reason}});
+            }
+        } else if (kind == "drive" && !session->spike && !session->vex) {
+            // Ordered, nonblocking writes only for already validated motor channels.
+            QString reason;
+            m_world->zmCommand(id, "motor", message.value("args").toArray(), &reason);
+            if (!reason.isEmpty()) {
+                emit errorOccurred(id, reason);
+                finish(id, false);
+                return;
             }
         } else if (kind == "log") emit output(id, message["text"].toString());
         else if (kind == "variables") emit variablesChanged(id, message["values"].toObject());
-        else if (kind == "display") emit displayChanged(id, message["row"].toString(), message["text"].toString());
+        else if (kind == "display" && !session->spike) {
+            m_world->updateZmDisplay(id, message.value("command").toObject());
+        }
         else if (kind == "error") {
             session->failed = true;
+            if (message["native"].isObject()) {
+                setProperty("nativeReport",message["native"].toObject());
+                emit errorOccurred(id,QStringLiteral("C/C++"));
+                setProperty("nativeReport",QVariant());
+                continue;
+            }
             const auto details = message["details"].toObject();
             QString text = message["text"].toString();
             if (!details["message"].toString().isEmpty()) text += '\n' + details["message"].toString();
@@ -301,6 +380,10 @@ void PythonRunner::receive(int id) {
 }
 
 void PythonRunner::haltMotors(int id) {
+    if (VexIQ::matches(m_world->robotConfig(id))) {
+        m_world->command(id, "stop_all", {});
+        return;
+    }
     if (m_world->robotConfig(id)["controller"].toString() == "SPIKE") {
         for (const auto &port : m_world->spikeMetadata(id)["motorPorts"].toArray())
             m_world->spikeCommand(id, "motor.stop", {port, "brake"});

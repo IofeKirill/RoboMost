@@ -6,6 +6,8 @@
 #include <cmath>
 
 namespace studio::ZMRobotData {
+inline constexpr int MemoryCellCount = 156;
+
 inline QByteArray pythonStarter() {
     return "import rcu\n\ndef task1():\n    pass\n\ntask1()\n";
 }

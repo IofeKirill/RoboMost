@@ -2,6 +2,7 @@
 #include "UserPaths.h"
 #include "../sim/FieldLibrary.h"
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
 
 namespace studio { namespace PersonalFields {
@@ -15,6 +16,18 @@ QList<Entry> all() {
         entries.append({scene["fieldProfile"].toObject()["title"].toString(file.completeBaseName()), file.absoluteFilePath()});
     }
     return entries;
+}
+bool remove(const QString &path, QString *error) {
+    const QFileInfo info(path);
+    if (!UserPaths::ownsField(path) || !info.isFile() ||
+        !QStringList{"xml", "ev3field"}.contains(info.suffix(), Qt::CaseInsensitive)) {
+        if (error) *error = QString::fromUtf8("Файл полигона недоступен: ") + info.fileName();
+        return false;
+    }
+    QFile file(info.absoluteFilePath());
+    if (file.remove()) return true;
+    if (error) *error = file.errorString();
+    return false;
 }
 bool save(QJsonObject scene, const QString &existingPath, const QString &title,
           QString *savedPath, QJsonObject *savedScene, QString *error) {

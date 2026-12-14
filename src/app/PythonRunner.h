@@ -23,24 +23,30 @@ class PythonRunner final : public QObject {
     static QString runtimeDirectory();
     static QString spikeRuntimeDirectory();
     static QProcessEnvironment environment();
-    bool start(int robotId, const QString &filename, const QString &source, QString *error = nullptr);
+    bool start(int robotId, const QString &filename, const QString &source, QString *error = nullptr,
+               const QString &workingDirectory = {});
     bool check(const QString &filename, const QString &source, QString *error = nullptr);
+    enum class EditorTarget { Generic, EV3 };
     void checkInEditor(QObject *editor, const QString &filename, const QString &source,
-                       const QStringList &commands, std::function<void(const QJsonArray &)> ready);
+                       const QStringList &commands, std::function<void(const QJsonArray &)> ready,
+                       EditorTarget target = EditorTarget::Generic);
     bool running(int robotId = -1) const;
+    bool runningOnlyZmrobo(bool includeVex = false) const;
+    double stepBeforeWait(double budget, bool synchronized) const;
     void stop(int robotId);
     void stopAll();
   signals:
+    void scanReady();
     void output(int robotId, const QString &text);
     void errorOccurred(int robotId, const QString &text);
     void finished(int robotId, bool success);
     void variablesChanged(int robotId, const QJsonObject &values);
-    void displayChanged(int robotId, const QString &row, const QString &text);
   private:
     struct Session;
     World *m_world;
     QHash<int, Session *> m_sessions;
     QHash<QObject *, QProcess *> m_editorChecks;
+    void scheduleScan(int robotId, Session *session);
     void receive(int robotId);
     void finish(int robotId, bool success);
     void reply(int robotId, const QJsonObject &value);

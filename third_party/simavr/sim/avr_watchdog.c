@@ -65,6 +65,21 @@ static avr_cycle_count_t avr_wdce_clear(
 	return 0;
 }
 
+static avr_cycle_count_t avr_watchdog_period(avr_t * avr, uint8_t wdp)
+{
+	const avr_cycle_count_t ticks = (avr_cycle_count_t)2048 << wdp;
+	/* The watchdog uses a separate 128 kHz oscillator. Round its deadline
+	 * up to the first CPU cycle on which the event can be observed. */
+	return (ticks * avr->frequency + 127999) / 128000;
+}
+
+static int avr_watchdog_always_on(const avr_t * avr)
+{
+	// ATmega328P high-fuse WDTON is programmed low.
+	return avr->signature[0] == 0x1e && avr->signature[1] == 0x95 &&
+			avr->signature[2] == 0x0f && !(avr->fuse[AVR_FUSE_HIGH] & 0x10);
+}
+
 static void avr_watchdog_set_cycle_count_and_timer(
 	avr_t * avr, 
 	avr_watchdog_t * p, 
@@ -74,8 +89,7 @@ static void avr_watchdog_set_cycle_count_and_timer(
 	// If nothing else, always ensure we have a valid cycle count...
 	uint8_t wdp = avr_regbit_get_array(avr, p->wdp, 4);
 
-	p->cycle_count = 2048 << wdp;
-	p->cycle_count = (p->cycle_count * avr->frequency) / 128000;
+	p->cycle_count = avr_watchdog_period(avr, wdp);
 
 	uint8_t wde = avr_regbit_get(avr, p->wde);
 	uint8_t wdie = avr_regbit_get(avr, p->watchdog.enable);
@@ -111,6 +125,12 @@ static void avr_watchdog_write(
 	uint8_t old_wde = avr_regbit_get(avr, p->wde);
 	uint8_t old_wdie = avr_regbit_get(avr, p->watchdog.enable);
 	uint8_t old_wdce = avr_regbit_get(avr, p->wdce);
+	uint8_t old_wdp = avr_regbit_get_array(avr, p->wdp, 4);
+
+	if (avr_watchdog_always_on(avr)) {
+		v &= ~(p->watchdog.enable.mask << p->watchdog.enable.bit);
+		v |= p->wde.mask << p->wde.bit;
+	}
 	
 	uint8_t was_enabled = (old_wde || old_wdie);
 
@@ -118,8 +138,6 @@ static void avr_watchdog_write(
 	avr_core_watch_write(avr, addr, v);
 
 	if (old_wdce) {
-		uint8_t old_wdp = avr_regbit_get_array(avr, p->wdp, 4);
-
 		// wdrf (watchdog reset flag) must be cleared before wde can be cleared.
 		if (avr_regbit_get(avr, p->wdrf))
 			avr_regbit_set(avr, p->wde);
@@ -164,6 +182,19 @@ static int avr_watchdog_ioctl(
 			avr_cycle_timer_register(p->io.avr, p->cycle_count,
 					avr_watchdog_timer, p);
 		res = 0;
+	} else if (ctl == AVR_IOCTL_WATCHDOG_RESCALE_CLOCK) {
+		const avr_watchdog_clock_scale_t *scale = io_param;
+		if (!scale || !scale->previous_divider || !scale->next_divider)
+			return -1;
+		avr_t *avr = port->avr;
+		const avr_cycle_count_t pending = avr_cycle_timer_status(avr, avr_watchdog_timer, p);
+		p->cycle_count = avr_watchdog_period(avr, avr_regbit_get_array(avr, p->wdp, 4));
+		if (pending) {
+			const avr_cycle_count_t ticks = (pending - 1) * scale->previous_divider;
+			const avr_cycle_count_t cycles = (ticks + scale->next_divider - 1) / scale->next_divider;
+			avr_cycle_timer_register(avr, cycles, avr_watchdog_timer, p);
+		}
+		res = 0;
 	}
 
 	return res;
@@ -194,16 +225,13 @@ static void avr_watchdog_reset(avr_io_t * port)
 
 	if (p->reset_context.wdrf) {
 		p->reset_context.wdrf = 0;
-		/*
-		 * if watchdog reset kicked, then watchdog gets restarted at
-		 * fastest interval
-		 */
 		avr->run = p->reset_context.avr_run;
-
-		avr_regbit_set(avr, p->wde);
 		avr_regbit_set(avr, p->wdrf);
+	}
+	if (avr_regbit_get(avr, p->wdrf) || avr_watchdog_always_on(avr)) {
+		// WDRF or the WDTON fuse forces reset mode at the fastest interval.
+		avr_regbit_set(avr, p->wde);
 		avr_regbit_set_array_from_value(avr, p->wdp, 4, 0);
-		
 		avr_watchdog_set_cycle_count_and_timer(avr, p, 0, 0);
 	}
 	/* TODO could now use the two pending/running IRQs to do the same

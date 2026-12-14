@@ -95,6 +95,8 @@ static std::string DefaultSensorMode(const std::string &type) {
         return "rgb";
     if (type == "nxt_sound")
         return "dB";
+    if (type == "compass" || type == "nxt_compass")
+        return "heading";
     return "normal";
 }
 
@@ -112,6 +114,8 @@ static bool SensorModeAllowed(const std::string &type, const std::string &mode) 
         {"nxt_color", {"rgb", "red", "green", "blue", "ambient"}},
         {"nxt_light", {"reflected", "ambient"}},
         {"nxt_sound", {"dB", "dBA"}},
+        {"compass", {"heading"}},
+        {"nxt_compass", {"heading"}},
         {"nxt_ultrasonic", {"distanceCm", "distanceInches"}}};
     auto found = modes.find(type);
     return found != modes.end() &&

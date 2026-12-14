@@ -81,7 +81,7 @@ int main(int argc, char **argv) {
             if (command.value("name").toString() == "digitalWrite") digitalWrite = *it;
             if (!command.value("library").toString().isEmpty()) libraries.insert(command.value("library").toString());
         }
-        require(basicCommands == 28, "The first tab has 28 curated fundamentals");
+        require(basicCommands == 32, "The first tab has 28 fundamentals and 4 control templates");
         require(digitalWrite && libraries.size() >= 26, "Standard Arduino command and all bundled library folders are present");
         commandTabs->setCurrentIndex(1); settle();
         const auto servoGroups = window.m_arduinoCommands->findItems("Servo", Qt::MatchExactly);
@@ -131,7 +131,8 @@ int main(int argc, char **argv) {
         auto *editor = qobject_cast<studio::CodeEditor *>(sources->currentWidget());
         require(editor, "Menu insertion targets the current Arduino editor");
         const auto beforeInsert = editor->source();
-        emit window.m_arduinoCommands->itemDoubleClicked(digitalWrite, 0); settle();
+        helpDock->close(); settle();
+        emit window.m_arduinoCommands->itemClicked(digitalWrite, 0); settle();
         require(editor->source() != beforeInsert && editor->source().contains("digitalWrite"), "A command inserts into the active Arduino source");
         int activeSaveBindings = 0;
         for (auto *candidate : window.findChildren<QAction *>())

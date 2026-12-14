@@ -10,6 +10,7 @@
 #include <QSet>
 #include <functional>
 #include <memory>
+#include <optional>
 #include "BuildManager.h"
 class QTabWidget;
 class QToolButton;
@@ -27,6 +28,7 @@ class QProcess;
 class QAction;
 class QSplitter;
 class QSlider;
+class QSpinBox;
 class QTextBrowser;
 class QDialog;
 class QPushButton;
@@ -52,12 +54,13 @@ class BlocksEditor;
 class Simulation3DPage;
 class RobotSettingsPanel;
 class ControllerConsole;
+class GuidedTour;
 struct FolderWorkspaceState;
 
 class MainWindow : public QMainWindow {
     Q_OBJECT
   public:
-    explicit MainWindow(QWidget *parent = nullptr);
+    explicit MainWindow(QWidget *parent = nullptr, bool autoGuidedTours = true);
     ~MainWindow() override;
     void runVerification(const QString &reportPath, bool pair = false);
     void showEditor();
@@ -70,6 +73,8 @@ class MainWindow : public QMainWindow {
 
   protected:
     void closeEvent(QCloseEvent *) override;
+    void showEvent(QShowEvent *) override;
+    void changeEvent(QEvent *) override;
 
   private:
     World *m_world;
@@ -81,6 +86,14 @@ class MainWindow : public QMainWindow {
     SpikeConnection *m_spikeDevice = nullptr;
     EV3Connection *m_device;
     QStackedWidget *m_stack = nullptr, *m_codeWorkspace = nullptr;
+    GuidedTour *m_guidedTour = nullptr;
+    QString m_guidedTourMode;
+    bool m_autoGuidedTours = true, m_guidedTourRefreshQueued = false;
+    void scheduleGuidedTour();
+    void refreshGuidedTour();
+    void stopGuidedTour();
+    bool guidedToursEnabled() const;
+    void saveGuidedTourSettings(bool enabled, bool reset);
     QWidget *m_textCodePage = nullptr;
     QPushButton *m_connectRobotButton = nullptr;
     QToolButton *m_startRobotButton = nullptr, *m_stopRobotButton = nullptr, *m_uploadRobotButton = nullptr;
@@ -95,6 +108,7 @@ class MainWindow : public QMainWindow {
     QDialog *m_projectFilesDialog = nullptr;
     QDockWidget *m_commandsDock = nullptr;
     QPushButton *m_commandScope = nullptr;
+    QMap<QString, QMap<QString, QString>> m_vexCommandTargets;
     CommandFavorites *m_favorites = nullptr;
     BlocksEditor *m_blocks = nullptr;
     Simulation3DPage *m_simulation3D = nullptr;
@@ -103,6 +117,9 @@ class MainWindow : public QMainWindow {
     QPointer<arduino::SchematicWorkspace> m_linkedSchematic;
     QString m_schematicOrigin;
     QMap<int, QProcess *> m_unoProcesses;
+    QProcess *m_vexBuilder = nullptr;
+    QJsonObject m_vexConnection;
+    QJsonObject m_vexSelectedDevice;
     QPointer<QProcess> m_unoCompiler;
     bool m_unoFrameClock = false;
     QString m_arduinoDraft;
@@ -133,6 +150,10 @@ class MainWindow : public QMainWindow {
     void stopUnoProcesses();
     void pauseUnoProcesses(bool paused);
     bool maybeSaveArduino();
+    void newArduinoProject(const QString &board = {});
+    void openArduinoWorkspace(const QString &path, bool waterProgram, const std::optional<QString> &draftBoard);
+    void rememberArduinoProject(const QString &path);
+    void addRecentProjectsMenu(QMenu *parent, const QString &name);
     void installArduinoUi();
     void updateArduinoUiVisibility(bool circuits);
     void updateArduinoActionStates();
@@ -151,8 +172,10 @@ class MainWindow : public QMainWindow {
     int m_fieldVariant = 1, m_fieldVariantCount = 0;
     QTableWidget *m_readings = nullptr;
     QLabel *m_stateLabel = nullptr, *m_timeLabel = nullptr, *m_taskLabel = nullptr;
+    QLabel *m_simulationTimeLabel = nullptr, *m_simulationErrorLabel = nullptr;
     QCheckBox *m_realism = nullptr, *m_fieldLock = nullptr, *m_training = nullptr, *m_regions = nullptr;
     QSlider *m_wear = nullptr;
+    QSpinBox *m_fieldDirt = nullptr;
     QTextBrowser *m_taskInfo = nullptr;
     QTabWidget *m_robotPanel = nullptr;
     QWidget *m_robotProgramPanel = nullptr;
@@ -167,10 +190,13 @@ class MainWindow : public QMainWindow {
     GraphWidget *m_graph = nullptr;
     QTimer m_timer, m_monitorTimer;
     QElapsedTimer m_clock;
+    QElapsedTimer m_simulationLaunchTrace;
+    double m_shortWaitCarry = 0;
     QStringList m_sourceFiles, m_sourceScopes, m_assetFiles;
     QString m_projectPath, m_projectDir, m_entry, m_kind = "cpp", m_pendingBrick, m_fieldPath;
     QString m_defaultProgramController, m_standaloneProgram;
     QMap<QString, QString> m_programControllers;
+    QMap<QString, QByteArray> m_folderProjectFingerprints;
     bool m_folderProject = false;
     QLabel *m_projectName = nullptr, *m_modelProgramStatus = nullptr;
     QPushButton *m_sendTo2D = nullptr, *m_sendTo3D = nullptr;
@@ -186,14 +212,23 @@ class MainWindow : public QMainWindow {
     std::shared_ptr<FolderWorkspaceState> m_folderWorkspace;
     int m_contextRobot = -1;
     QPointer<QProcess> m_nxcBuilder;
-    QString m_zmPendingUpload, m_zmPendingSource;
-    bool m_zmPendingPlay = false;
+    struct ZMROBOProgram {
+        QString path, source, controller;
+        bool play = false;
+        QString connectAction = {};
+        QString destination;
+        QByteArray binary = {};
+        QString filename() const;
+    };
+    ZMROBOProgram m_zmPendingProgram;
+    bool m_zmConnectionDialogOpen = false;
     QMap<int, QProcess *> m_processes;
     QMap<int, QString> m_binaries;
     QQueue<QPair<int, QString>> m_buildQueue;
     int m_buildingRobot = 0;
     bool m_runAfterBuild = false, m_running = false, m_loading = false, m_dirty = false;
     bool m_uploadAfterBrickBuild = false;
+    QString m_pythonBrickProjectName, m_visualBrickProjectName;
     bool m_ev3Connecting = false;
     quint64 m_ev3ConnectionRequest = 0;
     bool m_dispatchingBlocks = false;
@@ -211,17 +246,24 @@ class MainWindow : public QMainWindow {
     QAction *m_runAction = nullptr, *m_stopAction = nullptr, *m_uploadAction = nullptr,
             *m_compileAction = nullptr;
     QWidget *welcomePage();
+    enum class PresentationDeck { None, Overview, Lego, Zmrobo, Arduino, Aquarobots, VexIQ };
+    static PresentationDeck presentationForPlatform(const QString &platform);
+    static QString presentationTitle(PresentationDeck deck);
+    PresentationDeck workspacePresentation() const;
+    void showPresentation(PresentationDeck deck, QWidget *owner = nullptr);
     void refreshWelcome();
+    void deleteRecentProject(const QString &path);
     QWidget *simulationPage();
     QWidget *configurationPage();
     void createMenus();
     void updateWorkspaceVisibility();
+    void fitToScreen();
     BlocksEditor *activeDiagramEditor() const;
     void updateDiagramMenu();
     void refreshFieldCatalogue();
     void refreshVariants();
     void refreshPortAliases();
-    bool synchronizePortDeclarations(bool showErrors = true);
+    bool synchronizePortDeclarations(bool showErrors = true, const QString &onlyFile = {});
     void configureBuild(int robotId);
     QJsonObject robotConfigurationForBuild(int robotId) const;
     QStringList helperSources(int robotId = -1) const;
@@ -241,6 +283,24 @@ class MainWindow : public QMainWindow {
     void refreshCommandTheme();
     void newProject();
     void newPlatformProject(const QString &platform);
+    void connectVex(const QString &controller);
+    QMenu *vexUploadMenu();
+    QString vexConnectionName() const;
+    void runVexOperation(QStringList args, const QString &success, bool checkConnection);
+    void compileVexSceneBlocks(const QJsonObject &project, const QJsonObject &robot, QJsonValue *result);
+    void configureVexPorts(int id, BlocksEditor *visual, CodeEditor *code = nullptr);
+    void editVexPorts(QJsonObject robot, BlocksEditor *visual,
+                      const std::function<bool(const QJsonObject &)> &apply, CodeEditor *code = nullptr);
+    void applyPortDeclarationText(CodeEditor *editor, const QString &text);
+    void buildVex(bool upload, BlocksEditor *visual = nullptr);
+    void createProjectDraft(const QString &controller, const QString &programKind, const QString &spikeProfile = {},
+                            bool addVexModel = true);
+    void openProjectDraft(const QString &path, const QString &program, const QString &controller,
+                          const QString &spikeProfile, const QMap<QString, QString> &programs = {},
+                          const QStringList &assets = {}, bool assignImportedProgram = false, bool addVexModel = true);
+    bool importZmroboFolder(const QString &directory = {}, const QString &entry = {},
+                            const QString &controller = {});
+    bool importRoboCodeProject(const QString &path = {});
     void closeProjectToHome();
     void switchProgramContext(int id);
     QString activePlatform() const;
@@ -249,8 +309,15 @@ class MainWindow : public QMainWindow {
     bool buildBusy() const;
     void compileNXCBrick(bool uploadAfterBuild = false);
     void refreshPlatformCommands();
+    QJsonArray ev3PythonCommands() const;
+    QJsonArray textCommandCatalog(const QJsonObject &robot, bool includeReference = false) const;
     void filterPlatformCommands();
-    void connectZMROBO();
+    void connectZMROBO(bool usbOnly = false);
+    void sendPendingZMROBOProgram();
+    BlocksEditor *activeZMROBODiagram() const;
+    QString zmroboDiagramProgramName(const QString &diagramPath) const;
+    enum class ZMROBODiagramAction { Check, Upload, Run };
+    void processZMROBODiagram(BlocksEditor *diagram, ZMROBODiagramAction action, QString source = {});
     void checkZMROBOFirmware();
     bool editingSpike() const;
     void initializeSpikeConnection();
@@ -258,15 +325,23 @@ class MainWindow : public QMainWindow {
     void runOnSpike();
     void sendSpikeProgram(const QString &file, const QString &source, bool play);
     void runOnZMROBO();
+    void stopOnZMROBO();
     void refreshHardwareControls();
     void refreshSimulationControls();
+    void showSimulationError(const QString &details);
+    void updateSimulationTimeLabel();
     void showUploadToast();
+    void showSuccessToast(const QString &message, const QString &objectName);
     void configureProgramMemory();
     QJsonObject programCells(const QString &path, const QJsonObject &fallback = {}) const;
     void setProgramCells(const QString &path, const QJsonObject &cells, bool store = true);
     void reconcileProgramCells();
     void refreshRobotMemory();
-    void configureZMPorts(int id, BlocksEditor *diagram = nullptr);
+    using ApplyPortDevices = std::function<bool(const QJsonObject &)>;
+    void editPortDevices(const QJsonObject &robot, BlocksEditor *visual, CodeEditor *code,
+                         const ApplyPortDevices &applyRobot);
+    void configureZMPorts(const QJsonObject &robot, BlocksEditor *visual, CodeEditor *code,
+                          const ApplyPortDevices &applyRobot);
     void addRobot(const QString &controllerFilter = {});
     int addBareRobot2D(const QString &controller, const QString &chassis = {},
                        const QString &spikeProfile = {});
@@ -288,8 +363,12 @@ class MainWindow : public QMainWindow {
     QString adoptProgramFile(const QString &path);
     void transferCurrentProgram(bool threeDimensional);
     bool loadFolderProject(const QString &path, const QJsonObject &manifest);
-    bool writeFolderProject(const QString &path);
+    bool recoverFolderProjectPrograms(const QJsonObject &snapshot);
+    bool restoreProjectProgramTabs(QStringList files, const QString &activePath);
+    bool ensureFolderProjectLocation(bool ask = true);
+    bool writeFolderProject(const QString &path, const QMap<QString, QByteArray> *editedSources = nullptr);
     bool saveFolderProjectAs();
+    bool snapshotProjectSources(QMap<QString, QByteArray> &sources);
     void saveProject();
     void saveProjectAs();
     bool saveSources();
@@ -301,7 +380,8 @@ class MainWindow : public QMainWindow {
     void openVisualProgram(const QString &path, const QString &controller, bool scene3D);
     bool has3DPrograms() const;
     bool editing3DProgram() const;
-    bool save3DProgram(QWidget *tab, bool copy = false, bool onlyIfChanged = false);
+    bool save3DProgram(QWidget *tab, bool copy = false, bool onlyIfChanged = false, QString *savedPath = nullptr);
+    bool readPythonUploadSource(QString &path, QString &source);
     bool confirm3DProgram(QWidget *tab);
     QJsonObject editorRobotProfile(const CodeEditor *editor) const;
     CodeEditor *editor() const;
@@ -336,9 +416,11 @@ class MainWindow : public QMainWindow {
     bool writePreparedDiagram(int robotId, BlocksEditor &editor, const QJsonObject &robot, QString *error);
     bool selectDiagramRobot();
     void newField();
+    void clearField();
     void openField();
     void saveField();
     void copyFieldToPersonal();
+    void removePersonalField();
     void exportField();
     void loadPreset();
     void loadNextFieldVariant();
@@ -347,13 +429,26 @@ class MainWindow : public QMainWindow {
     void continueWithEv3(std::function<void()> operation = {});
     void showEv3ConnectionDialog(const QStringList *detectedUsb = nullptr);
     bool buildEv3Vm(const QString &source, const QString &projectName, int robotId, bool uploadAfterBuild);
+    void buildEv3Python(const QString &source, bool uploadAfterBuild);
+    bool saveEv3Vm(const QByteArray &program, const QString &filePath);
+    void uploadEv3Vm(const QByteArray &program, const QString &projectName);
+    BlocksEditor *activeE6Visual() const;
+    QString e6VisualUploadLanguage() const;
+    QMenu *e6VisualUploadMenu();
+    void buildE6C(bool uploading, BlocksEditor *visual = nullptr);
+    BlocksEditor *activeEv3Visual() const;
+    QString ev3VisualUploadLanguage() const;
+    QMenu *ev3VisualUploadMenu();
+    void showEv3VisualUploadMenu();
+    void uploadEv3Visual(BlocksEditor *editor);
     void settings();
+    void nativeCompilerSettings();
     void showBrickToolchainSetup(const QString &reason, const QString &setupCommand);
     void launchBrickToolchainSetup(QDialog *dialog);
     void showInstallationError(const QString &reason);
     void showHelp();
     void showGraphs();
-    void refreshRobots();
+    void refreshRobots(int preferredRobot = -1);
     void refreshConfiguration();
     void applyConfiguration();
     enum class RobotProgramAction { Open, Create, Blocks, Diagram };
@@ -374,16 +469,21 @@ class MainWindow : public QMainWindow {
     void runSimulation();
     void open2D();
     void open3D();
+    void chooseWaterRobot();
     void openWaterPolygons();
+    QMap<QString, QJsonArray> m_zmNativeMenus;
     bool waterWorkspaceActive() const;
     bool prepareBlocksSource(const QString &source);
+    QString generatedBlockSourcePath(int robotId) const;
     bool writeBlocksSource(int robotId, const QString &source);
     void rememberRobotBank();
     QJsonObject robotBanksJson() const;
     void restoreRobotBanks(const QJsonObject &object);
     void buildOnly();
     void buildNext();
+    void setPlanarRunning(bool running);
     void launchPrograms();
+    void stopSimulationByUser();
     void stop();
     void upload();
     void compileProgram();

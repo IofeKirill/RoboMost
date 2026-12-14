@@ -204,7 +204,7 @@ int main(int argc, char **argv) {
         check(window.m_blocks->project()["workspace"].toObject()["xml"].toString().contains("E7-own-blocks"), "E7 block data never receives EV3 workspace");
         window.m_robotCombo->setCurrentIndex(window.m_robotCombo->findData(4));
         check(window.m_kind == "python" && window.m_workspace->tabText(0) == "Код" && window.editor() && window.editor()->language() == "python", "SPIKE selects Python in the shared Code tab");
-        check(window.m_commands->property("commandControllerContext").toString() == "lego/SPIKE" && window.m_entry.endsWith("spike.py"), "SPIKE receives its own official Python command catalog and source");
+        check(window.m_commands->property("commandControllerContext").toString() == "lego/SPIKE/lego-prime" && window.m_entry.endsWith("spike.py"), "SPIKE receives its own official Python command catalog and source");
         auto *spikeEditor = window.editor();
         check(completionContains(spikeEditor, "motor.run") && !completionContains(spikeEditor, "motor.SetMotor"), "Preloaded SPIKE editor has only its own motor completion API");
         capture("v06-spike-python", true);
@@ -241,7 +241,12 @@ int main(int argc, char **argv) {
         check(window.m_output->toPlainText().contains("Завершено, код 0") && !window.m_output->toPlainText().contains("Traceback"), "All controllers finish successfully rather than only printing before a runtime error");
         check(!window.m_python->running() && window.m_processes.isEmpty(), "Both platform processes are reaped after completion");
         check(window.m_world->snapshot(1)["variables"].toObject()["value"].toInt() == 321, "ZM variables appear in native monitor state");
-        check(window.m_world->snapshot(1)["screen"].toArray().size() > 0, "ZM display output reaches native screen state");
+        const auto zmDisplay = window.m_world->zmDisplayImage(1);
+        bool hasText = false;
+        for (int y=0; y<zmDisplay.height() && !hasText; ++y)
+            for (int x=0; x<zmDisplay.width(); ++x)
+                if (zmDisplay.pixel(x,y) != zmDisplay.pixel(zmDisplay.width()-1,zmDisplay.height()-1)) {hasText=true;break;}
+        check(hasText, "ZM display text renders on the native controller bitmap");
         check(QJsonDocument(window.m_world->snapshot(5)["screen"].toArray()).toJson().contains("NXT-mixed-ok"), "Actual NXC TextOut reaches the native NXT screen");
         capture("v06-mixed-scene");
 
@@ -284,12 +289,12 @@ int main(int argc, char **argv) {
         window.openProject(legacy);
         check(window.activePlatform() == "ev3" && window.m_kind == "cpp", "Legacy project with no platform metadata remains EV3");
         window.m_dirty = false; window.closeProjectToHome();
-        const auto iofe = temporary.filePath("Legacy.iofe");
-        auto oldBytes = portableBytes; oldBytes.replace(0, 8, QByteArray("IOFEPRJ\n", 8));
-        write(iofe, oldBytes);
+        const auto portableCopy = temporary.filePath("Second.ROBoMOST");
+        write(portableCopy, portableBytes);
         freshField();
-        window.openProject(iofe);
-        check(window.m_contextRobot == 1 && window.activePlatform() == "zmrobo", "Legacy .iofe extension stays readable without conversion loss");
+        window.openProject(portableCopy);
+        check(window.m_contextRobot == 1 && window.activePlatform() == "zmrobo",
+              "A portable project with a mixed-case extension restores its active robot");
         check(unexpectedDialogs == 0, "Integration checks finish without unexpected prompts");
         window.m_dirty = false; window.closeProjectToHome();
         guard.stop();

@@ -203,14 +203,15 @@ class API:
     def pair_degrees(self, pair, degrees, steering, *, velocity=360, stop=1, acceleration=1000, deceleration=1000):
         return self.pair_tank_degrees(pair, degrees, *self.steering(steering, velocity), stop=stop, acceleration=acceleration, deceleration=deceleration)
 
-    def pair_tank_time(self, pair, duration, left_velocity, right_velocity, *, stop=1, acceleration=1000, deceleration=1000):
+    def pair_tank_time(self, pair, left_velocity, right_velocity, duration, *, stop=1, acceleration=1000, deceleration=1000):
         a, b, left, right = self.pair_speeds(pair, left_velocity, right_velocity)
         for p, speed in ((a, left), (b, right)):
             self.motor_time(p, duration, speed, stop=stop, acceleration=acceleration, deceleration=deceleration)
         return self.register(a, b, stop=stop)
 
     def pair_time(self, pair, duration, steering, *, velocity=360, stop=1, acceleration=1000, deceleration=1000):
-        return self.pair_tank_time(pair, duration, *self.steering(steering, velocity), stop=stop, acceleration=acceleration, deceleration=deceleration)
+        left, right = self.steering(steering, velocity)
+        return self.pair_tank_time(pair, left, right, duration, stop=stop, acceleration=acceleration, deceleration=deceleration)
 
     def run(self, *coroutines):
         if self.scheduler_running: raise RuntimeError('runloop.run вызывается один раз, вне async-функции.')
@@ -323,9 +324,9 @@ class API:
         hub.light = self.module('hub.light', POWER=0,
             color=lambda which, color, *, brightness=100: self.call('hub.light', integer(which, 0, 0, 'light'), integer(color, -1, 10, 'color'), integer(brightness, 0, 100, 'brightness')))
         self.install_matrix(hub)
-        def beep(frequency=440, duration=500, volume=100):
-            integer(frequency, 0, 12000, 'frequency (Гц)'); integer(duration, 0, 3600000, 'duration (мс)'); integer(volume, 0, 100, 'volume')
-            self.call('hub.sound', 'beep', frequency, duration, volume)
+        def beep(freq=440, duration=500, volume=100):
+            integer(freq, 0, 12000, 'frequency (Гц)'); integer(duration, 0, 3600000, 'duration (мс)'); integer(volume, 0, 100, 'volume')
+            self.call('hub.sound', 'beep', freq, duration, volume)
             self.background['sound'] = self.now() + duration / 1000
             return Delay(self, duration / 1000)
         def stop_sound():

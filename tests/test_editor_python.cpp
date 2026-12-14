@@ -8,8 +8,10 @@
 #include <QIcon>
 #include <QImage>
 #include <QKeyEvent>
+#include <QLabel>
 #include <QSettings>
 #include <QSyntaxHighlighter>
+#include <QTabWidget>
 #include <QTemporaryDir>
 #include <QTextBlock>
 #include <QTextLayout>
@@ -45,6 +47,117 @@ void end(studio::CodeEditor &editor, const QString &source) {
     editor.setSource(source);
     editor.moveCursor(QTextCursor::End);
     highlight(editor);
+}
+
+void completionGeometryChecks() {
+    studio::CodeEditor editor;
+    editor.resize(500, 300);
+    editor.setLanguage("python");
+    editor.setPythonCommands(QJsonArray{QJsonObject{{"id", "motor.SetPower"},
+                                                  {"signature", "motor.SetPower(port, speed)"}}});
+    editor.show();
+    end(editor, "# completion stays below or above the active line\nmotor.SetP");
+    key(editor, Qt::Key_Space, " ", Qt::ControlModifier);
+    QApplication::processEvents();
+    auto *popup = editor.findChild<QCompleter *>()->popup();
+    check(popup->isVisible(), "matching completion opens a popup");
+    const auto caret = editor.cursorRect();
+    const QRect globalCaret(editor.viewport()->mapToGlobal(caret.topLeft()), caret.size());
+    const QRect globalPopup(popup->mapToGlobal(QPoint()), popup->size());
+    check(globalPopup.bottom() < globalCaret.top() || globalPopup.top() > globalCaret.bottom(),
+          "completion popup does not cover the active input line");
+
+    QKeyEvent opening(QEvent::KeyPress, Qt::Key_ParenLeft, Qt::ShiftModifier, "(");
+    QApplication::sendEvent(&editor, &opening);
+    check(!popup->isVisible(), "a typed opening parenthesis dismisses stale completion");
+    check(editor.source().endsWith("motor.SetP()"), "an opening parenthesis inserts its pair");
+    const auto beforeClosing = editor.textCursor().position();
+    key(editor, Qt::Key_ParenRight, ")", Qt::ControlModifier | Qt::AltModifier);
+    check(editor.source().endsWith("motor.SetP()") && editor.textCursor().position() == beforeClosing + 1,
+          "an AltGr closing parenthesis advances past the existing closer");
+}
+
+
+void signatureChecks() {
+    QTabWidget tabs;
+    auto *library = new studio::CodeEditor;
+    auto *editor = new studio::CodeEditor;
+    tabs.addTab(library, "my_device.py");
+    tabs.addTab(editor, "main.py");
+    tabs.setCurrentWidget(editor);
+    tabs.resize(620, 480);
+    tabs.show();
+    tabs.activateWindow();
+    editor->setFocus();
+    QApplication::processEvents();
+
+    const auto signature = [&](const QString &parameter) {
+        QApplication::processEvents();
+        const auto *label = editor->findChild<QLabel *>("editorSignatureHelp");
+        check(label && label->isVisible(), "signature help visible at call site");
+        check(label && label->text().contains("<b>" + parameter + "</b>"), "active parameter highlighted");
+        const auto caret = editor->cursorRect();
+        check(label && !label->geometry().intersects(caret), "signature does not cover caret");
+    };
+    const auto opening = [&] { key(*editor, Qt::Key_ParenLeft, "(", Qt::ShiftModifier); };
+    const auto closing = [&] { key(*editor, Qt::Key_ParenRight, ")"); };
+
+    editor->setLanguage("python");
+    editor->setPythonCommands(QJsonArray{QJsonObject{{"name", "motor.SetMotor"},
+        {"signature", "motor.SetMotor(port, rpm)"}}});
+    end(*editor, "motor.SetMotor");
+    opening();
+    signature("port");
+    key(*editor, Qt::Key_1, "1");
+    key(*editor, Qt::Key_Comma, ",");
+    signature("rpm");
+    closing();
+    QApplication::processEvents();
+    check(!editor->findChild<QLabel *>("editorSignatureHelp")->isVisible(), "closing parenthesis dismisses signature");
+    check(editor->source().endsWith("motor.SetMotor(1,)"), "closing existing auto-pair does not duplicate it");
+
+    end(*editor, "def play(port, speed=40):\n    pass\nplay");
+    opening();
+    signature("port");
+    key(*editor, Qt::Key_Comma, ",");
+    signature("speed=40");
+
+    const QString pythonClass =
+        "class Motor:\n    def __init__(self, port):\n        pass\n    def speed(self, rpm: int, step=1):\n        pass\n";
+    end(*editor, pythonClass + "\nMotor");
+    opening();
+    signature("port");
+    end(*editor, pythonClass + "\nm = Motor('A')\nm.speed");
+    opening();
+    signature("rpm: int");
+
+    library->setLanguage("python");
+    library->setSource(pythonClass);
+    end(*editor, "from my_device import Motor as CustomMotor\nm = CustomMotor('B')\nm.speed");
+    opening();
+    signature("rpm: int");
+
+    editor->setLanguage("cpp");
+    editor->setCppCommands(QJsonArray{QJsonObject{{"name","digitalWrite"}, {"signature","void digitalWrite(uint8_t pin, uint8_t level)"}}});
+    end(*editor, "digitalWrite");
+    opening();
+    signature("uint8_t pin");
+    key(*editor, Qt::Key_Comma, ",");
+    signature("uint8_t level");
+    end(*editor, "struct Motor { Motor(int port); void speed(int rpm, bool ramp = true); };\nvoid f(){ Motor m(1); m.speed");
+    opening();
+    signature("int rpm");
+    key(*editor, Qt::Key_Comma, ",");
+    signature("bool ramp = true");
+
+    editor->setLanguage("nxc");
+    editor->setNXCCommands(QJsonArray{QJsonObject{{"name","OnFwd"}, {"signature","OnFwd(byte ports, int power)"}}});
+    end(*editor, "task main() { OnFwd");
+    opening();
+    signature("byte ports");
+    end(*editor, "int calc(int x, int y) { return x + y; }\ntask main() { calc");
+    opening();
+    signature("int x");
 }
 
 void liveDiagnosticChecks() {
@@ -261,12 +374,12 @@ int main(int argc, char **argv) {
         const auto stringColor = format(block, 14).foreground();
         check(stringColor == format(block, 19).foreground(), "hash inside a string remains string-colored");
         block = block.next();
-        check(block.userState() == 3, "triple double quote opens persistent state");
+        check((block.userState() & 7) == 3, "triple double quote opens persistent state");
         block = block.next();
         check(format(block, 0).foreground() == stringColor && format(block, 22).foreground() == stringColor, "multiline string overrides keywords, commands and hash");
-        check(block.userState() == 3, "triple quote state crosses lines");
+        check((block.userState() & 7) == 3, "triple quote state crosses lines");
         block = block.next();
-        check(block.userState() == 0 && format(block, 0).foreground() == stringColor, "closing triple quote exits string state");
+        check((block.userState() & 7) == 0 && format(block, 0).foreground() == stringColor, "closing triple quote exits string state");
         block = block.next().next();
         check(format(block, 0).foreground().style() == Qt::NoBrush && format(block, 6).foreground().style() == Qt::NoBrush, "C++-only words have no Python keyword/API highlighting");
         check(!editor.isModified(), "highlight/theme changes preserve saved state");

@@ -47,24 +47,17 @@ void inspectProjectChoice(studio::MainWindow &window, const QString &cardName, c
  QTimer::singleShot(0,&window,[&]{
   auto *dialog=window.findChild<QDialog*>("projectLanguageDialog");
   if(!dialog||!dialog->isVisible())qFatal("Home card did not open project choice");
-  auto *family=dialog->findChild<QComboBox*>("projectPlatform");
   auto *controller=dialog->findChild<QComboBox*>("projectController");
-  auto *chassis=dialog->findChild<QComboBox*>("projectChassis");
-  auto *code=dialog->findChild<QPushButton*>("createCppProject");
-  auto *blocks=dialog->findChild<QPushButton*>("createBlocksProject");
-  if(!family||family->currentData()!=platform||family->count()!=1||family->isVisible()||family->isEnabled()||!controller||!controller->isVisible()||!chassis||chassis->isVisible()||!code||!blocks)
+  auto *kind=dialog->findChild<QComboBox*>("projectProgramKind");
+  if(!controller||!controller->isVisible()||!kind||!kind->isVisible()||controller->count()!=3)
    qFatal("Project family controls are incomplete");
-  for(auto *label:dialog->findChildren<QLabel*>())if(label->isVisible()&&QStringList{"Конструктор","Тележка"}.contains(label->text()))
-   qFatal("Project creation repeats a hidden family or chassis choice");
-  if(platform=="ev3") {
-   if(controller->findData("EV3")<0||controller->findData("NXT")<0||controller->findData("SPIKE")<0||code->text()!="C++")
-    qFatal("LEGO card did not preserve its controller/language choices");
-  } else {
-   if(controller->findData("E6")<0||controller->findData("M6")<0||controller->findData("E7")<0||controller->findData("H")>=0||
-      chassis->findData("e6-standard")<0||chassis->findData("e6-sport")<0||chassis->findData("car")<0||code->text()!="Python")
-    qFatal("ZMROBO card did not preserve its controller/Python choices and derived defaults");
-   controller->setCurrentIndex(controller->findData("M6"));
-   if(chassis->currentData()!="m6")qFatal("M6 controller did not choose its chassis");
+  const auto choices=platform=="ev3"?QStringList{"EV3","NXT","SPIKE"}:QStringList{"E6","M6","E7"};
+  for(const auto &id:choices) {
+   controller->setCurrentIndex(controller->findData(id));
+   const auto language=id=="EV3"?"C++":id=="NXT"?"NXC":"Python";
+   if(controller->currentData()!=id || kind->itemText(0)!=language || kind->findData("blocks")<0 ||
+      (kind->findData("diagram")>=0)!=(id!="NXT")) qFatal("Wrong language or visual tools for %s",qPrintable(id));
+   if(platform!="ev3"&&(kind->findData("c")<0||kind->findData("cpp")<0))qFatal("Missing ZMROBO C or C++ option");
   }
   inspected=true;dialog->reject();
  });
@@ -78,7 +71,7 @@ int main(int argc,char **argv){
  QTemporaryDir temp;QCoreApplication::setOrganizationName("RoboMostTests");QCoreApplication::setApplicationName("BlocksMainWindow");
  QStandardPaths::setTestModeEnabled(true);QSettings::setDefaultFormat(QSettings::IniFormat);QSettings::setPath(QSettings::IniFormat,QSettings::UserScope,temp.path());
  // Import an unchanged legacy EV3 example and save the current portable format.
- const auto source=QString::fromUtf8(STUDIO_SOURCE_DIR)+"/tests/fixtures/block-project.iofe",path=temp.filePath("Копия блочной программы.robomost");
+ const auto source=QString::fromUtf8(STUDIO_SOURCE_DIR)+"/tests/fixtures/block-project.robomost",path=temp.filePath("Копия блочной программы.robomost");
  QJsonObject fixture;QString fixtureError;const auto staging=temp.filePath("fixture");
  if(!studio::ProjectBundle::open(source,staging,&fixture,&fixtureError))qFatal("Example: %s",qPrintable(fixtureError));
  auto scene=fixture.value("scene").toObject();auto robots=scene.value("robots").toArray();auto robot=robots.first().toObject();
@@ -96,9 +89,9 @@ int main(int argc,char **argv){
  studio::MainWindow window;window.resize(1460,940);window.show();
  if(window.menuBar()->isVisible()||window.statusBar()->isVisible())qFatal("Home exposes project menu or simulator status");
  int cards=0;for(auto *button:window.findChildren<QPushButton*>())if(button->property("homeAction").toBool())++cards;
- if(cards!=3||!illustrated(window.findChild<QPushButton*>("homeCreateProject"))||
+ if(cards!=7||!illustrated(window.findChild<QPushButton*>("homeCreateProject"))||
     !illustrated(window.findChild<QPushButton*>("homeZMROBO"))||!illustrated(window.findChild<QPushButton*>("homeCreateField")))
-  qFatal("Home must contain three illustrated construction/field cards");
+  qFatal("Home must contain seven cards with illustrated project and field choices");
  inspectProjectChoice(window,"homeCreateProject","ev3");inspectProjectChoice(window,"homeZMROBO","zmrobo");
  window.openProject(path);
  if(!window.menuBar()->isVisible())qFatal("Project menu did not return after opening a project");
@@ -127,13 +120,11 @@ int main(int argc,char **argv){
     for(auto *builder:window.findChildren<studio::BuildManager*>())if(builder->busy())qFatal("A compiler started despite invalid inactive blocks");
     if(world->snapshot(0)["time"]!=before)qFatal("Model advanced despite invalid inactive blocks");
     robotPicker->setCurrentIndex(robotPicker->findData(0));
-    // The model remains open when its selected robot changes. Open the saved
-    // program tab as a user would before waiting for its suspended document.
-    // A hidden editor deliberately starts no browser or startup timer.
-    bool selectedEditor = false;
-    for (auto *tabs : window.findChildren<QTabWidget*>())
-     if (tabs->indexOf(editor) >= 0) { tabs->setCurrentWidget(editor); selectedEditor = true; break; }
-    if (!selectedEditor) qFatal("Block program tab missing after returning to its robot");
+    // Legacy projects embed the editor in the Code stack, separate from file tabs.
+    auto *code=window.findChild<QPushButton *>("workspaceCode");
+    if(!code||!code->isVisible()||!code->isEnabled())qFatal("Code navigation unavailable");
+    code->click();
+    if(!editor->isVisible())qFatal("Block program missing after returning to its robot");
     auto *restored=new QTimer(&app);restored->setInterval(40);QObject::connect(restored,&QTimer::timeout,[&,restored]{
      if(!editor->isReady()||editor->errors().isEmpty())return;restored->stop();
      if(!editor->project()["workspace"].toObject()["xml"].toString().contains("MissingSavedCommand")||!editor->cppSource().isEmpty())qFatal("Invalid XML was lost when switching robot context");
@@ -163,7 +154,7 @@ int main(int argc,char **argv){
      QFile cpp(QDir(unpack).filePath(saved.value("entry").toString()));
      if(saved.value("language").toString()!="blocks"||!xml.contains(">47<")||!xml.contains("LEFT_DRIVE")||!cpp.open(QIODevice::ReadOnly)){qCritical()<<"SAVED"<<saved<<"CPP"<<cpp.fileName()<<cpp.errorString()<<"CURRENT"<<editor->project();for(auto *output:window.findChildren<QPlainTextEdit*>())qWarning()<<"OUTPUT"<<output->toPlainText().right(1000);qFatal("Save did not include latest XML and generated C++");}
      const auto generated=cpp.readAll();
-     if(!generated.contains("constexpr MotorPort LEFT_DRIVE = B;")||!generated.contains("SetMotorSpeed(::LEFT_DRIVE, 47.0)"))qFatal("Named port declaration/call missing from saved generated C++");
+     if(!generated.contains("constexpr MotorPort LEFT_DRIVE = B;")||!generated.contains("rm_firstSpeed = 47.0;")||!generated.contains("SetMotorSpeedPair(::LEFT_DRIVE, rm_firstSpeed, ::C, rm_secondSpeed)"))qFatal("Named port declaration/call missing from saved generated C++");
      window.grab().save("blocks-mainwindow-dark.png");window.openProject(path);
      auto *reopenWait=new QTimer(&app);reopenWait->setInterval(40);
      QObject::connect(reopenWait,&QTimer::timeout,[&,reopenWait]{
@@ -183,7 +174,7 @@ int main(int argc,char **argv){
           auto *picker=new QTimer(&app);picker->setInterval(80);
           QObject::connect(picker,&QTimer::timeout,[&,picker]{for(auto *widget:QApplication::topLevelWidgets())if(auto *dialog=qobject_cast<QFileDialog*>(widget)){if(!dialog->isVisible())continue;dialog->setDirectory(temp.path());dialog->selectFile("program.cpp");QPointer<QFileDialog> safe(dialog);QTimer::singleShot(200,[safe]{if(safe){qInfo()<<"EXPORT SELECT"<<safe->selectedFiles();QMetaObject::invokeMethod(safe,"accept",Qt::DirectConnection);}});picker->stop();break;}});
           picker->start();page->runJavaScript("RoboMostEditor.action('exportCpp');");
-          auto *exportWait=new QTimer(&app);exportWait->setInterval(100);QObject::connect(exportWait,&QTimer::timeout,[&,exportWait]{QFile exported(temp.filePath("program.cpp"));if(!exported.exists())return;exportWait->stop();if(!exported.open(QIODevice::ReadOnly)||!exported.readAll().contains("SetMotorSpeed(::LEFT_DRIVE, 47.0)"))qFatal("Native C++ export failed");invalidInactiveBlocks();});exportWait->start();
+          auto *exportWait=new QTimer(&app);exportWait->setInterval(100);QObject::connect(exportWait,&QTimer::timeout,[&,exportWait]{QFile exported(temp.filePath("program.cpp"));if(!exported.exists())return;exportWait->stop();if(!exported.open(QIODevice::ReadOnly)||!exported.readAll().contains("SetMotorSpeedPair(::LEFT_DRIVE, rm_firstSpeed, ::C, rm_secondSpeed)"))qFatal("Native C++ export failed");invalidInactiveBlocks();});exportWait->start();
          });
         });
        });

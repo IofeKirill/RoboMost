@@ -224,6 +224,22 @@ int main(int argc, char **argv) {
     check(!error.isEmpty(), "zeroacceleration rejected");
     check(world.snapshot()["screenWidth"].toInt() == 5 && world.snapshot()["screenHeight"].toInt() == 5,
           "SPIKEdisplaymetadata fivebyfive");
+
+    robot["leftPort"] = QString();
+    robot["rightPort"] = QString();
+    robot["motorTypes"] = QJsonObject{{"A", "large"}, {"B", "none"}, {"C", "none"}};
+    auto otherSensors = robot["sensors"].toArray();
+    otherSensors.removeAt(0);
+    robot["sensors"] = otherSensors;
+    medium["robots"] = QJsonArray{robot};
+    check(world.loadScene(medium, &error), qPrintable(error));
+    call(world, "motor.run", {0, 360});
+    advance(world, .5);
+    check(call(world, "motor.relative_position", {0}).toDouble() > 150,
+          "an auxiliary motor on A can run with both wheel roles empty");
+    check(world.robotConfig(0)["leftPort"].toString("missing").isEmpty() &&
+          world.robotConfig(0)["rightPort"].toString("missing").isEmpty(),
+          "loading a scene preserves both unassigned wheel roles");
     // An NXT page buffer is a separate native controller protocol.
     auto nxt = World::defaultScene("empty");
     auto nxtr = nxt["robots"].toArray()[0].toObject();

@@ -283,7 +283,7 @@ int main(int argc, char **argv) {
         QFile catalogueFile(cataloguePath);
         check(catalogueFile.open(QIODevice::ReadOnly), "shipping ZMROBO command catalogue opens");
         const auto catalogue = QJsonDocument::fromJson(catalogueFile.readAll()).array();
-        check(catalogue.size() == 169, "all remaining shipping ZMROBO command records are tested");
+        check(catalogue.size() == 181, "all remaining shipping ZMROBO command records are tested");
         for (const auto &value : catalogue) {
             const auto command = value.toObject();
             check(!command["controllers"].toArray().contains("H") &&

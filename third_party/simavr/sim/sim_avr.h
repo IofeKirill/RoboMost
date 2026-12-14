@@ -233,6 +233,18 @@ typedef struct avr_t {
 	 */
 	void (*sleep)(struct avr_t * avr, avr_cycle_count_t howLong);
 
+	// Optional device-specific sleep mode controller.
+	avr_io_addr_t sleep_register;
+	uint8_t sleep_mode;
+	avr_io_addr_t sleep_bod_register;
+	uint8_t sleep_bod_disabled;
+	avr_cycle_count_t (*sleep_startup)(struct avr_t * avr, uint8_t mode);
+	avr_cycle_count_t wake_cycle;
+	uint8_t interrupt_entry_cycles;
+	avr_cycle_count_t interrupt_entry_end;
+	int (*sleep_can_wake)(struct avr_t * avr, const avr_int_vector_t * vector);
+	void (*sleep_gate)(struct avr_t * avr, int sleeping);
+
 	/*!
 	 * Every IRQs will be stored in this pool. It is not
 	 * mandatory (yet) but will allow listing IRQs and their connections
@@ -263,6 +275,10 @@ typedef struct avr_t {
 	 * allow support for bootloaders
 	 */
 	avr_flashaddr_t	reset_pc;
+	avr_flashaddr_t	interrupt_vector_base;
+	uint8_t interrupt_vector_hold;
+	avr_cycle_count_t flash_stall_until;
+	struct avr_flash_t *flash_controller;
 
 	/*
 	 * callback when specific IO registers are read/written.
@@ -284,6 +300,10 @@ typedef struct avr_t {
 			avr_io_write_t c;
 		} w;
 	} io[MAX_IOs];
+
+	// Action bits in the 32 I/O registers addressable by SBI and CBI.
+	// A read-back one must not be written to these bits by a neighboring bit write.
+	uint8_t io_write_one_mask[32];
 
 	/*
 	 * This block allows sharing of the IO write/read on addresses between
@@ -464,6 +484,8 @@ avr_global_logger_get(void);
 void avr_callback_sleep_gdb(avr_t * avr, avr_cycle_count_t howLong);
 void avr_callback_run_gdb(avr_t * avr);
 void avr_callback_sleep_raw(avr_t * avr, avr_cycle_count_t howLong);
+void avr_enter_sleep(avr_t * avr);
+void avr_wake_on_interrupt(avr_t * avr, const avr_int_vector_t * vector);
 void avr_callback_run_raw(avr_t * avr);
 
 /**

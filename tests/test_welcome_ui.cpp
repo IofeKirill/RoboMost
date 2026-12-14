@@ -1,5 +1,6 @@
 #include <QtWidgets>
 #include <QtNetwork>
+#include <QTextBlock>
 #include <iostream>
 #include <cmath>
 #include <stdexcept>
@@ -27,7 +28,7 @@ int main(int argc, char **argv) {
     QCoreApplication::setAttribute(Qt::AA_ShareOpenGLContexts);
     QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
     QApplication app(argc, argv);
-    QCoreApplication::setApplicationVersion("0.2.1");
+    QCoreApplication::setApplicationVersion("1.0.0");
     QTemporaryDir temporary;
     QCoreApplication::setOrganizationName("RoboMostTests");
     QCoreApplication::setApplicationName("WelcomeUI");
@@ -50,13 +51,13 @@ int main(int argc, char **argv) {
         auto *body = window.findChild<QWidget *>("homeContent");
         auto *modes = window.findChild<QWidget *>("homeModes");
         check(home && home->isVisible() && body && modes, "Home is the active page");
-        check(body->width() <= 1200 && body->width() >= 1062,
+        check(body->width() <= 1364 && body->width() >= 1062,
               "Wide home has a bounded content width for three mode cards");
         const auto horizontalCentre = body->mapTo(home, body->rect().center()).x();
         check(std::abs(horizontalCentre - home->rect().center().x()) <= 10,
               "Home content is horizontally balanced in a wide window");
         auto *version = window.findChild<QLabel *>("homeVersion");
-        check(version && version->text() == "0.2.1", "Home version follows the application version");
+        check(version && version->text() == QCoreApplication::applicationVersion(), "Home version follows the application version");
         for (const auto &name : {"homeNewProject", "homeOpenProject", "homeOpenProgram"}) {
             auto *button = window.findChild<QPushButton *>(name);
             check(button && button->isVisible() && !button->accessibleName().isEmpty(),
@@ -65,8 +66,8 @@ int main(int argc, char **argv) {
                   button->mapTo(home, QPoint()).y() < modes->mapTo(home, QPoint()).y(),
                   "File actions have icons and appear above the modes");
         }
-        const auto modeNames = {"homeCreateProject", "homeZMROBO", "homeArduinoCircuits",
-                                "homeCreateField", "homeOpen3D", "homeSchematicEditor"};
+        const auto modeNames = {"homeCreateProject", "homeZMROBO", "homeVexIQ",
+                                "homeArduinoCircuits", "homeCreateField", "homeOpen3D", "homeWaterPolygons"};
         QList<QPoint> positions;
         QSet<QByteArray> symbols;
         for (const auto &name : modeNames) {
@@ -89,7 +90,7 @@ int main(int argc, char **argv) {
             check(pixmap.save(&buffer, "PNG"), "Each mode icon has visible graphics");
             symbols.insert(pixels);
         }
-        check(symbols.size() == 6, "The six mode icons have distinct shapes");
+        check(symbols.size() == 7, "The seven mode icons have distinct shapes");
         check(positions[0].y() == positions[2].y() && positions[3].y() > positions[0].y(),
               "The wide home arranges mode cards three per row");
         bool recent = false, controller = false, fullPath = false;
@@ -98,8 +99,8 @@ int main(int argc, char **argv) {
             check(button->property("projectPath").toString() == path && button->height() < 100,
                   "A recent project keeps its file identity in a compact row");
             for (auto *label : button->findChildren<QLabel *>()) {
-                controller |= label->text() == "E6";
-                fullPath |= label->toolTip() == QDir::toNativeSeparators(QFileInfo(path).absoluteFilePath());
+                controller |= button->accessibleDescription().contains("E6");
+                fullPath |= button->toolTip().contains(QDir::toNativeSeparators(QFileInfo(path).absoluteFilePath()));
             }
         }
         check(recent && controller && fullPath, "Recent projects expose their controller and full path");
@@ -116,54 +117,62 @@ int main(int argc, char **argv) {
         const auto screenshots = QString::fromLocal8Bit(qgetenv("STUDIO_TEST_SCREENSHOTS"));
         if (!screenshots.isEmpty()) {
             QDir().mkpath(screenshots);
-            check(window.grab().save(QDir(screenshots).filePath("welcome-dark-021.png")), "Actual dark welcome screenshot saves");
+            check(window.grab().save(QDir(screenshots).filePath("welcome-dark-100.png")), "Actual dark welcome screenshot saves");
         }
-        window.findChild<QPushButton *>("homeTheme")->click(); paint();
-        check(window.findChild<QPushButton *>("homeTheme")->text() == "Тёмная тема",
-              "Theme switching rebuilds the welcome page with its new palette");
+        auto *theme = window.findChild<QPushButton *>("homeTheme");
+        check(theme && theme->menu() && !theme->menu()->actions().isEmpty(), "Appearance menu is available on Home");
+        window.setTheme(true); paint();
+        check(QSettings().value("ui/theme").toString()=="light", "The light theme is persisted");
         if (!screenshots.isEmpty())
-            check(window.grab().save(QDir(screenshots).filePath("welcome-light-021.png")), "Actual light welcome screenshot saves");
+            check(window.grab().save(QDir(screenshots).filePath("welcome-light-100.png")), "Actual light welcome screenshot saves");
         window.resize(1120, 900); paint();
         auto *compactModes = window.findChild<QWidget *>("homeModes");
-        auto *firstMode = compactModes->findChild<QPushButton *>("homeCreateProject");
-        auto *secondMode = compactModes->findChild<QPushButton *>("homeZMROBO");
-        auto *thirdMode = compactModes->findChild<QPushButton *>("homeArduinoCircuits");
-        check(firstMode->y() == secondMode->y() && thirdMode->y() > firstMode->y(),
-              "The home fits two mode cards per row at the minimum window width");
+        auto checkGrid = [&] {
+            QList<QRect> occupied;
+            for (const auto &name: modeNames) {
+                auto *button = compactModes->findChild<QPushButton *>(name);
+                check(button && button->isVisible() && button->width()>0 && button->height()>0 &&
+                      compactModes->rect().contains(button->geometry()), "Every mode fits the grid");
+                for (const auto &rect: occupied) check(!rect.intersects(button->geometry()), "Mode cards do not overlap");
+                occupied.append(button->geometry());
+            }
+            return occupied;
+        };
+        const auto normal = checkGrid();
         window.setMinimumWidth(0);
         window.resize(740, 900); paint();
-        check(firstMode->y() < secondMode->y() && secondMode->y() < thirdMode->y(),
-              "The compact home stacks all mode cards in a single column");
+        const auto compact = checkGrid();
+        check(compact[0].width() <= normal[0].width() || compact[2].top()>compact[0].top(), "Card size or row count adapts to a narrow window");
         auto *scroll = window.findChild<QScrollArea *>("homeScroll");
         check(scroll && scroll->horizontalScrollBar()->maximum() == 0,
               "The compact home fits horizontally without sideways scrolling");
         if (!screenshots.isEmpty())
-            check(window.grab().save(QDir(screenshots).filePath("welcome-compact-021.png")), "Actual compact welcome screenshot saves");
+            check(window.grab().save(QDir(screenshots).filePath("welcome-compact-100.png")), "Actual compact welcome screenshot saves");
         window.resize(1460, 900); paint();
-        check(firstMode->y() == thirdMode->y(),
+        const auto wide = checkGrid();
+        check(wide[0].y() == wide[2].y(),
               "Expanding the window restores three mode cards per row");
         QSettings().setValue("projects/recent", QStringList{missingPath, codePath});
         window.refreshWelcome(); paint();
         check(!window.findChild<QPushButton *>("homeExampleProject") && !window.findChild<QWidget *>("homeRecentPane"),
               "Home with no recent projects has no example button or empty recent-projects section");
-        bool hardwareNoticeWorks = false;
+        bool spikeProfileWorks = false;
         QTimer::singleShot(0, &window, [&] {
             auto *dialog = window.findChild<QDialog *>("projectLanguageDialog");
             if (!dialog) return;
-            const auto *notice = dialog->findChild<QLabel *>("projectHardwareTestNotice");
+            auto *profile = dialog->findChild<QComboBox *>("projectSpikeProfile");
             auto *controllerChoice = dialog->findChild<QComboBox *>("projectController");
-            if (notice && controllerChoice) {
-                hardwareNoticeWorks = notice->isHidden();
+            if (profile && controllerChoice) {
+                spikeProfileWorks = true;
                 for (const auto &id : QStringList{"NXT", "SPIKE", "EV3", "E6"}) {
                     controllerChoice->setCurrentIndex(controllerChoice->findData(id));
-                    const bool requiresNotice = id == "NXT" || id == "SPIKE";
-                    hardwareNoticeWorks &= notice->isVisible() == requiresNotice;
+                    spikeProfileWorks &= controllerChoice->currentData()==id && profile->isVisible() == (id=="SPIKE");
                 }
             }
             dialog->reject();
         });
         window.findChild<QPushButton *>("homeNewProject")->click();
-        check(hardwareNoticeWorks, "Real robot test status is visible when choosing NXT or SPIKE");
+        check(spikeProfileWorks, "SPIKE profiles are offered only for SPIKE");
         auto *openProgram = window.findChild<QPushButton *>("workspaceOpenProgram");
         auto *homeButton = window.findChild<QPushButton *>("workspaceHomeButton");
         auto *newProject = window.findChild<QPushButton *>("workspaceNewProject");

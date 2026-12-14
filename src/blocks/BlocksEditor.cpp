@@ -1,5 +1,11 @@
 #include "../app/ApplicationPaths.h"
 #include "BlocksEditor.h"
+#include "../app/EV3VisualCode.h"
+#include "../app/E6CProgram.h"
+#include "../app/ControllerProfile.h"
+#include "../app/Localization.h"
+#include "../app/ProgramDevices.h"
+#include "../app/UserPaths.h"
 #include "BlocksWebView.h"
 #include "app/OwnershipNotice.h"
 #include <QCoreApplication>
@@ -7,16 +13,24 @@
 #include <QClipboard>
 #include <QDir>
 #include <QEventLoop>
+#include <QFileDialog>
+#include <QFile>
 #include <QFileInfo>
+#include <QInputDialog>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QLabel>
+#include <QLockFile>
+#include <QMessageBox>
 #include <QMimeData>
 #include <QPushButton>
 #include <QRegularExpression>
+#include <QSaveFile>
 #include <QShowEvent>
+#include <QScopedPointer>
 #include <QScopedValueRollback>
 #include <QStackedLayout>
+#include <QStandardPaths>
 #include <QTimer>
 #include <QUuid>
 #include <QUrlQuery>
@@ -36,6 +50,7 @@ QString documentName(const QJsonObject &project) {
     const auto controller=project.value("controller").toString();
     if(controller=="SPIKE")return QStringLiteral("spike.html");
     if(controller=="NXT")return QStringLiteral("nxt.html");
+    if (VexIQ::isController(controller)) return QStringLiteral("vex.html");
     return zmroboController(controller) ? QStringLiteral("zmrobo.html") : QStringLiteral("index.html");
 }
 QStringList stringList(const QJsonValue &value) {
@@ -69,17 +84,17 @@ BlocksEditor::BlocksEditor(QWidget *parent) : QWidget(parent), m_project(emptyPr
     m_statusPage = new QWidget(this);
     auto *layout = new QVBoxLayout(m_statusPage);
     layout->addStretch();
-    auto *title = new QLabel("Блочный редактор", m_statusPage);
+    auto *title = new QLabel(studio::Localization::text("Блочный редактор"), m_statusPage);
     title->setAlignment(Qt::AlignCenter);
     title->setStyleSheet("font-size:24px;font-weight:600");
     layout->addWidget(title);
-    m_status = new QLabel("Открываем программу из блоков…", m_statusPage);
+    m_status = new QLabel(studio::Localization::text("Открываем программу из блоков…"), m_statusPage);
     m_status->setObjectName("blocksStatus");
     m_status->setWordWrap(true);
     m_status->setAlignment(Qt::AlignCenter);
     m_status->setTextInteractionFlags(Qt::TextSelectableByMouse);
     layout->addWidget(m_status);
-    auto *retry = new QPushButton("Повторить", m_statusPage);
+    auto *retry = new QPushButton(studio::Localization::text("Повторить"), m_statusPage);
     retry->setObjectName("blocksRetry");
     retry->setMaximumWidth(180);
     connect(retry, &QPushButton::clicked, this, &BlocksEditor::reload);
@@ -96,41 +111,49 @@ BlocksEditor::BlocksEditor(QWidget *parent) : QWidget(parent), m_project(emptyPr
     m_startTimer->setSingleShot(true);
     connect(m_startTimer, &QTimer::timeout, this, [this] {
         if (m_active && m_started && m_loadingProject)
-            showFailure("Не удалось открыть блоки текущей программы за 30 секунд. Нажми «Повторить» ниже.");
+            showFailure(studio::Localization::text("Не удалось открыть блоки текущей программы за 30 секунд. Нажми «Повторить» ниже."));
     });
 }
 
 QJsonObject BlocksEditor::emptyProject(const QString &controller) {
     const bool zmrobo = zmroboController(controller);
-    return {{"format", "robomost-blocks"}, {"version", 1}, {"platform", zmrobo ? "zmrobo" : "ev3"},
+    return {{"format", "robomost-blocks"}, {"version", 1}, {"platform", zmrobo ? "zmrobo" : VexIQ::isController(controller) ? "vex" : "ev3"},
             {"language", zmrobo || controller == "SPIKE" ? "python" : controller == "NXT" ? "nxc" : "cpp"}, {"controller", controller},
             {"workspace", QJsonObject{{"xml", "<xml xmlns=\"http://www.w3.org/1999/xhtml\"><block type=\"rc_start\" x=\"45\" y=\"55\"><field name=\"TASK\">1</field></block></xml>"}}}};
 }
 
-QJsonObject BlocksEditor::emptyDiagram(const QString &controller) {
+QJsonObject BlocksEditor::emptyDiagram(const QString &controller, const QString &spikeProfile) {
     if (!VisualProgram::supportsDiagram(controller)) return {};
-    const bool zmrobo = controller != "EV3";
+    const bool zmrobo = zmroboController(controller);
+    const bool spike = controller == "SPIKE";
     const QJsonArray nodes{
         QJsonObject{{"id", "start"}, {"kind", "start"}, {"x", 96}, {"y", 120}, {"fields", QJsonObject{}}},
         QJsonObject{{"id", "end"}, {"kind", "end"}, {"x", 240}, {"y", 120}, {"fields", QJsonObject{}}},
     };
     const QJsonArray edges{QJsonObject{{"id", "entry"}, {"from", "start"}, {"to", "end"}, {"output", "next"}}};
-    return {{"format", "robomost-diagram"}, {"version", 1}, {"platform", zmrobo ? "zmrobo" : "ev3"},
-            {"language", zmrobo ? "python" : "cpp"}, {"controller", controller},
-            {"main", QJsonObject{{"nodes", nodes}, {"edges", edges}}},
-            {"functions", QJsonArray{}}, {"tasks", QJsonArray{}}};
+    QJsonObject project{{"format", "robomost-diagram"}, {"version", 1}, {"platform", zmrobo ? "zmrobo" : VexIQ::isController(controller) ? "vex" : "ev3"},
+                        {"language", zmrobo || spike ? "python" : "cpp"}, {"controller", controller},
+                        {"main", QJsonObject{{"nodes", nodes}, {"edges", edges}}},
+                        {"functions", QJsonArray{}}, {"tasks", QJsonArray{}}};
+    if (spike) project["spikeProfile"] = VisualProgram::validSpikeProfile(spikeProfile) ? spikeProfile : QStringLiteral("lego-prime");
+    return project;
 }
 
 bool BlocksEditor::validateProject(const QJsonObject &project, QString *error) {
     QString reason;
     const auto format = project.value("format").toString();
     const auto controller = project.value("controller").toString();
+    const bool vex = VexIQ::isController(controller);
+    const auto selection = project.value("codeLanguage").toString("cpp");
+    const bool vexLanguage = !vex || (selection == "cpp" || (controller == "IQ2" && selection == "python"));
     if (format == "robomost-diagram") {
-        const bool zmrobo = controller != "EV3";
+        const bool zmrobo = zmroboController(controller);
+        const bool spike = controller == "SPIKE";
         const auto graph = project.value("main").toObject();
         if (project.value("version").toInt() != 1 || !VisualProgram::supportsDiagram(controller) ||
-            project.value("platform") != (zmrobo ? "zmrobo" : "ev3") ||
-            project.value("language") != (zmrobo ? "python" : "cpp") ||
+            project.value("platform") != (zmrobo ? "zmrobo" : vex ? "vex" : "ev3") || !vexLanguage ||
+            project.value("language") != (zmrobo || spike ? "python" : "cpp") ||
+            (spike && !VisualProgram::validSpikeProfile(project.value("spikeProfile").toString())) ||
             !graph.value("nodes").isArray() || !graph.value("edges").isArray() ||
             !project.value("functions").isArray() ||
             (project.contains("tasks") && !project.value("tasks").isArray())) {
@@ -147,6 +170,7 @@ bool BlocksEditor::validateProject(const QJsonObject &project, QString *error) {
     const bool zmrobo = zmroboController(controller);
     const bool platformMatches = zmrobo
         ? project.value("platform").toString() == "zmrobo" || format == "zmrobo-blocks"
+        : vex ? project.value("platform") == "vex" && project.value("language") == "cpp" && vexLanguage
         : QStringList{QStringLiteral("EV3"), QStringLiteral("NXT"), QStringLiteral("SPIKE")}.contains(controller) &&
           QStringList{QStringLiteral("ev3"), QStringLiteral("lego")}.contains(project.value("platform").toString("ev3"));
     if (controller == QStringLiteral("H"))
@@ -265,6 +289,14 @@ void BlocksEditor::setProgramPortNames(const QJsonObject &names) {
     emit workspaceChanged();
 }
 
+void BlocksEditor::setDeviceConfiguration(const QJsonObject &configuration) {
+    const auto devices = ProgramDevices::extract(configuration);
+    if (m_project.value("deviceConfiguration") == devices) return;
+    m_project["deviceConfiguration"] = devices;
+    if (m_active && m_transportReady) m_view->send({{"type", "ports"}, {"robot", robotForGenerator()}});
+    emit workspaceChanged();
+}
+
 void BlocksEditor::setInitialSensorModes(const QJsonObject &modes) {
     if (VisualProgram::kind(m_project) != "diagram" || m_project.value("controller") != "EV3" ||
         m_project.value("initialSensorModes").toObject() == modes) return;
@@ -275,7 +307,28 @@ void BlocksEditor::setInitialSensorModes(const QJsonObject &modes) {
 
 QJsonObject BlocksEditor::robotForGenerator() const {
     auto robot = m_robot;
+    if (robot.isEmpty() && m_project.value("deviceConfiguration").isObject()) {
+        const auto devices = m_project.value("deviceConfiguration").toObject();
+        robot = {{"controller", m_project.value("controller")}, {"platform", m_project.value("platform")}};
+        robot = ProgramDevices::apply(robot, devices);
+    }
     if (m_project.contains("initialSensorModes")) robot["programInitialSensorModes"] = m_project.value("initialSensorModes");
+    if (VisualProgram::kind(m_project) == "diagram" && m_project.value("controller") == "SPIKE" &&
+        m_project.value("spikeProfile").toString().startsWith("pybricks-")) {
+        static const auto commands = [] {
+            const QString suffix = QStringLiteral("/resources/spike/commands-pybricks.json");
+            QStringList candidates{ApplicationPaths::dataDirectory() + suffix};
+#ifdef STUDIO_SOURCE_DIR
+            candidates.append(QString::fromUtf8(STUDIO_SOURCE_DIR) + suffix);
+#endif
+            for (const auto &path : candidates) {
+                QFile input(path);
+                if (input.open(QIODevice::ReadOnly)) return QJsonDocument::fromJson(input.readAll()).array();
+            }
+            return QJsonArray{};
+        }();
+        robot["spikeCommands"] = commands;
+    }
     if (!m_project.contains("portNames")) return robot;
     const auto names = m_project.value("portNames").toObject();
     auto motors = names.value("motorNames").toObject();
@@ -298,7 +351,7 @@ void BlocksEditor::setDeviceConnected(bool connected, const QString &name) {
     m_connected = connected;
     m_deviceName = name;
     if (m_active && m_transportReady) m_view->send({{"type", "connection"}, {"connected", connected}, {"name", name},
-        {"available", m_project["controller"] == "SPIKE" && m_robot["spikeModel"] != "Essential" && m_robot["spikeFirmware"] != "pybricks"}});
+        {"available", (m_project["controller"] == "IQ2" || (m_project["controller"] == "SPIKE" && m_robot["spikeModel"] != "Essential" && m_robot["spikeFirmware"] != "pybricks"))}});
 }
 void BlocksEditor::setBusy(bool busy, const QString &text) {
     m_busy = busy;
@@ -306,6 +359,28 @@ void BlocksEditor::setBusy(bool busy, const QString &text) {
     if (m_active && m_transportReady) m_view->send({{"type", "busy"}, {"busy", busy}, {"text", text}});
 }
 QString BlocksEditor::cppSource() const { return m_code; }
+QJsonObject BlocksEditor::ev3Configuration() const {
+    auto robot = robotForGenerator();
+    robot["controller"] = "EV3";
+    return ProgramDevices::apply(robot, m_project.value("deviceConfiguration").toObject());
+}
+
+QString BlocksEditor::ev3Source(const QString &language, QString *error) const {
+    if (m_project.value("controller") != "EV3") return {};
+    if (!m_errors.isEmpty()) {
+        if (error) *error = m_errors.join('\n');
+        return {};
+    }
+    return EV3VisualCode::generate(m_code, ev3Configuration(), language, error);
+}
+QString BlocksEditor::e6CSource(QString *error) const {
+    if (!ControllerProfile::zmDevice(m_project.value("controller").toString())) return {};
+    if (!m_errors.isEmpty()) {
+        if (error) *error = m_errors.join('\n');
+        return {};
+    }
+    return E6CProgram::convert(m_code, error, m_project.value("controller").toString());
+}
 QStringList BlocksEditor::errors() const { return m_errors; }
 bool BlocksEditor::isReady() const { return m_ready; }
 bool BlocksEditor::flush(QString *error, int timeoutMs) {
@@ -339,7 +414,7 @@ bool BlocksEditor::flush(QString *error, int timeoutMs) {
     return received;
 }
 
-QString BlocksEditor::assetDirectory() const {
+QString BlocksEditor::assetDirectory() {
     QStringList candidates{ApplicationPaths::dataDirectory() + "/resources/blocks"};
 #ifdef STUDIO_SOURCE_DIR
     candidates.append(QString::fromUtf8(STUDIO_SOURCE_DIR) + "/resources/blocks");
@@ -390,13 +465,13 @@ void BlocksEditor::reload() {
     m_loadingProject = true;
     ++m_revision;
     const bool diagram = VisualProgram::kind(m_project) == "diagram";
-    m_status->setText(diagram ? "Открываем блок-схему…" : "Открываем программу из блоков…");
+    m_status->setText(diagram ? studio::Localization::text("Открываем блок-схему…") : studio::Localization::text("Открываем программу из блоков…"));
     m_startTimer->start(30000);
     m_stack->setCurrentWidget(m_statusPage);
     const auto assets = assetDirectory();
     if (assets.isEmpty() || (diagram && !QFileInfo::exists(assets + "/diagram.html"))) {
-        showFailure(diagram ? "Не найдены файлы редактора блок-схем. Распакуй обновление целиком с папкой resources."
-                            : "Не найдены файлы блочного редактора. Распакуй обновление целиком с папкой resources.");
+        showFailure(diagram ? studio::Localization::text("Не найдены файлы редактора блок-схем. Распакуй обновление целиком с папкой resources.")
+                            : studio::Localization::text("Не найдены файлы блочного редактора. Распакуй обновление целиком с папкой resources."));
         return;
     }
     // A hidden native child can initialize its browser while the status page is
@@ -409,6 +484,8 @@ void BlocksEditor::reload() {
     auto url = QUrl::fromLocalFile(assets + "/" + m_document);
     QUrlQuery query;
     query.addQueryItem(QStringLiteral("robomostSession"), m_documentSession);
+    if (VexIQ::isController(m_project.value("controller").toString()))
+        query.addQueryItem(QStringLiteral("vexController"), m_project.value("controller").toString());
     if (property("scene3D").toBool()) query.addQueryItem(QStringLiteral("scene"), QStringLiteral("3d"));
     url.setQuery(query);
     m_view->load(url);
@@ -432,7 +509,7 @@ void BlocksEditor::synchronize() {
                   {"scene3D", property("scene3D").toBool()},
                   {"dark", m_dark}, {"blue", m_blueAccent}, {"revision", QString::number(m_revision)}});
     m_view->send({{"type", "connection"}, {"connected", m_connected}, {"name", m_deviceName},
-        {"available", m_project["controller"] == "SPIKE" && m_robot["spikeModel"] != "Essential" && m_robot["spikeFirmware"] != "pybricks"}});
+        {"available", (m_project["controller"] == "IQ2" || (m_project["controller"] == "SPIKE" && m_robot["spikeModel"] != "Essential" && m_robot["spikeFirmware"] != "pybricks"))}});
     m_view->send({{"type", "busy"}, {"busy", m_busy}, {"text", m_busyText}});
 }
 void BlocksEditor::requestAction(const QString &action) {
@@ -451,6 +528,96 @@ void BlocksEditor::requestAction(const QString &action) {
 void BlocksEditor::requestCompile() { requestAction("compile"); }
 void BlocksEditor::requestUpload() { requestAction("upload"); }
 void BlocksEditor::requestOpen2D() { requestAction("open2d"); }
+
+void BlocksEditor::transferSubprogram(const QString &action, const QJsonObject &subprogram, quint64 revision) {
+    const bool saving = action == "saveSubprogramLibrary" || action == "saveSubprogramFile";
+    const bool library = action == "saveSubprogramLibrary" || action == "loadSubprogramLibrary";
+    if (!saving && !library && action != "loadSubprogramFile") return;
+    const auto title = Localization::text("Подпрограммы");
+    const auto extension = QStringLiteral(".rmsub");
+    const auto filter = Localization::text("Подпрограмма RoboMost (*.rmsub)");
+    const auto platform = m_project.value("platform").toString();
+    const QDir directory(QDir(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation))
+                             .filePath("subprograms/" + platform));
+    const auto validPackage = [](const QJsonObject &object) {
+        return object.value("format") == "robomost-diagram-subprogram" &&
+               object.value("version").toInt() == 1 && object.value("functions").isArray() &&
+               object.value("tasks").isArray() && !object.value("name").toString().isEmpty();
+    };
+
+    QString path;
+    if (saving) {
+        const auto bytes = QJsonDocument(subprogram).toJson(QJsonDocument::Compact);
+        if (!validPackage(subprogram) || subprogram.value("platform") != platform || bytes.size() > maxProjectBytes) {
+            emit errorOccurred(Localization::text("Подпрограмма не помещается в файл .rmsub или имеет неверный формат."));
+            return;
+        }
+        const auto filename = UserPaths::safeFileName(subprogram.value("name").toString()) + extension;
+        QScopedPointer<QLockFile> lock;
+        if (library) {
+            if (!QDir().mkpath(directory.absolutePath())) {
+                emit errorOccurred(Localization::text("Не удалось создать папку библиотеки подпрограмм."));
+                return;
+            }
+            path = directory.filePath(filename);
+            lock.reset(new QLockFile(path + ".lock"));
+            if (!lock->tryLock()) {
+                emit errorOccurred(Localization::text("Эту запись библиотеки сейчас сохраняет другое окно."));
+                return;
+            }
+            if (QFileInfo::exists(path) &&
+                QMessageBox::question(this, title, Localization::text("Заменить подпрограмму «%1» в библиотеке?")
+                                      .arg(subprogram.value("name").toString()), QMessageBox::Yes | QMessageBox::No,
+                                      QMessageBox::No) != QMessageBox::Yes) return;
+        } else {
+            QFileDialog dialog(this, Localization::text("Сохранить в файл"), UserPaths::programSuggestion(filename), filter);
+            dialog.setAcceptMode(QFileDialog::AcceptSave);
+            dialog.setDefaultSuffix(extension.mid(1));
+            if (dialog.exec() != QDialog::Accepted) return;
+            path = dialog.selectedFiles().value(0);
+        }
+        if (path.isEmpty() || !m_ready || m_revision != revision) return;
+        QSaveFile file(path);
+        if (!file.open(QIODevice::WriteOnly) || file.write(bytes) != bytes.size() || !file.commit()) {
+            emit errorOccurred(Localization::text("Не удалось сохранить подпрограмму. %1").arg(file.errorString()));
+            return;
+        }
+        m_view->send({{"type", "diagram-subprogram-status"}, {"revision", QString::number(revision)},
+                      {"text", Localization::text("Подпрограмма сохранена.")}});
+        return;
+    }
+
+    if (library) {
+        const auto files = directory.entryList({"*" + extension}, QDir::Files | QDir::Readable, QDir::Name);
+        if (files.isEmpty()) {
+            QMessageBox::information(this, title, Localization::text("Библиотека подпрограмм для этой платформы пуста."));
+            return;
+        }
+        QStringList names;
+        for (const auto &file : files) names.append(QFileInfo(file).completeBaseName());
+        bool accepted = false;
+        const auto name = QInputDialog::getItem(this, Localization::text("Загрузить из библиотеки"),
+                                               Localization::text("Подпрограмма"), names, 0, false, &accepted);
+        if (!accepted) return;
+        path = directory.filePath(files.value(names.indexOf(name)));
+    } else {
+        path = QFileDialog::getOpenFileName(this, Localization::text("Загрузить из файла"),
+                                            UserPaths::programDirectory(), filter);
+    }
+    if (path.isEmpty() || !m_ready || m_revision != revision) return;
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) {
+        emit errorOccurred(Localization::text("Не удалось прочитать подпрограмму. %1").arg(file.errorString()));
+        return;
+    }
+    const auto bytes = file.read(maxProjectBytes + 1);
+    const auto object = bytes.size() <= maxProjectBytes ? QJsonDocument::fromJson(bytes).object() : QJsonObject{};
+    if (!validPackage(object)) {
+        emit errorOccurred(Localization::text("Выбери корректный файл подпрограммы RoboMost (.rmsub)."));
+        return;
+    }
+    m_view->send({{"type", "diagram-subprogram-import"}, {"revision", QString::number(revision)}, {"subprogram", object}});
+}
 
 void BlocksEditor::receive(const QJsonObject &message) {
     if (!m_active) return;
@@ -490,12 +657,21 @@ void BlocksEditor::receive(const QJsonObject &message) {
             message.value("revision").toString() != QString::number(m_revision)) return;
         const auto reported = message.value("state").toObject();
         QJsonObject state;
-        for (const auto *key : {"showGrid", "snapToGrid", "showLabels", "toggleCode", "undo", "redo"})
+        for (const auto *key : {"showGrid", "snapToGrid", "showLabels", "toggleCode", "undo", "redo", "hasSubprograms"})
             state[key] = reported.value(key).toBool();
         if (m_diagramMenuState != state) {
             m_diagramMenuState = state;
             emit diagramMenuStateChanged();
         }
+        return;
+    }
+    if (type == "diagram-subprogram-file") {
+        if (!m_ready || VisualProgram::kind(m_project) != "diagram" ||
+            message.value("revision").toString() != QString::number(m_revision)) return;
+        const auto action = message.value("action").toString();
+        const auto subprogram = message.value("subprogram").toObject();
+        const auto revision = m_revision;
+        defer([this, action, subprogram, revision] { transferSubprogram(action, subprogram, revision); });
         return;
     }
     if (type == "file" && !message.contains("project")) {
@@ -505,7 +681,42 @@ void BlocksEditor::receive(const QJsonObject &message) {
     if (type == "connect") { defer([this] { emit connectDeviceRequested(); }); return; }
     if (type == "stop") { defer([this] { emit stopRequested(); }); return; }
     if (type == "theme-toggle") { defer([this] { emit themeToggleRequested(); }); return; }
-    if (type == "copy-code") { const auto code = m_code; defer([code] { QApplication::clipboard()->setText(code); }); return; }
+    if (type == "copy-code") {
+        const auto language = message.value("language").toString();
+        const auto code = m_project.value("controller") == "EV3" && (language == "python" || language == "basic")
+            ? ev3Source(language, nullptr) : ControllerProfile::zmNative(m_project.value("controller").toString(), language)
+                  ? e6CSource(nullptr) : m_code;
+        if (!code.isEmpty()) defer([code] { QApplication::clipboard()->setText(code); });
+        return;
+    }
+    if (type == "e6-preview" || type == "e6-upload-menu") {
+        if (!m_ready || !ControllerProfile::zmDevice(m_project.value("controller").toString()) ||
+            message.value("revision").toString() != QString::number(m_revision)) return;
+        if (type == "e6-upload-menu") {
+            defer([this] { emit ev3UploadMenuRequested(); });
+        } else {
+            QString error;
+            const auto code = e6CSource(&error);
+            m_view->send({{"type", "e6-preview"}, {"source", code}, {"error", error},
+                          {"requestId", message.value("requestId")}});
+        }
+        return;
+    }
+    if (type == "ev3-preview" || type == "ev3-upload-menu") {
+        if (!m_ready || m_project.value("controller") != "EV3" ||
+            message.value("revision").toString() != QString::number(m_revision)) return;
+        if (type == "ev3-upload-menu") {
+            defer([this] { emit ev3UploadMenuRequested(); });
+        } else {
+            const auto language = message.value("language").toString();
+            if (language != "cpp" && language != "python" && language != "basic") return;
+            QString error;
+            const auto source = ev3Source(language, &error);
+            m_view->send({{"type", "ev3-preview"}, {"language", language}, {"source", source}, {"error", error},
+                          {"requestId", message.value("requestId")}});
+        }
+        return;
+    }
     if (type == "diagram-copy" || type == "diagram-paste") {
         if (!m_ready || VisualProgram::kind(m_project) != "diagram" ||
             message.value("revision").toString() != QString::number(m_revision)) return;
@@ -539,11 +750,14 @@ void BlocksEditor::receive(const QJsonObject &message) {
     auto next = message.value("project").toObject();
     // A document may publish its previous workspace while initialization is
     // being replaced. It cannot change the controller of the native program.
-    if (next.value("controller") != m_project.value("controller") || VisualProgram::kind(next) != VisualProgram::kind(m_project)) return;
+    if (next.value("controller") != m_project.value("controller") ||
+        next.value("spikeProfile") != m_project.value("spikeProfile") ||
+        VisualProgram::kind(next) != VisualProgram::kind(m_project)) return;
     const auto controller = m_robot.value("controller").toString();
     if (!controller.isEmpty() && controller != next.value("controller").toString()) return;
     QString error;
     if (m_project.contains("portNames")) next["portNames"] = m_project.value("portNames");
+    if (m_project.contains("deviceConfiguration")) next["deviceConfiguration"] = m_project.value("deviceConfiguration");
     if (m_project.contains("initialSensorModes")) next["initialSensorModes"] = m_project.value("initialSensorModes");
     if (!validateProject(next, &error)) { emit errorOccurred(error); return; }
     const auto code = message.value("code").toString();

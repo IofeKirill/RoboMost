@@ -54,6 +54,27 @@ test('EV3 palette hides literals, Watch and deprecated cards while import defini
  const {api}=register('controls.js','EV3');assert(!api.builtin.control().includes('control_RunCpp'));
 });
 
+test('EV3 file block writes text and appends the value of an encoder expression', () => {
+ const blocks = require(base + 'ev3-blocks.js');
+ const generator = require(base + 'ev3-generator.js');
+ const encoder = {type:'command', id:'GetMotorEncoder', args:[{type:'enum', enumType:'MotorPort', value:'B'}]};
+ const addTwo = {type:'binary', op:'+', left:encoder, right:literal(2)};
+ const file = (value, append) => ({type:'command', id:'WriteTextFile', args:[literal('data.txt'), value, literal(append)]});
+ const result = generator.generate(program('EV3', [file(literal('encoder='), false), file(addTwo, true), file(encoder, true)]));
+ assert.deepEqual(result.errors, []);
+ assert.match(result.code, /WriteTextFile\(std::string\("data\.txt"\), std::string\("encoder="\), false\)/);
+ assert.match(result.code, /WriteTextFile\(std::string\("data\.txt"\), RoboMost::Text\([^;]+GetMotorEncoder\(::B\)[^;]+\+ 2[^;]+, true\)/);
+ assert.match(result.code, /WriteTextFile\(std::string\("data\.txt"\), RoboMost::Text\(GetMotorEncoder\(::B\)\), true\)/);
+
+ const output = block('ev3_GetMotorEncoder', {PORT:'B'});
+ const write = block('ev3_WriteTextFile', {}, {TEXT:output});
+ const read = value => blocks.toAst(value, (key, fallback) => {
+  const child = value.getInputTargetBlock(key);
+  return child ? read(child) : literal(fallback);
+ });
+ assert.deepEqual(read(write).args[1], encoder);
+});
+
 test('SmartEye uses embedded RGB controls and preserves the eight independent Python arguments',()=>{
  const {api,B}=register('zmrobo-controls.js','E6'),ref=require(base+'zmrobo-robocode-reference.json'),catalog=require(base+'zmrobo-catalog.json');
  const field=Array.from(B.fields.values())[0],colour=new field('#ff0000');colour.setValue('#001122');assert.equal(colour.getValue(),'#001122');colour.setValue('bad');assert.equal(colour.getValue(),'#001122');

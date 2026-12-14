@@ -186,7 +186,9 @@ def run(request, remainder=b''):
                 if op == 'advance':
                     pending[key] = elapsed+number(args[0],0,3600)
                     continue
-                if op in ('motor','read','set_lamp','set_light_led','light_threshold','system_time','set_bluetooth','get_bluetooth','device'):
+                if op == 'initial_cells':
+                    result = dict(w.cells)
+                elif op in ('motor','read','set_lamp','set_light_led','light_threshold','system_time','set_bluetooth','get_bluetooth','device'):
                     result = getattr(w,op)(*args)
                 else:
                     name,i,*val = args

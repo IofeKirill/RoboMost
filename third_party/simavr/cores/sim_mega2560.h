@@ -89,6 +89,7 @@ const struct mcu_t {
 	AVR_IOPORT_DECLARE(a, 'A', A),
 	.portb = {
 		.name = 'B', .r_port = PORTB, .r_ddr = DDRB, .r_pin = PINB,
+		.pud = AVR_IO_REGBIT(MCUCR, PUD),
 		.pcint = {
 			 .enable = AVR_IO_REGBIT(PCICR, PCIE0),
 			 .raised = AVR_IO_REGBIT(PCIFR, PCIF0),
@@ -98,12 +99,21 @@ const struct mcu_t {
 	},
 	AVR_IOPORT_DECLARE(c, 'C', C),
 	AVR_IOPORT_DECLARE(d, 'D', D),
-	AVR_IOPORT_DECLARE(e, 'E', E),
-	AVR_IOPORT_DECLARE(f, 'F', F),
+	.porte = {
+		.name = 'E', .r_port = PORTE, .r_ddr = DDRE, .r_pin = PINE,
+		.pud = AVR_IO_REGBIT(MCUCR, PUD),
+		.r_didr = DIDR1, .didr_mask = 0x03, .didr_shift = 2,
+	},
+	.portf = {
+		.name = 'F', .r_port = PORTF, .r_ddr = DDRF, .r_pin = PINF,
+		.pud = AVR_IO_REGBIT(MCUCR, PUD),
+		.r_didr = DIDR0, .didr_mask = 0xff,
+	},
 	AVR_IOPORT_DECLARE(g, 'G', G),
 	AVR_IOPORT_DECLARE(h, 'H', H),
 	.portj = {
 		.name = 'J', .r_port = PORTJ, .r_ddr = DDRJ, .r_pin = PINJ,
+		.pud = AVR_IO_REGBIT(MCUCR, PUD),
 		.pcint = {
 			 .enable = AVR_IO_REGBIT(PCICR, PCIE1),
 			 .raised = AVR_IO_REGBIT(PCIFR, PCIF1),
@@ -113,7 +123,11 @@ const struct mcu_t {
 		},
 		.r_pcint = PCMSK1,
 	},
-	AVR_IOPORT_DECLARE(k, 'K', K),
+	.portk = {
+		.name = 'K', .r_port = PORTK, .r_ddr = DDRK, .r_pin = PINK,
+		.pud = AVR_IO_REGBIT(MCUCR, PUD),
+		.r_didr = DIDR2, .didr_mask = 0xff,
+	},
 	AVR_IOPORT_DECLARE(l, 'L', L),
 
 	AVR_UARTX_DECLARE(0, PRR0, PRUSART0),
@@ -628,7 +642,7 @@ const struct mcu_t {
 		},
 
 	},
-	AVR_SPI_DECLARE(PRR0, PRSPI),
+	AVR_SPI_DECLARE(PRR0, PRSPI, PORTB, 0, 2, 3, 1),
 	.twi = {
 
 		.r_twcr = TWCR,

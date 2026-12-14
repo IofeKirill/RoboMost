@@ -13,6 +13,7 @@ const HOST = '127.0.0.1';
 function runEv3Program({build, source, options, robotId, nextCallId, emit, onEnd}) {
     let child, client, pending, ended = false;
     const water = options.water === true;
+    const vex = /^IQ[12]$/.test(options.controller);
     const abort = new AbortController();
     const watched = Object.create(null);
     const token = randomBytes(24).toString('hex');
@@ -66,7 +67,7 @@ function runEv3Program({build, source, options, robotId, nextCallId, emit, onEnd
                 const timer = setTimeout(() => finish(Error('3D-модель не ответила программе EV3.')), 12000);
                 timer.unref();
                 pending = {socket, id, timer, operation, args};
-                safeEmit({kind:'call', op:water ? 'water_ev3' : 'ev3', args:[operation, ...args], id,
+                safeEmit({kind:'call', op:water ? 'water_ev3' : vex ? 'vex_native' : 'ev3', args:[operation, ...args], id,
                     ...(water ? {} : {robotId})});
             }
         });

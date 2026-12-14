@@ -20,7 +20,6 @@
 namespace studio {
 namespace {
 const QByteArray Magic("ROBOMST\n", 8);
-const QByteArray LegacyMagic("IOFEPRJ\n", 8);
 constexpr quint32 Version = 1;
 constexpr qint64 MaxFileBytes = 128ll * 1024 * 1024;
 constexpr qint64 MaxTotalBytes = 128ll * 1024 * 1024;
@@ -158,9 +157,8 @@ void append64(QByteArray &out, quint64 value) {
         out.append(char((value >> shift) & 255));
 }
 
-// qUncompress's four-byte length is only a hint, not an allocation limit. This
-// small DEFLATE reader proves the exact expanded size before Qt allocates it.
-// It does not produce bytes or replace zlib: Qt still checks stream checksums.
+// Validate the exact expanded size before Qt allocates it when opening a
+// RoboMost bundle, and decode the raw stream used by imported ZIP projects.
 class Bits {
   public:
     Bits(const QByteArray &bytes, int begin, int end)
@@ -183,10 +181,12 @@ class Bits {
             throw std::runtime_error("truncated padding");
     }
 
-    void skipBytes(unsigned count) {
+    const char *readBytes(unsigned count) {
         if (bit_ % 8 || bit_ + quint64(count) * 8 > end_)
             throw std::runtime_error("truncated stored block");
+        const auto *out = bytes_.constData() + bit_ / 8;
         bit_ += quint64(count) * 8;
+        return out;
     }
 
     bool atEnd() const {
@@ -260,14 +260,9 @@ class Huffman {
     std::vector<Node> nodes_;
 };
 
-bool boundedDeflate(const QByteArray &data, quint64 expected) {
-    if (data.size() < 10)
-        return false;
-    const unsigned cmf = static_cast<unsigned char>(data[4]), flg = static_cast<unsigned char>(data[5]);
-    if ((cmf & 15) != 8 || (cmf >> 4) > 7 || ((cmf << 8) | flg) % 31 || (flg & 32))
-        return false;
+bool decodeDeflate(const QByteArray &data, int begin, int end, quint64 expected, char *output = nullptr) {
     try {
-        Bits bits(data, 6, int(data.size()) - 4);
+        Bits bits(data, begin, end);
         quint64 produced = 0;
         bool final = false;
         int blocks = 0;
@@ -290,10 +285,12 @@ bool boundedDeflate(const QByteArray &data, quint64 expected) {
                 const unsigned size = bits.read(16), inverse = bits.read(16);
                 if ((size ^ inverse) != 65535)
                     return false;
-                bits.skipBytes(size);
-                produced += size;
-                if (produced > expected)
+                const auto *bytes = bits.readBytes(size);
+                if (size > expected - produced)
                     return false;
+                if (output)
+                    std::copy_n(bytes, size, output + produced);
+                produced += size;
                 continue;
             }
             if (type == 3)
@@ -348,8 +345,11 @@ bool boundedDeflate(const QByteArray &data, quint64 expected) {
             for (;;) {
                 int symbol = litTree.decode(bits);
                 if (symbol < 256) {
-                    if (++produced > expected)
+                    if (produced == expected)
                         return false;
+                    if (output)
+                        output[produced] = char(symbol);
+                    ++produced;
                 } else if (symbol == 256)
                     break;
                 else {
@@ -361,11 +361,14 @@ bool boundedDeflate(const QByteArray &data, quint64 expected) {
                     if (d < 0 || d > 29)
                         return false;
                     const unsigned offset = unsigned(distances[d]) + bits.read(distanceBits[d]);
-                    if (!offset || offset > produced)
+                    if (!offset || offset > produced || size > expected - produced)
                         return false;
+                    if (output) {
+                        // The source may overlap the destination for a repeated byte sequence.
+                        for (unsigned i = 0; i < size; ++i)
+                            output[produced + i] = output[produced + i - offset];
+                    }
                     produced += size;
-                    if (produced > expected)
-                        return false;
                 }
             }
         }
@@ -376,21 +379,44 @@ bool boundedDeflate(const QByteArray &data, quint64 expected) {
     }
 }
 
+bool boundedDeflate(const QByteArray &data, quint64 expected) {
+    if (data.size() < 10)
+        return false;
+    const unsigned cmf = static_cast<unsigned char>(data[4]), flg = static_cast<unsigned char>(data[5]);
+    if ((cmf & 15) != 8 || (cmf >> 4) > 7 || ((cmf << 8) | flg) % 31 || (flg & 32))
+        return false;
+    return decodeDeflate(data, 6, int(data.size()) - 4, expected);
+}
+
 struct Entry {
     QString path;
     QByteArray bytes;
 };
 } // namespace
 
+QByteArray ProjectBundle::inflateRawProject(const QByteArray &deflate, int expandedSize) {
+    constexpr int maxImportedProjectBytes = 2 * 1024 * 1024;
+    if (deflate.isEmpty() || deflate.size() > maxImportedProjectBytes ||
+        expandedSize <= 0 || expandedSize > maxImportedProjectBytes)
+        return {};
+    QByteArray result(expandedSize, Qt::Uninitialized);
+    if (!decodeDeflate(deflate, 0, int(deflate.size()), quint64(expandedSize), result.data()))
+        return {};
+    return result;
+}
+
 bool ProjectBundle::isBundle(const QString &path) {
     QFile file(path);
-    return file.open(QIODevice::ReadOnly) && ([&] { const auto signature = file.read(Magic.size()); return signature == Magic || signature == LegacyMagic; })();
+    return path.endsWith(".robomost", Qt::CaseInsensitive) && file.open(QIODevice::ReadOnly) &&
+           file.read(Magic.size()) == Magic;
 }
 
 bool ProjectBundle::save(const QString &bundlePath, const QJsonObject &manifest, const QString &projectDir,
                          const QStringList &relativeFiles, QString *error) {
     if (error)
         error->clear();
+    if (!bundlePath.endsWith(".robomost", Qt::CaseInsensitive))
+        return fail(error, "Это не файл проекта .robomost.");
     if (relativeFiles.size() > MaxFiles)
         return fail(error, "В одном проекте допускается не более 4096 файлов.");
     if (!paths(relativeFiles, error) || !references(manifest, relativeFiles, error))
@@ -433,7 +459,7 @@ bool ProjectBundle::save(const QString &bundlePath, const QJsonObject &manifest,
              QString::fromLatin1(QCryptographicHash::hash(bytes, QCryptographicHash::Sha256).toHex())},
             {"data", QString::fromLatin1(bytes.toBase64())}});
     }
-    const auto raw = QJsonDocument(QJsonObject{{"format", bundlePath.endsWith(".iofe", Qt::CaseInsensitive) ? "iofe-project-bundle" : "robomost-project-bundle"},
+    const auto raw = QJsonDocument(QJsonObject{{"format", "robomost-project-bundle"},
                                                {"version", 1},
                                                {"project", manifest},
                                                {"entries", entries}})
@@ -443,7 +469,7 @@ bool ProjectBundle::save(const QString &bundlePath, const QJsonObject &manifest,
     const auto compressed = qCompress(raw, 9);
     if (compressed.isEmpty())
         return fail(error, "Не удалось сжать проект.");
-    QByteArray header = bundlePath.endsWith(".iofe", Qt::CaseInsensitive) ? LegacyMagic : Magic;
+    QByteArray header = Magic;
     append32(header, Version);
     append64(header, quint64(raw.size()));
     header += QCryptographicHash::hash(raw, QCryptographicHash::Sha256);
@@ -458,13 +484,15 @@ bool ProjectBundle::open(const QString &bundlePath, const QString &destinationDi
                          QString *error) {
     if (error)
         error->clear();
+    if (!bundlePath.endsWith(".robomost", Qt::CaseInsensitive))
+        return fail(error, "Это не файл проекта .robomost.");
     QFile file(bundlePath);
     if (!file.open(QIODevice::ReadOnly))
         return fail(error, "Не удалось открыть .robomost: " + file.errorString());
     if (file.size() < HeaderBytes + 10 || file.size() > MaxBundleBytes)
         return fail(error, "Недопустимый размер файла .robomost.");
     const auto header = file.read(HeaderBytes);
-    if (header.left(8) != Magic && header.left(8) != LegacyMagic)
+    if (header.left(Magic.size()) != Magic)
         return fail(error, "Это не файл проекта .robomost.");
     const auto version = qFromBigEndian<quint32>(reinterpret_cast<const uchar *>(header.constData() + 8));
     if (version != Version)
@@ -487,7 +515,8 @@ bool ProjectBundle::open(const QString &bundlePath, const QString &destinationDi
     const auto document = QJsonDocument::fromJson(raw, &parse);
     const auto object = document.object();
     if (parse.error != QJsonParseError::NoError || !document.isObject() ||
-        (object.value("format").toString() != "iofe-project-bundle" && object.value("format").toString() != "robomost-project-bundle") || object.value("version").toInt() != 1 ||
+        object.value("format").toString() != "robomost-project-bundle" ||
+        object.value("version").toInt() != 1 ||
         !object.value("project").isObject() || !object.value("entries").isArray())
         return fail(error, "Неверное описание проекта внутри .robomost.");
     const auto values = object.value("entries").toArray();

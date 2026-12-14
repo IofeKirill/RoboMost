@@ -23,6 +23,7 @@
 #include <QDebug>
 #include <QThread>
 #include <QtEndian>
+#include <array>
 
 namespace studio {
 namespace {
@@ -333,6 +334,45 @@ QJsonObject toolSearchDirectories(const QStringList &directories) {
 // New search-directory entries invalidate memoized tool path resolution.
 QMap<QByteArray, QJsonObject> desktopToolResolutions;
 
+bool probeDesktopCompiler(const QString &compiler, const QStringList &extraFlags, const QStringList &queries,
+                          const QProcessEnvironment &environment, const QString &directory,
+                          bool parallel, QStringList *answers, QString *failedQuery) {
+    // The bundled compiler only answers independent path queries. Start a few
+    // together, with one timeout per batch, then keep their original order.
+    constexpr int maxJobs = 4;
+    const int jobs = parallel ? qBound(1, QThread::idealThreadCount(), maxJobs) : 1;
+    std::array<QProcess, maxJobs> processes;
+    for (auto &process : processes) {
+        process.setProcessEnvironment(environment);
+        process.setWorkingDirectory(directory);
+    }
+    for (qsizetype offset = 0; offset < queries.size(); offset += jobs) {
+        const auto count = qMin<qsizetype>(jobs, queries.size() - offset);
+        QElapsedTimer timer;
+        timer.start();
+        for (qsizetype i = 0; i < count; ++i)
+            processes[i].start(compiler, extraFlags + QStringList{queries.at(offset + i)});
+        for (qsizetype i = 0; i < count; ++i) {
+            auto &process = processes[i];
+            const auto timeLeft = qMax<qint64>(0, 3000 - timer.elapsed());
+            const bool finished = process.state() == QProcess::NotRunning || process.waitForFinished(int(timeLeft));
+            if (!finished || process.error() == QProcess::FailedToStart ||
+                process.exitStatus() != QProcess::NormalExit || process.exitCode()) {
+                for (qsizetype j = 0; j < count; ++j)
+                    if (processes[j].state() != QProcess::NotRunning)
+                        processes[j].kill();
+                for (qsizetype j = 0; j < count; ++j)
+                    if (processes[j].state() != QProcess::NotRunning)
+                        processes[j].waitForFinished(1000);
+                *failedQuery = queries.at(offset + i);
+                return false;
+            }
+            *answers << QString::fromLocal8Bit(process.readAllStandardOutput()).trimmed();
+        }
+    }
+    return true;
+}
+
 struct DesktopToolFingerprint {
     QString metadata;
     QByteArray content;
@@ -399,7 +439,12 @@ QJsonObject desktopRuntimeArchive(const QString &runtime, const QString &bundleD
             return {};
         inputs[directory.relativeFilePath(source)] = QString::fromLatin1(digest);
     }
-    if (proof.value("inputs") != inputs)
+    // Previous installers hashed unrelated embedded SDKs as well.
+    auto recorded = proof.value("inputs").toObject();
+    for (const auto &path : recorded.keys())
+        if (path.startsWith("zmrobo/") || path.startsWith("zmrobo3d/") || path.startsWith("vex/sdk/"))
+            recorded.remove(path);
+    if (recorded != inputs)
         return {};
     return {{"path", proof.value("path")}, {"sha256", proof.value("archiveSha256")}};
 }
@@ -569,20 +614,43 @@ QJsonObject BuildManager::verifyBundledToolchain(Target target, QString *error,
     return component;
 }
 
+void BuildManager::forwardCompilerOutput(const QByteArray &data, QByteArray &partial) {
+    // Ninja can finish several more jobs after a fatal diagnostic. Remember
+    // the first compiler error even if the process delivers it in pieces.
+    if (m_stage == BrickBuild && m_brickFirstError.isEmpty()) {
+        partial += data;
+        qsizetype start = 0;
+        while (true) {
+            const auto end = partial.indexOf('\n', start);
+            if (end < 0) break;
+            const auto line = partial.mid(start, end - start).trimmed();
+            start = end + 1;
+            if (line.contains(": fatal error:") || line.contains(": error:") ||
+                line.contains("undefined reference to ")) {
+                m_brickFirstError = line.left(2048);
+                break;
+            }
+        }
+        partial.remove(0, start);
+        if (partial.size() > 16384) partial = partial.right(16384);
+    }
+    emit output(QString::fromLocal8Bit(data));
+}
+
 BuildManager::BuildManager(QObject *parent) : QObject(parent) {
     connect(&m_process, &QProcess::readyReadStandardOutput, this, [this] {
         const auto data = m_process.readAllStandardOutput();
         if (probingToolchain() || checkingDesktopToolchain())
             m_probeOutput += data;
         else
-            emit output(QString::fromLocal8Bit(data));
+            forwardCompilerOutput(data, m_brickOutputLine);
     });
     connect(&m_process, &QProcess::readyReadStandardError, this, [this] {
         const auto data = m_process.readAllStandardError();
         if (probingToolchain() || checkingDesktopToolchain())
             m_probeError += data;
         else
-            emit output(QString::fromLocal8Bit(data));
+            forwardCompilerOutput(data, m_brickErrorLine);
     });
     connect(&m_process, qOverload<int, QProcess::ExitStatus>(&QProcess::finished), this,
             [this](int code, QProcess::ExitStatus status) {
@@ -629,6 +697,8 @@ BuildManager::BuildManager(QObject *parent) : QObject(parent) {
                         emit output(tr("Компилятор создал файл неподходящего формата. Для EV3 требуется "
                                        "статический ELF32 ARM EABI5 с программной плавающей точкой.\n"));
                 }
+                if (!success && !m_cancelled && m_stage == BrickBuild && !m_brickFirstError.isEmpty())
+                    emit output(QString::fromLocal8Bit(m_brickFirstError) + '\n');
                 m_stage = Idle;
                 emit finished(success && QFileInfo::exists(m_binary), m_binary, m_target);
             });
@@ -1283,7 +1353,11 @@ void BuildManager::startDesktopBuild(const QString &compiler, const QStringList 
     m_stage = DesktopCompile;
     m_desktopUnits.clear();
     m_desktopUnitIndex = 0;
-    m_desktopCompileJobs = portable ? qBound(1, QThread::idealThreadCount(), 3) : 1;
+    // Prebuild independent simulator objects while the installer is running.
+    // Leave one core available on small machines during this one-time step.
+    const bool warming = QCoreApplication::arguments().contains("--prepare-desktop");
+    m_desktopCompileJobs = warming ? qBound(1, QThread::idealThreadCount() - 1, 3)
+                                   : (portable ? qBound(1, QThread::idealThreadCount(), 3) : 1);
     m_desktopDigests.clear();
     m_desktopLinkInputs = {};
     m_desktopRuntimeArchive = {};
@@ -1398,6 +1472,18 @@ void BuildManager::startDesktopBuild(const QString &compiler, const QStringList 
                 environmentList.join(QChar::Null).toUtf8(), QCryptographicHash::Sha256).toHex())},
             {"flags", QJsonArray::fromStringList(extraFlags)}, {"queries", QJsonArray::fromStringList(queries)}});
         auto resolution = desktopToolResolutions.value(resolutionKey);
+        // Only cache isolated lookups. The key covers driver, environment and flags.
+        // Resolved binaries and libraries are still checked by addTool on every build.
+        const auto lookupFile = QDir(QStandardPaths::writableLocation(QStandardPaths::CacheLocation))
+            .filePath("compiler-lookups/" + resolutionKey + ".json");
+        if (isolatedCompiler && resolution.isEmpty()) {
+            const auto saved = readProof(lookupFile);
+            const auto indexed = saved.value("resolution").toObject();
+            if (saved.value("key") == QString::fromLatin1(resolutionKey) && saved.value("digest") == QString::fromLatin1(jsonDigest(indexed))
+                && !indexed.value("directories").toObject().isEmpty()
+                && indexed.value("paths").toObject().contains("-print-prog-name=cc1plus"))
+                resolution = indexed;
+        }
         const auto oldDirectories = resolution.value("directories").toObject();
         if (resolution.isEmpty() || oldDirectories != toolSearchDirectories(oldDirectories.keys())) {
             QJsonObject paths;
@@ -1408,18 +1494,17 @@ void BuildManager::startDesktopBuild(const QString &compiler, const QStringList 
                 if (extraFlags[i] == "-L" && i + 1 < extraFlags.size()) directories << extraFlags[++i];
                 else if (extraFlags[i].startsWith("-L")) directories << extraFlags[i].mid(2);
             }
-            for (const auto &query : queries + QStringList{"-print-search-dirs"}) {
-                QProcess probe;
-                probe.setProcessEnvironment(environment);
-                probe.setWorkingDirectory(probeDirectory);
-                probe.start(m_desktopCompiler, extraFlags + QStringList{query});
-                if (!probe.waitForFinished(3000) || probe.exitStatus() != QProcess::NormalExit || probe.exitCode()) {
-                    probe.kill();
-                    probe.waitForFinished(1000);
-                    failDesktopBuild(tr("Не удалось проверить состав компилятора 2D: %1").arg(query));
-                    return;
-                }
-                auto path = QString::fromLocal8Bit(probe.readAllStandardOutput()).trimmed();
+            const auto allQueries = queries + QStringList{"-print-search-dirs"};
+            QStringList answers;
+            QString failedQuery;
+            if (!probeDesktopCompiler(m_desktopCompiler, extraFlags, allQueries, environment, probeDirectory,
+                                      isolatedCompiler, &answers, &failedQuery)) {
+                failDesktopBuild(tr("Не удалось проверить состав компилятора 2D: %1").arg(failedQuery));
+                return;
+            }
+            for (qsizetype i = 0; i < allQueries.size(); ++i) {
+                const auto &query = allQueries.at(i);
+                auto path = answers.at(i);
                 if (query == "-print-search-dirs") {
                     for (const auto &line : path.split('\n')) {
                         const int separator = line.indexOf(": ");
@@ -1450,8 +1535,13 @@ void BuildManager::startDesktopBuild(const QString &compiler, const QStringList 
             for (auto &path : directories)
                 path = absoluteBuildPath(path, probeDirectory);
             resolution = {{"paths", paths}, {"directories", toolSearchDirectories(directories)}};
-            desktopToolResolutions[resolutionKey] = resolution;
+            if (isolatedCompiler && QDir().mkpath(QFileInfo(lookupFile).absolutePath())) {
+                QString ignored;
+                writeProof(lookupFile, {{"key", QString::fromLatin1(resolutionKey)}, {"resolution", resolution},
+                    {"digest", QString::fromLatin1(jsonDigest(resolution))}}, &ignored);
+            }
         }
+        desktopToolResolutions[resolutionKey] = resolution;
         const auto resolved = resolution.value("paths").toObject();
         for (auto it = resolved.begin(); it != resolved.end(); ++it) {
             if (!addTool(it.value().toString())) {
@@ -1512,6 +1602,11 @@ void BuildManager::startDesktopBuild(const QString &compiler, const QStringList 
             for (const auto &file : QDir(root).entryInfoList(QDir::Files | QDir::Dirs | QDir::NoDotAndDotDot |
                                                            QDir::Hidden, QDir::Name)) {
                 if (file.isDir() && !file.isSymLink()) {
+                    if (contents) {
+                        const auto relative = QDir(runtime).relativeFilePath(file.absoluteFilePath());
+                        if (relative == "zmrobo" || relative == "zmrobo3d" || relative == "vex/sdk")
+                            continue;
+                    }
                     if (file.fileName() != "CMakeFiles" && file.fileName() != ".git")
                         pending << file.absoluteFilePath();
                 } else if (file.isFile() && headerInput(file.fileName())) {
@@ -1577,7 +1672,7 @@ void BuildManager::startDesktopBuild(const QString &compiler, const QStringList 
     if (m_desktopMsvc)
         common << "/nologo" << "/std:c++17" << "/EHsc" << "/utf-8" << "/W3" << "/MD" << "/I" + runtime;
     else
-        common << "-std=c++17" << "-O0" << "-g" << "-pthread" << "-I" << runtime;
+        common << "-std=c++17" << "-O0" << "-g0" << "-pthread" << "-I" << runtime;
     for (const auto &source : sources) {
         if (!m_desktopRuntimeArchive.isEmpty() && runtimeList.contains(source))
             continue;
@@ -2006,6 +2101,9 @@ void BuildManager::build(const QString &source, const QString &directory, Target
     if (busy())
         return;
     m_target = target;
+    m_brickFirstError.clear();
+    m_brickOutputLine.clear();
+    m_brickErrorLine.clear();
     m_cancelled = false;
     m_pendingSourceBuffer = sourceBuffer;
     m_verifiedDesktopTools.clear();

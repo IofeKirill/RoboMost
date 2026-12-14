@@ -79,3 +79,31 @@ test('E6 mecanum keeps its S1 lamp and uses the installed BE-1743 lens in S8', (
     assert.equal(robot.devices[8].cameraModel, 'be-1743');
     assert.ok(robot.vision[8]);
 });
+
+test('BE-1743 selects the documented ball color and returns X, Y and size', () => {
+    const profile = 'camera-e6-forward';
+    const robot = new Physics({...PROFILES[profile], profile, realistic: false});
+    const camera = robot.vision[8];
+    const colors = [[224, 36, 36], [39, 158, 72], [36, 85, 210], [227, 184, 28]];
+    const targets = colors.map((rgb, index) => ({
+        kind: 'ball', value: '', rgb, x: (index + 1) / 5, y: .5, width: .12, height: .1,
+    }));
+    for (let parameter = 0; parameter < colors.length; parameter++) {
+        camera.switchMode(4, parameter, {manual: true});
+        const frame = {};
+        camera.legacyFrame(frame, targets);
+        assert.deepEqual(frame.data, [(parameter + 1) * 48, 120, 12]);
+    }
+});
+
+test('BE-1743 keeps the saved numeric identity of each road sign', () => {
+    const profile = 'camera-e6-forward';
+    const robot = new Physics({...PROFILES[profile], profile, realistic: false});
+    const camera = robot.vision[8];
+    camera.switchMode(13, 0, {manual: true});
+    for (const id of [1, 2, 3, 4, 5]) {
+        const frame = {};
+        camera.legacyFrame(frame, [{kind: 'sign', value: String(id), tagged: true, x: .5, y: .5, width: .1, height: .1}]);
+        assert.deepEqual(frame.data, [id, 120, 120, 10]);
+    }
+});

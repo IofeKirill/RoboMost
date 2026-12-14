@@ -27,6 +27,7 @@ extern "C" {
 #endif
 
 #include "sim_avr.h"
+#include "avr_ioport.h"
 
 enum {
 	AVR_TIMER_COMPA = 0,
@@ -43,7 +44,8 @@ enum {
 	TIMER_IRQ_IN_ICP,	// input capture
 	TIMER_IRQ_OUT_COMP,	// comparator pins output IRQ
 
-	TIMER_IRQ_COUNT = TIMER_IRQ_OUT_COMP + AVR_TIMER_COMP_COUNT
+	TIMER_IRQ_IN_ACO = TIMER_IRQ_OUT_COMP + AVR_TIMER_COMP_COUNT,
+	TIMER_IRQ_COUNT
 };
 
 // Get the internal IRQ corresponding to the INT
@@ -55,6 +57,17 @@ enum {
 #define AVR_IOCTL_TIMER_SET_VIRTCLK(_number) AVR_IOCTL_DEF('t','m','v',(_number))
 // set frequency of the virtual clock generator
 #define AVR_IOCTL_TIMER_SET_FREQCLK(_number) AVR_IOCTL_DEF('t','m','f',(_number))
+#define AVR_IOCTL_TIMER_SET_EDGE_OBSERVER(_number) AVR_IOCTL_DEF('t','m','e',(_number))
+typedef struct avr_timer_edge_observer_t {
+	void (*notify)(void *context, avr_cycle_count_t cycle);
+	void *context;
+} avr_timer_edge_observer_t;
+// Rebase virtual asynchronous timer deadlines after a CPU clock change.
+#define AVR_IOCTL_TIMER_RESCALE_CLOCK(_number) AVR_IOCTL_DEF('t','m','c',(_number))
+typedef struct avr_timer_clock_scale_t {
+	uint16_t previous_divider;
+	uint16_t next_divider;
+} avr_timer_clock_scale_t;
 
 // Waveform generation modes
 enum {
@@ -64,6 +77,8 @@ enum {
 	avr_timer_wgm_pwm,
 	avr_timer_wgm_fast_pwm,
 	avr_timer_wgm_fc_pwm,
+	avr_timer_wgm_dual_top,
+	avr_timer_wgm_dual_bottom,
 };
 
 // Compare output modes
@@ -106,6 +121,10 @@ typedef struct avr_timer_wgm_t {
 #define AVR_TIMER_WGM_OCPWM() { .kind = avr_timer_wgm_pwm, .top = avr_timer_wgm_reg_ocra }
 #define AVR_TIMER_WGM_ICPWM() { .kind = avr_timer_wgm_pwm, .top = avr_timer_wgm_reg_icr }
 #define AVR_TIMER_WGM_ICFASTPWM() { .kind = avr_timer_wgm_fast_pwm, .top = avr_timer_wgm_reg_icr }
+#define AVR_TIMER_WGM_PHASE_PWM(bits) { .kind = avr_timer_wgm_dual_top, .size = (bits) }
+#define AVR_TIMER_WGM_PHASE_TOP(reg) { .kind = avr_timer_wgm_dual_top, .top = avr_timer_wgm_reg_##reg }
+#define AVR_TIMER_WGM_PHASE_FREQ(reg) { .kind = avr_timer_wgm_dual_bottom, .top = avr_timer_wgm_reg_##reg }
+#define AVR_TIMER_WGM_OCFASTPWM() { .kind = avr_timer_wgm_fast_pwm, .top = avr_timer_wgm_reg_ocra }
 
 typedef struct avr_timer_comp_t {
 		avr_int_vector_t	interrupt;		// interrupt vector
@@ -114,6 +133,8 @@ typedef struct avr_timer_comp_t {
 		avr_io_addr_t		r_ocrh;			// comparator register hi byte
 		avr_regbit_t		com;			// comparator output mode registers
 		avr_regbit_t		com_pin;		// where comparator output is connected
+		avr_ioport_pin_t	output_pin;
+		uint8_t			output_level;
 		uint64_t			comp_cycles;
 } avr_timer_comp_t, *avr_timer_comp_p;
 
@@ -135,6 +156,8 @@ typedef struct avr_timer_t {
 
 	avr_io_addr_t	r_tcnt, r_icr;
 	avr_io_addr_t	r_tcnth, r_icrh;
+	uint8_t			atomic_16bit;
+	uint8_t			temp_high;
 
 	avr_regbit_t	wgm[4];
 	avr_timer_wgm_t	wgm_op[16];
@@ -143,6 +166,14 @@ typedef struct avr_timer_t {
 	uint32_t		wgm_op_mode_size;
 
 	avr_regbit_t	as2;		// asynchronous clock 32khz
+	avr_regbit_t	async_clock_pin;	// TOSC1 when ASSR.EXCLK is selected
+	avr_regbit_t	async_prescaler_reset;
+	avr_cycle_count_t async_anchor_cycle;
+	double			async_anchor_edge;
+	uint64_t		async_prescaler_reset_edge;
+	uint64_t		async_update_edge[5];	// ASSR busy bits 0 through 4
+	uint8_t			async_update_value[5];
+	uint32_t		async_prescaler;
 	avr_regbit_t	cs[4];		// specify control register bits choosing clock sourcre
 	uint8_t			cs_div[16];	// translate control register value to clock prescaler (orders of 2 exponent)
 	uint32_t		cs_div_value;
@@ -153,6 +184,9 @@ typedef struct avr_timer_t {
 
 	avr_regbit_t	icp;		// input capture pin, to link IRQs
 	avr_regbit_t	ices;		// input capture edge select
+	avr_regbit_t	icnc;		// input capture noise canceler
+	avr_regbit_t	acic, aco;	// alternate input capture source
+	uint8_t			capture_pin, capture_raw, capture_filtered;
 
 	avr_timer_comp_t comp[AVR_TIMER_COMP_COUNT];
 
@@ -164,9 +198,26 @@ typedef struct avr_timer_t {
 	float			phase_accumulator;
 	uint64_t		tov_base;	// MCU cycle when the last overflow occured; when clocked externally holds external clock count
 	uint16_t		tov_top;	// current top value to calculate tnct
+	uint8_t			clock_gate;
+	avr_cycle_count_t	gated_at;
+	avr_cycle_count_t	gated_timer[1 + AVR_TIMER_COMP_COUNT];
+	avr_timer_edge_observer_t edge_observer;
+	struct {
+		double anchor, tick_cycles;
+		uint16_t counter, ocr[AVR_TIMER_COMP_COUNT];
+		uint8_t active, down, suppress_compare, pending_compare;
+	} dual;
 } avr_timer_t;
 
+enum {
+	AVR_TIMER_GATE_SLEEP = 1,
+	AVR_TIMER_GATE_PRR = 2,
+	AVR_TIMER_GATE_SYNC = 4,
+};
+
 void avr_timer_init(avr_t * avr, avr_timer_t * port);
+void avr_timer_clock_gate(avr_timer_t * port, uint8_t reason, int gate);
+void avr_timer_prescaler_reset(avr_timer_t *port);
 
 #ifdef __cplusplus
 };

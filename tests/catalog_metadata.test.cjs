@@ -37,8 +37,18 @@ assert.equal(ev3.commands.indexOf(ev3.byId.Sign), ev3.commands.indexOf(ev3.byId[
 for (const controller of ['nxt', 'spike']) {
     const catalog = require(`../resources/blocks/${controller}-catalog.js`);
     const source = json(`resources/${controller}/commands.json`);
-    assert.equal(catalog.commands.length, source.length);
-    for (const card of source) {
+    const graphical = source.filter(card => !card.textOnly);
+    if (controller === 'nxt') {
+        assert.equal(graphical.length, 54);
+        assert.equal(source.length, 219);
+        assert.deepEqual(source, json('resources/nxt/catalog.json'));
+    }
+    assert.equal(catalog.commands.length, graphical.length);
+    for (const card of graphical) {
+        if (controller === 'nxt') for (const arg of card.args) {
+            if (arg.type === 'Text') arg.type = 'String';
+            if (arg.type === 'Number') arg.default = arg.default === 'handle' ? 0 : Number(arg.default);
+        }
         const block = catalog.commands.find(command => command.id === card.id);
         assert.ok(block, card.id);
         for (const key of ['title', 'description', 'args'])
@@ -47,8 +57,8 @@ for (const controller of ['nxt', 'spike']) {
 }
 const zmSource = json('resources/zmrobo/commands.json');
 const zmBlocks = json('resources/blocks/zmrobo-catalog.json');
-assert.equal(zmSource.length, 169);
-assert.equal(zmBlocks.length, 164);
+assert.equal(zmSource.length, 181);
+assert.equal(zmBlocks.length, 175);
 for (const card of zmSource) {
     assert.ok(card.controllers.every(controller => ['E6', 'M6', 'E7', 'M5', 'C6'].includes(controller)), card.id);
     assert.ok(!Object.hasOwn(card.categories || {}, 'H'), card.id);
@@ -80,7 +90,15 @@ for (const card of zmBlocks) {
     assert.ok(native || extensionOnly.has(card.id), card.id);
     if (native) {
         assert.equal(native.title, card.label, card.id);
-        assert.equal(native.description, card.description, card.id);
+        if (card.id === 'sensor.GetLaserDist') {
+            // The shared block explains both variants. Text commands select a controller-specific description.
+            for (const value of ['1200', '2000', '8888']) {
+                assert.ok(native.controllerOverrides.E6.description.includes(value));
+                assert.ok(card.description.includes(value));
+            }
+            assert.ok(native.description.includes('4000') && card.description.includes('4000'));
+            assert.equal(card.args[1].value, 0);
+        } else assert.equal(native.description, card.description, card.id);
     }
     for (const arg of card.args) {
         assert.ok(arg.label.trim(), `${card.id}: argument label`);

@@ -6,6 +6,7 @@
 #include <QStringList>
 #include <QSet>
 #include <QMutex>
+#include <QDeadlineTimer>
 #include <memory>
 
 namespace studio {
@@ -59,9 +60,11 @@ class EV3Connection final : public QObject {
     static QByteArray makeLauncher(const QString &shellCommand,
                                    const QString &ownedProcessPoll = QString());
     static QString safeProgramName(const QString &value);
+    static QByteArray nativeLauncherForProject(const QString &projectName);
 
   signals:
     void log(const QString &text);
+    void transferDetail(const QString &text);
     void uploadProgress(qint64 sent, qint64 total);
     void connectionChanged(bool connected);
 
@@ -81,11 +84,12 @@ class EV3Connection final : public QObject {
     QByteArray pending_;
     bool fail(const QString &message);
     bool writePacket(const QByteArray &packet);
-    QByteArray readPacket();
+    QByteArray readPacket(const QDeadlineTimer &deadline);
     QByteArray transactUnlocked(const QByteArray &command, bool system, int globals = 0, int locals = 0);
     bool ensureDirectory(const QString &path, bool *created = nullptr);
     bool prepareProgramFolder(const QString &projectName, ProjectLocation &location);
     void rememberUploadedProgram(const ProjectLocation &location, bool native);
+    static QByteArray nativeLauncher(const QString &directory);
     bool checkSystem(const QByteArray &reply, quint8 opcode, bool allowEof = false,
                      const QString &context = QString());
     void closeUploadHandle(quint8 handle);

@@ -1,3 +1,4 @@
+#include "arduino/AvrCircuitInputs.h"
 #include "arduino/ArduinoToolchain.h"
 #include "arduino/AvrSimulator.h"
 #include "arduino/CircuitSolver.h"
@@ -92,10 +93,7 @@ int main(int argc, char **argv) {
             else if (sawOn && on != lastOn) { lastOn = on; edges.append({on, wall.nsecsElapsed(), processedCycles}); }
         };
         const auto inputVoltages = [&] {
-            QMap<QString, double> result;
-            for (auto voltage = latest.voltages.begin(); voltage != latest.voltages.end(); ++voltage)
-                if (voltage.key().startsWith("board:")) result.insert(voltage.key().mid(6), voltage.value());
-            return result;
+            return avrCircuitInputs(circuit, circuit.components.first(), latest.voltages);
         };
         avr.setIoHandler([&](const QJsonObject &request) {
             drives.clear(); pulls.clear();

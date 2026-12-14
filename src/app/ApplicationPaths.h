@@ -20,6 +20,14 @@ inline QString dataDirectory() {
     return executableDirectory;
 }
 
+inline QString installMarker(const QDir &root = QDir(dataDirectory())) {
+    for (const auto *name : {"RoboMost.install.ini", "RoboMostBeta.install.ini", "RoboMostAlpha.install.ini"}) {
+        const auto path = root.filePath(QString::fromLatin1(name));
+        if (QFileInfo(path).isFile()) return path;
+    }
+    return root.filePath(QStringLiteral("RoboMost.install.ini"));
+}
+
 inline QString nodeExecutable(const QDir &runtime) {
 #ifdef Q_OS_WIN
     return runtime.filePath("node/node.exe");

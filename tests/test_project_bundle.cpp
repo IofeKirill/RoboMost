@@ -64,12 +64,12 @@ QJsonObject manifest(const QString &main = "main.cpp") {
 }
 
 QJsonObject payload(const QJsonArray &entries, const QJsonObject &project) {
-    return {{"format", "iofe-project-bundle"}, {"version", 1}, {"project", project}, {"entries", entries}};
+    return {{"format", "robomost-project-bundle"}, {"version", 1}, {"project", project}, {"entries", entries}};
 }
 
 QByteArray archive(const QJsonObject &object, int level = 9) {
     const auto raw = QJsonDocument(object).toJson(QJsonDocument::Compact);
-    QByteArray result("IOFEPRJ\n", 8);
+    QByteArray result("ROBOMST\n", 8);
     append32(result, 1);
     append64(result, quint64(raw.size()));
     result += QCryptographicHash::hash(raw, QCryptographicHash::Sha256);
@@ -87,7 +87,7 @@ int main(int argc, char **argv) {
     QTemporaryDir temp;
     check(temp.isValid(), "temporary project root");
     QString error;
-    const auto source = temp.path() + "/Исходный проект", bundle = temp.path() + "/Первый проект.iofe";
+    const auto source = temp.path() + "/Исходный проект", bundle = temp.path() + "/Первый проект.robomost";
     const QByteArray main = "// Привет\nint main(){return 42;}\n",
                      header = "#pragma once\nconstexpr int answer=42;\n";
     QByteArray binary;
@@ -106,6 +106,17 @@ int main(int argc, char **argv) {
     check(studio::ProjectBundle::isBundle(bundle), "bundle magic recognised independently of extension");
     check(!studio::ProjectBundle::isBundle(source + "/main.cpp"),
           "plain source is not misidentified as a project");
+    const auto unsupported = temp.filePath("copy.unknown");
+    check(QFile::copy(bundle, unsupported), "create a copy with an unsupported suffix");
+    const auto originalCopy = read(unsupported);
+    const auto untouched = destination(temp);
+    QJsonObject ignored;
+    check(!studio::ProjectBundle::isBundle(unsupported) &&
+              !studio::ProjectBundle::open(unsupported, untouched, &ignored, &error) &&
+              !QFileInfo::exists(untouched) &&
+              !studio::ProjectBundle::save(unsupported, project, source, files, &error) &&
+              read(unsupported) == originalCopy,
+          "unsupported project extensions are never opened or overwritten");
     check(QDir(source).removeRecursively(), "original working tree can be removed");
     QJsonObject opened{{"sentinel", true}};
     auto out = destination(temp);
@@ -117,7 +128,7 @@ int main(int argc, char **argv) {
     check(read(out + "/main.cpp") == main && read(out + "/include/helper.h") == header &&
               read(out + "/assets/данные.bin") == binary && QFileInfo(out + "/empty.txt").exists(),
           "source, nested headers, binary and empty files reconstructed exactly");
-    const auto second = temp.path() + "/second.iofe";
+    const auto second = temp.path() + "/second.robomost";
     check(studio::ProjectBundle::save(second, opened, out, files, &error),
           "opened workspace can be saved again");
     check(read(bundle) == read(second), "unchanged project has deterministic portable bytes");
@@ -135,7 +146,7 @@ int main(int argc, char **argv) {
     auto field = manifest("");
     field["files"] = QJsonArray{};
     field["programs"] = QJsonArray{};
-    const auto fieldFile = temp.path() + "/field-only.iofe";
+    const auto fieldFile = temp.path() + "/field-only.robomost";
     check(studio::ProjectBundle::save(fieldFile, field, out, {}, &error) &&
               studio::ProjectBundle::open(fieldFile, destination(temp), &opened, &error) &&
               opened.value("entry").toString().isEmpty(),
@@ -146,7 +157,7 @@ int main(int argc, char **argv) {
         text += char(32 + ((i * i + 31 * i) % 90));
     const auto validPayload = payload(QJsonArray{entry("main.cpp", text)}, manifest());
     for (int level = 0; level <= 9; ++level) {
-        const auto path = temp.path() + QString("/level-%1.iofe").arg(level);
+        const auto path = temp.path() + QString("/level-%1.robomost").arg(level);
         write(path, archive(validPayload, level));
         const auto dest = destination(temp);
         check(studio::ProjectBundle::open(path, dest, &opened, &error) && read(dest + "/main.cpp") == text,
@@ -162,7 +173,7 @@ int main(int argc, char **argv) {
             bytes[i] = char(random() & 255);
         const auto mixed = payload(QJsonArray{entry("main.cpp", bytes)}, manifest());
         for (int level : {0, 1, 6, 9}) {
-            const auto file = temp.path() + "/random.iofe";
+            const auto file = temp.path() + "/random.robomost";
             write(file, archive(mixed, level));
             const auto dest = destination(temp);
             check(studio::ProjectBundle::open(file, dest, &opened, &error) &&
@@ -172,7 +183,7 @@ int main(int argc, char **argv) {
     }
     // Mutated archives must fail before any extraction destination exists.
     auto reject = [&](const QByteArray &bytes, const char *why) {
-        const auto path = temp.path() + "/bad.iofe";
+        const auto path = temp.path() + "/bad.robomost";
         write(path, bytes);
         const auto dest = destination(temp);
         QJsonObject unchanged{{"keep", 123}};
@@ -182,6 +193,12 @@ int main(int argc, char **argv) {
     };
     reject("not a bundle", "wrong magic rejected without touching destination");
     auto damaged = archive(validPayload);
+    damaged[0] = 'X';
+    reject(damaged, "a valid payload with a foreign signature is not a RoboMost project");
+    auto foreign = validPayload;
+    foreign["format"] = "other-project";
+    reject(archive(foreign), "a foreign project type with a valid header and hash is rejected");
+    damaged = archive(validPayload);
     damaged[11] = 2;
     reject(damaged, "future bundle version rejected");
     damaged = archive(validPayload);
@@ -258,16 +275,16 @@ int main(int argc, char **argv) {
     reject(archive(payload(QJsonArray{entry("main.cpp", "code")}, escaping)),
            "missing manifest asset is rejected");
     const auto validSource = out;
-    check(!studio::ProjectBundle::save(temp.path() + "/unsafe.iofe", manifest(), validSource,
+    check(!studio::ProjectBundle::save(temp.path() + "/unsafe.robomost", manifest(), validSource,
                                        {"../outside.cpp"}, &error),
           "save path validation rejects traversal before reading");
-    check(!studio::ProjectBundle::save(temp.path() + "/duplicate.iofe", manifest(), validSource,
+    check(!studio::ProjectBundle::save(temp.path() + "/duplicate.robomost", manifest(), validSource,
                                        {"main.cpp", "MAIN.cpp"}, &error),
           "save rejects portable duplicate aliases");
-    const auto self = validSource + "/self.iofe";
+    const auto self = validSource + "/self.robomost";
     write(self, "keep existing file");
-    auto selfProject = manifest("self.iofe");
-    check(!studio::ProjectBundle::save(self, selfProject, validSource, {"self.iofe"}, &error) &&
+    auto selfProject = manifest("self.robomost");
+    check(!studio::ProjectBundle::save(self, selfProject, validSource, {"self.robomost"}, &error) &&
               read(self) == "keep existing file",
           "save cannot consume and overwrite itself");
     QFile huge(validSource + "/huge.bin");
@@ -276,7 +293,7 @@ int main(int argc, char **argv) {
     huge.close();
     auto hugeProject = manifest();
     hugeProject["assets"] = QJsonArray{"huge.bin"};
-    check(!studio::ProjectBundle::save(temp.path() + "/large.iofe", hugeProject, validSource,
+    check(!studio::ProjectBundle::save(temp.path() + "/large.robomost", hugeProject, validSource,
                                        {"main.cpp", "huge.bin"}, &error),
           "oversized source rejected before reading bytes");
 #ifdef Q_OS_UNIX
@@ -286,7 +303,7 @@ int main(int argc, char **argv) {
     check(QFile::link(external + "/secret.txt", symlink), "source symlink fixture");
     auto linkProject = manifest();
     linkProject["assets"] = QJsonArray{"linked.txt"};
-    check(!studio::ProjectBundle::save(temp.path() + "/linked.iofe", linkProject, validSource,
+    check(!studio::ProjectBundle::save(temp.path() + "/linked.robomost", linkProject, validSource,
                                        {"main.cpp", "linked.txt"}, &error),
           "source symlink is never followed");
     const auto directoryLink = temp.path() + "/directory-link";

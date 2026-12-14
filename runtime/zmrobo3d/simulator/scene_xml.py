@@ -11,6 +11,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parent))
 from polygon_import import read_world
 from task_rules import validate
 from devices import validate_settings
+from hardware import MEMORY_CELL_COUNT
 import mecanum_model
 from course_rules import normalize_parking_geometry
 
@@ -314,7 +315,7 @@ def parse(data):
                 sensors[str(p)].append(direction)
         for cell in el.findall('memory/cell'):
             i,v = int(cell.attrib['index']),float(cell.attrib['value'])
-            if not 1<=i<=128 or not -1e9<=v<=1e9:
+            if not 1 <= i <= MEMORY_CELL_COUNT or not -1e9 <= v <= 1e9:
                 raise ValueError('Некорректная ячейка памяти.')
             cells[str(i)] = v
         scene['robots'].append(dict(id=key,name=a.get('name','Робот')[:80],model=model,bodySize=size,wheelDiameter=diameter,

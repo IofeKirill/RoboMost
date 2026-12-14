@@ -1,0 +1,2 @@
+#pragma once
+#define ROBOMOST_PUBLIC_KEY "@ROBOMOST_PUBLIC_KEY@"

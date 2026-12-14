@@ -14,6 +14,7 @@
 #include <QThread>
 #include <QtEndian>
 #include <QDebug>
+#include <cstdio>
 
 namespace {
 int checks = 0;
@@ -99,8 +100,14 @@ int fakeCmake(const QStringList &args) {
                                   {"flags", definition(args, "CMAKE_CXX_FLAGS")}};
         return writeFile(build.filePath("fake-project.json"), QJsonDocument(project).toJson()) ? 0 : 94;
     }
-    if (QFileInfo::exists(build.filePath("fail-build")))
+    if (QFileInfo::exists(build.filePath("fail-build"))) {
+        std::fputs("lesson.bp:7:5: fatal er", stdout);
+        std::fflush(stdout);
+        QThread::msleep(25);
+        std::fputs("ror: missing header\ncompilation terminated.\n"
+                   "[35/48] Building C object bridge.c.o\nninja: build stopped: subcommand failed.\n", stdout);
         return 23;
+    }
     const auto project = QJsonDocument::fromJson(readFile(build.filePath("fake-project.json"))).object();
     if (project.isEmpty())
         return 95;
@@ -330,11 +337,14 @@ int main(int argc, char **argv) {
     const auto lastGood = readFile(binary);
     check(writeFile(build.filePath("fail-build"), "fail\n"), "build failure enabled");
     run(false);
+    check(output.trimmed().endsWith("lesson.bp:7:5: fatal error: missing header"),
+          "the first diagnostic stays visible below trailing Ninja jobs");
     check(callCount(directory, "configure") == 6, "build failure does not require reconfigure");
     check(QFileInfo::exists(binary) && readFile(binary) == lastGood,
           "failed build preserves previous artifact but reports failure");
     check(QFile::remove(build.filePath("fail-build")), "build failure cleared");
     run(true);
+    check(!output.contains("missing header"), "a successful retry clears previous diagnostics");
     check(callCount(directory, "configure") == 6, "retry after build failure reuses configuration");
     check(QFile::remove(build.filePath("build.ninja")), "generated Ninja project removed");
     run(true);

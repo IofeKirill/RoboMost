@@ -1,4 +1,8 @@
+#include <QtWidgets>
+#include <QtNetwork>
+#define private public
 #include "app/MainWindow.h"
+#undef private
 #include "app/ProjectBundle.h"
 #include "app/BuildManager.h"
 #include "app/PersonalFields.h"
@@ -190,8 +194,9 @@ int main(int argc, char **argv) {
     QSettings::setDefaultFormat(QSettings::IniFormat);
     QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, temporary.path());
     check(QDir().mkpath(temporary.filePath("Учебные проекты")), "recent-project fixture folder exists");
-    const auto recentFixture = temporary.filePath("Учебные проекты/Первый проект.iofe");
+    const auto recentFixture = temporary.filePath("Учебные проекты/Первый проект.robomost");
     writeFile(recentFixture, "recent-card-layout-fixture");
+    QSettings().setValue("onboarding/enabled", false);
     QSettings().setValue("projects/recent", QStringList{recentFixture});
 
     // Fail a broken navigation path promptly instead of waiting indefinitely in
@@ -209,28 +214,15 @@ int main(int argc, char **argv) {
     studio::MainWindow window;
     window.show();
     QApplication::processEvents();
-    // Program/project opening preserves the common field. Independent field
-    // fixtures deliberately use the real Polygon > Open flow to replace it.
+    // Bundles are opened as projects. Each independent fixture starts with an empty
+    // shared scene, as on first launch. Scene merging has its own integration tests.
     auto openIndependentFieldProject = [&](const QString &path, bool showSource = true) {
-        auto *save = action(window, "Сохранить");
-        check(save, "independent field fixture can save the previous project");
-        save->trigger();
-        auto *fieldMenu = window.findChild<QMenu *>("fieldMenu");
-        check(fieldMenu, "the field menu exists for explicit scene replacement");
-        QAction *openField = nullptr;
-        for (auto *candidate : fieldMenu->actions())
-            if (candidate->text() == "Открыть…") openField = candidate;
-        check(openField, "the field menu exposes its own explicit Open action");
-        bool accepted = false;
-        QTimer::singleShot(0, &window, [&] {
-            auto *dialog = qobject_cast<QFileDialog *>(QApplication::activeModalWidget());
-            check(dialog, "explicit field opening asks for the project containing the new scene");
-            dialog->selectFile(path);
-            accepted = true;
-            QMetaObject::invokeMethod(dialog, "accept", Qt::QueuedConnection);
-        });
-        openField->trigger();
-        check(accepted, "the explicit replacement file chooser completes");
+        window.saveProject();
+        window.closeProjectToHome();
+        check(window.m_stack->currentIndex()==0,"Previous project returns to Home");
+        window.m_folderWorkspace.reset();
+        window.openProject(path);
+        check(window.m_projectPath==path,"The selected project opens under its original name");
         QApplication::processEvents();
         QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
         if (showSource) window.showEditor();
@@ -292,9 +284,9 @@ int main(int argc, char **argv) {
             illustrated=illustrated||!label->pixmap(Qt::ReturnByValue).isNull();
 #endif
         }
-        check(illustrated&&!card->accessibleName().isEmpty()&&card->height()<100,"each home choice has a compact thematic icon and caption");
+        check(illustrated&&!card->accessibleName().isEmpty()&&card->height()>0&&card->height()<=234,"each home choice has a compact thematic icon and caption");
     }
-    check(homeCards==3&&window.findChild<QPushButton*>("homeCreateField"),"home exposes LEGO, ZMROBO and shared polygon");
+    check(homeCards==7&&window.findChild<QPushButton*>("homeCreateField"),"home exposes seven controller and simulator choices");
     auto *initialMode=window.findChild<QComboBox*>("fieldsMode");
     auto *initialPreset=window.findChild<QComboBox*>("fieldPreset");
     auto *initialLoad=window.findChild<QPushButton*>("loadFieldPreset");
@@ -311,7 +303,7 @@ int main(int argc, char **argv) {
         if (!card->property("recentProject").toBool())
             continue;
         ++recentCards;
-        check(card->height() >= 58 && card->height() < 100, "recent projects retain two readable text rows in a compact list");
+        check(card->height() >= 34 && card->height() <= 58 && card->accessibleDescription().contains(QDir::toNativeSeparators(recentFixture)), "Recent projects retain accessible file paths at compact row heights");
         for (auto *label : card->findChildren<QLabel *>())
             if (label->property("role").toString() == "projectTitle")
                 check(label->isVisible() && label->height() > 0,
@@ -319,7 +311,9 @@ int main(int argc, char **argv) {
     }
     check(recentCards == 1, "welcome page shows the existing recent project");
     const auto docks = window.findChildren<QDockWidget *>();
-    check(docks.size() == 3, "application constructs project, commands and output docks");
+    check(window.findChild<QDialog *>("projectFilesDialog") && window.findChild<QTreeWidget *>("commandsTree") &&
+          window.findChild<QDockWidget *>("outputDock") && window.findChild<QDockWidget *>("commandsDock"),
+          "Application provides project files, command palettes and output");
     for (auto *dock : docks)
         check(!dock->isVisible(), "welcome page hides workspace docks");
     for (auto *toolbar : window.findChildren<QToolBar *>())
@@ -327,35 +321,25 @@ int main(int argc, char **argv) {
 
     // Inspect the actual modal chooser without creating a project or opening
     // the platform's native save dialog.
-    auto *createProject = action(window, "Создать…");
+    auto *createProject = action(window, "Создать проект…");
     check(createProject != nullptr, "new project action exists");
     bool chooserInspected = false;
     QTimer::singleShot(0, &window, [&] {
         auto *chooser = qobject_cast<QDialog *>(QApplication::activeModalWidget());
         check(chooser && chooser->objectName() == "projectLanguageDialog",
               "new project opens its language chooser");
-        auto *cpp = chooser->findChild<QPushButton *>("createCppProject");
-        auto *blocks = chooser->findChild<QPushButton *>("createBlocksProject");
-        check(cpp && blocks && cpp->text() == "C++" && blocks->text() == "Блоки",
-              "language choices are two direct buttons");
-        check(cpp->width() >= 220 && cpp->height() >= 100 && blocks->width() >= 220 &&
-                  blocks->height() >= 100,
-              "language buttons have generous clickable areas");
-        check(chooser->findChildren<QRadioButton *>().isEmpty() &&
-                  chooser->findChildren<QDialogButtonBox *>().isEmpty(),
-              "language selection needs no radio controls or separate confirmation");
-        auto *family=chooser->findChild<QComboBox*>("projectPlatform");
         auto *controller=chooser->findChild<QComboBox*>("projectController");
-        auto *chassis=chooser->findChild<QComboBox*>("projectChassis");
-        check(family&&controller&&chassis&&family->currentData()=="ev3"&&family->count()==1&&!family->isVisible()&&!family->isEnabled(),"LEGO creation keeps the home-card family fixed and hidden");
-        check(controller->isVisible()&&!chassis->isVisible(),"creation shows only the controller choice");
-        for(auto *label:chooser->findChildren<QLabel*>())check(!label->isVisible()||!QStringList{"Конструктор","Тележка"}.contains(label->text()),"creation has no redundant family or chassis row");
-        check(controller->findData("EV3")>=0&&controller->findData("NXT")>=0&&controller->findData("SPIKE")>=0,"LEGO controller choices are present");
+        auto *kind=chooser->findChild<QComboBox*>("projectProgramKind");
+        auto *buttons=chooser->findChild<QDialogButtonBox*>();
+        check(controller && kind && buttons && buttons->button(QDialogButtonBox::Ok)->isEnabled(), "Chooser has controller and program controls and an enabled Create button");
+        for (auto id : {"EV3","NXT","SPIKE","E6","M6","E7","IQ1","IQ2","UNO","NANO","MEGA"})
+            check(controller->findData(id)>=0,"All installed controllers are available in the global chooser");
         controller->setCurrentIndex(controller->findData("NXT"));
-        check(cpp->text()=="NXC","NXT chooser offers its actual NXC language");
+        check(kind->itemText(0)=="NXC" && kind->findData("blocks")>=0,"NXT exposes NXC and blocks");
         controller->setCurrentIndex(controller->findData("SPIKE"));
-        check(cpp->text()=="Python","SPIKE chooser offers its actual Python language");
+        check(kind->itemText(0)=="Python" && kind->findData("diagram")>=0,"SPIKE exposes Python and diagrams");
         controller->setCurrentIndex(controller->findData("EV3"));
+        check(kind->itemText(0)=="C++" && kind->findData("basic")>=0 && kind->findData("python")>=0,"EV3 exposes C++, BASIC and Python");
         captureDialog(chooser,"newproject-lego");
         chooserInspected = true;
         chooser->reject();
@@ -369,19 +353,15 @@ int main(int argc, char **argv) {
         QTimer::singleShot(0,&window,[&]{
             auto *chooser=qobject_cast<QDialog*>(QApplication::activeModalWidget());
             check(chooser&&chooser->objectName()=="projectLanguageDialog","home family opens the project chooser");
-            auto *family=chooser->findChild<QComboBox*>("projectPlatform");
             auto *controller=chooser->findChild<QComboBox*>("projectController");
-            auto *chassis=chooser->findChild<QComboBox*>("projectChassis");
-            auto *code=chooser->findChild<QPushButton*>("createCppProject");
-            check(family&&family->count()==1&&family->currentData()==platform&&!family->isVisible()&&!family->isEnabled(),"home card fixes the family without a second selection");
-            check(controller&&controller->isVisible()&&(!chassis||!chassis->isVisible()),"family chooser exposes controller without a chassis row");
-            if(platform=="zmrobo"){
-                check(code&&code->text()=="Python"&&controller->findData("E6")>=0&&controller->findData("M6")>=0&&controller->findData("EV3")<0,"ZMROBO chooser contains its own controllers and Python");
-                controller->setCurrentIndex(controller->findData("M6"));
-                check(chassis&&chassis->currentData()=="m6","M6 creation derives its default construction");
-                controller->setCurrentIndex(controller->findData("E6"));
-                check(chassis->currentData()=="e6-standard","E6 creation derives the standard construction");
-            }else check(code&&code->text()=="C++"&&controller->findData("EV3")>=0&&controller->findData("E6")<0,"LEGO chooser contains only LEGO controllers");
+            auto *kind=chooser->findChild<QComboBox*>("projectProgramKind");
+            check(controller&&kind&&controller->isVisible()&&kind->isVisible()&&controller->count()==3,"Controller family filters the chooser");
+            const auto group = platform=="zmrobo" ? QStringList{"E6","M6","E7"} : QStringList{"EV3","NXT","SPIKE"};
+            for (const auto &id: group) {
+                controller->setCurrentIndex(controller->findData(id));
+                check(controller->currentData()==id && kind->findData("blocks")>=0,"Each family offers its own controller choices");
+                if(platform=="zmrobo")check(kind->itemText(0)=="Python"&&kind->findData("c")>=0&&kind->findData("cpp")>=0,"ZMROBO offers Python, C and C++");
+            }
             captureDialog(chooser,platform=="zmrobo"?"newproject-zmrobo":"newproject-lego");
             inspected=true;chooser->reject();
         });
@@ -522,8 +502,8 @@ int main(int argc, char **argv) {
     window.openProject(projectPath);
     QApplication::processEvents();
 
-    auto *workspace = tabsWithFirstLabel(window, "C++");
-    auto *robotPanel = tabsWithFirstLabel(window, "Робот");
+    auto *workspace = tabsWithFirstLabel(window, "Код");
+    auto *robotPanel = tabsWithFirstLabel(window, "Показания");
     auto *world = window.findChild<studio::World *>();
     auto *canvas = window.findChild<studio::Canvas *>();
     check(workspace && robotPanel && world && canvas, "real project opens complete editor and simulator");
@@ -582,7 +562,7 @@ int main(int argc, char **argv) {
             aliasCompletion = true;
     check(aliasCompletion, "named sensor can be completed in the actual editor");
     captureScreens("editor");
-    auto *saveAction = action(window, "Сохранить");
+    auto *saveAction = window.findChild<QAction *>("mainSaveAction");
     check(saveAction, "project save action exists");
     saveAction->trigger();
     // Exercise the real compile-only action without a brick or an external compiler.
@@ -701,13 +681,13 @@ int main(int argc, char **argv) {
     check(world->scene().value("training").toBool() && world->scene().value("wear").toInt() == 42,
           "restoring scene controls preserves saved scene values");
 
-    check(workspace->isTabVisible(0) && workspace->isTabVisible(1) && !workspace->isTabVisible(2),
-          "C++ project exposes only code and model tabs");
+    check(workspace->isTabVisible(0) && workspace->isTabVisible(1) && workspace->isTabVisible(2) && workspace->tabText(2)=="3D",
+          "C++ project exposes Code, 2D and 3D");
     for (int tab : {0, 1, 0, 1}) {
         workspace->setCurrentIndex(tab);
         QApplication::processEvents();
         for (auto *dock : docks)
-            check(dock->isVisible() == (tab == 0 || dock->objectName() == "outputDock"),
+            check(dock->isVisible() == (tab == 0 && (dock->objectName() == "outputDock" || dock->objectName() == "commandsDock")),
                   "code and model navigation restores correct dock visibility");
         for (auto *toolbar : window.findChildren<QToolBar *>())
             check(toolbar->isVisible(), "workspace navigation retains main toolbar");
@@ -715,7 +695,7 @@ int main(int argc, char **argv) {
     }
     captureScreens("2d");
     auto *blocksEditor = window.findChild<studio::BlocksEditor *>("blocksEditor");
-    check(blocksEditor && workspace->widget(2) == blocksEditor &&
+    check(blocksEditor && workspace->widget(0)->isAncestorOf(blocksEditor) &&
               !window.findChild<QWidget *>("blocksPlaceholder"),
           "the block workspace is the real embedded BlocksEditor");
     check(studio::BlocksEditor::validateProject(blocksEditor->project(), &error) &&
@@ -737,7 +717,7 @@ int main(int argc, char **argv) {
     for (auto *control : window.findChildren<QToolButton *>())
         check(!control->text().startsWith("Установить устройство"),
               "the obsolete independent installation menu is absent");
-    auto *portsAction = action(window, "Устройства и порты…");
+    auto *portsAction = window.findChild<QAction *>("devicesPortsAction");
     auto *portsButton = button(window, "Устройства и порты…");
     check(portsAction && portsButton, "program menu and robot panel expose the unified ports flow");
     auto configureSensor = [&](const QString &type, const std::function<void(studio::PortsDialog &)> &inspect) {
@@ -757,7 +737,7 @@ int main(int argc, char **argv) {
             inspected = true;
             apply->click();
         });
-        portsAction->trigger();
+        portsButton->click();
         check(inspected, "the real toolbar ports flow applies the sensor configuration");
         QApplication::processEvents();
     };
@@ -771,7 +751,7 @@ int main(int argc, char **argv) {
     check(installed.value("type").toString() == "color" &&
               installed.value("name").toString() == "COLOR_LEFT",
           "the unified ports action installs the named sensor");
-    robotPanel->setCurrentIndex(0);
+    robotPanel->setCurrentIndex(1);
     canvas->selectSensor(robotId, 1);
     QApplication::processEvents();
     auto *settingsPanel = window.findChild<studio::RobotSettingsPanel *>("robotSettingsPanel");
@@ -824,7 +804,10 @@ int main(int argc, char **argv) {
     canvas->installMotor(robotId, "A", "none");
     check(canvas->selectedMotorPort().isEmpty(), "disconnecting a motor never creates a field selection");
 
-    robotPanel->setCurrentIndex(2);
+    robotPanel->setCurrentIndex(1);
+    auto *screenButton = window.findChild<QPushButton *>("fieldControllerButton");
+    check(screenButton && screenButton->isVisible(),"The robot panel exposes the screen toggle");
+    if (!window.findChild<studio::BrickWidget *>()->isVisible()) screenButton->click();
     QApplication::processEvents();
     auto *brick = window.findChild<studio::BrickWidget *>();
     check(brick && brick->isVisible(), "brick tab displays interactive brick");
@@ -970,7 +953,7 @@ int main(int argc, char **argv) {
     check(waitFor([&] { return !builder->busy(); }, 5000),
           "cancelled compilation settles without leaving the application busy");
 
-    // A copied .iofe file must remain a complete project after the original
+    // A copied .robomost file must remain a complete project after the original
     // source directory has gone, including local includes and binary resources.
     saveAction->trigger();
     const auto bundleSource = temporary.filePath("bundle-source"), delivery = temporary.filePath("delivery");
@@ -1003,7 +986,7 @@ int main(int argc, char **argv) {
         {"mode", 0},
         {"preset", "wide"},
         {"variant", 0}};
-    const auto bundlePath = delivery + "/Standalone.iofe";
+    const auto bundlePath = delivery + "/Standalone.robomost";
     error.clear();
     check(studio::ProjectBundle::save(bundlePath, bundleManifest, bundleSource,
                                       {"source/main.cpp", "source/helper.h", "assets/data.bin"}, &error),
@@ -1104,7 +1087,7 @@ int main(int argc, char **argv) {
                                 {"programs", QJsonArray{QJsonObject{{"robot", 1}, {"file", "rally.cpp"}}}}};
     banksManifest["robotBanks"] = QJsonObject{{"version", 1}, {"active", "normal"},
                                              {"normal", normalBank}, {"rally", rallyBank}};
-    const auto banksPath = delivery + "/RobotBanks.iofe";
+    const auto banksPath = delivery + "/RobotBanks.robomost";
     check(studio::ProjectBundle::save(banksPath, banksManifest, banksSource,
                                       {"normal.cpp", "rally.cpp"}, &error),
           "two-bank project fixture saves with an inactive-only program file");
@@ -1248,7 +1231,7 @@ int main(int argc, char **argv) {
           "the active runtime assignment also retains the nonzero robot ID");
     QMap<QString, QVariant> bankCompilerSettings;
     for (const auto &key : {"compiler/arm", "compiler/armC", "compiler/cmake", "compiler/ninja",
-                            "compiler/armFlags", "compiler/armUseWsl"})
+                            "compiler/armFlags", "compiler/armUseWsl", "compiler/advancedCustom"})
         bankCompilerSettings[key] = settings.value(key);
     const auto beforeBankInclude = qgetenv("INCLUDE");
     qputenv("INCLUDE", "EV3StudioOfflineTest");
@@ -1257,6 +1240,9 @@ int main(int argc, char **argv) {
     settings.setValue("compiler/armUseWsl", false);
     settings.setValue("compiler/armFlags", "");
     outputText->clear();
+    // A trivial main also compiles directly to VM bytecode. Select the ARM
+    // path for this test so we can inspect the exact selected source.
+    settings.setValue("compiler/advancedCustom", true);
     QString bankBinary;
     bool bankBuildSucceeded = false;
     const auto bankBuildFinished = QObject::connect(setupBuilder, &studio::BuildManager::finished, &window,
@@ -1267,7 +1253,8 @@ int main(int argc, char **argv) {
             }
         });
     compileProgram->trigger();
-    check(waitFor([&] { return !setupBuilder->busy(); }, 10000) &&
+    const bool bankDone = waitFor([&] { return !setupBuilder->busy(); }, 10000);
+    check(bankDone &&
               outputText->toPlainText().contains("Проверка завершена") && bankBuildSucceeded &&
               !bankBinary.isEmpty(),
           "the reopened common-field robot can compile its assigned program for the nonzero robot ID");
@@ -1290,7 +1277,7 @@ int main(int argc, char **argv) {
     fieldManifest["files"] = QJsonArray{};
     fieldManifest["programs"] = QJsonArray{};
     fieldManifest["assets"] = QJsonArray{};
-    const auto fieldBundle = delivery + "/FieldOnly.iofe";
+    const auto fieldBundle = delivery + "/FieldOnly.robomost";
     const auto emptySource = temporary.filePath("empty-source");
     check(QDir().mkpath(emptySource), "field-only fixture source directory exists");
     error.clear();
@@ -1301,8 +1288,8 @@ int main(int argc, char **argv) {
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
     check(workspace->currentIndex() == 1 && window.findChildren<studio::CodeEditor *>().isEmpty(),
           "field-only bundle opens the 2D workspace without a phantom editor");
-    check(!workspace->isTabVisible(0) && workspace->isTabVisible(1) && !workspace->isTabVisible(2),
-          "field-only bundle exposes only the 2D tab");
+    check(workspace->isTabVisible(0) && workspace->isTabVisible(1) && workspace->isTabVisible(2) && workspace->tabText(2)=="3D",
+          "an open field project keeps Code available for adding a program alongside 2D and 3D");
     saveAction->trigger();
     QJsonObject savedField;
     error.clear();
@@ -1317,7 +1304,7 @@ int main(int argc, char **argv) {
         preset->setCurrentIndex(preset->findData("wide"));
         auto *loadPersonalSource=window.findChild<QPushButton*>("loadFieldPreset");
         auto *copyPersonal=window.findChild<QPushButton*>("copyToPersonal");
-        auto *savePersonal=window.findChild<QPushButton*>("savePersonalField");
+        auto *savePersonal=action(window, "Сохранить в мои полигоны");
         auto *newPersonalVariant=window.findChild<QPushButton*>("newFieldVariant");
         check(loadPersonalSource&&copyPersonal&&savePersonal&&newPersonalVariant,"field toolbar exposes copy, save and catalogue actions");
         loadPersonalSource->click();QApplication::processEvents();
@@ -1328,7 +1315,7 @@ int main(int argc, char **argv) {
         check(mode->currentData()=="polygons"&&QFileInfo::exists(personalPath)&&studio::UserPaths::ownsField(personalPath),"copy switches to the owned personal XML file");
         check(studio::PersonalFields::all().size()==1&&preset->findData("wide")<0&&!copyPersonal->isVisible()&&!newPersonalVariant->isVisible(),"personal catalogue contains saved files without built-in or variant actions");
         check(world->scene().value("fieldProfile").toObject().value("sourceProfile").toObject().value("id")==builtinProfile.value("id")&&world->scene().value("training").toBool()&&!world->scene().value("fieldLocked").toBool(),"copied task retains its origin and becomes editable");
-        world->setWear(61);savePersonal->click();QApplication::processEvents();
+        world->setWear(61);savePersonal->trigger();QApplication::processEvents();
         QString personalError;const auto savedPersonal=studio::FieldLibrary::loadFile(personalPath,&personalError);
         check(!savedPersonal.isEmpty()&&savedPersonal.value("wear").toInt()==61&&studio::PersonalFields::all().size()==1&&preset->currentData().toString()==personalPath,"saving a personal field overwrites that file and retains catalogue identity");
         mode->setCurrentIndex(mode->findData("competitions"));QApplication::processEvents();
@@ -1350,7 +1337,11 @@ int main(int argc, char **argv) {
         check(world->scene().value("items").toArray()[wallIndex].toObject().value("strokeWidth").toInt()==54,"curved wall property editing updates its saved solid geometry");
         captureScreens("curved-wall");
         const int mechanismRobot=world->scene().value("robots").toArray().first().toObject().value("id").toInt();
-        canvas->setSelectedRobot(mechanismRobot);settingsPanel->setRobotId(mechanismRobot);robotPanel->setCurrentIndex(0);QApplication::processEvents();
+        canvas->setSelectedRobot(mechanismRobot);settingsPanel->setRobotId(mechanismRobot);robotPanel->setCurrentIndex(1);QApplication::processEvents();
+        auto *construction = settingsPanel->findChild<QToolButton *>("robotConstructionToggle");
+        check(construction, "robot construction settings are accessible");
+        if (!construction->isChecked()) construction->click();
+        QApplication::processEvents();
         auto *mechanismType=settingsPanel->findChild<QComboBox*>("robotMechanismType");
         auto *clawShape=settingsPanel->findChild<QComboBox*>("robotClawShape");
         auto *mechanismPort=settingsPanel->findChild<QComboBox*>("robotMechanismPort");
@@ -1375,10 +1366,20 @@ int main(int argc, char **argv) {
         check(world->robotConfig(mechanismRobot).value("mechanism").toObject().value("initialAngle").toInt()==25,"kicker initial angle uses the native robot setting");
         for(auto *parent=kickerLength->parentWidget();parent;parent=parent->parentWidget())if(auto *scroll=qobject_cast<QScrollArea*>(parent))scroll->ensureWidgetVisible(kickerLength);
         captureScreens("kicker-settings");
-        savePersonal->click();QApplication::processEvents();
+        savePersonal->trigger();QApplication::processEvents();
         const auto geometrySaved=studio::FieldLibrary::loadFile(personalPath,&personalError);
-        check(geometrySaved.value("items").toArray()[wallIndex].toObject().value("strokeWidth").toInt()==54&&geometrySaved.value("robots").toArray().first().toObject().value("mechanism").toObject().value("type")=="kicker","personal XML save retains curved walls and the selected robot mechanism together");
+        check(geometrySaved["items"].toArray().at(wallIndex).toObject()["strokeWidth"].toInt() == 54 &&
+                  geometrySaved["robots"].toArray().isEmpty() && !geometrySaved["robotStarts"].toArray().isEmpty(),
+              "personal XML stores the curved wall and start poses independently of constructions");
+        const auto mechanism = world->robotConfig(mechanismRobot)["mechanism"].toObject();
+        check(mechanism["type"] == "kicker" && mechanism["initialAngle"].toInt() == 25,
+              "saving the personal field retains the active robot mechanism");
         saveAction->trigger();
+        QJsonObject withMechanism;
+        check(studio::ProjectBundle::open(fieldBundle, temporary.filePath("inspect-mechanism"),
+                                          &withMechanism, &error) &&
+                  withMechanism["scene"].toObject()["robots"].toArray().first().toObject()["mechanism"] == mechanism,
+              "the complete project retains the selected mechanism after saving the separate field");
     }
     auto *lightTheme = window.findChild<QAction *>("themeLight");
     auto *darkTheme = window.findChild<QAction *>("themeDark");

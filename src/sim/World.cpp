@@ -1,5 +1,6 @@
 #include "FieldGeometry.h"
 #include "World.h"
+#include "../app/VexIQ.h"
 #include "RobotGeometry.h"
 #include "../arduino/UnoRobotWiring.h"
 #include "ZMRobotData.h"
@@ -12,6 +13,7 @@
 #include "../../runtime/color_math.h"
 
 #include <QJsonDocument>
+#include <QFontMetrics>
 #include <QPainter>
 #include <QPainterPathStroker>
 #include <QSet>
@@ -35,6 +37,43 @@ double degrees(double a) {
 
 double clamp(double a, double lo, double hi) {
     return std::max(lo, std::min(hi, a));
+}
+
+// Fixed in field coordinates, so repainting or reloading never moves the dirt.
+double dirtNoise(double x, double y, double spacing) {
+    const double u = x / spacing, v = y / spacing;
+    const int left = int(std::floor(u)), top = int(std::floor(v));
+    const auto smooth = [](double t) { return t * t * (3 - 2 * t); };
+    const double dx = smooth(u - left), dy = smooth(v - top);
+    const auto grain = [](int a, int b) {
+        quint32 hash = quint32(a) * 0x9e3779b1u ^ quint32(b) * 0x85ebca77u;
+        hash ^= hash >> 16;
+        hash *= 0x7feb352du;
+        hash ^= hash >> 15;
+        return double(hash & 0xffffu) / 65535.;
+    };
+    const auto row = [&](int b) { return grain(left, b) * (1 - dx) + grain(left + 1, b) * dx; };
+    return row(top) * (1 - dy) + row(top + 1) * dy;
+}
+
+QImage makeFieldDirt(double width, double height, double percent) {
+    if (percent <= 0.) return {};
+    const double scale = std::min(.15, 512. / std::max(width, height));
+    QImage image(std::max(1, int(std::ceil(width * scale))),
+                 std::max(1, int(std::ceil(height * scale))), QImage::Format_ARGB32);
+    if (image.isNull()) return image;
+    for (int y = 0; y < image.height(); ++y) {
+        auto *line = reinterpret_cast<QRgb *>(image.scanLine(y));
+        const double py = (y + .5) * height / image.height();
+        for (int x = 0; x < image.width(); ++x) {
+            const double px = (x + .5) * width / image.width();
+            const double dust = .55 * dirtNoise(px, py, 180.) + .3 * dirtNoise(px, py, 57.) +
+                                .15 * dirtNoise(px, py, 13.);
+            const double coverage = clamp((dust - .2) / .55, 0., 1.) * percent / 100.;
+            line[x] = qRgba(114, 87, 62, qRound(255 * coverage));
+        }
+    }
+    return image;
 }
 
 QPointF rotate(QPointF p, double angle) {
@@ -99,7 +138,7 @@ CircleContact circleContact(QPointF centre, double radius, const QPolygonF &poly
 }
 
 int portIndex(const QString &p) {
-    if (p.size() == 1 && p[0].toUpper() >= 'A' && p[0].toUpper() <= 'H')
+    if (p.size() == 1 && p[0].toUpper() >= 'A' && p[0].toUpper() <= 'L')
         return p[0].toUpper().unicode() - 'A';
     bool ok = false;
     const int n = p.toInt(&ok);
@@ -107,6 +146,7 @@ int portIndex(const QString &p) {
 }
 
 int motorCapacity(const QJsonObject &robot) {
+    if (VexIQ::matches(robot)) return 12;
     return ZMRobotData::isZM(robot)         ? ZMRobotData::motorCount(robot)
            : robot["controller"] == "SPIKE" ? (robot["spikeModel"] == "Essential" ? 2 : 6)
            : robot["controller"] == "NXT"   ? 3
@@ -114,13 +154,14 @@ int motorCapacity(const QJsonObject &robot) {
 }
 
 int sensorCapacity(const QJsonObject &robot) {
+    if (VexIQ::matches(robot)) return 12;
     return ZMRobotData::isZM(robot)         ? ZMRobotData::sensorCount(robot)
            : robot["controller"] == "SPIKE" ? (robot["spikeModel"] == "Essential" ? 2 : 6)
                                             : 4;
 }
 
 bool sharedConnectors(const QJsonObject &robot) {
-    return robot["controller"] == "SPIKE";
+    return robot["controller"] == "SPIKE" || VexIQ::matches(robot);
 }
 
 QJsonValue arrayValue(const QJsonArray &array, int index) {
@@ -319,6 +360,14 @@ QJsonObject World::scene() const {
 }
 
 bool World::loadScene(const QJsonObject &input, QString *error) {
+    return loadScene(input, error, false, -1);
+}
+
+bool World::editScene(const QJsonObject &input, QString *error, int movedRobot) {
+    return loadScene(input, error, true, movedRobot);
+}
+
+bool World::loadScene(const QJsonObject &input, QString *error, bool editing, int movedRobot) {
     if (error)
         error->clear();
     QJsonObject data = input;
@@ -333,19 +382,25 @@ bool World::loadScene(const QJsonObject &input, QString *error) {
     for (const char *key : {"fieldOriginX", "fieldOriginY"})
         if (data.contains(key) && (!finite(data[key]) || std::abs(data[key].toDouble()) > 1000000))
             return fail(error, "Некорректное начало координат поля.");
+    if (data.contains("fieldDirt") &&
+        (!finite(data["fieldDirt"]) || data["fieldDirt"].toDouble() < 0 || data["fieldDirt"].toDouble() > 100))
+        return fail(error, tr("Загрязнение полигона должно быть от 0 до 100 %."));
     if (!data["items"].isArray() || data["items"].toArray().size() > 5000)
         return fail(error, "Некорректные элементы поля: допускается до 5000 объектов.");
     if (!data["robots"].isArray() || data["robots"].toArray().size() > 8)
         return fail(error, "На поле допускается до восьми роботов.");
     QSet<int> ids;
     QJsonArray robots;
+    QMap<int, QJsonObject> livePoses;
     for (const auto &value : data["robots"].toArray()) {
         if (!value.isObject())
             return fail(error, "Некорректная конструкция робота.");
         QJsonObject cfg = value.toObject();
+        // Some earlier scenes serialized a missing LEGO platform as JSON null.
+        if (cfg.value("platform").isNull()) cfg.remove("platform");
         if (cfg.value("controller").toString() == "H")
             return fail(error, "Контроллер H-RCU больше не поддерживается в RoboMost.");
-        if (cfg.contains("platform") && cfg["platform"] != "ev3" && cfg["platform"] != "zmrobo" && cfg["platform"] != "arduino")
+        if (cfg.contains("platform") && cfg["platform"] != "ev3" && cfg["platform"] != "zmrobo" && cfg["platform"] != "arduino" && cfg["platform"] != "vex")
             return fail(error, "Неизвестная платформа робота.");
         const bool zm = ZMRobotData::isZM(cfg);
         const bool uno = UnoRobotGeometry::matches(cfg);
@@ -357,7 +412,9 @@ bool World::loadScene(const QJsonObject &input, QString *error) {
                 return fail(error, "Неизвестный контроллер или конструкция ZMROBO.");
             cfg = ZMRobotData::normalize(cfg);
         }
-        if (!zm && !uno) {
+        const bool vex = VexIQ::matches(cfg);
+        if (cfg.value("platform") == "vex" && !vex) return fail(error, "Неизвестный контроллер VEX IQ.");
+        if (!zm && !uno && !vex) {
             if (!cfg.contains("platform"))
                 cfg["platform"] = "ev3";
             if (!cfg.contains("controller"))
@@ -406,6 +463,18 @@ bool World::loadScene(const QJsonObject &input, QString *error) {
             auto sensor = entry.toObject();
             sensor["platform"] = cfg["platform"];
             sensor["controller"] = cfg["controller"];
+            if (vex) {
+                const auto device = VexIQ::sensorDevice(sensor);
+                sensor["vexDevice"] = device;
+                if (!VexIQ::compatibleDevice(VexIQ::hardware(device), cfg.value("controller").toString()))
+                    return fail(error, "Камера IQ AI Vision требует контроллер второго поколения.");
+                // Earlier IQ 1 presets expressed the elevated sonar in LEGO height modules.
+                if (device == "sonar" && sensor.value("height").isDouble() &&
+                    sensor.value("heightModules").toInt() > 5)
+                    sensor.remove("heightModules");
+                if (cfg.value("frontSensorPlate").toBool())
+                    VexIQ::updateFactorySensor(sensor, cfg.value("controller").toString(), false);
+            }
             normalizedSensors.append(sensor);
         }
         cfg["sensors"] = normalizedSensors;
@@ -441,8 +510,11 @@ bool World::loadScene(const QJsonObject &input, QString *error) {
             zm ? ZMRobotData::motorIndex(cfg["leftPort"]) : portIndex(cfg.value("leftPort").toString());
         const int rightPort =
             zm ? ZMRobotData::motorIndex(cfg["rightPort"]) : portIndex(cfg.value("rightPort").toString());
-        if (leftPort < 0 || rightPort < 0 || leftPort == rightPort ||
-            (leftPort >= motorCapacity(cfg) || rightPort >= motorCapacity(cfg)))
+        const auto validDrivePort = [&](int port, const QJsonValue &setting) {
+            return (port >= 0 && port < motorCapacity(cfg)) || (setting.isString() && setting.toString().isEmpty());
+        };
+        if (!validDrivePort(leftPort, cfg["leftPort"]) || !validDrivePort(rightPort, cfg["rightPort"]) ||
+            (leftPort >= 0 && leftPort == rightPort))
             return fail(error, "Колёсам нужны разные доступные моторные порты.");
         if (!zm && cfg["controller"] == "NXT" && (leftPort > 2 || rightPort > 2))
             return fail(error, "У NXT три моторных порта A–C.");
@@ -461,8 +533,8 @@ bool World::loadScene(const QJsonObject &input, QString *error) {
                               : portIndex(drive["tractionPort"].toString("B"));
             steeringPort = zm ? ZMRobotData::motorIndex(drive["steeringPort"])
                               : portIndex(drive["steeringPort"].toString("A"));
-            if (tractionPort < 0 || steeringPort < 0 || tractionPort == steeringPort ||
-                tractionPort >= motorCapacity(cfg) || steeringPort >= motorCapacity(cfg))
+            if (!validDrivePort(tractionPort, drive["tractionPort"]) ||
+                !validDrivePort(steeringPort, drive["steeringPort"]) || (tractionPort >= 0 && tractionPort == steeringPort))
                 return fail(error, "Приводу и рулю нужны разные доступные моторные порты.");
             for (const char *key : {"wheelBase", "wheelbase", "frontTrack", "rearTrack", "track"})
                 if (!finiteRange(drive, key, 20, 2000))
@@ -575,10 +647,11 @@ bool World::loadScene(const QJsonObject &input, QString *error) {
                 zm ? ZMRobotData::motorIndex(mechanism["port"]) : portIndex(mechanism["port"].toString());
             for (const auto &entry : sensors) {
                 const int port = entry.toObject()["port"].toInt() - 1;
-                const bool drivePort = port == leftPort || port == rightPort;
+                const auto type = cfg.value("motorTypes").toObject().value(QString(QChar('A' + port))).toString();
+                const bool motorPort = type.isEmpty() ? port == leftPort || port == rightPort : type != "none";
                 const bool disconnected = cfg["spikeModel"] == "Essential" &&
                     cfg["motorTypes"].toObject()[QString(QChar('A' + port))] == "none";
-                if ((drivePort && !disconnected) ||
+                if ((motorPort && !disconnected) ||
                     (!mechanism.isEmpty() && mechanism["type"] != "fixed" && port == mechanismPort))
                     return fail(error, "Общий порт не может одновременно обслуживать мотор и датчик.");
             }
@@ -590,9 +663,9 @@ bool World::loadScene(const QJsonObject &input, QString *error) {
             for (auto it = cells.begin(); it != cells.end(); ++it) {
                 bool ok = false;
                 const int address = it.key().toInt(&ok);
-                if (!ok || address < 1 || address > 128 || !finite(it.value()) ||
+                if (!ok || address < 1 || address > ZMRobotData::MemoryCellCount || !finite(it.value()) ||
                     std::abs(it.value().toDouble()) > 1e9)
-                    return fail(error, "Ячейки памяти ZMROBO: адрес 1–128 и конечное число.");
+                    return fail(error, "Ячейки памяти ZMROBO: адрес 1–156 и конечное число.");
             }
             for (const auto &entry : sensors) {
                 const auto sensor = entry.toObject();
@@ -625,6 +698,20 @@ bool World::loadScene(const QJsonObject &input, QString *error) {
                      settings["eyeColor"].toDouble() != settings["eyeColor"].toInt()))
                     return fail(error, "Некорректный цвет умного глаза.");
             }
+        }
+        if (cfg.contains("startPose")) {
+            const auto pose = cfg.value("startPose").toObject();
+            for (const char *key : {"x", "y", "angle"})
+                if (!finite(pose.value(key)) || std::abs(pose.value(key).toDouble()) > 1000000)
+                    return fail(error, "Некорректная точка старта робота.");
+        }
+        if (editing && id != movedRobot) {
+            const auto *current = findRobot(id);
+            if (current && cfg.value("x") == current->config.value("x") &&
+                cfg.value("y") == current->config.value("y") &&
+                cfg.value("angle") == current->config.value("angle"))
+                livePoses.insert(id, {{"x", current->position.x()}, {"y", current->position.y()},
+                                      {"angle", current->heading}});
         }
         robots.append(cfg);
     }
@@ -663,7 +750,7 @@ bool World::loadScene(const QJsonObject &input, QString *error) {
     data["format"] = "ev3-studio-field";
     data["version"] = 1;
     m_scene = data;
-    rebuild();
+    rebuild(false, livePoses);
     emit sceneChanged();
     emit advanced();
     return true;
@@ -699,6 +786,7 @@ QPainterPath World::itemPath(const QJsonObject &o) {
 
 void World::paintFloor() {
     const double width = m_scene["width"].toDouble(), height = m_scene["height"].toDouble();
+    m_fieldDirtImage = makeFieldDirt(width, height, m_scene.value("fieldDirt").toDouble());
     m_floorScale = std::min(1.0, 2600.0 / std::max(width, height));
     m_floor = QImage(std::max(1, int(std::ceil(width * m_floorScale))),
                      std::max(1, int(std::ceil(height * m_floorScale))), QImage::Format_RGB32);
@@ -747,6 +835,13 @@ void World::paintFloor() {
         p.drawPath(itemPath(o));
         p.restore();
     }
+    const auto fieldTransform = p.transform();
+    if (!m_fieldDirtImage.isNull()) {
+        p.resetTransform();
+        p.setRenderHint(QPainter::SmoothPixmapTransform);
+        p.drawImage(m_floor.rect(), m_fieldDirtImage);
+    }
+    p.end();
 
     m_opticalCoatings = QImage();
     if (coatings.isEmpty()) return;
@@ -754,7 +849,7 @@ void World::paintFloor() {
     m_opticalCoatings = QImage(m_floor.size(), QImage::Format_ARGB32);
     m_opticalCoatings.fill(Qt::transparent);
     QPainter optical(&m_opticalCoatings);
-    optical.setTransform(p.transform());
+    optical.setTransform(fieldTransform);
     for (const auto &item : coatings) {
         optical.save();
         const auto clip = item.value("clip").toArray();
@@ -773,10 +868,44 @@ void World::paintFloor() {
         optical.drawPath(itemPath(item));
         optical.restore();
     }
+    if (!m_fieldDirtImage.isNull()) {
+        optical.resetTransform();
+        optical.setRenderHint(QPainter::SmoothPixmapTransform);
+        optical.setCompositionMode(QPainter::CompositionMode_SourceAtop);
+        optical.drawImage(m_opticalCoatings.rect(), m_fieldDirtImage);
+    }
 }
 
-void World::rebuild() {
+double World::fieldDirtAt(const QPointF &position) const {
+    const double x = position.x() - m_scene.value("fieldOriginX").toDouble();
+    const double y = position.y() - m_scene.value("fieldOriginY").toDouble();
+    const int column = int(std::floor(x * m_fieldDirtImage.width() / m_scene.value("width").toDouble()));
+    const int row = int(std::floor(y * m_fieldDirtImage.height() / m_scene.value("height").toDouble()));
+    return m_fieldDirtImage.valid(column, row) ? qAlpha(m_fieldDirtImage.pixel(column, row)) / 255. : 0.;
+}
+
+void World::accumulateWheelDirt(Robot &robot, const QPointF &previousPosition, double previousHeading) {
+    if (m_fieldDirtImage.isNull() ||
+        (robot.position == previousPosition && robot.heading == previousHeading)) return;
+    const bool car = RobotGeometry::isCar(robot.config);
+    const double axleX = car ? RobotGeometry::rearAxleX(robot.config) : 0.;
+    const double track = car ? RobotGeometry::drive(robot.config).value("rearTrack").toDouble(134.456)
+                             : robot.config.value("track").toDouble(120.);
+    for (int side = 0; side < 2; ++side) {
+        const QPointF local(axleX, (side == 0 ? -1. : 1.) * track / 2.);
+        const QPointF before = previousPosition + rotate(local, previousHeading);
+        const QPointF after = robot.position + rotate(local, robot.heading);
+        const double dirt = fieldDirtAt((before + after) / 2.);
+        // The extra contamination from the surface is proportional to real wheel travel.
+        const double gain = -std::expm1(-std::log(2.) * dirt * length(after - before) / 10000.);
+        auto &level = robot.wheelDirt[side];
+        level += (1. - level) * gain;
+    }
+}
+
+void World::rebuild(bool atStart, const QMap<int, QJsonObject> &livePoses) {
     m_time = 0;
+    m_relayElapsedOffset = 0;
     m_finishedAt = -1;
     m_visitedZones.clear();
     m_task = {};
@@ -799,8 +928,12 @@ void World::rebuild() {
     for (const auto &v : m_scene["robots"].toArray()) {
         Robot r;
         r.config = v.toObject();
-        r.position = {r.config["x"].toDouble(), r.config["y"].toDouble()};
-        r.heading = r.config["angle"].toDouble();
+        const auto start = r.config.value("startPose").toObject();
+        const auto pose = atStart && !start.isEmpty() ? start
+                          : livePoses.value(r.config.value("id").toInt(), r.config);
+        r.position = {pose.value("x").toDouble(), pose.value("y").toDouble()};
+        r.heading = pose.value("angle").toDouble();
+        r.vexInitialHeading=r.heading;
         const auto reverse = r.config["motorReverse"].toObject();
         const auto brakes = r.config["motorBrake"].toObject();
         for (int port = 0; port < motorCapacity(r.config); ++port) {
@@ -883,6 +1016,8 @@ void World::rebuild() {
         m_robots[1].peer = m_robots[0].config["id"].toInt();
     }
     const auto items = m_scene["items"].toArray();
+    const auto rules = m_scene.value("courseRules").toObject();
+    const bool seniorTravel = rules.value("type") == "travelSenior";
     for (int i = 0; i < items.size(); ++i) {
         const auto o = items[i].toObject();
         const auto type = o["type"].toString();
@@ -905,10 +1040,30 @@ void World::rebuild() {
             p.type = type;
             p.position = {o["x"].toDouble(), o["y"].toDouble()};
             p.radius = o["radius"].toDouble(type == "can" ? 33 : 25);
+            const auto motion = o.value("motion").toObject();
+            p.smoothCylinder = seniorTravel && type == "can" && o.value("role") == "obstacle" &&
+                               !motion.isEmpty() &&
+                               o.value("id") == rules.value("obstacle").toString("course-0");
+            if (p.smoothCylinder && p.radius == 33)
+                p.radius = 80;
             p.color = validColor(o, "color", QColor("#e1e4ea"));
             p.mass = type == "can" ? 1 : .3;
             p.drag = type == "can" ? 8 : 1.8;
             p.bounce = type == "can" ? 0 : .45;
+            // Imported lane geometry is in centimetres and radians.
+            const double motionMin = motion.value("min").toDouble() * 10;
+            const double motionMax = motion.value("max").toDouble() * 10;
+            const double motionSpeed = motion.value("speed").toDouble() * 10;
+            if (std::isfinite(motionMax - motionMin) && motionMax > motionMin &&
+                motionSpeed > 0 && motionSpeed <= 1000) {
+                const double heading = motion.value("heading").toDouble();
+                p.motionOrigin = {motion.value("originX").toDouble(p.position.x() / 10) * 10,
+                                  motion.value("originY").toDouble(p.position.y() / 10) * 10};
+                p.motionAxis = {std::cos(heading), std::sin(heading)};
+                p.motionMin = motionMin;
+                p.motionMax = motionMax;
+                p.motionSpeed = motionSpeed;
+            }
             if (o["ballType"].toString() == "pingpong") {
                 p.radius = 20;
                 p.mass = .08;
@@ -924,7 +1079,6 @@ void World::rebuild() {
             m_props.append(p);
         }
     }
-    const auto rules = m_scene["courseRules"].toObject();
     const auto reference = rules["centerline"].toArray();
     if (reference.size() > 1) {
         QPainterPath line;
@@ -938,6 +1092,20 @@ void World::rebuild() {
     }
     for (const auto &r : m_robots)
         m_previousPose[r.config["id"].toInt()] = r.position;
+    if (atStart && !m_obstacles.isEmpty()) {
+        for (auto &r : m_robots) {
+            const auto body = robotBody(r, r.position, r.heading);
+            for (const auto &obstacle : m_obstacles) {
+                if (!body.intersects(obstacle)) continue;
+                // A flush contact is legal. Only reject actual penetration.
+                const auto overlap = body.intersected(obstacle).boundingRect();
+                if (overlap.width() > .5 && overlap.height() > .5) {
+                    r.blocked = true;
+                    break;
+                }
+            }
+        }
+    }
     paintFloor();
     updateTask();
 }
@@ -959,6 +1127,81 @@ const World::Robot *World::findRobot(int id) const {
 QJsonObject World::robotConfig(int id) const {
     const auto r = findRobot(id);
     return r ? r->config : QJsonObject{};
+}
+
+QImage World::zmDisplayImage(int id) const {
+    const auto *r = findRobot(id);
+    return r ? r->zmDisplay : QImage{};
+}
+
+void World::updateZmDisplay(int id, const QJsonObject &command) {
+    auto *r = findRobot(id);
+    if (!r || !ZMRobotData::isZM(r->config)) return;
+    const auto operation = command.value("op").toString();
+    if (operation != "clear" && operation != "text" && operation != "dot" && operation != "line") return;
+    const auto color565 = [](const QJsonValue &value, int fallback = 0) {
+        const int word = qBound(0, value.toInt(fallback), 65535);
+        const int red = word >> 11, green = (word >> 5) & 63, blue = word & 31;
+        return QColor((red << 3) | (red >> 2), (green << 2) | (green >> 4), (blue << 3) | (blue >> 2));
+    };
+    if (r->zmDisplay.isNull()) {
+        const auto size = r->config.value("controller") == "M6" ? QSize(320, 240) : QSize(240, 320);
+        r->zmDisplay = QImage(size, QImage::Format_RGB32);
+        r->zmDisplay.fill(r->zmDisplayBackground);
+    }
+    if (operation == "clear") {
+        r->zmDisplayBackground = color565(command.value("color"));
+        r->zmDisplay.fill(r->zmDisplayBackground);
+        r->zmDisplayRows.clear();
+        return;
+    }
+    if (operation == "dot" || operation == "line") {
+        const auto color = color565(command.value("color"));
+        if (operation == "dot") {
+            const QPoint point(command.value("x").toInt(), command.value("y").toInt());
+            if (r->zmDisplay.rect().contains(point)) r->zmDisplay.setPixelColor(point, color);
+        } else {
+            const auto coordinate = [&command](const QString &name) {
+                return qRound(qBound(-131072., command.value(name).toDouble(), 131072.));
+            };
+            QPainter painter(&r->zmDisplay);
+            painter.setPen(color);
+            painter.drawLine(coordinate("x1"), coordinate("y1"), coordinate("x2"), coordinate("y2"));
+        }
+        return;
+    }
+
+    const int row = command.value("row").toInt();
+    const int x = qBound(-32768, command.value("x").toInt(), 65535);
+    int y = qBound(-32768, command.value("y").toInt(), 65535);
+    const int height = 16 << qBound(0, command.value("font").toInt(), 4);
+    QFont font(QStringLiteral("monospace"));
+    font.setStyleHint(QFont::Monospace);
+    font.setPixelSize(height * 7 / 8);
+    const int glyphWidth = QFontMetrics(font).horizontalAdvance(QLatin1Char('0'));
+    if (glyphWidth > 0) font.setStretch(qBound(1, (height / 2) * 100 / glyphWidth, 4000));
+
+    QPainter painter(&r->zmDisplay);
+    painter.setFont(font);
+    painter.setPen(color565(command.value("fg"), 65535));
+    const auto background = color565(command.value("bg"));
+    const bool transparent = command.value("transparent").toBool();
+    // Firmware line writes replace the same logical row. Keeping its bounds
+    // lets shorter writes erase the old tail without touching other rows.
+    if (row > 0) painter.fillRect(r->zmDisplayRows.take(row), r->zmDisplayBackground);
+    QRect updated;
+    for (const auto &line : command.value("text").toString().left(1000).split(QLatin1Char('\n'))) {
+        if (y >= r->zmDisplay.height()) break;
+        const QRect rect(x, y, int(line.toUcs4().size()) * (height / 2), height);
+        const auto visible = rect.intersected(r->zmDisplay.rect());
+        if (!visible.isEmpty()) {
+            if (!transparent) painter.fillRect(visible, background);
+            painter.drawText(rect, Qt::AlignLeft | Qt::AlignVCenter | Qt::TextSingleLine, line);
+            updated = updated.united(visible);
+        }
+        y += height;
+    }
+    if (row > 0 && !updated.isEmpty()) r->zmDisplayRows.insert(row, updated);
 }
 
 QJsonObject World::robotState(const Robot &r) const {
@@ -1020,6 +1263,8 @@ QJsonObject World::robotState(const Robot &r) const {
     for (const auto &v : r.config["sensors"].toArray()) {
         const auto s = v.toObject();
         const QString type = s["type"].toString();
+        const bool vexRange = VexIQ::matches(r.config) &&
+            (type == "ultrasonic" || type == "sonar" || type == "laser");
         QJsonObject data{{"type", type}, {"port", s["port"]}};
         if (ZMRobotData::isZM(r.config)) {
             QString problem;
@@ -1098,7 +1343,7 @@ QJsonObject World::robotState(const Robot &r) const {
                 data["value"] = raw[0];
             else if (mode == 4)
                 data["value"] = (rgbRaw[0].toDouble() + rgbRaw[1].toDouble() + rgbRaw[2].toDouble()) / 3;
-        } else if (type == "ultrasonic" || type == "sonar")
+        } else if (!vexRange && (type == "ultrasonic" || type == "sonar"))
             data["value"] = range(r, s, 2550) / 10;
         else if (type == "ir")
             data["value"] = clamp(range(r, s, 700) / 7, 0, 100);
@@ -1142,7 +1387,7 @@ QJsonObject World::robotState(const Robot &r) const {
         if (type == "nxt_sound")
             data["value"] = clamp(settings["simulationValue"].toDouble(), 0, 100);
         if(type=="nxt_servo") {QJsonArray positions;for(int i=0;i<8;++i){const auto registers=r.nxtI2CRegisters.value(port);positions.append(registers.contains(0x42+2*i)?registers.value(0x42+2*i)+(registers.value(0x43+2*i)<<8):(settings["simulationValues"].toArray().size()>i?settings["simulationValues"].toArray()[i].toInt(1500):1500));}data["value"]=positions;}
-        if (type == "nxt_ultrasonic" || type == "ultrasonic" || type == "sonar") {
+        if (!vexRange && (type == "nxt_ultrasonic" || type == "ultrasonic" || type == "sonar")) {
             if (mode == "listen")
                 data["value"] = settings["simulationListen"].toBool();
             else
@@ -1200,6 +1445,11 @@ QJsonObject World::robotState(const Robot &r) const {
         const auto optical = opticalState(r, s);
         if (!optical.isEmpty())
             data["optical"] = optical;
+        if (vexRange) {
+            data["value"] = optical.value("distance");
+            data["mode"] = "distanceMm";
+            data["unit"] = "мм";
+        }
         if (!s["name"].toString().isEmpty())
             data["name"] = s["name"];
         values[QString::number(port)] = data;
@@ -1233,6 +1483,8 @@ QJsonObject World::robotState(const Robot &r) const {
     o["blocked"] = r.blocked;
     o["peer"] = r.peer;
     o["time"] = m_time * 1000;
+    if (!m_fieldDirtImage.isNull() || r.wheelDirt[0] > 0. || r.wheelDirt[1] > 0.)
+        o["wheelDirt"] = QJsonArray{r.wheelDirt[0], r.wheelDirt[1]};
     o["mechanismAngle"] = r.mechanismAngle;
     if (UnoRobotGeometry::matches(r.config)) {
         o["unoLiftAngle"] = r.liftAngle;
@@ -1291,6 +1543,10 @@ QJsonObject World::state() const {
         auto o = items[p.itemIndex].toObject();
         o["x"] = p.position.x();
         o["y"] = p.position.y();
+        if (p.smoothCylinder) {
+            o["radius"] = p.radius;
+            o["appearance"] = "smooth-cylinder";
+        }
         o["heldBy"] = p.heldBy;
         o["vx"] = p.velocity.x();
         o["vy"] = p.velocity.y();
@@ -1304,7 +1560,39 @@ QJsonObject World::state() const {
 }
 
 void World::reset() {
+    rebuild(true);
+    emit advanced();
+}
+
+bool World::relayRestartRequired() const {
+    return m_task.value("restartRequired").toBool();
+}
+
+bool World::relayAttemptFinished() const {
+    return m_task.value("relayVersion") == "5.3" && m_task.value("finished").toBool();
+}
+
+bool World::finishRelayAttemptEarly() {
+    if (m_task.value("relayVersion") != "5.3" || m_task.value("status") != "running")
+        return false;
+    m_courseTaskMemory["relayOperatorStop"] = true;
+    updateTask();
+    emit advanced();
+    return true;
+}
+
+void World::restartRelayAttempt() {
+    if (!relayRestartRequired())
+        return;
+    const double elapsed = m_relayElapsedOffset + m_time;
+    auto memory = m_courseTaskMemory;
+    memory.remove("relayRestartRequired");
+    memory.remove("reason");
+    memory.remove("previous");
     rebuild();
+    m_relayElapsedOffset = elapsed;
+    m_courseTaskMemory = memory;
+    updateTask();
     emit advanced();
 }
 
@@ -1345,6 +1633,16 @@ void World::setFieldLocked(bool locked) {
 void World::setWear(double wear) {
     m_scene["wear"] = clamp(wear, 0, 100);
     emit sceneChanged();
+}
+
+void World::setFieldDirt(double percent) {
+    if (!std::isfinite(percent)) return;
+    percent = clamp(percent, 0., 100.);
+    if (m_scene.value("fieldDirt").toDouble() == percent) return;
+    m_scene["fieldDirt"] = percent;
+    paintFloor();
+    emit sceneChanged();
+    emit advanced();
 }
 
 void World::setRobotWear(int id, double percent) {
@@ -1427,6 +1725,7 @@ int World::addRobot(const QJsonObject &configuration) {
     auto robot = defaultRobot(id);
     for (auto it = configuration.constBegin(); it != configuration.constEnd(); ++it) robot[it.key()] = it.value();
     robot["id"] = id;
+    robot.remove("startPose");
     if (UnoRobotGeometry::matches(robot)) robot["name"] = UnoRobotGeometry::configuration(id)["name"];
     robot["x"] = m_scene["fieldOriginX"].toDouble() + std::min(300. + (id % 5) * 300., m_scene["width"].toDouble() * .85);
     robot["y"] = m_scene["fieldOriginY"].toDouble() + std::min(300. + (id / 5) * 300., m_scene["height"].toDouble() * .85);
@@ -1444,7 +1743,7 @@ int World::addRobot(const QJsonObject &configuration) {
     auto a = s["robots"].toArray();
     a.append(robot);
     s["robots"] = a;
-    return loadScene(s) ? id : -1;
+    return editScene(s) ? id : -1;
 }
 
 bool World::removeRobot(int id) {
@@ -1454,7 +1753,7 @@ bool World::removeRobot(int id) {
         if (a[i].toObject()["id"].toInt() == id) {
             a.removeAt(i);
             s["robots"] = a;
-            return loadScene(s);
+            return editScene(s);
         }
     return false;
 }
@@ -1466,13 +1765,35 @@ bool World::replaceRobot(int id, const QJsonObject &update, QString *error) {
         if (a[i].toObject()["id"].toInt() == id) {
             auto cfg = a[i].toObject();
             for (auto it = update.begin(); it != update.end(); ++it)
-                cfg[it.key()] = it.value();
+                if (it.key() != "startPose") cfg[it.key()] = it.value();
             cfg["id"] = id;
             a[i] = cfg;
             s["robots"] = a;
-            return loadScene(s, error);
+            return editScene(s, error);
         }
     return fail(error, "Робот не найден.");
+}
+
+bool World::setRobotStart(int id, const QPointF &position, double heading) {
+    auto *robot = findRobot(id);
+    if (!robot || !std::isfinite(position.x()) || !std::isfinite(position.y()) || !std::isfinite(heading) ||
+        std::abs(position.x()) > 1000000 || std::abs(position.y()) > 1000000)
+        return false;
+    const QJsonObject pose{{"x", position.x()}, {"y", position.y()}, {"angle", std::remainder(heading, 360.0)}};
+    auto configurations = m_scene.value("robots").toArray();
+    for (int i = 0; i < configurations.size(); ++i) {
+        auto cfg = configurations[i].toObject();
+        if (cfg.value("id").toInt() != id) continue;
+        if (cfg.value("startPose").toObject() == pose) return false;
+        cfg["startPose"] = pose;
+        configurations[i] = cfg;
+        robot->config["startPose"] = pose;
+        m_scene["robots"] = configurations;
+        emit sceneChanged();
+        emit advanced();
+        return true;
+    }
+    return false;
 }
 
 void World::setInitialCells(int id, const QJsonObject &cells, bool updateLive) {
@@ -1786,7 +2107,7 @@ bool World::propSweepBlocked(const Prop &p, const QPointF &from, const QPointF &
         if (swept.intersects(robotBody(robot, robot.position, robot.heading)))
             return true;
     for (const auto &other : m_props) {
-        if (&other == &p || other.inactive || other.heldBy < 0)
+        if (&other == &p || other.inactive || (other.heldBy < 0 && other.motionSpeed == 0))
             continue;
         QPainterPath held;
         held.addEllipse(other.position, other.radius, other.radius);
@@ -1798,7 +2119,7 @@ bool World::propSweepBlocked(const Prop &p, const QPointF &from, const QPointF &
 
 bool World::gripContacts(const Robot &r, const Prop &prop, double margin) const {
     const auto m = r.config["mechanism"].toObject();
-    if (m["type"].toString() != "gripper" || prop.inactive ||
+    if (m["type"].toString() != "gripper" || prop.inactive || prop.motionSpeed > 0 ||
         (prop.heldBy >= 0 && prop.heldBy != r.config["id"].toInt()))
         return false;
     const auto parts = mechanismPolygons(r);
@@ -1831,6 +2152,8 @@ bool World::pushPropFromPolygons(Prop &prop, const QVector<QPolygonF> &parts, co
         }
         if (!deepest.touching || deepest.depth < .00001)
             return true;
+        if (prop.motionSpeed > 0)
+            return false;
         const QPointF target = prop.position + deepest.normal * (deepest.depth + .0001);
         if (propBlocked(prop, target))
             return false;
@@ -2220,7 +2543,8 @@ double World::sensorError(const Robot &r, const QJsonObject &s) const {
 }
 
 double World::range(const Robot &r, const QJsonObject &s, double limit) const {
-    const bool sonar = SensorGeometry::kind(s) == "ultrasonic";
+    const double halfAngle = SensorGeometry::rangeHalfAngle(s);
+    const bool sonar = halfAngle > 0;
     const bool realistic = m_scene["realistic"].toBool();
     const double wear = robotWearLevel(r.config, m_scene);
     const double threshold = realistic ? .96 + .015 * wear : .94;
@@ -2240,8 +2564,8 @@ double World::range(const Robot &r, const QJsonObject &s, double limit) const {
         result = std::min(result, hit.distance);
     };
     if (sonar)
-        for (double offset : {-15., -7.5, 0., 7.5, 15.})
-            sample(offset);
+        for (int step = -2; step <= 2; ++step)
+            sample(step * halfAngle / 2);
     else
         sample(0);
     if (blind) {
@@ -2261,9 +2585,16 @@ double World::range(const Robot &r, const QJsonObject &s, double limit) const {
     return clamp(result, 0, limit);
 }
 
+double World::vexRangeLimit(const Robot &r, const QJsonObject &s) const {
+    const auto settings = s.value("settings").toObject();
+    const auto output = r.vexOutputs.value(s.value("port").toInt());
+    const double maximum = settings.value("maxDistanceMm").toDouble(2000);
+    return clamp(output.value("maximum").toDouble(maximum), 1, 2000);
+}
+
 QJsonObject World::opticalState(const Robot &r, const QJsonObject &s) const {
     const auto type = SensorGeometry::kind(s);
-    if (type != "color" && type != "ultrasonic" && type != "ir")
+    if (type != "color" && type != "ultrasonic" && type != "laser" && type != "ir")
         return {};
     const auto origin = sensorPosition(r, s);
     const double angle = r.heading + SensorGeometry::mountAngle(s);
@@ -2291,7 +2622,9 @@ QJsonObject World::opticalState(const Robot &r, const QJsonObject &s) const {
             gain *= detected ? std::max(.08, 1 - std::pow(hit.distance / 80, 2)) * std::max(.2, hit.incidence)
                              : 0;
         }
-        if (colorMode(r, s) == 1)
+        if (VexIQ::matches(r.config))
+            gain *= std::clamp(r.vexOutputs.value(port).value("light").toDouble(100), 0., 100.) / 100.;
+        else if (colorMode(r, s) == 1)
             gain = 0;
         result["illuminationFactor"] = gain;
         result["distance"] = distance;
@@ -2299,15 +2632,16 @@ QJsonObject World::opticalState(const Robot &r, const QJsonObject &s) const {
         result["beamHalfAngle"] = forward ? 7 : 0;
         result["detected"] = detected;
     } else {
-        const double maximum = type == "ultrasonic"
+        const bool vex = VexIQ::matches(r.config);
+        const double maximum = vex ? vexRangeLimit(r, s) : type == "ultrasonic"
                                    ? clamp(s["settings"].toObject()["maxDistance"].toDouble(255), 1, 255) * 10
                                    : 700;
         const double distance = range(r, s, maximum);
         result["distance"] = distance;
         result["maxDistance"] = maximum;
-        result["beamHalfAngle"] = type == "ultrasonic" ? 15 : 0;
+        result["beamHalfAngle"] = SensorGeometry::rangeHalfAngle(s);
         result["detected"] = distance < maximum;
-        result["active"] = type == "ultrasonic" ? mode != "listen" : mode == "proximity";
+        result["active"] = vex || (type == "ultrasonic" ? mode != "listen" : mode == "proximity");
     }
     return result;
 }
@@ -2322,6 +2656,7 @@ bool World::motorConnected(const Robot &r, int port) const {
             if (sensor.toObject()["port"].toInt() == port + 1)
                 return false;
     const QString name(QChar('A' + port));
+    if (VexIQ::matches(r.config)) return r.config["motorTypes"].toObject()[name] == "large";
     if (r.config["motorTypes"].toObject()[name] == "none")
         return false;
     if (!r.config.contains("motorDevices"))
@@ -2334,9 +2669,220 @@ bool World::motorConnected(const Robot &r, int port) const {
     return false;
 }
 
+QJsonValue World::vexCommand(int id, const QString &op, const QJsonArray &args, QString *error) {
+    auto *r = findRobot(id);
+    if (!r || !VexIQ::matches(r->config)) {
+        fail(error, "Выбери робота VEX IQ.");
+        return {};
+    }
+    if (op == "vex_time") return m_time * 1000;
+    if (op == "vex_heading") return r->heading-r->vexInitialHeading;
+    if (op=="vex_imu_acceleration") {
+        const auto axis=args.at(0).toInt();
+        return axis==0 ? r->vexAcceleration.x() : axis==1 ? r->vexAcceleration.y() : 1.0;
+    }
+    if (op=="vex_imu_rate") return args.at(0).toInt()==2 ? r->angularVelocity : 0.0;
+    if (op=="vex_imu_orientation") return args.at(0).toInt()==2 ? std::remainder(r->heading-r->vexInitialHeading,360.) : 0.0;
+    if (op=="vex_controller") {
+        const auto key=args.at(0).toString();
+        if (key=="installed") return true;
+        const auto held=[&](int bit){return (r->buttons & (1<<bit))!=0;};
+        if (key=="axisA" || key=="axisC") return (held(3)?100:0) - (held(4)?100:0);
+        if (key=="axisB" || key=="axisD") return (held(1)?100:0) - (held(5)?100:0);
+        if (key=="buttonEUp") return held(1);
+        if (key=="buttonEDown") return held(5);
+        if (key=="buttonFUp") return held(3);
+        if (key=="buttonFDown") return held(4);
+        return false;
+    }
+    if (op == "vex_right_port") return r->config.value("vexRightPort").toInt(6);
+    if (op == "vex_screen_clear") {
+        command(id, "screen_clear", {}, error);
+        r->zmDisplay={};
+        return true;
+    }
+    if (op=="vex_play_note") {
+        const double frequency=440*std::pow(2.,(12*(args.at(0).toInt()-4)+args.at(1).toInt()-9)/12.);
+        const int ms=std::clamp(args.at(2).toInt(),0,60000);
+        if (ms && std::isfinite(frequency) && frequency>=20 && frequency<=10000)
+            emit soundRequested(id,QString(),qRound(frequency),ms,60);
+        return true;
+    }
+    if (op.startsWith("vex_screen_")) {
+        if (r->zmDisplay.isNull()) {
+            r->zmDisplay=QImage(160,128,QImage::Format_RGB32);
+            r->zmDisplay.fill(Qt::black);
+        }
+        QPainter painter(&r->zmDisplay);
+        if (op=="vex_screen_line") {
+            painter.setPen(QPen(Qt::white,std::clamp(args.at(4).toInt(),1,12)));
+            painter.drawLine(args.at(0).toInt(),args.at(1).toInt(),args.at(2).toInt(),args.at(3).toInt());
+        } else if (op=="vex_screen_clear_row") {
+            painter.fillRect(0,(args.at(0).toInt()-1)*12,160,12,Qt::black);
+        } else if (op=="vex_screen_cursor") {
+            r->zmDisplayRows[-1]=QRect(args.at(1).toInt(),args.at(0).toInt(),0,0);
+        } else if (op=="vex_screen_next") {
+            auto &cursor=r->zmDisplayRows[-1];
+            cursor.moveTo(1,std::max(1,cursor.y())+1);
+        } else if (op=="vex_screen_print") {
+            auto &cursor=r->zmDisplayRows[-1];
+            const int column=std::max(1,cursor.x()),row=std::max(1,cursor.y());
+            painter.setPen(Qt::white);
+            painter.setFont(QFont("monospace",9));
+            const auto text=args.at(0).toString().left(160);
+            painter.drawText((column-1)*7,row*12-1,text);
+            cursor.moveTo(column+int(text.size()),row);
+        }
+        return true;
+    }
+    const int port = args.isEmpty() ? -1 : args.at(0).toInt(-1);
+    if (port < 1 || port > 12) {
+        fail(error, "Укажи порт VEX IQ от 1 до 12.");
+        return {};
+    }
+    const QString label(QChar('A' + port - 1));
+    if (op == "vex_motor_installed") return motorConnected(*r, port - 1);
+    if (op=="vex_motor_mount_reverse") return VexIQ::drivePorts(r->config,false).contains(port);
+    if (op=="vex_sensor_installed") {
+        const auto sensors=r->config.value("sensors").toArray();
+        return std::any_of(sensors.begin(),sensors.end(),
+            [port](const auto &value){return value.toObject().value("port").toInt()==port;});
+    }
+    if (op=="vex_device_output") {
+        const auto s=sensor(*r,port,{},error);
+        if (s.isEmpty()) return {};
+        auto &outputs=r->vexOutputs[port];
+        outputs[args.at(1).toString()]=args.at(2);
+        return true;
+    }
+    if (op=="vex_camera_snapshot") {
+        const auto s=sensor(*r,port,{},error);
+        if (s.isEmpty()) return {};
+        const auto kind=VexIQ::sensorDevice(s);
+        if (kind!="vision" && kind!="aivision") {
+            fail(error,"На этом Smart Port нужна камера VEX IQ.");
+            return {};
+        }
+        const auto origin=sensorPosition(*r,s);
+        const auto angle=r->heading+SensorGeometry::mountAngle(s);
+        const int signature=args.at(1).toInt(-1);
+        const auto mode=args.at(1).toString();
+        struct Object { int size; QJsonObject data; };
+        QList<Object> objects;
+        const auto add=[&](const QPointF &position,double radius,const QColor &color,int tag,bool classified) {
+            const auto local=rotate(position-origin,-angle);
+            if (local.x()<28 || local.x()>2000 || std::abs(local.y())>local.x()*.61) return;
+            const int hue=color.hsvHue();
+            const int colorId=hue<0?4:hue<30||hue>=330?1:hue<85?4:hue<160?2:hue<275?3:4;
+            if (tag>=0 ? mode!="tags" && mode!=QStringLiteral("tag:%1").arg(tag)
+                       : mode=="tags" || mode.startsWith("tag:") || mode=="codes" ||
+                         (mode=="ai" && !classified) || (signature>=0 && signature!=colorId)) return;
+            const int size=std::clamp(qRound(2*radius*260/local.x()),1,300);
+            const int x=std::clamp(qRound(158+260*local.y()/local.x()),0,315);
+            const int y=106;
+            const int id=tag>=0 ? tag : mode=="ai" ? (colorId==3?0:colorId==2?1:2) : colorId;
+            objects.append({size,{{"exists",true},{"id",id},{"centerX",x},{"centerY",y},
+                {"originX",std::max(0,x-size/2)},{"originY",std::max(0,y-size/2)},
+                {"width",size},{"height",size},{"angle",0}}});
+        };
+        for (const auto &prop : m_props)
+            if (!prop.inactive && prop.heldBy<0)
+                add(prop.position,prop.radius,prop.color,-1,prop.type.contains("ball",Qt::CaseInsensitive));
+        for (const auto &entry : m_scene.value("items").toArray()) {
+            const auto item=entry.toObject();
+            if (item.contains("aprilTagId"))
+                add({item.value("x").toDouble(),item.value("y").toDouble()},item.value("size").toDouble(30)/2,
+                    QColor(),item.value("aprilTagId").toInt(-1),false);
+        }
+        std::stable_sort(objects.begin(),objects.end(),[](const auto &a,const auto &b){return a.size>b.size;});
+        QJsonArray rows;
+        for (int i=0;i<qMin(objects.size(),qsizetype(24));++i) rows.append(objects.at(i).data);
+        r->vexCameraFrames[port]=rows;
+        return args.at(2).toBool() ? QJsonValue(rows.size()) : QJsonValue(rows);
+    }
+    if (op=="vex_camera_property")
+        return r->vexCameraFrames.value(port).at(args.at(1).toInt()).toObject().value(args.at(2).toString());
+    if (op == "vex_sensor") {
+        const auto mode = args.at(1).toString();
+        const auto s = sensor(*r, port, {}, error);
+        if (s.isEmpty()) return {};
+        const auto type=VexIQ::sensorDevice(s);
+        if (mode=="distance" || mode=="detected" || mode=="distanceVelocity" || mode=="objectSize") {
+            const auto optical=type=="color" || type=="optical";
+            const double maximum=optical ? 100 : vexRangeLimit(*r, s);
+            const auto hit=range(*r,s,maximum);
+            if (mode=="distance") return hit;
+            if (mode=="detected") return hit<maximum;
+            if (mode=="objectSize") return hit==maximum?0:hit<150?3:hit<450?2:1;
+            const auto sample=r->vexRangeSamples.value(port,QPointF(m_time,hit));
+            if (m_time>sample.x()) r->vexRangeRates[port]=(sample.y()-hit)/(m_time-sample.x())/1000.;
+            r->vexRangeSamples[port]={m_time,hit};
+            return r->vexRangeRates.value(port);
+        }
+        if (mode == "brightness") {
+            const double power=r->vexOutputs.value(port).value("light").toDouble(100);
+            const auto ambient=reflected(*r,s,true);
+            return ambient+(reflected(*r,s,false)-ambient)*std::clamp(power,0.,100.)/100.;
+        }
+        if (mode == "hue") return std::max(0, objectColor(*r, s).hsvHue());
+        if (mode=="rgb") return double(objectColor(*r,s).rgb() & 0xFFFFFF);
+        if (mode == "touch") return touchPressed(*r, s);
+        if (mode == "gyro") return r->heading-r->vexInitialHeading;
+        if (mode == "gyroRate") return r->angularVelocity;
+        fail(error, "Режим датчика VEX IQ недоступен.");
+        return {};
+    }
+    const auto number = [&](int index) { return QString::number(args.at(index).toDouble(), 'g', 16); };
+    if (op=="vex_motor_limit") {
+        r->vexOutputs[port]["torque"]=std::clamp(args.at(1).toDouble(),0.,100.);
+        return true;
+    }
+    if (op=="vex_motor_measurement") {
+        if (!motorConnected(*r,port-1)) {fail(error,"На этом Smart Port нужен мотор.");return {};}
+        const auto &m=r->motors[port-1];
+        const auto effort=std::clamp(std::abs(m.power)/100.,0.,1.);
+        const auto current=effort*(r->blocked?1.8:0.65);
+        const auto mode=args.at(1).toString();
+        if (mode=="current") return current;
+        if (mode=="power") return current*7.2;
+        if (mode=="torque") return effort*(r->blocked?.46:.18);
+        if (mode=="temperature") return 25.+12.*effort;
+        if (mode=="efficiency") return r->blocked?0.:effort>0?65.:0.;
+    }
+    const auto torque=r->vexOutputs.value(port).value("torque").toDouble(100);
+    const auto brake = [](const QJsonValue &mode) {
+        return mode.toBool() || mode == "brake" || mode == "hold" ? "1" : "0";
+    };
+    if (op == "vex_motor") {
+        const auto power=QString::number(std::clamp(args.at(1).toDouble(),-torque,torque),'g',16);
+        return QJsonValue::fromVariant(command(id,"motor_speed_percent",{label,power},error));
+    }
+    if (op == "vex_motor_for") return QJsonValue::fromVariant(command(id, "motor_degrees",
+        {label, QString::number(std::min(std::abs(args.at(1).toDouble()),torque),'g',16), number(2),
+         brake(args.at(3))}, error));
+    if (op == "vex_motor_stop") return QJsonValue::fromVariant(command(id, "motor_stop",
+        {label, brake(args.at(1))}, error));
+    if (op == "vex_motor_busy") return QJsonValue::fromVariant(command(id, "motor_busy", {label}, error));
+    if (op == "vex_motor_velocity") return QJsonValue::fromVariant(command(id, "motor_actual_speed", {label}, error));
+    if (op == "vex_encoder") return QJsonValue::fromVariant(command(id, "encoder", {label}, error));
+    fail(error, "Команда симуляции VEX IQ недоступна.");
+    return {};
+}
+
 QVariant World::command(int id, const QString &op, const QStringList &args, QString *error) {
     if (error)
         error->clear();
+    if (op.startsWith("vex_")) {
+        QJsonArray parameters;
+        for (const auto &arg : args) {
+            bool numeric = false;
+            const auto value = arg.toDouble(&numeric);
+            if (numeric && std::isfinite(value)) parameters.append(value);
+            else if (arg == "true" || arg == "false") parameters.append(arg == "true");
+            else parameters.append(arg);
+        }
+        return vexCommand(id, op, parameters, error).toVariant();
+    }
     if (op.startsWith("zmrobo.")) {
         const auto json = QJsonDocument::fromJson(args.value(0).toUtf8());
         if (!json.isArray()) {
@@ -2686,6 +3232,44 @@ QVariant World::command(int id, const QString &op, const QStringList &args, QStr
         return true;
     }
 
+    const auto setMotor = [&](Motor &m, const QString &port, double value, const QString &operation) {
+        r->sync.active = false;
+        m.stopAt = -1;
+        m.regulated = operation != "motor";
+        m.speed = clamp(value, -1500, 1500);
+        m.power = clamp(value, -100, 100);
+        if (operation == "motor_speed")
+            m.power = clamp(value / 10.5, -100, 100);
+        if (operation == "motor_speed_percent" || operation == "motor_degrees") {
+            const auto types = r->config.value("motorTypes").toObject();
+            const double maximum = VexIQ::matches(r->config) ? 600 : types.value(port).toString() == "medium" ? 1500 : 1050;
+            m.speed = m.power * maximum / 100;
+        }
+        m.hasTarget = false;
+        m.brake = m.defaultBrake;
+        if (m.reversed) {
+            m.power = -m.power;
+            m.speed = -m.speed;
+        }
+    };
+    if (op == "motor_speed_pair") {
+        const auto first = portIndex(arg(0)), second = portIndex(arg(2));
+        if (args.size() != 4 || first == second || first < 0 || second < 0 ||
+            first >= motorCapacity(r->config) || second >= motorCapacity(r->config) ||
+            !motorConnected(*r, first) || !motorConnected(*r, second)) {
+            fail(error, "Выбери два разных порта с подключёнными моторами.");
+            return {};
+        }
+        bool firstOk = false, secondOk = false;
+        const auto firstSpeed = args[1].toDouble(&firstOk), secondSpeed = args[3].toDouble(&secondOk);
+        if (!firstOk || !secondOk || !std::isfinite(firstSpeed) || !std::isfinite(secondSpeed)) {
+            fail(error, "Для скорости моторов нужны конечные числа.");
+            return {};
+        }
+        setMotor(r->motors[first], arg(0), firstSpeed, "motor_speed_percent");
+        setMotor(r->motors[second], arg(2), secondSpeed, "motor_speed_percent");
+        return true;
+    }
     if (op == "motor" || op == "motor_speed" || op == "motor_speed_percent" || op == "motor_degrees") {
         auto m = motor();
         if (!m)
@@ -2693,24 +3277,7 @@ QVariant World::command(int id, const QString &op, const QStringList &args, QStr
         const double value = number(1);
         if (error && !error->isEmpty())
             return {};
-        r->sync.active = false;
-        m->stopAt = -1;
-        m->regulated = op != "motor";
-        m->speed = clamp(value, -1500, 1500);
-        m->power = clamp(value, -100, 100);
-        if (op == "motor_speed")
-            m->power = clamp(value / 10.5, -100, 100);
-        if (op == "motor_speed_percent" || op == "motor_degrees") {
-            const auto types = r->config["motorTypes"].toObject();
-            const double maximum = types[arg(0)].toString() == "medium" ? 1500 : 1050;
-            m->speed = m->power * maximum / 100;
-        }
-        m->hasTarget = false;
-        m->brake = m->defaultBrake;
-        if (m->reversed) {
-            m->power = -m->power;
-            m->speed = -m->speed;
-        }
+        setMotor(*m, arg(0), value, op);
         if (op == "motor_degrees") {
             const double amount = number(2) * (m->reversed ? -1 : 1);
             if (error && !error->isEmpty())
@@ -3750,6 +4317,7 @@ QJsonObject World::zmMetadata(int id) const {
         {"wheel_diameter", c["wheelDiameter"].toDouble(56) / 10},
         {"light_min", c["black"].toDouble(100)},
         {"light_max", c["white"].toDouble(1000)},
+        {"controller", c.value("controller").toString("E6")},
         {"model", model}};
 }
 
@@ -3912,11 +4480,12 @@ QJsonValue World::zmRead(const Robot &r, int port, const QString &kind, const QJ
             blue = hasTarget ? target.blue() : 0;
             count = 1;
         } else if (kind == "light") {
-            const int n = height * 2;
-            for (int i = 1 - n; i < n; ++i)
-                for (int j = 1 - n; j < n; ++j)
-                    if (i * i + j * j < n * n) {
-                        const auto rgb = zmOpticalSample(origin + QPointF(i * 5., j * 5.), fullyReflective);
+            // Same sampling disk as the 3D light sensor, in millimetres.
+            const double radius = 2.5 + .12 * SensorGeometry::heightMm(s);
+            for (int i = -2; i <= 2; ++i)
+                for (int j = -2; j <= 2; ++j)
+                    if (i * i + j * j <= 4) {
+                        const auto rgb = zmOpticalSample(origin + QPointF(i, j) * (radius / 2), fullyReflective);
                         red += rgb.red();
                         green += rgb.green();
                         blue += rgb.blue();
@@ -4130,6 +4699,10 @@ QJsonValue World::zmDevice(Robot &r, const QString &op, const QJsonArray &args, 
             fail(error, "Цвет линии: black или white.");
             return {};
         }
+        if (ZMRobotData::motorIndex(r.config["leftPort"]) < 0 || ZMRobotData::motorIndex(r.config["rightPort"]) < 0) {
+            fail(error, "Назначь левое и правое колесо для движения по линии.");
+            return {};
+        }
         r.zmDevices["lineFollow"] = QJsonObject{{"port", port}, {"speed", speed}, {"color", color}};
         return {};
     }
@@ -4241,6 +4814,8 @@ QJsonValue World::zmCommand(int id, const QString &op, const QJsonArray &args, Q
         r->zmDevices.remove("lineFollow");
         return {};
     }
+    // One read before loading C++ global initializers. Later GetData calls stay live.
+    if (op == "initial_cells") return r->zmCells;
     if (op == "contains" || op == "get" || op == "get_default" || op == "set") {
         const QString name = arrayValue(args, 0).toString();
         const bool cells = name == "cells", targets = name == "targets";
@@ -4248,7 +4823,7 @@ QJsonValue World::zmCommand(int id, const QString &op, const QJsonArray &args, Q
             fail(error, "Неизвестная память робота.");
             return {};
         }
-        const int p = port(1, cells ? 128 : ZMRobotData::motorCount(r->config));
+        const int p = port(1, cells ? ZMRobotData::MemoryCellCount : ZMRobotData::motorCount(r->config));
         if (!error->isEmpty())
             return {};
         const QString key = QString::number(p);
@@ -4368,8 +4943,12 @@ void World::integrate(double dt) {
         const double wear = robotWearLevel(r.config, m_scene);
         sampleInputs(r);
         const bool zm = ZMRobotData::isZM(r.config);
+        const bool car = RobotGeometry::isCar(r.config);
         const double encoderRatio = zm ? ZMRobotData::encoderRatio(r.config) : 1;
-        if (zm && r.zmDevices.contains("lineFollow")) {
+        const int zmLeft = zm ? ZMRobotData::motorIndex(r.config["leftPort"]) : -1;
+        const int zmRight = zm ? ZMRobotData::motorIndex(r.config["rightPort"]) : -1;
+        const bool e6Differential = zm && !car && r.config["controller"] == "E6";
+        if (zmLeft >= 0 && zmRight >= 0 && r.zmDevices.contains("lineFollow")) {
             const auto follow = r.zmDevices["lineFollow"].toObject();
             QString error;
             const auto values = zmLineValues(r, follow["port"].toInt(), &error);
@@ -4385,13 +4964,11 @@ void World::integrate(double dt) {
                 const double speed = follow["speed"].toDouble();
                 const double turn = clamp((total > 1e-6 ? weighted / total : 0) * std::abs(speed) * .35,
                                           -std::abs(speed), std::abs(speed));
-                const int left = ZMRobotData::motorIndex(r.config["leftPort"]),
-                          right = ZMRobotData::motorIndex(r.config["rightPort"]);
-                r.motors[left].power =
+                r.motors[zmLeft].power =
                     clamp(speed + turn, -100, 100) *
                     (ZMRobotData::sport(r.config) && r.config["chassis"] != "m6" ? -1 : 1) *
                     (r.config["reverseLeft"].toBool() ? -1 : 1);
-                r.motors[right].power =
+                r.motors[zmRight].power =
                     clamp(speed - turn, -100, 100) * (r.config["reverseRight"].toBool() ? -1 : 1);
             }
         }
@@ -4414,7 +4991,7 @@ void World::integrate(double dt) {
         }
         const QPointF previousPosition = r.position;
         const double previousHeading = r.heading;
-        std::array<double, 8> delta{};
+        std::array<double, 12> delta{};
         const auto previousMotors = r.motors;
         auto acceptActuator = [&](int port, double requested, double accepted) {
             auto &motor = r.motors[port];
@@ -4451,6 +5028,7 @@ void World::integrate(double dt) {
             const auto types = r.config["motorTypes"].toObject();
             const double maxSpeed = UnoRobotGeometry::matches(r.config) ? UnoRobotGeometry::motorRpm * 6 :
                                     zm ? ZMRobotData::nominalRpm(r.config) * 6 * encoderRatio
+                                    : VexIQ::matches(r.config) ? 600.
                                     : types[port].toString() == "medium" ? (spike ? 1110 : 1500)
                                                                          : 1050;
             double target = m.regulated ? clamp(m.speed, -maxSpeed, maxSpeed) : m.power * maxSpeed / 100;
@@ -4483,8 +5061,12 @@ void World::integrate(double dt) {
             double effective = m.actual;
             if (zm && realistic) {
                 const double phase = (id + 1) * 1.731 + (p + 1) * 2.391;
-                const double gain = 1 + std::sin(phase * 4.327) * (.01 + .11 * wear);
-                effective *= gain + (.003 + .037 * wear) * std::sin(m_time * 11 + phase);
+                // A matched drive pair has less speed variation than two unrelated motors.
+                const bool driveWheel = e6Differential && (p == zmLeft || p == zmRight);
+                const double spread = driveWheel ? .002 + .012 * wear : .01 + .11 * wear;
+                const double ripple = driveWheel ? .001 + .006 * wear : .003 + .037 * wear;
+                const double gain = 1 + std::sin(phase * 4.327) * spread;
+                effective *= gain + ripple * std::sin(m_time * 11 + phase);
             }
             delta[p] = customRamp ? (previousActual + m.actual) / 2 * motorDt : effective * motorDt;
             if (m.hasTarget && ((m.target - m.encoder) * delta[p] >= 0) &&
@@ -4523,7 +5105,6 @@ void World::integrate(double dt) {
             }
         }
         const auto beforeMotionProps = m_props;
-        const bool car = RobotGeometry::isCar(r.config);
         double tractionVelocity = 0;
         if (car) {
             const auto d = RobotGeometry::drive(r.config);
@@ -4531,18 +5112,18 @@ void World::integrate(double dt) {
                 zm ? ZMRobotData::motorIndex(d["tractionPort"]) : portIndex(d["tractionPort"].toString("B"));
             const int steering =
                 zm ? ZMRobotData::motorIndex(d["steeringPort"]) : portIndex(d["steeringPort"].toString("A"));
-            if (traction < 0 || steering < 0)
-                continue;
-            const double requested = delta[steering],
-                         accepted = steerCar(r, requested / encoderRatio) * encoderRatio;
-            acceptActuator(steering, requested, accepted);
+            if (steering >= 0) {
+                const double requested = delta[steering];
+                const double accepted = steerCar(r, requested / encoderRatio) * encoderRatio;
+                acceptActuator(steering, requested, accepted);
+            }
             const double mmPerDeg =
                 r.config["wheelDiameter"].toDouble(d["wheelDiameter"].toDouble(56)) * pi / 360;
             const QString tractionName(QChar('A' + traction));
             const bool reverseTraction = !r.config["motorReverse"].toObject().contains(tractionName) &&
                                          d["reverseTraction"].toBool(r.config["reverseLeft"].toBool());
-            const double drive = delta[traction] / encoderRatio * mmPerDeg / dt /
-                                 (d["tractionRatio"].toDouble(1)) * (reverseTraction ? -1 : 1);
+            const double drive = traction < 0 ? 0 : delta[traction] / encoderRatio * mmPerDeg / dt /
+                                 d["tractionRatio"].toDouble(1) * (reverseTraction ? -1 : 1);
             tractionVelocity = drive;
             double curvature = std::tan(radians(r.steeringAngle)) / RobotGeometry::wheelBase(r.config);
             const double track = d["rearTrack"].toDouble(134.456);
@@ -4564,13 +5145,11 @@ void World::integrate(double dt) {
             if (r.blocked)
                 r.carSpeed = r.carYaw = 0;
         } else if (zm) {
-            const int left = ZMRobotData::motorIndex(r.config["leftPort"]),
-                      right = ZMRobotData::motorIndex(r.config["rightPort"]);
             const double mmPerDeg = r.config["wheelDiameter"].toDouble(56) * pi / 360;
             const double mount = ZMRobotData::sport(r.config) && r.config["chassis"] != "m6" ? -1 : 1;
-            const double dl = delta[left] / encoderRatio * mmPerDeg * mount *
+            const double dl = (zmLeft < 0 ? 0 : delta[zmLeft]) / encoderRatio * mmPerDeg * mount *
                               (r.config["reverseLeft"].toBool() ? -1 : 1),
-                         dr = delta[right] / encoderRatio * mmPerDeg *
+                         dr = (zmRight < 0 ? 0 : delta[zmRight]) / encoderRatio * mmPerDeg *
                               (r.config["reverseRight"].toBool() ? -1 : 1);
             const double turn = degrees((dl - dr) / r.config["track"].toDouble(2 * 28. * 220. / 90));
             moveZmDifferential(r, (dl + dr) / 2, turn);
@@ -4578,11 +5157,20 @@ void World::integrate(double dt) {
         } else {
             const int left = portIndex(r.config["leftPort"].toString()),
                       right = portIndex(r.config["rightPort"].toString());
-            if (left < 0 || right < 0)
-                continue;
             const double mmPerDeg = r.config["wheelDiameter"].toDouble(56) * pi / 360;
-            const double dl = delta[left] * mmPerDeg * (r.config["reverseLeft"].toBool() ? -1 : 1),
-                         dr = delta[right] * mmPerDeg * (r.config["reverseRight"].toBool() ? -1 : 1);
+            const auto travel=[&](bool isLeft, int index) {
+                if (!VexIQ::matches(r.config))
+                    return index < 0 ? 0.0 : delta[index]*mmPerDeg*(r.config[isLeft?"reverseLeft":"reverseRight"].toBool() ? -1 : 1);
+                const auto ports=VexIQ::drivePorts(r.config,isLeft);
+                double degrees=0;
+                for (const auto &value : ports) {
+                    const int p=value.toInt()-1;
+                    if (p>=0 && p<int(delta.size()) && motorConnected(r,p))
+                        degrees+=delta[p];
+                }
+                return ports.isEmpty()?0.0:degrees*mmPerDeg/ports.size();
+            };
+            const double dl=travel(true,left), dr=travel(false,right);
             const double turn = degrees((dl - dr) / r.config["track"].toDouble(120));
             const QPointF motion = rotate({(dl + dr) / 2, 0}, r.heading + turn / 2);
             const QPointF next = r.position + motion;
@@ -4668,7 +5256,7 @@ void World::integrate(double dt) {
                 prop.velocity = {};
                 continue;
             }
-            if (prop.heldBy >= 0) {
+            if (prop.heldBy >= 0 || prop.motionSpeed > 0) {
                 for (const auto &part : parts)
                     if (circleContact(prop.position, prop.radius - .0001, part).touching) {
                         blockedByProp = true;
@@ -4694,6 +5282,9 @@ void World::integrate(double dt) {
             if (car)
                 r.carSpeed = r.carYaw = 0;
         }
+        accumulateWheelDirt(r, previousPosition, previousHeading);
+        if (VexIQ::matches(r.config))
+            r.vexAcceleration=rotate((r.linearVelocity-previousVelocity)/(dt*9810.),-r.heading);
         if (zm)
             r.zmAcceleration = (r.linearVelocity - previousVelocity) / dt / 1000;
         if (car) {
@@ -4715,7 +5306,23 @@ void World::integrate(double dt) {
             continue;
         if (prop.heldBy >= 0)
             continue;
-        const QPointF from = prop.position, next = from + prop.velocity * dt;
+        const QPointF from = prop.position;
+        if (prop.motionSpeed > 0) {
+            const double span = prop.motionMax - prop.motionMin;
+            const double travelled = clamp(dot(from - prop.motionOrigin, prop.motionAxis),
+                                           prop.motionMin, prop.motionMax) - prop.motionMin;
+            const double phase = std::fmod((prop.motionDirection > 0 ? travelled : 2 * span - travelled) +
+                                           prop.motionSpeed * dt, 2 * span);
+            const auto next = prop.motionOrigin + prop.motionAxis *
+                                  (prop.motionMin + std::min(phase, 2 * span - phase));
+            if (!propSweepBlocked(prop, from, next)) {
+                prop.position = next;
+                prop.motionDirection = phase < span ? 1 : -1;
+            }
+            prop.velocity = (prop.position - from) / dt;
+            continue;
+        }
+        const QPointF next = from + prop.velocity * dt;
         if (!propSweepBlocked(prop, from, next))
             prop.position = next;
         else {
@@ -4747,7 +5354,7 @@ void World::integrate(double dt) {
                     }
                 }
             for (const auto &other : m_props)
-                if (&other != &prop && !other.inactive && other.heldBy >= 0 &&
+                if (&other != &prop && !other.inactive && (other.heldBy >= 0 || other.motionSpeed > 0) &&
                     length(probe - other.position) < prop.radius + other.radius + .00001) {
                     normal = probe - other.position;
                     if (length(normal) > 1e-9)
@@ -4773,20 +5380,28 @@ void World::integrate(double dt) {
             auto &b = m_props[j];
             if (a.inactive || b.inactive || a.heldBy >= 0 || b.heldBy >= 0)
                 continue;
+            const double invA = a.motionSpeed > 0 ? 0 : 1 / a.mass;
+            const double invB = b.motionSpeed > 0 ? 0 : 1 / b.mass;
+            const double invTotal = invA + invB;
+            if (invTotal == 0)
+                continue;
             const auto gap = b.position - a.position;
             const double d = length(gap), sum = a.radius + b.radius;
             if (d > 0 && d < sum) {
-                const QPointF n = gap / d, shift = n * ((sum - d) / 2 + .01);
-                if (!propBlocked(a, a.position - shift))
-                    a.position -= shift;
-                if (!propBlocked(b, b.position + shift))
-                    b.position += shift;
+                const QPointF n = gap / d;
+                const double overlap = sum - d + .02;
+                const auto shiftA = n * overlap * (invA / invTotal);
+                const auto shiftB = n * overlap * (invB / invTotal);
+                if (invA && !propBlocked(a, a.position - shiftA))
+                    a.position -= shiftA;
+                if (invB && !propBlocked(b, b.position + shiftB))
+                    b.position += shiftB;
                 const double rel = dot(b.velocity - a.velocity, n);
                 if (rel < 0) {
                     const double impulse =
-                        -(1 + std::max(a.bounce, b.bounce)) * rel / (1 / a.mass + 1 / b.mass);
-                    a.velocity -= n * (impulse / a.mass);
-                    b.velocity += n * (impulse / b.mass);
+                        -(1 + std::max(a.bounce, b.bounce)) * rel / invTotal;
+                    a.velocity -= n * (impulse * invA);
+                    b.velocity += n * (impulse * invB);
                 }
             }
         }
@@ -4809,7 +5424,9 @@ void World::updateTask() {
                    {"reason", m_task["reason"]}};
         return;
     }
-    const auto courseResult = CourseEngine::evaluate(m_scene, state(), m_courseTaskMemory);
+    auto courseState = state();
+    courseState["time"] = (m_time + m_relayElapsedOffset) * 1000;
+    const auto courseResult = CourseEngine::evaluate(m_scene, courseState, m_courseTaskMemory);
     if (!courseResult.isEmpty()) {
         m_task = courseResult;
         m_judge = {{"terminated", m_task["finished"].toBool() || m_task["failed"].toBool()},

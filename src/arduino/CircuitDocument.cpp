@@ -54,8 +54,10 @@ QJsonObject CircuitDocument::toJson() const {
         {"version", c.version}, {"position", point(c.position)}, {"rotation", c.rotation}, {"parameters", c.parameters}});
     for (const auto &w : wires) {
         QJsonArray route; for (const auto &p : w.route) route.append(point(p));
-        ww.append(QJsonObject{{"id", w.id}, {"from", refJson(w.from)}, {"to", refJson(w.to)},
-                             {"color", w.color.name(QColor::HexArgb)}, {"route", route}});
+        QJsonObject entry{{"id", w.id}, {"from", refJson(w.from)}, {"to", refJson(w.to)},
+                          {"color", w.color.name(QColor::HexArgb)}, {"route", route}};
+        if (w.automaticColor) entry.insert("automaticColor", true);
+        ww.append(entry);
     }
     return {{"format", "robomost-arduino-circuit"}, {"formatVersion", 2}, {"board", boardId},
             {"physicalContacts", physicalContactsEnabled},
@@ -139,6 +141,7 @@ bool CircuitDocument::fromJson(const QJsonObject &json, CircuitDocument *documen
             }
         }
         w.color = QColor(o.value("color").toString());
+        w.automaticColor = o.value("automaticColor").toBool();
         if (!validId(w.id) || wireIds.contains(w.id) || !w.color.isValid() ||
             !componentIds.contains(w.from.componentId) || !componentIds.contains(w.to.componentId) ||
             w.from.pinId.isEmpty() || w.to.pinId.isEmpty() || !o.value("route").isArray())

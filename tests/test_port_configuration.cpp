@@ -243,15 +243,15 @@ int main(int argc, char **argv) {
         check(channel->isEnabled(), "other infrared modes allow channel selection");
     });
     const auto compass = edit(QJsonObject{{"type", "compass"}, {"port", 4}}, [](auto &dialog) {
-        check(dialog.template findChild<QLabel *>("sensorPhysicalSupport"),
-              "unsupported physical sensor has a clear support notice");
+        check(!dialog.template findChild<QLabel *>("sensorPhysicalSupport"),
+              "the supported EV3 compass does not show a missing-driver warning");
         dialog.template findChild<QCheckBox *>("manualSimulationHeading")->setChecked(true);
         dialog.template findChild<QDoubleSpinBox *>("simulationHeading")->setValue(123.4);
     });
     check(compass.value("settings").toObject().value("simulationHeading").toDouble() == 123.4 &&
-              !studio::SensorCatalog::find("compass").physicalSupported &&
+              studio::SensorCatalog::find("compass").physicalSupported &&
               !studio::SensorCatalog::find("irseeker").physicalSupported,
-          "compass explicit simulation value does not imply a physical driver");
+          "simulated compass heading preserves the distinction between supported compass and unsupported seeker");
     const auto automaticCompass = edit(compass, [](auto &dialog) {
         dialog.template findChild<QCheckBox *>("manualSimulationHeading")->setChecked(false);
     });
@@ -329,9 +329,12 @@ int main(int argc, char **argv) {
     }
     auto nxtResult = nxtPorts.configuration();
     check(!nxtResult["motorTypes"].toObject().contains("D") && !nxtResult["motorNames"].toObject().contains("D") && !nxtResult["motorReverse"].toObject().contains("D") && nxtResult["motorDevices"].toArray().size()==2,"NXT output removes stale unavailable motor D metadata");
-    select(nxtPorts,"motorTypeA","large");select(nxtPorts,"motorRoleA","left");
-    check(!nxtApply->isEnabled(),"NXT rejects duplicate left drive assignments");
-    select(nxtPorts,"motorRoleB","right");select(nxtPorts,"motorRoleC","aux");
+    select(nxtPorts,"motorTypeA","large");
+    auto *roleA = combo(nxtPorts,"motorRoleA");
+    const auto left = roleA->model()->index(roleA->findData("left"),0);
+    check(left.isValid() && !(left.flags() & Qt::ItemIsEnabled),"NXT blocks duplicate left drive assignments before selection");
+    select(nxtPorts,"motorRoleB","aux");select(nxtPorts,"motorRoleC","aux");
+    select(nxtPorts,"motorRoleA","left");select(nxtPorts,"motorRoleB","right");
     check(nxtApply->isEnabled(),"NXT drive can be reassigned among A-C");
     nxtResult=nxtPorts.configuration();
     check(nxtResult["leftPort"]=="A"&&nxtResult["rightPort"]=="B","NXT drive assignments roundtrip");

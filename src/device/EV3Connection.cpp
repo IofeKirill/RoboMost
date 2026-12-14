@@ -1,3 +1,4 @@
+#include "../app/Localization.h"
 #include "EV3Connection.h"
 #include <QDir>
 #include <QFile>
@@ -673,10 +674,8 @@ bool EV3Connection::writePacket(const QByteArray &packet) {
     return true;
 }
 
-QByteArray EV3Connection::readPacket() {
-    QElapsedTimer timer;
-    timer.start();
-    while (timer.elapsed() < timeout_) {
+QByteArray EV3Connection::readPacket(const QDeadlineTimer &deadline) {
+    while (!deadline.hasExpired()) {
         if (pending_.size() >= 2) {
             const auto size = int(r16(pending_, 0)) + 2;
             if (size < 5 || size > 65537) {
@@ -694,7 +693,7 @@ QByteArray EV3Connection::readPacket() {
         const auto readTransport = transport_;
         auto result = windowsIo(native_->handle, false,
                                 QByteArray(readTransport == Transport::USB ? native_->inputReport : 2048, 0),
-                                DWORD(std::max<qint64>(1, timeout_ - timer.elapsed())));
+                                DWORD(std::max<qint64>(1, deadline.remainingTime())));
         if (result.deviceClosed)
             native_->handle = INVALID_HANDLE_VALUE;
         if (result.deviceClosed || deviceRemoved(result.error))
@@ -718,7 +717,7 @@ QByteArray EV3Connection::readPacket() {
 #ifdef Q_OS_MACOS
         if (transport_ == Transport::USB) {
             QByteArray chunk(1024, '\0');
-            const int remaining = int(std::max<qint64>(1, timeout_ - timer.elapsed()));
+            const int remaining = int(std::max<qint64>(1, deadline.remainingTime()));
             const int amount = hid_read_timeout(native_->usb, reinterpret_cast<unsigned char *>(chunk.data()),
                                                 size_t(chunk.size()), remaining);
             if (amount < 0) {
@@ -743,7 +742,8 @@ QByteArray EV3Connection::readPacket() {
         fd_set fds;
         FD_ZERO(&fds);
         FD_SET(native_->handle, &fds);
-        timeval tv{0, 100000};
+        const auto waitMs = std::clamp<qint64>(deadline.remainingTime(), 1, 100);
+        timeval tv{0, long(waitMs * 1000)};
         int ready = select(native_->handle + 1, &fds, nullptr, nullptr, &tv);
         if (ready < 0 && errno != EINTR) {
             fail(QStringLiteral("Ошибка ожидания EV3: ") + QString::fromLocal8Bit(strerror(errno)));
@@ -794,8 +794,12 @@ QByteArray EV3Connection::transactUnlocked(const QByteArray &command, bool syste
         fail(operation + QStringLiteral("; отправка: ") + error_);
         return {};
     }
-    for (int skip = 0; skip < 8; ++skip) {
-        const auto reply = readPacket();
+    // A previous connection or a timed-out request can leave several replies
+    // queued. Skip them until the matching frame arrives. The entire read has
+    // one deadline, including stale frames and fragmented serial reads.
+    const QDeadlineTimer deadline(timeout_, Qt::PreciseTimer);
+    while (!deadline.hasExpired()) {
+        const auto reply = readPacket(deadline);
         if (reply.isEmpty()) {
             fail(operation + QStringLiteral("; чтение ответа: ") + error_);
             return {};
@@ -881,7 +885,7 @@ void EV3Connection::closeUploadHandle(quint8 handle) {
     const auto reply = transact(close);
     if (reply.size() < 2 || quint8(reply[0]) != 0x98 ||
         (quint8(reply[1]) != 0 && quint8(reply[1]) != 1))
-        emit log(QStringLiteral("Не подтверждено закрытие дескриптора %1 после передачи файла.")
+        emit log(studio::Localization::text("Не подтверждено закрытие дескриптора %1 после передачи файла.")
                      .arg(handle));
     error_ = originalError;
 }
@@ -910,7 +914,7 @@ bool EV3Connection::uploadBytes(const QByteArray &bytes, const QString &remote) 
         return QStringLiteral("%1, файл «%2», размер %3 байт, подтверждено %4 байт")
             .arg(phase, remote).arg(total).arg(sent);
     };
-    emit log(QStringLiteral("Передача на EV3: %1 (%2 байт)").arg(remote).arg(total));
+    emit transferDetail(QStringLiteral("Передача на EV3: %1 (%2 байт)").arg(remote).arg(total));
     emit uploadProgress(0, total);
     auto reply = transact(begin);
     if (!checkSystem(reply, 0x92, bytes.isEmpty(), context(QStringLiteral("BEGIN_DOWNLOAD"), 0))) {
@@ -924,7 +928,7 @@ bool EV3Connection::uploadBytes(const QByteArray &bytes, const QString &remote) 
     }
     // A zero-byte BEGIN_DOWNLOAD is completed and its handle closed immediately.
     if (bytes.isEmpty() && reply.size() >= 2 && quint8(reply[1]) == 8) {
-        emit log(QStringLiteral("Загружено: %1 (0 байт)").arg(remote));
+        emit transferDetail(QStringLiteral("Загружено: %1 (0 байт)").arg(remote));
         return true;
     }
     if (reply.size() < 3 || quint8(reply[2]) == 0xFF)
@@ -954,7 +958,7 @@ bool EV3Connection::uploadBytes(const QByteArray &bytes, const QString &remote) 
     // compatible implementations, but release the handle explicitly in that case.
     if (reply.size() >= 2 && quint8(reply[1]) == 0)
         closeUploadHandle(handle);
-    emit log(QStringLiteral("Загружено: %1 (%2 байт)").arg(remote).arg(total));
+    emit transferDetail(QStringLiteral("Загружено: %1 (%2 байт)").arg(remote).arg(total));
     return true;
 }
 
@@ -1006,6 +1010,22 @@ QByteArray EV3Connection::makeLauncher(const QString &command, const QString &ow
     u32(rbf, 8);
     rbf += code;
     return rbf;
+}
+
+QByteArray EV3Connection::nativeLauncherForProject(const QString &projectName) {
+    return nativeLauncher(QStringLiteral("/home/root/lms2012/prjs/IOFE_") + readableProjectStem(projectName).left(18));
+}
+
+QByteArray EV3Connection::nativeLauncher(const QString &directory) {
+    const QString command = QStringLiteral("cd %1 || exit 1; chmod +x ./program.elf || exit 1; "
+                                           "nohup ./program.elf </dev/null >./output.log 2>&1 & "
+                                           "echo $! >./program.pid")
+                                .arg(shellQuote(directory));
+    const QString poll = QStringLiteral("cd %1 || exit 1; p=$(cat ./program.pid 2>/dev/null); "
+                                        "e=$(pwd -P)/program.elf; test -n \"$p\" && "
+                                        "test \"$(readlink \"/proc/$p/exe\")\" = \"$e\"")
+                             .arg(shellQuote(directory));
+    return makeLauncher(command, poll);
 }
 
 bool EV3Connection::prepareProgramFolder(const QString &projectName, ProjectLocation &location) {
@@ -1074,8 +1094,6 @@ void EV3Connection::rememberUploadedProgram(const ProjectLocation &location, boo
     activeDir_ = native ? location.absoluteDirectory : QString();
     uploadedRbf_ = location.programPath;
     uploadedMenuName_ = location.menuName;
-    emit log(QStringLiteral("Проект сохранён на EV3. Запуск вручную: вкладка файлов → %1 → %1.")
-                 .arg(location.menuName));
 }
 
 bool EV3Connection::uploadVmProgram(const QByteArray &program, const QString &projectName) {
@@ -1149,15 +1167,7 @@ bool EV3Connection::uploadProgram(const QString &local, const QString &projectNa
     }
     if (!uploadFile(local, native))
         return false;
-    const QString command = QStringLiteral("cd %1 || exit 1; chmod +x ./program.elf || exit 1; "
-                                           "nohup ./program.elf </dev/null >./output.log 2>&1 & "
-                                           "echo $! >./program.pid")
-                                .arg(shellQuote(absolute));
-    const QString poll = QStringLiteral("cd %1 || exit 1; p=$(cat ./program.pid 2>/dev/null); "
-                                        "e=$(pwd -P)/program.elf; test -n \"$p\" && "
-                                        "test \"$(readlink \"/proc/$p/exe\")\" = \"$e\"")
-                             .arg(shellQuote(absolute));
-    if (!uploadBytes(makeLauncher(command, poll), location.programPath))
+    if (!uploadBytes(nativeLauncher(absolute), location.programPath))
         return false;
     rememberUploadedProgram(location, true);
     return true;
@@ -1179,7 +1189,7 @@ bool EV3Connection::startProgram(const QString &path) {
     if (!error_.isEmpty())
         return false;
     Q_UNUSED(reply);
-    emit log(QStringLiteral("Команда запуска отправлена: ") + path);
+    emit transferDetail(QStringLiteral("Команда запуска отправлена: ") + path);
     return true;
 }
 
@@ -1264,7 +1274,7 @@ QStringList EV3Connection::listFiles(const QString &dir) {
     const auto total = r32(reply, 2);
     const auto text = QString::fromUtf8(reply.mid(7));
     if (total > quint32(reply.size() - 7))
-        emit log(QStringLiteral("Список файлов обрезан: штатная прошивка EV3 ограничивает выдачу каталога."));
+        emit log(studio::Localization::text("Список файлов обрезан: штатная прошивка EV3 ограничивает выдачу каталога."));
     return text.split('\n', Qt::SkipEmptyParts);
 }
 

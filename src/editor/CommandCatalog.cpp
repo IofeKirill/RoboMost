@@ -42,6 +42,10 @@ QString categoryKey(const QString &path) {
     if (name.contains("инфракрас") || name.startsWith("ик")) return QStringLiteral("ИК");
     if (name.contains("датчик цвета") || name == "цвет") return QStringLiteral("Датчик цвета");
     if (name.contains("датчик") || name == "sensors") return QStringLiteral("Датчики");
+    if (name=="движение") return QStringLiteral("Движение");
+    if (name=="пульт") return QStringLiteral("Пульт");
+    if (name=="пневматика") return QStringLiteral("Пневматика");
+    if (name=="камеры") return QStringLiteral("Камеры");
     if (name.contains("экран") || name == "display") return QStringLiteral("Экран");
     if (name.contains("звук") || name == "sound") return QStringLiteral("Звук");
     if (name.contains("bluetooth") || name.contains("радио") || name.contains("wifi") || name.contains("iot") || name == "связь") return QStringLiteral("Bluetooth");
@@ -1661,6 +1665,30 @@ QIcon CommandCatalog::categoryIcon(const QString &path, int pixels) {
         painter.drawLine(12, 17, 12, 20);
         painter.drawLine(4, 12, 7, 12);
         painter.drawLine(17, 12, 20, 12);
+    } else if (category=="Датчики") {
+        painter.drawRoundedRect(QRectF(6,6,12,12),2,2);
+        painter.drawEllipse(QPointF(12,12),2.3,2.3);
+        for (const int p : {9,15}) {
+            painter.drawLine(p,4,p,6); painter.drawLine(p,18,p,20);
+            painter.drawLine(4,p,6,p); painter.drawLine(18,p,20,p);
+        }
+    } else if (category=="Движение") {
+        QPainterPath route;
+        route.moveTo(6,19); route.lineTo(6,12); route.quadTo(6,7,11,7); route.lineTo(19,7);
+        route.moveTo(16,4); route.lineTo(19,7); route.lineTo(16,10);
+        painter.drawPath(route);
+    } else if (category=="Пульт") {
+        painter.drawRoundedRect(QRectF(4,7,16,10),3,3);
+        painter.drawLine(6,12,11,12); painter.drawLine(8.5,9.5,8.5,14.5);
+        painter.drawEllipse(QPointF(15,11),1,1); painter.drawEllipse(QPointF(17.5,13),1,1);
+    } else if (category=="Пневматика") {
+        painter.drawRect(QRectF(4,8,11,8));
+        painter.drawLine(10,8,10,16); painter.drawLine(10,12,20,12);
+        painter.drawLine(17,9,20,12); painter.drawLine(17,15,20,12);
+    } else if (category=="Камеры") {
+        painter.drawRoundedRect(QRectF(5,7,14,11),2,2);
+        painter.drawEllipse(QPointF(12,12.5),3,3);
+        painter.drawLine(9,7,10,5); painter.drawLine(10,5,14,5);
     } else if (category == QStringLiteral("Bluetooth")) {
         QPainterPath p;
         p.moveTo(11, 4);

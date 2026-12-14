@@ -25,6 +25,7 @@ try{
  case'motor_reverse_set':reversed=a[1]==='1';return'';
  case'motor_reverse_get':return reversed?'1':'0';
  case'motor_actual_speed':return'360';
+ case'encoder':return'42.5';
  case'motor_sync':assert.equal(a.length,6);return'';
  case'motor_busy':return'0';
  case'motor_stop':return'';

@@ -203,6 +203,16 @@ int main(int argc, char **argv) {
               "A dangling symbolic link reserves its filename and cannot redirect or receive a personal save");
     }
 
+    const auto fieldsBeforeRemoval = PersonalFields::all().size();
+    check(PersonalFields::remove(copiedPath, &error) && !QFileInfo::exists(copiedPath) &&
+              PersonalFields::all().size() == fieldsBeforeRemoval - 1,
+          "Deleting an owned field removes exactly that catalogue entry");
+    check(!PersonalFields::remove(validOutside, &error) && readFile(validOutside) == outsideXmlBytes,
+          "Deleting through a path outside own-field storage is refused");
+    if (QFileInfo(link).isSymLink())
+        check(!PersonalFields::remove(link, &error) && QFileInfo(link).isSymLink() &&
+                  readFile(validOutside) == outsideXmlBytes,
+              "Deleting a field symlink is refused and preserves its target");
     check(readFile(builtinPath) == builtinBytes, "All personal-field operations leave the built-in source bytes unchanged");
     std::cout << checks - failures << " / " << checks << " personal field checks passed\n";
     return failures ? 1 : 0;

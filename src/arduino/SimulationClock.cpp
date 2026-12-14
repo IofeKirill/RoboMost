@@ -10,8 +10,9 @@ quint64 saturatedAdd(quint64 left, quint64 right) {
 }
 }
 
-void SimulationClock::start(qint64 wallNanoseconds) {
+void SimulationClock::start(qint64 wallNanoseconds, quint64 frequencyHz) {
     stop();
+    frequencyHz_ = supportsFrequency(frequencyHz) ? frequencyHz : Frequency;
     active_ = true;
     lastWallNanoseconds_ = qMax<qint64>(0, wallNanoseconds);
 }
@@ -28,17 +29,18 @@ void SimulationClock::accrue(qint64 wallNanoseconds) {
     lastWallNanoseconds_ = wallNanoseconds;
     // Split seconds before multiplication so long application pauses do not
     // overflow. Carry sub-cycle fractions instead of losing time every tick.
-    const auto numerator = (elapsed % 1000000000) * Frequency + fraction_;
-    const auto cycles = (elapsed / 1000000000) * Frequency + numerator / 1000000000;
+    const auto numerator = (elapsed % 1000000000) * frequencyHz_ + fraction_;
+    const auto cycles = (elapsed / 1000000000) * frequencyHz_ + numerator / 1000000000;
     fraction_ = numerator % 1000000000;
     balance_ += qint64(cycles);
     limitBacklog();
 }
 
 void SimulationClock::limitBacklog() {
-    if (balance_ > qint64(MaximumBacklogCycles)) {
-        discardedCycles_ = saturatedAdd(discardedCycles_, quint64(balance_ - qint64(MaximumBacklogCycles)));
-        balance_ = qint64(MaximumBacklogCycles);
+    const auto limit = qint64(qMax<quint64>(1, MaximumBacklogCycles * frequencyHz_ / Frequency));
+    if (balance_ > limit) {
+        discardedCycles_ = saturatedAdd(discardedCycles_, quint64(balance_ - limit));
+        balance_ = limit;
     }
 }
 
@@ -47,7 +49,7 @@ quint64 SimulationClock::nextStep(qint64 wallNanoseconds, quint64 maximumCycles)
     accrue(wallNanoseconds);
     if (inFlight() || maximumCycles == 0 || balance_ <= 0) return 0;
     maximumCycles = qMin(maximumCycles, MaximumStepCycles);
-    const auto minimum = qMin(MinimumStepCycles, maximumCycles);
+    const auto minimum = qMin(qMax<quint64>(1, MinimumStepCycles * frequencyHz_ / Frequency), maximumCycles);
     if (quint64(balance_) < minimum) return 0;
     reservedCycles_ = qMin(quint64(balance_), maximumCycles);
     balance_ -= qint64(reservedCycles_);

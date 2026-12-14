@@ -13,7 +13,7 @@ class ControllerConsole final : public QWidget {
     Q_OBJECT
   public:
     explicit ControllerConsole(QWidget *parent = nullptr);
-    void setSnapshot(const QJsonObject &snapshot);
+    void setSnapshot(const QJsonObject &snapshot, const QImage &zmDisplay = {});
     int robotId() const;
     QSize sizeHint() const override;
     QSize minimumSizeHint() const override;
@@ -50,6 +50,7 @@ class ControllerConsole final : public QWidget {
     void updateZoom();
     QJsonObject m_snapshot;
     QImage m_body;
+    QImage m_zmDisplay;
     QString m_artwork;
     int m_mouse = 0, m_keys = 0;
     QPointer<QDialog> m_zoom;

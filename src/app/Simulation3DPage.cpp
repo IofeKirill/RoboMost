@@ -1,15 +1,24 @@
+#include "NativeReport.h"
+#include "VexIQ.h"
 #include "ApplicationPaths.h"
 #include <utility>
 #include "Simulation3DPage.h"
+#include "../ui/PortMapWidget.h"
 
 #include "BuildManager.h"
+#include "EV3PythonCompiler.h"
 #include "InstalledComponents.h"
+#include "Localization.h"
 #include "PythonPortDeclarations.h"
+#include "ProgramPortNames.h"
+#include "ProgramDevices.h"
+#include "ProjectResources.h"
 #include "PythonRunner.h"
 #include "../arduino/UnoRobotWiring.h"
 #include "../blocks/BlocksEditor.h"
 #include "../blocks/BlocksWebView.h"
 #include "../device/SensorCatalog.h"
+#include "../editor/CodeEditor.h"
 #include "../sim/ZMRobotData.h"
 
 #include <QCoreApplication>
@@ -17,6 +26,7 @@
 #include <QCryptographicHash>
 #include <QDialogButtonBox>
 #include <QDir>
+#include <QEventLoop>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QFormLayout>
@@ -53,11 +63,28 @@ QString filters(const QJsonObject &options) {
     return entries.join(";;");
 }
 
-QJsonValue projectReferences(const QJsonValue &value, const QDir &directory, bool relative, bool reference = false) {
+struct ImportedPrograms {
+    QDir directory;
+    QMap<QString, QString> &paths;
+
+    QString portablePath(const QString &name) const {
+        const QFileInfo file(name);
+        if (!file.isFile() || file.isSymLink()) return {};
+        const auto canonical = file.canonicalFilePath();
+        const auto relative = directory.relativeFilePath(canonical);
+        if (!relative.startsWith("scene-") || !ProjectResources::safeRelativePath(relative)) return {};
+        const auto target = QStringLiteral("programs/3d/") + relative;
+        paths[target] = canonical;
+        return target;
+    }
+};
+
+QJsonValue projectReferences(const QJsonValue &value, const QDir &directory, bool relative, bool reference = false,
+                             const ImportedPrograms *imports = nullptr) {
     if (value.isArray()) {
         QJsonArray result;
         for (const auto item : value.toArray())
-            result.append(projectReferences(item, directory, relative));
+            result.append(projectReferences(item, directory, relative, false, imports));
         return result;
     }
     if (!value.isObject()) return value;
@@ -65,20 +92,27 @@ QJsonValue projectReferences(const QJsonValue &value, const QDir &directory, boo
     if (reference && object.value("path").isString()) {
         const auto path = object.value("path").toString();
         if (path.isEmpty() || QDir::isAbsolutePath(path) != relative) return object;
+        if (imports && relative) {
+            const auto imported = imports->portablePath(path);
+            if (!imported.isEmpty()) {
+                object["path"] = imported;
+                return object;
+            }
+        }
         const auto local = relative ? directory.relativeFilePath(path) : QDir::cleanPath(path);
         if (!QDir::isAbsolutePath(local) && local != ".." && !local.startsWith("../"))
             object["path"] = relative ? local : directory.absoluteFilePath(local);
         return object;
     }
-    if (relative && (!object.value("reference").toObject().value("path").toString().isEmpty() ||
-                     !object.value("programReference").toObject().value("path").toString().isEmpty())) {
-        object.remove("source");
-        object.remove("snapshot");
-    }
     for (auto it = object.begin(); it != object.end(); ++it) {
         if (it.key() != "robotAssets")
             it.value() = projectReferences(it.value(), directory, relative,
-                                            it.key() == "programReference" || it.key() == "reference");
+                                            it.key() == "programReference" || it.key() == "reference", imports);
+    }
+    if (relative && (ProjectResources::safeRelativePath(object.value("reference").toObject().value("path").toString()) ||
+                     ProjectResources::safeRelativePath(object.value("programReference").toObject().value("path").toString()))) {
+        object.remove("source");
+        object.remove("snapshot");
     }
     return object;
 }
@@ -131,6 +165,7 @@ Simulation3DPage::Simulation3DPage(QWidget *parent)
             if (kind == "ready") {
                 m_frontendReady = true;
                 QTimer::singleShot(0, this, &Simulation3DPage::deliverPending);
+                emit frontendReady();
             } else if (kind == "desktopProjectRestored") {
                 if (data.value("requestId").toInt() == m_projectLoadId) {
                     m_projectLoadId = 0;
@@ -149,7 +184,7 @@ Simulation3DPage::Simulation3DPage(QWidget *parent)
                 QTimer::singleShot(0, this, [this, data] { chooseProgramRobot(data); });
                 return;
             } else if (kind == "desktopProgramResult") {
-                if (data.value("requestId") == m_programRequest.value("requestId")) {
+                if (!m_programRequest.isEmpty() && data.value("requestId") == m_programRequest.value("requestId")) {
                     const auto path = m_programRequest.value("path").toString();
                     m_programRequest = {};
                     const auto name = data.value("name").toString();
@@ -158,6 +193,17 @@ Simulation3DPage::Simulation3DPage(QWidget *parent)
                 return;
             } else if (kind == "editorPortsData" || kind == "editorPortsSaved") {
                 QTimer::singleShot(0, this, [this, data] { receiveEditorPorts(data); });
+                return;
+            } else if (kind == "desktopRobotDevices") {
+                if (isVisible()) QTimer::singleShot(0, this, [this, data] {
+                    if (!isVisible()) return;
+                    const auto id = data.value("robotId").toString();
+                    if (data.value("controller") == "UNO") editProgramPorts({}, "UNO", id, m_waterOnly, this);
+                    else emit robotDevicesRequested(id, data.value("device").toString());
+                });
+                return;
+            } else if (kind == "desktopRobotDevicesApplied") {
+                emit robotDevicesApplied(data.value("requestId").toInt(), data.value("error").toString());
                 return;
             } else if (kind == "openArduinoSchematic" || kind == "unoPinsChanged" || kind == "exportUnoHeader") {
                 QJsonObject pins;
@@ -221,13 +267,43 @@ void Simulation3DPage::setLightTheme(bool light, bool blue) {
     m_view->send({{"type", "theme"}, {"light", light}, {"blue", blue}});
 }
 
+QString Simulation3DPage::waterProfile() const {
+    const auto options = m_projectState.value("options").toObject();
+    const auto aqua = options.value("aqua").toObject();
+    const auto roster = (aqua.value("active").toBool() ? options.value("participants") : aqua.value("slots")).toArray();
+    return roster.isEmpty() ? QString() : roster.first().toObject().value("options").toObject().value("profile").toString();
+}
+
+void Simulation3DPage::selectWaterRobot(const QString &profile, const QString &controller) {
+    if (profile == waterProfile() || !InstalledComponents::availableIn3D(controller, true)) return;
+    // Use the same state as the scene loader. readAquaSlots fills in the
+    // profile's ports and devices. Keep the land roster and pool settings.
+    auto options = m_projectState.value("options").toObject();
+    auto aqua = options.value("aqua").toObject();
+    const QJsonObject robotOptions{{"profile", profile}, {"controller", controller}};
+    const QJsonArray roster{QJsonObject{{"id", "robot-1"}, {"name", tr("Робот 1")},
+        {"options", robotOptions}, {"cells", QJsonObject{}}, {"program", QJsonValue::Null}}};
+    if (aqua.value("active").toBool()) {
+        options["participants"] = roster;
+        options["activeRobotId"] = "robot-1";
+        options["profile"] = profile;
+        options["controller"] = controller;
+        aqua.remove("slots");
+    } else {
+        aqua["slots"] = roster;
+    }
+    options["aqua"] = aqua;
+    m_projectState["options"] = options;
+    m_projectLoadPending = true;
+    emit projectStateChanged();
+}
+
 void Simulation3DPage::setWaterOnly(bool waterOnly) {
     if (m_waterOnly == waterOnly) return;
     m_waterOnly = waterOnly;
     cancelEv3Build();
     m_projectLoadPending = true;
-    m_programSelectionPending = false;
-    m_programRequest = {};
+    cancelProgramAssignment();
     m_robotOffer = {};
     m_editorPortsRequest = {};
     m_editorPortsOwner.clear();
@@ -250,6 +326,14 @@ QJsonObject Simulation3DPage::projectState(const QString &projectDirectory) cons
     return state;
 }
 
+QJsonObject Simulation3DPage::projectStateForSave(const QString &projectDirectory,
+                                                  QMap<QString, QString> &importedPrograms) const {
+    importedPrograms.clear();
+    if (!m_importedPrograms.isValid()) return projectState(projectDirectory);
+    const ImportedPrograms imports{QDir(QFileInfo(m_importedPrograms.path()).canonicalFilePath()), importedPrograms};
+    return projectReferences(projectState(), QDir(projectDirectory), true, false, &imports).toObject();
+}
+
 QString Simulation3DPage::activeController() const {
     const auto options = m_projectState.value("options").toObject();
     if (options.value("activeRobotId").toString().isEmpty()) return {};
@@ -261,8 +345,7 @@ void Simulation3DPage::setProjectState(const QJsonObject &state, const QString &
     m_projectState = projectDirectory.isEmpty() ? state :
         projectReferences(state, QDir(projectDirectory), false).toObject();
     m_projectLoadPending = true;
-    m_programSelectionPending = false;
-    m_programRequest = {};
+    cancelProgramAssignment();
     m_pendingCells.clear();
     m_robotOffer = {};
     m_editorPortsRequest = {};
@@ -289,10 +372,202 @@ QString Simulation3DPage::boundRobotName(const QString &path) const {
         const auto robot = slot.toObject();
         const auto binding = robot.value("program").toObject();
         const auto assigned = binding.value("reference").toObject().value("path").toString();
-        if (binding.value("assigned").toBool() && !assigned.isEmpty() && QFileInfo(assigned) == QFileInfo(path))
-            return robot.value("name").toString();
+        if (binding.value("assigned").toBool() && !assigned.isEmpty() && QFileInfo(assigned) == QFileInfo(path)) {
+            const auto name = robot.value("name").toString();
+            const auto id = robot.value("id").toString();
+            const auto prefix = QStringLiteral("robot-");
+            if (id.startsWith(prefix)) {
+                bool numeric = false;
+                const int number = id.mid(prefix.size()).toInt(&numeric);
+                if (numeric && number > 0 && name == QStringLiteral("Робот %1").arg(number))
+                    return Localization::text("Робот %1").arg(number);
+            }
+            return name;
+        }
     }
     return {};
+}
+
+QString Simulation3DPage::boundRobotId(const QString &path, const QString &preferred) const {
+    if (path.isEmpty()) return {};
+    const auto options = m_projectState.value("options").toObject();
+    if (options.value("aqua").toObject().value("active").toBool() != m_waterOnly) return {};
+    const auto active = options.value("activeRobotId").toString();
+    QStringList matches;
+    for (const auto &value : options.value("participants").toArray()) {
+        const auto slot = value.toObject();
+        const auto program = slot.value("program").toObject();
+        const auto reference = program.value("reference").toObject().value("path").toString();
+        const auto id = slot.value("id").toString();
+        if (id.isEmpty() || reference.isEmpty() || !program.value("assigned").toBool() ||
+            QFileInfo(reference) != QFileInfo(path)) continue;
+        if (id == preferred) return id;
+        matches.append(id);
+    }
+    if (matches.contains(active)) return active;
+    return matches.size() == 1 ? matches.first() : QString();
+}
+
+QJsonObject Simulation3DPage::portsRobotConfiguration(const QString &robotId) const {
+    if (robotId.isEmpty()) return {};
+    const auto scene = m_projectState.value("options").toObject();
+    if (scene.value("aqua").toObject().value("active").toBool() != m_waterOnly) return {};
+    for (const auto &value : scene.value("participants").toArray()) {
+        const auto slot = value.toObject();
+        if (slot.value("id").toString() != robotId) continue;
+        const auto options = slot.value("options").toObject();
+        const auto controller = options.value("controller").toString(
+            scene.value("activeRobotId") == robotId ? scene.value("controller").toString() : QString());
+        if (controller.isEmpty() || controller == "UNO") return {};
+        const bool zm = ZMRobotData::supportedController(controller);
+        const bool vex=VexIQ::isController(controller);
+        const auto ports = options.value("ports").toArray();
+        const auto reversed = options.value("reversed").toArray();
+        const auto models = options.value("motorModels").toArray();
+        QJsonObject robot{{"controller", controller}, {"platform", vex ? "vex" : zm ? "zmrobo" : "ev3"},
+                          {"name", slot.value("name")}, {"simulation3D", true}, {"aqua3D", m_waterOnly}};
+        if (options.value("drive") == "car" || options.value("geometry").toObject().value("kind") == "car")
+            robot["drive"] = QJsonObject{{"type", "car"}};
+        auto types = options.value("nativeMotorTypes").toObject();
+        auto motorReverse = options.value("nativeMotorReverse").toObject();
+        auto vexReversed = options.value("vexMotorReverse").toObject();
+        if (m_waterOnly && !options.value("nativePortSetup").toBool()) {
+            for (int port = 0; port < 4; ++port) types[ZMRobotData::portName(port)] = "large";
+        }
+        for (int i = 0; i < ports.size(); ++i) {
+            const auto port = ports.at(i).toInt();
+            const auto key = port > 0 ? ZMRobotData::portName(port - 1) : QString();
+            if (i < 2) {
+                robot[i == 0 ? "leftPort" : "rightPort"] = key;
+                robot[i == 0 ? "reverseLeft" : "reverseRight"] = reversed.at(i).toBool();
+                if (vex) {
+                    if (port > 0) robot[i == 0 ? "vexLeftPort" : "vexRightPort"] = port;
+                    robot[i == 0 ? "vexLeftPorts" : "vexRightPorts"] = port > 0 ? QJsonArray{port} : QJsonArray{};
+                }
+            }
+            if (port <= 0) continue;
+            if (!types.contains(key)) types[key] = models.at(i).toString().contains("medium") ? "medium" : "large";
+            motorReverse[key] = reversed.at(i).toBool();
+            if (vex) vexReversed[QString::number(ports.at(i).toInt())]=reversed.at(i).toBool(i==1);
+        }
+        if (vex) {
+            const auto profile=options.value("profile").toString();
+            const auto joints=options.value("jointPorts").toObject();
+            const auto grip = joints.value("left-jaw").toInt(joints.value("right-jaw").toInt(4));
+            const auto lift = joints.value("lift").toInt(10);
+            const auto ensureMotor = [&](int port) {
+                const auto key = ZMRobotData::portName(port - 1);
+                if (!types.contains(key)) types[key] = "large";
+            };
+            QJsonObject mechanisms;
+            if (profile == "vex-grip" || profile == "vex-lift") {
+                ensureMotor(grip);
+                mechanisms["grip"] = grip;
+            }
+            if (profile == "vex-lift") {
+                ensureMotor(lift);
+                mechanisms["lift"] = lift;
+            }
+            if (!mechanisms.isEmpty()) robot["vexMechanismPorts"] = mechanisms;
+            robot["vexMotorReverse"]=vexReversed;
+            for (const auto *key : {"vexMotorGroups","motorNames","sensorNames","vexInertialDirection"})
+                if (options.contains(key)) robot[key]=options.value(key);
+        }
+        robot["motorTypes"] = types;
+        robot["motorReverse"] = motorReverse;
+        if (ports.size() > 2) {
+            robot["driveMotorPorts"] = ports;
+            robot["driveMotorReverse"] = reversed;
+        }
+        QJsonArray sensors;
+        const auto devices = options.value("devices").toObject();
+        for (auto item = devices.constBegin(); item != devices.constEnd(); ++item) {
+            const auto device = item.value().toObject();
+            auto type = device.value("kind").toString();
+            if (type == "camera") type = "ai_camera";
+            if (!zm) {
+                if (type == "sonar") type = controller == "NXT" ? "nxt_ultrasonic" : "ultrasonic";
+                if (type == "light") type = "nxt_light";
+                if (type == "touch" && controller == "NXT") type = "nxt_touch";
+                if (type == "color" && controller == "NXT") type = "nxt_color";
+                if (type == "irSeeker") type = "irseeker";
+            }
+            const double height = device.value("height").toDouble(0.01) * 1000;
+            QJsonObject sensor{{"port", item.key().toInt()}, {"type", type}, {"x", device.value("x").toDouble(0.1) * 1000},
+                               {"y", device.value("z").toDouble() * 1000}, {"height", height},
+                               {"angle", device.value("angle").toDouble()}, {"mode", device.value("mode")},
+                               {"heightModules", qBound(1, qRound(height / (zm ? 10 : 8)), 5)},
+                               {"direction", device.value("direction") == "down" ? "down" : "forward"}};
+            sensor["scenePort"] = item.key().toInt();
+            if (device.contains("cameraModel")) sensor["cameraModel"] = device.value("cameraModel");
+            if (vex) {
+                const auto vexDevice=device.value("vexDevice").toString(
+                    type=="ai_camera" ? "vision" : VexIQ::sensorDevice(sensor));
+                sensor["vexDevice"]=vexDevice;
+                const auto type=VexIQ::hardware(vexDevice).value("sensor").toString();
+                if (!type.isEmpty()) sensor["type"]=type;
+                const auto alias=robot.value("sensorNames").toObject().value(item.key());
+                if (alias.isString()) sensor["name"]=alias;
+            }
+            if (device.contains("settings")) sensor["settings"] = device.value("settings");
+            sensors.append(sensor);
+        }
+        robot["sensors"] = sensors;
+        robot = ProgramDevices::apply(robot, options.value("pendingPortDevices").toObject());
+        if (m_waterOnly && controller == "EV3") {
+            auto connected = robot.value("motorTypes").toObject();
+            for (const auto &port : {"A", "B", "C", "D"}) {
+                const auto type = connected.value(port).toString();
+                if (type.isEmpty() || type == "none") {
+                    const bool drive = robot.value("leftPort") == port || robot.value("rightPort") == port;
+                    connected[port] = drive ? "large" : "medium";
+                }
+            }
+            robot["motorTypes"] = connected;
+        }
+        return robot;
+    }
+    return {};
+}
+
+bool Simulation3DPage::applyRobotDevices(const QString &robotId, const QString &path,
+                                         const QJsonObject &configuration, QWidget *owner) {
+    if (robotId.isEmpty()) return false;
+    if (!m_frontendReady || m_projectLoadPending || m_projectLoadId != 0) {
+        auto scene = m_projectState.value("options").toObject();
+        auto participants = scene.value("participants").toArray();
+        for (int i = 0; i < participants.size(); ++i) {
+            auto slot = participants.at(i).toObject();
+            if (slot.value("id") != robotId || (!path.isEmpty() && boundRobotId(path, robotId) != robotId)) continue;
+            auto options = slot.value("options").toObject();
+            options["pendingPortDevices"] = ProgramDevices::extract(configuration);
+            slot["options"] = options;
+            participants.replace(i, slot);
+            scene["participants"] = participants;
+            m_projectState["options"] = scene;
+            emit projectStateChanged();
+            return true;
+        }
+        return false;
+    }
+    const int request = ++m_editorPortsSequence;
+    QString error = tr("Модель не ответила. Открой 3D-полигон и повтори.");
+    QEventLoop reply;
+    bool received = false;
+    connect(this, &Simulation3DPage::robotDevicesApplied, &reply,
+            [&](int id, const QString &message) {
+        if (id != request) return;
+        error = message;
+        received = true;
+        reply.quit();
+    });
+    QTimer::singleShot(5000, &reply, &QEventLoop::quit);
+    m_view->send({{"type", "scene"}, {"message", QJsonObject{{"kind", "desktopApplyRobotDevices"},
+                  {"requestId", request}, {"robotId", robotId}, {"path", path}, {"water", m_waterOnly},
+                  {"configuration", ProgramDevices::extract(configuration)}}}});
+    if (!received) reply.exec(QEventLoop::ExcludeUserInputEvents);
+    if (!error.isEmpty()) QMessageBox::information(owner, tr("Устройства и порты"), error);
+    return error.isEmpty();
 }
 
 QMap<QString, QJsonObject> Simulation3DPage::linkedProgramCells() const {
@@ -308,7 +583,7 @@ QMap<QString, QJsonObject> Simulation3DPage::linkedProgramCells() const {
             if (!program.value("assigned").toBool() || path.isEmpty()) continue;
             const auto suffix = QFileInfo(path).suffix().toLower();
             const auto controller = robot.value("options").toObject().value("controller").toString();
-            const bool zmDiagram = suffix == "rmdiagram" && QStringList{"E6", "M6", "E7"}.contains(controller);
+            const bool zmDiagram = QStringList{"rmdiagram", "c", "cpp", "cc", "cxx"}.contains(suffix) && QStringList{"E6", "M6", "E7"}.contains(controller);
             if ((suffix == "py" || suffix == "zmblocks" || zmDiagram) && cells.value(path).isEmpty())
                 cells[path] = robot.value("cells").toObject();
         }
@@ -349,8 +624,11 @@ void Simulation3DPage::setProgramCells(const QString &path, const QJsonObject &c
 
 void Simulation3DPage::assignProgramFromEditor(const QString &path, const QString &controller) {
     if (!QFileInfo(path).isFile() || controller.isEmpty() || !boundRobotName(path).isEmpty()) return;
+    cancelProgramAssignment();
+    const QFileInfo program(path);
     m_programRequest = {{"kind", "desktopCompatibleRobots"}, {"requestId", ++m_projectSequence},
-                        {"path", QFileInfo(path).absoluteFilePath()}, {"controller", controller}};
+                        {"path", program.absoluteFilePath()}, {"controller", controller}, {"name", program.fileName()},
+                        {"deviceConfiguration", ProgramDevices::readFile(program.absoluteFilePath())}};
     m_programSelectionPending = true;
     deliverPending();
 }
@@ -363,7 +641,8 @@ void Simulation3DPage::focusProgram(const QString &path, const QString &controll
 }
 
 void Simulation3DPage::chooseProgramRobot(const QJsonObject &data) {
-    if (!isVisible() || data.value("requestId") != m_programRequest.value("requestId")) return;
+    if (!isVisible() || m_programRequest.value("kind").toString() != "desktopCompatibleRobots" ||
+        data.value("requestId") != m_programRequest.value("requestId")) return;
     const auto request = m_programRequest;
     const auto controller = request.value("controller").toString();
     if (data.value("busy").toBool()) {
@@ -380,8 +659,8 @@ void Simulation3DPage::chooseProgramRobot(const QJsonObject &data) {
         ids.append(robot.value("id").toString());
     }
     if (choices.isEmpty()) {
-        m_programRequest = {};
         if (!robots.isEmpty()) {
+            m_programRequest = {};
             QMessageBox::information(this, tr("Передать в 3D"),
                 tr("У подходящих роботов уже есть программы. Для замены выбери робота на поле и нажми «Открыть программу»."));
             return;
@@ -390,9 +669,13 @@ void Simulation3DPage::chooseProgramRobot(const QJsonObject &data) {
                            tr("На поле нет робота с контроллером %1.").arg(controller), QMessageBox::Cancel, this);
         auto *add = dialog.addButton(tr("Добавить робота"), QMessageBox::AcceptRole);
         dialog.exec();
-        if (dialog.clickedButton() == add && m_projectLoadId == 0 && !m_projectLoadPending)
-            m_view->send({{"type", "scene"}, {"message", QJsonObject{{"kind", "desktopOfferMatchingRobot"},
-                          {"controller", controller}}}});
+        if (m_programRequest != request) return;
+        if (dialog.clickedButton() != add || !isVisible() || m_projectLoadId != 0 || m_projectLoadPending) {
+            m_programRequest = {};
+            return;
+        }
+        m_programRequest["kind"] = "desktopOfferMatchingRobot";
+        m_view->send({{"type", "scene"}, {"message", m_programRequest}});
         return;
     }
     bool accepted = false;
@@ -403,11 +686,17 @@ void Simulation3DPage::chooseProgramRobot(const QJsonObject &data) {
         m_programRequest = {};
         return;
     }
-    auto binding = request;
-    binding["kind"] = "desktopAssignProgram";
-    binding["robotId"] = ids.value(choices.indexOf(selected));
-    binding["name"] = QFileInfo(request.value("path").toString()).fileName();
-    m_view->send({{"type", "scene"}, {"message", binding}});
+    m_programRequest["kind"] = "desktopAssignProgram";
+    m_programRequest["robotId"] = ids.value(choices.indexOf(selected));
+    m_view->send({{"type", "scene"}, {"message", m_programRequest}});
+}
+
+void Simulation3DPage::cancelProgramAssignment() {
+    m_programSelectionPending = false;
+    const auto request = std::exchange(m_programRequest, {});
+    if (request.value("kind").toString() == "desktopOfferMatchingRobot")
+        m_view->send({{"type", "scene"}, {"message", QJsonObject{{"kind", "desktopCancelProgramOffer"},
+                      {"requestId", request.value("requestId")}}}});
 }
 
 void Simulation3DPage::offerRobot(const QString &controller, const QString &chassis) {
@@ -421,13 +710,14 @@ void Simulation3DPage::attachArduinoSketch(const QString &reference, const QJson
 }
 
 void Simulation3DPage::editProgramPorts(const QString &path, const QString &controller, const QString &robotId,
-                                       const QJsonValue &water, QWidget *owner, BlocksEditor *diagram) {
+                                       const QJsonValue &water, QWidget *owner, BlocksEditor *diagram, CodeEditor *code) {
     if (!m_frontendReady) {
         QMessageBox::information(owner, tr("Устройства и порты"), tr("Открой 3D-модель и дождись загрузки полигона."));
         return;
     }
     m_editorPortsOwner = owner;
     m_editorPortsDiagram = diagram;
+    m_editorPortsCode = code;
     m_editorPortsRequest = {{"kind", "requestEditorPorts"}, {"requestId", ++m_editorPortsSequence},
                             {"path", path}, {"controller", controller}, {"robotId", robotId}, {"water", water}};
     m_view->send({{"type", "scene"}, {"message", m_editorPortsRequest}});
@@ -438,6 +728,17 @@ void Simulation3DPage::receiveEditorPorts(const QJsonObject &data) {
         data.value("requestId") != m_editorPortsRequest.value("requestId")) return;
     const auto owner = m_editorPortsOwner;
     const auto request = m_editorPortsRequest;
+    const QPointer<CodeEditor> code = m_editorPortsCode;
+    const auto controller = request.value("controller").toString();
+    auto profile = code ? code->property("robot3DConfig").toJsonObject() : QJsonObject();
+    profile["controller"] = controller;
+    if (ZMRobotData::supportedController(controller)) profile["platform"] = "zmrobo";
+    const auto applyCodeNames = [&](const QJsonObject &names) {
+        if (!code) return;
+        const auto update = ProgramPortNames::prepare(code, profile, names);
+        if (update.error.isEmpty()) ProgramPortNames::apply(code, update, names);
+        else QMessageBox::warning(owner, tr("Имена портов"), update.error);
+    };
     const auto error = data.value("error").toString();
     if (!error.isEmpty()) {
         m_editorPortsRequest = {};
@@ -448,22 +749,26 @@ void Simulation3DPage::receiveEditorPorts(const QJsonObject &data) {
         m_editorPortsRequest = {};
         if (m_editorPortsDiagram && request.value("programPortNames").isObject())
             m_editorPortsDiagram->setProgramPortNames(request.value("programPortNames").toObject());
+        if (code && request.value("programPortNames").isObject())
+            applyCodeNames(request.value("programPortNames").toObject());
         const auto pins = data.value("pins").toObject();
         if (!pins.isEmpty()) emit editorPinsChanged(request.value("path").toString(), request.value("robotId").toString(), pins);
         return;
     }
 
     const QPointer<BlocksEditor> diagram = m_editorPortsDiagram;
+    const bool aliases = diagram || code;
     QDialog dialog(owner);
     dialog.setObjectName("sceneProgramPortsDialog");
     dialog.setWindowTitle(tr("Устройства и порты · %1").arg(data.value("title").toString()));
-    dialog.resize(diagram ? 660 : 510, diagram ? 540 : 380);
+    dialog.resize(aliases ? 660 : 510, aliases ? 540 : 380);
     auto *layout = new QVBoxLayout(&dialog);
     auto *scroll = new QScrollArea(&dialog);
     scroll->setWidgetResizable(true);
     auto *body = new QWidget(scroll);
     auto *form = new QFormLayout(body);
     QMap<QString, QComboBox *> fields;
+    QList<QPair<QString, QComboBox *>> pinRows;
     QJsonObject originalValues;
     const auto rows = data.value("rows").toArray();
     for (const auto &value : rows) {
@@ -483,6 +788,7 @@ void Simulation3DPage::receiveEditorPorts(const QJsonObject &data) {
         const auto key = row.value("key").toString();
         originalValues[key] = row.value("value");
         fields.insert(key, select);
+        if (controller == "UNO") pinRows.append({caption, select});
         form->addRow(caption, select);
     }
     if (fields.isEmpty()) {
@@ -492,17 +798,20 @@ void Simulation3DPage::receiveEditorPorts(const QJsonObject &data) {
         form->addRow(hint);
     }
     QMap<QString, QLineEdit *> motorNames, sensorNames;
-    const auto controller = request.value("controller").toString();
-    if (diagram) {
-        const auto names = diagram->project().value("portNames").toObject();
-        auto *group = new QGroupBox(tr("Имена в блок-схеме"), body);
+    if (aliases) {
+        const auto names = code ? ProgramPortNames::read(code, profile) : diagram->project().value("portNames").toObject();
+        const bool zm = ZMRobotData::supportedController(controller);
+        const bool spike = controller == "SPIKE";
+        auto *group = new QGroupBox(diagram ? tr("Имена в блок-схеме") : tr("Имена в программе"), body);
         auto *grid = new QGridLayout(group);
         const auto addAliases = [&](const QString &kind, int count, int column, auto portKey,
                                     QMap<QString, QLineEdit *> &controls) {
             const auto previous = names.value(kind).toObject();
             for (int i = 0; i < count; ++i) {
                 const auto key = portKey(i);
-                const auto label = QString(kind == "motorNames" ? "M%1" : "P%1").arg(i + 1);
+                const bool motor = kind == "motorNames";
+                const auto label = zm ? QString(motor ? "M%1" : "P%1").arg(i + 1)
+                    : motor || spike ? ZMRobotData::portName(i) : QStringLiteral("S%1").arg(i + 1);
                 auto *field = new QLineEdit(previous.value(key).toString(), group);
                 field->setObjectName(QString(kind == "motorNames" ? "motorName" : "sensorName") + key);
                 field->setAccessibleName(label);
@@ -512,9 +821,10 @@ void Simulation3DPage::receiveEditorPorts(const QJsonObject &data) {
                 controls[key] = field;
             }
         };
-        const QJsonObject profile{{"controller", controller}};
-        addAliases("motorNames", ZMRobotData::motorCount(profile), 0, ZMRobotData::portName, motorNames);
-        addAliases("sensorNames", ZMRobotData::sensorCount(profile), 2,
+        const int motors = zm ? ZMRobotData::motorCount(profile) : spike ? 0 : controller == "NXT" ? 3 : 4;
+        const int sensors = zm ? ZMRobotData::sensorCount(profile) : spike ? 6 : 4;
+        addAliases("motorNames", motors, 0, ZMRobotData::portName, motorNames);
+        addAliases("sensorNames", sensors, 2,
                    [](int i) { return QString::number(i + 1); }, sensorNames);
         form->addRow(group);
     }
@@ -528,16 +838,34 @@ void Simulation3DPage::receiveEditorPorts(const QJsonObject &data) {
     };
     const auto originalNames = readNames();
     scroll->setWidget(body);
-    layout->addWidget(scroll, 1);
+    if (!pinRows.isEmpty()) {
+        auto *tabs = new QTabWidget(&dialog);
+        auto *map = new PortMapWidget(tabs);
+        tabs->addTab(map, Localization::text("Подключения"));
+        tabs->addTab(scroll, Localization::text("Сигналы устройств"));
+        layout->addWidget(tabs, 1);
+        const auto load = [map, pinRows] { map->loadPins(pinRows); };
+        connect(tabs, &QTabWidget::currentChanged, &dialog, [load](int index) { if (index == 0) load(); });
+        load();
+    } else {
+        layout->addWidget(scroll, 1);
+    }
     auto *status = new QLabel(&dialog);
     status->setWordWrap(true);
     layout->addWidget(status);
-    auto *buttons = new QDialogButtonBox(fields.isEmpty() && !diagram ? QDialogButtonBox::Close :
+    auto *buttons = new QDialogButtonBox(fields.isEmpty() && !aliases ? QDialogButtonBox::Close :
                                           QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
     if (auto *apply = buttons->button(QDialogButtonBox::Ok)) apply->setText(tr("Применить"));
     if (auto *cancel = buttons->button(QDialogButtonBox::Cancel)) cancel->setText(tr("Отмена"));
     if (auto *close = buttons->button(QDialogButtonBox::Close)) close->setText(tr("Закрыть"));
     connect(buttons, &QDialogButtonBox::accepted, &dialog, [&] {
+        if (code) {
+            const auto names = readNames();
+            if (names != originalNames) {
+                const auto error = ProgramPortNames::prepare(code, profile, names).error;
+                if (!error.isEmpty()) { status->setText(error); return; }
+            }
+        }
         if (diagram) {
             const auto names = readNames();
             for (const auto &group : names)
@@ -568,10 +896,11 @@ void Simulation3DPage::receiveEditorPorts(const QJsonObject &data) {
     for (auto it = fields.cbegin(); it != fields.cend(); ++it)
         values[it.key()] = it.value()->currentData().toString();
     const auto names = readNames();
-    const bool namesChanged = diagram && names != originalNames;
+    const bool namesChanged = aliases && names != originalNames;
     if (values == originalValues) {
         m_editorPortsRequest = {};
-        if (namesChanged) diagram->setProgramPortNames(names);
+        if (namesChanged && diagram) diagram->setProgramPortNames(names);
+        if (namesChanged && code) applyCodeNames(names);
         return;
     }
     if (namesChanged) m_editorPortsRequest["programPortNames"] = names;
@@ -615,6 +944,7 @@ void Simulation3DPage::showEvent(QShowEvent *event) {
 void Simulation3DPage::hideEvent(QHideEvent *event) {
     QWidget::hideEvent(event);
     cancelEv3Build();
+    cancelProgramAssignment();
     send({{"type", "visibility"}, {"visible", false}});
     if (m_fullscreen) {
         m_fullscreen = false;
@@ -646,7 +976,7 @@ void Simulation3DPage::startHost() {
     environment.remove("NODE_PATH");
     ApplicationPaths::useBundledAvrHelper(environment);
     m_host->setProcessEnvironment(environment);
-    m_host->start(node, {script, m_media, storage, PythonRunner::executable()});
+    m_host->start(node, {script, m_media, storage, PythonRunner::executable(), m_importedPrograms.path()});
 }
 
 void Simulation3DPage::send(const QJsonObject &message) {
@@ -681,7 +1011,7 @@ void Simulation3DPage::readHost() {
                 {"zmrobo", InstalledComponents::available(Component::Zmrobo)},
                 {"arduino", InstalledComponents::available(Component::Uno)},
                 {"aquarobots", InstalledComponents::available(Component::Aquarobots)}};
-            for (const auto *controller : {"EV3", "NXT", "SPIKE", "E6", "M6", "E7", "UNO"}) {
+            for (const auto *controller : {"EV3", "NXT", "SPIKE", "E6", "M6", "E7", "UNO", "IQ1", "IQ2"}) {
                 const auto id = QString::fromLatin1(controller);
                 components[id.toLower()] = InstalledComponents::available(InstalledComponents::forController(id));
             }
@@ -697,7 +1027,30 @@ void Simulation3DPage::readHost() {
             }
             m_view->send(boot);
         } else if (type == "asset" || type == "scene") {
-            m_view->send(message);
+            auto payload=message.value("message").toObject();
+            if(type=="scene" && payload["kind"]=="error" && payload["native"].isObject()){
+                const auto report=payload.take("native").toObject();
+                const auto path=report["path"].toString();
+                const auto id=boundRobotId(path,payload["robotId"].toString());
+                QPointer<CodeEditor> code;
+                for(auto *item:window()->findChildren<CodeEditor*>())
+                    if(item->property("path").toString()==path){code=item;break;}
+                std::function<void(int,QString)> jump;
+                if(code || !id.isEmpty())jump=[this,path,id](int n,const QString &reason){
+                    const auto board=portsRobotConfiguration(id)["controller"].toString("E6");
+                    emit openEditorRequested(path,board,id);
+                    for(auto *item:window()->findChildren<CodeEditor*>()){
+                        if(item->property("path").toString()!=path)continue;
+                        item->setDiagnostic(n,reason);
+                        item->goToLine(n);
+                        break;
+                    }
+                };
+                payload["text"]=NativeReport::show(this,report,jump,code?code->toPlainText():QString());
+                auto updated=message;
+                updated["message"]=payload;
+                m_view->send(updated);
+            } else m_view->send(message);
         }
     }
     if (m_output.size() > messageLimit) m_host->kill();
@@ -717,34 +1070,97 @@ void Simulation3DPage::buildEv3ForScene(const QJsonValue &id, const QJsonObject 
         respond(id, QJsonObject{{"error", tr("Программа назначена роботу в другом разделе 3D-модели.")}});
         return;
     }
+    const auto targetController = data.value("controller").toString("EV3");
+    if (VexIQ::isController(targetController)) {
+        const auto suffix = source.suffix().toLower();
+        const bool visual = suffix == "rmdiagram" || suffix == "zmblocks";
+        QJsonValue buffer = data.value("code");
+        if (m_waterOnly || !InstalledComponents::availableIn3D(targetController, false) ||
+            !source.isAbsolute() || !source.isFile() || source.size() > (visual ? 2 * 1024 * 1024 : 400000) ||
+            (!visual && !QStringList{"cpp", "cc", "cxx"}.contains(suffix))) {
+            respond(id, QJsonObject{{"error", tr("Открой программу VEX IQ для сухопутной модели.")}});
+            return;
+        }
+        if (visual && buffer.toString().trimmed().isEmpty()) {
+            respond(id, QJsonObject{{"error", tr("В программе VEX IQ нет исполняемых блоков.")}});
+            return;
+        }
+        if (!visual) emit editorBufferRequested(source.absoluteFilePath(), &buffer);
+        if (!buffer.isString()) {
+            QFile file(source.absoluteFilePath());
+            if (!file.open(QIODevice::ReadOnly)) { respond(id, QJsonObject{{"error", file.errorString()}}); return; }
+            buffer = QString::fromUtf8(file.read(400001));
+        }
+        auto text = buffer.toString();
+        if (!visual) {
+            auto robot = portsRobotConfiguration(boundRobotId(source.absoluteFilePath(), data.value("robotId").toString()));
+            if (robot.value("controller") != targetController) {
+                robot = ProgramDevices::apply(QJsonObject{{"controller", targetController}, {"platform", "vex"}},
+                                              ProgramDevices::readText(text));
+            }
+            const auto update = VexIQ::synchronizeDeclarations(text, robot, false);
+            if (!update.error.isEmpty()) { respond(id, QJsonObject{{"error", update.error}}); return; }
+            text = update.text;
+        }
+        const auto code = VexIQ::simulatorSource(text);
+        if (code.trimmed().isEmpty() || code.toUtf8().size() > 400000) {
+            respond(id, QJsonObject{{"error", tr("Проверь размер программы VEX IQ.")}});
+            return;
+        }
+        const auto directoryId = QCryptographicHash::hash(source.absoluteFilePath().toUtf8(), QCryptographicHash::Sha256).toHex().left(24);
+        const auto directory = QDir(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation))
+                                   .filePath("simulator3d/vex-build/" + QString::fromLatin1(directoryId));
+        m_ev3Builder->setRobotConfiguration({});
+        m_ev3BuildId = id;
+        m_ev3Source = source.absoluteFilePath();
+        m_ev3BuildLog.clear();
+        m_ev3Builder->build(m_ev3Source, directory, BuildManager::Desktop, code);
+        return;
+    }
     if (!InstalledComponents::availableIn3D("EV3", m_waterOnly)) {
         const auto component = m_waterOnly ? InstalledComponents::Component::Aquarobots : InstalledComponents::Component::Ev3;
         respond(id, QJsonObject{{"error", InstalledComponents::unavailableReason(component)}});
         return;
     }
-    const bool diagram = source.suffix().compare("rmdiagram", Qt::CaseInsensitive) == 0;
+    const auto suffix = source.suffix().toLower();
+    const bool diagram = suffix == "rmdiagram", python = suffix == "py";
     if (!source.isAbsolute() || !source.isFile() || source.size() > (diagram ? 2 * 1024 * 1024 : 400000) ||
-        (!diagram && !QStringList{"cpp", "cc", "cxx"}.contains(source.suffix().toLower()))) {
-        respond(id, QJsonObject{{"error", tr("Открой локальный файл программы EV3 (.cpp, .cc, .cxx или .rmdiagram).")}});
+        (!diagram && !python && !QStringList{"cpp", "cc", "cxx"}.contains(suffix))) {
+        respond(id, QJsonObject{{"error", tr("Открой локальную программу EV3 в формате C++, Python или блок-схемы.")}});
         return;
     }
     if (diagram && data.value("code").toString().trimmed().isEmpty()) {
         respond(id, QJsonObject{{"error", tr("Блок-схема EV3 не содержит исполняемой программы.")}});
         return;
     }
-    QJsonArray motors;
     const auto ports = data.value("ports").toArray();
+    const auto types = data.value("motorTypes").toObject();
+    QJsonArray motors;
     QSet<int> seen;
+    bool validPorts = data.value("ports").isArray();
     for (const auto port : ports) {
-        const auto p = port.toInt();
-        if (p < 1 || p > 4 || seen.contains(p)) continue;
+        const auto p = port.toInt(-1);
+        if (p == 0) continue;
+        if (p < 1 || p > 4 || seen.contains(p)) {
+            validPorts = false;
+            break;
+        }
         seen.insert(p);
-        motors.append(QJsonObject{{"port", QString(QChar('A' + p - 1))}});
     }
-    if (!data.value("ports").isArray() || ports.size() != motors.size() || (m_waterOnly && motors.size() != 2)) {
-        respond(id, QJsonObject{{"error", m_waterOnly ? tr("Назначь два разных моторных порта EV3.")
-                                                      : tr("Проверь моторные порты EV3 (A–D).")}});
+    if (!validPorts || (m_waterOnly && ports.size() != 2 && ports.size() != 4)) {
+        respond(id, QJsonObject{{"error", tr("Проверь моторные порты EV3 (A–D).")}});
         return;
+    }
+    QJsonObject motorTypes;
+    for (int p = 1; p <= 4; ++p) {
+        const auto name = QString(QChar('A' + p - 1));
+        const auto type = types.value(name).toString(seen.contains(p) ? "large" : "none");
+        if (type != "large" && type != "medium" && type != "none") {
+            respond(id, QJsonObject{{"error", tr("Проверь тип мотора EV3.")}});
+            return;
+        }
+        motorTypes[name] = type;
+        if (type != "none") motors.append(QJsonObject{{"port", name}, {"type", type}});
     }
     const auto devices = data.value("devices").toObject();
     const QMap<QString, QStringList> settings{{"sonar", {"ultrasonic", "distanceCm"}},
@@ -778,8 +1194,8 @@ void Simulation3DPage::buildEv3ForScene(const QJsonValue &id, const QJsonObject 
             if (!device.isEmpty()) sensors.append(QJsonObject{{"port", p}, {"type", device[0]}, {"mode", device[1]}});
         }
     }
-    const auto configuration = SensorCatalog::applyInitialModes(
-        QJsonObject{{"controller", "EV3"}, {"motorDevices", motors}, {"sensors", sensors}},
+    auto configuration = SensorCatalog::applyInitialModes(
+        QJsonObject{{"controller", "EV3"}, {"motorDevices", motors}, {"motorTypes", motorTypes}, {"sensors", sensors}},
         data.value("initialSensorModes").toObject());
     const auto directoryId = QCryptographicHash::hash(source.absoluteFilePath().toUtf8() +
                                 QJsonDocument(configuration).toJson(QJsonDocument::Compact),
@@ -791,6 +1207,26 @@ void Simulation3DPage::buildEv3ForScene(const QJsonValue &id, const QJsonObject 
     if (buffer.isString() && buffer.toString().toUtf8().size() > 400000) {
         respond(id, QJsonObject{{"error", tr("Программа EV3 превышает допустимый размер.")}});
         return;
+    }
+    if (python) {
+        if (!buffer.isString()) {
+            QFile input(source.absoluteFilePath());
+            if (!input.open(QIODevice::ReadOnly)) {
+                respond(id, QJsonObject{{"error", input.errorString()}});
+                return;
+            }
+            buffer = QString::fromUtf8(input.read(256 * 1024 + 1));
+        }
+        const auto result = EV3PythonCompiler::compile(buffer.toString(), configuration,
+            PythonRunner::executable(), EV3PythonCompiler::Target::Simulation);
+        if (result.nativeSource.isEmpty()) {
+            const auto details = result.line > 0
+                ? Localization::text("Строка %1: %2").arg(result.line).arg(result.error) : result.error;
+            respond(id, QJsonObject{{"error", details}});
+            return;
+        }
+        configuration = result.robotConfiguration;
+        buffer = EV3PythonCompiler::sourceForPath(result.nativeSource, source.absoluteFilePath());
     }
     m_ev3Builder->setRobotConfiguration(configuration);
     m_ev3BuildId = id;
@@ -825,6 +1261,14 @@ void Simulation3DPage::handleRequest(const QJsonObject &message) {
         emit editorBufferRequested(data.value("path").toString(), &result);
     } else if (action == "blocksBuffer") {
         emit blocksBufferRequested(data.value("path").toString(), &result);
+    } else if (action == "vexRobotConfiguration") {
+        result = portsRobotConfiguration(data.value("robotId").toString());
+    } else if (action == "compileVexBlocks" && isVisible()) {
+        emit vexBlocksRequested(data.value("project").toObject(),
+                                portsRobotConfiguration(data.value("robotId").toString()), &result);
+    } else if (action == "projectWorkingDirectory") {
+        if (!m_projectDirectory.isEmpty() && QDir(m_projectDirectory).exists())
+            result = QDir(m_projectDirectory).absolutePath();
     } else if (action == "resolveArduinoSketch") {
         QString source, error;
         emit arduinoSketchResolution(data.value("path").toString(), &source, &error);
@@ -889,6 +1333,7 @@ void Simulation3DPage::handleRequest(const QJsonObject &message) {
 }
 
 void Simulation3DPage::showFailure(const QString &message) {
+    cancelProgramAssignment();
     m_status->setText(message);
     m_status->show();
     m_view->hide();

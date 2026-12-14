@@ -28,7 +28,7 @@ public:
     bool monitoring() const { return !finished_ && operation_ == QLatin1String("monitor"); }
     static QString fqbn(const QString &boardId);
     bool compile(const QString &sketchDir, const QString &boardId, const QString &buildDir,
-                 const QStringList &libraries = {});
+                 const QStringList &libraries = {}, quint64 frequencyHz = 0);
     bool upload(const QString &sketchDir, const QString &boardId, const QString &port,
                 const QString &buildDir);
     bool discoverBoards();
@@ -57,13 +57,17 @@ private:
     void readOutput();
     bool selectSdk(const QString &root, bool remember);
     bool defer(const QString &operation, std::function<void()> callback);
+    QString compileContext() const;
+    bool runCompile(QStringList arguments, const QJsonObject &previous, const QString &context);
+    void deliverCompile(const QJsonObject &result);
     QString sdkRoot_, cli_, config_, userDirectory_, error_, operation_, buildDir_, sketchName_;
     QProcess process_;
-    QTimer timeout_;
+    QTimer timeout_, cacheReply_;
     QByteArray stdout_, stderr_;
     QJsonObject pendingManifest_;
     QThread *initializer_ = nullptr;
     std::function<void()> deferred_;
+    std::function<void()> cacheCompile_;
     QString deferredOperation_;
     bool initializing_ = false, bundled_ = false;
     bool cancelled_ = false, timedOut_ = false, finished_ = true;

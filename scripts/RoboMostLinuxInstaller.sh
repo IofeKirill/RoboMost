@@ -1,6 +1,7 @@
 #!/bin/sh
 set -eu
 version='@VERSION@'
+app_name='@APP_NAME@'
 payload_line='@PAYLOAD_LINE@'
 payload_hash='@PAYLOAD_HASH@'
 all_components='@ALL_COMPONENTS@'
@@ -10,6 +11,20 @@ lego=112
 zmrobo=896
 arduino=13312
 spatial=2056
+vex=16384
+
+normalize_install_language() {
+    case "$1" in
+        zh|zh-Hans|zh_Hans*|zh_CN*|zh_SG*) printf '%s' zh-Hans ;;
+        be|be[-_.]*) printf '%s' be ;;
+        kk|kk[-_.]*) printf '%s' kk ;;
+        en|en[-_.]*) printf '%s' en ;;
+        *) printf '%s' ru ;;
+    esac
+}
+
+install_language=$(normalize_install_language "${LC_ALL:-${LC_MESSAGES:-${LANG:-ru}}}")
+@INSTALL_MESSAGES@
 
 fail() {
     printf '%s\n' "$*" >&2
@@ -17,50 +32,54 @@ fail() {
 }
 
 usage() {
-    printf '%s\n' "RoboMost Alpha $version для Linux x86-64" \
-        'sh установщик.run [--prefix /путь/к/папке] [--components ev3,e7,3d]' \
-        'sh установщик.run --uninstall [--prefix /путь/к/папке]' \
-        'LEGO — ev3, nxt, spike. ZMROBO — e6, m6, e7. Arduino — uno, nano, mega.' \
-        'Семейства целиком выбираются параметрами lego, zmrobo, arduino.' \
-        'Наземная 3D-модель — 3d. Аквароботы — aquarobots.' \
-        'Можно указать all или none. По умолчанию устанавливаются все компоненты, при обновлении сохраняется прежний выбор.' \
-        'Папка установки по умолчанию: ~/.local/opt/robomost-alpha'
+    printf '%s\n' "$(install_message 21 "$version")" \
+        "$(install_message 22)" \
+        "$(install_message 23)" \
+        "$(install_message 24)" \
+        "$(install_message 25)" \
+        "$(install_message 26)" \
+        "$(install_message 27)" \
+        "$(install_message 28)" \
+        '--lang ru|en|zh-Hans|be|kk'
 }
 
 prefix=$HOME/.local/opt
 components=
 uninstall=false
+help_requested=false
 while [ "$#" -gt 0 ]; do
     case "$1" in
-        --help) usage; exit 0 ;;
-        --prefix) [ "$#" -ge 2 ] || fail 'Укажи путь после --prefix.'; prefix=$2; shift 2 ;;
-        --components) [ "$#" -ge 2 ] || fail 'Укажи список после --components.'; components=$2; shift 2 ;;
+        --help) help_requested=true; shift ;;
+        --lang) [ "$#" -ge 2 ] || { usage; exit 2; }; install_language=$(normalize_install_language "$2"); shift 2 ;;
+        --prefix) [ "$#" -ge 2 ] || fail "$(install_message 37)"; prefix=$2; shift 2 ;;
+        --components) [ "$#" -ge 2 ] || fail "$(install_message 38)"; components=$2; shift 2 ;;
         --uninstall) uninstall=true; shift ;;
-        *) fail 'Используй --help для просмотра параметров установки.' ;;
+        *) fail "$(install_message 40)" ;;
     esac
 done
-[ "$uninstall" = false ] || [ -z "$components" ] || fail 'Укажи --prefix без --components для удаления.'
-case "$prefix" in /*) ;; *) fail 'Укажи абсолютный путь к папке установки.' ;; esac
+if [ "$help_requested" = true ]; then usage; exit 0; fi
+[ "$uninstall" = false ] || [ -z "$components" ] || fail "$(install_message 43)"
+case "$prefix" in /*) ;; *) fail "$(install_message 44)" ;; esac
 [ "$(uname -s)" = Linux ] && [ "$(uname -m)" = x86_64 ] ||
-    fail 'Этот установщик предназначен для Linux на 64-разрядных процессорах Intel и AMD.'
-[ "$(id -u)" -ne 0 ] || fail 'Запусти установщик от обычного пользователя.'
+    fail "$(install_message 46)"
+[ "$(id -u)" -ne 0 ] || fail "$(install_message 47)"
 for utility in tar xz tail sha256sum flock find awk xargs; do
-    command -v "$utility" >/dev/null || fail "Установи системную утилиту $utility и повтори запуск."
+    command -v "$utility" >/dev/null || fail "$(install_message 49 "$utility")"
 done
 
 umask 022
 [ "$uninstall" = true ] || mkdir -p -- "$prefix"
-[ -d "$prefix" ] || fail 'RoboMost не найден в указанной папке.'
+[ -d "$prefix" ] || fail "$(install_message 54)"
 prefix=$(cd -- "$prefix" && pwd -P)
 target=$prefix/robomost-alpha
-case "$target" in *[[:cntrl:]]*) fail 'Укажи путь без управляющих символов.' ;; esac
+case "$target" in *[[:cntrl:]]*) fail "$(install_message 57)" ;; esac
 exec 9>"$prefix/.robomost-alpha.install-lock"
-flock -n 9 || fail 'Установка RoboMost уже запущена в другом окне.'
+flock -n 9 || fail "$(install_message 59)"
 if [ -e "$target" ] || [ -L "$target" ]; then
     [ ! -L "$target" ] && [ -d "$target" ] &&
         [ ! -L "$target/.robomost-installation" ] && [ -f "$target/.robomost-installation" ] &&
         [ "$(cat "$target/.robomost-installation")" = 'RoboMost Alpha linux-x86_64' ] ||
-        fail "Папка $target уже занята. Укажи другую папку через --prefix."
+        fail "$(install_message 64 "$target")"
 fi
 
 applications=${XDG_DATA_HOME:-$HOME/.local/share}/applications
@@ -101,14 +120,54 @@ split_file_manifest() {
     ' "$3"
 }
 
+preserve_existing_files() (
+    [ -d "$target" ] || return 0
+    cd -- "$target"
+    : >"$work/old-hashes"
+    if [ -e "$file_manifest" ] || [ -L "$file_manifest" ]; then
+        [ -f "$file_manifest" ] && [ ! -L "$file_manifest" ] || fail "$(install_message 110)"
+        split_file_manifest "$work/old-hashes" /dev/null "$file_manifest" || fail "$(install_message 110)"
+    fi
+    while IFS= read -r record; do
+        path=${record#*  }
+        if [ -f "$path" ] && safe_installed_path "$path"; then printf '%s\n' "$record"; fi
+    done <"$work/old-hashes" >"$work/old-regular"
+    LC_ALL=C sha256sum --check --ignore-missing --strict "$work/old-regular" >"$work/old-results" 2>/dev/null || :
+    {
+        sed -n 's/: OK$//p' "$work/old-results"
+        printf '%s\n' "./$file_manifest" ./.robomost-installation ./RoboMostAlpha.install.ini
+    } | tr '\n' '\000' | LC_ALL=C sort -zu >"$work/old-owned"
+    find . -mindepth 1 \( ! -type d -o -empty \) -print0 | LC_ALL=C sort -z >"$work/old-entries"
+    LC_ALL=C comm -z -23 "$work/old-entries" "$work/old-owned" >"$work/old-personal"
+    xargs -0 -r sh -c '
+        set -eu
+        stage=$1
+        backup=$2
+        shift 2
+        for path do
+            if [ -d "$path" ] && [ ! -L "$path" ] && [ -d "$stage/$path" ]; then
+                continue
+            fi
+            directory=${path%/*}
+            destination=$stage
+            if [ -e "$stage/$path" ] || [ -L "$stage/$path" ] ||
+                ! mkdir -p -- "$stage/$directory" 2>/dev/null; then
+                destination=$backup
+                mkdir -p -- "$destination/$directory"
+            fi
+            cp -a -- "$path" "$destination/$path"
+        done
+    ' preserve "$work/new" "$work/personal-backup" <"$work/old-personal"
+)
+
 uninstall_app() (
-    [ -d "$target" ] || fail 'RoboMost не найден в указанной папке.'
+    [ -d "$target" ] || fail "$(install_message 54)"
     work=$(mktemp -d "$prefix/.robomost-uninstall.XXXXXXXX")
     trap 'rm -rf -- "$work"' EXIT
     trap 'exit 1' HUP INT TERM
     manifest="$work/manifest"
     if [ -e "$target/$file_manifest" ] || [ -L "$target/$file_manifest" ]; then
-        [ -f "$target/$file_manifest" ] && [ ! -L "$target/$file_manifest" ] || fail 'Повреждён список файлов RoboMost.'
+        [ -f "$target/$file_manifest" ] && [ ! -L "$target/$file_manifest" ] || fail "$(install_message 110)"
         manifest="$target/$file_manifest"
     elif ! tail -n "+$payload_line" "$0" | tar -xJOf - "./$legacy_manifest" >"$manifest" 2>/dev/null; then
         # An older package without a file list can still remove the app
@@ -118,7 +177,7 @@ uninstall_app() (
     cd -- "$target"
     : >"$work/files"
     : >"$work/directories"
-    split_file_manifest "$work/files" "$work/directories" "$manifest" || fail 'Повреждён список файлов RoboMost.'
+    split_file_manifest "$work/files" "$work/directories" "$manifest" || fail "$(install_message 110)"
     while IFS= read -r record; do
         hash=${record%% *}
         path=${record#"$hash  "}
@@ -142,9 +201,9 @@ uninstall_app() (
         rm -f -- "$launcher"
     fi
     cd -- "$prefix"
-    printf '%s\n' 'RoboMost Alpha удалён.'
+    printf '%s\n' "$(install_message 186 "$app_name")"
     if ! rmdir -- "$target" 2>/dev/null; then
-        printf '%s\n' "Оставшиеся файлы сохранены в $target"
+        printf '%s\n' "$(install_message 188 "$target")"
     fi
 )
 
@@ -161,6 +220,10 @@ if [ -z "$components" ] && [ -f "$target/RoboMostAlpha.install.ini" ]; then
         [0-9]|[1-9][0-9]|[1-9][0-9][0-9]|[1-9][0-9][0-9][0-9]|[1-9][0-9][0-9][0-9][0-9])
             if [ "$schema" = 2 ]; then
                 [ "$((previous & all_components))" -ne "$previous" ] || selection=$previous
+                vex_option=$(sed -n 's/\r$//; s/^VexOption=//p' "$target/RoboMostAlpha.install.ini")
+                if [ -z "$vex_option" ] && [ "$previous" -eq "$((all_components & ~vex))" ]; then
+                    selection=$all_components
+                fi
             elif [ -z "$schema" ] && [ "$previous" -le 15 ]; then
                 selection=0
                 if [ "$((previous & 1))" -ne 0 ]; then selection=$((selection | lego)); fi
@@ -194,10 +257,11 @@ case "$components" in
                 aquarobots) selection=$((selection | 2048)) ;;
                 nano) selection=$((selection | 4096)) ;;
                 mega) selection=$((selection | 8192)) ;;
-                *) fail "Неизвестный компонент: ${list%%,*}. Используй --help." ;;
+                vex) selection=$((selection | vex)) ;;
+                *) fail "$(install_message 238 "${list%%,*}")" ;;
             esac
             case "$list" in
-                *,) fail 'Убери лишнюю запятую из списка компонентов.' ;;
+                *,) fail "$(install_message 241)" ;;
                 *,*) list=${list#*,} ;;
                 *) list= ;;
             esac
@@ -208,6 +272,7 @@ esac
 mkdir -p -- "$applications"
 work=$(mktemp -d "$prefix/.robomost-install.XXXXXXXX")
 desktop_tmp=
+retained_backup=
 swapped=false
 committed=false
 cleanup() {
@@ -218,6 +283,7 @@ cleanup() {
         if [ -d "$work/previous" ]; then
             mv -T -- "$work/previous" "$target" || return
         fi
+        [ -z "$retained_backup" ] || rm -rf -- "$retained_backup"
     fi
     [ -z "$desktop_tmp" ] || rm -f -- "$desktop_tmp"
     rm -rf -- "$work"
@@ -226,10 +292,10 @@ trap cleanup EXIT
 trap 'exit 1' HUP INT TERM
 mkdir -- "$work/new"
 
-printf '%s\n' 'Проверяем установочный файл…'
+printf '%s\n' "$(install_message 272)"
 actual_hash=$(tail -n "+$payload_line" "$0" | sha256sum)
-[ "${actual_hash%% *}" = "$payload_hash" ] || fail 'Файл повреждён. Скачай установщик ещё раз.'
-printf '%s\n' 'Распаковываем RoboMost…'
+[ "${actual_hash%% *}" = "$payload_hash" ] || fail "$(install_message 274)"
+printf '%s\n' "$(install_message 275)"
 # The package generator derives this list from the same component rules as Windows.
 while IFS='|' read -r any required path; do
     if [ -n "$path" ] && { [ "$((selection & any))" -eq 0 ] || [ "$((selection & required))" -ne "$required" ]; }; then
@@ -242,23 +308,33 @@ printf '%s\n' "./$legacy_manifest" >>"$work/exclude"
 tail -n "+$payload_line" "$0" | tar --anchored --no-wildcards -X "$work/exclude" -xJf - --no-same-owner -C "$work/new"
 
 result=$(QT_QPA_PLATFORM=offscreen "$work/new/robomost" --version) ||
-    fail 'RoboMost не запустился. Проверь системные библиотеки и версию Linux.'
-[ "$result" = "RoboMostAlpha $version" ] || fail "Неожиданная версия программы: $result"
+    fail "$(install_message 288)"
+[ "$result" = "RoboMostAlpha $version" ] || fail "$(install_message 289 "$result")"
 (
     cd -- "$work/new"
     find . -type f -exec sha256sum -- {} + >"$work/file-hashes"
     find . -depth -mindepth 1 -type d -printf 'D %p\n'
     sed 's/^/F /' "$work/file-hashes"
 ) >"$work/manifest"
-split_file_manifest /dev/null /dev/null "$work/manifest" || fail 'Не удалось записать список файлов RoboMost.'
+split_file_manifest /dev/null /dev/null "$work/manifest" || fail "$(install_message 296)"
 mv -- "$work/manifest" "$work/new/$file_manifest"
 printf '%s\n' 'RoboMost Alpha linux-x86_64' >"$work/new/.robomost-installation"
-printf '[Components]\nSchema=2\nSelected=%s\n' "$selection" >"$work/new/RoboMostAlpha.install.ini"
+printf '[Components]\nSchema=2\nSelected=%s\nVexOption=1\n[Localization]\nLanguage=%s\nInstallationId=%s\n' \
+    "$selection" "$install_language" "${work##*.}" >"$work/new/RoboMostAlpha.install.ini"
+if [ -d "$target" ]; then
+    printf '%s\n' "$(install_message 301 "$target")"
+    preserve_existing_files
+    if [ -d "$work/personal-backup" ]; then
+        retained_backup=$(mktemp -d "$prefix/robomost-update-backup.XXXXXXXX")
+        chmod 700 -- "$work/personal-backup"
+        mv -T -- "$work/personal-backup" "$retained_backup"
+    fi
+fi
 
 desktop_tmp=$(mktemp "$applications/.robomost-alpha.XXXXXXXX")
 icon_path=$(printf '%s' "$target/resources/icons/robomost-256.png" | sed 's/\\/\\\\/g')
-printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=RoboMost Alpha' \
-    'Comment=Среда программирования роботов' "Exec=\"$exec_path\" %f" "Icon=$icon_path" \
+printf '%s\n' '[Desktop Entry]' 'Type=Application' "Name=$app_name" \
+    "Comment=$(install_message 313)" "Exec=\"$exec_path\" %f" "Icon=$icon_path" \
     'Terminal=false' 'Categories=Development;Education;' >"$desktop_tmp"
 chmod 644 "$desktop_tmp"
 
@@ -270,12 +346,15 @@ swapped=true
 mv -fT -- "$desktop_tmp" "$applications/robomost-alpha.desktop"
 committed=true
 
-printf '%s\n' "RoboMost Alpha $version установлен." "Открой RoboMost Alpha в меню приложений." \
-    "Запуск из терминала: \"$target/robomost\""
+printf '%s\n' "$(install_message 325a "$version")" "$(install_message 325b "$app_name")" \
+    "$(install_message 326 "$target")"
+if [ -n "$retained_backup" ]; then
+    printf '%s\n' "$(install_message 328 "$retained_backup")"
+fi
 if [ "$((selection & (zmrobo | spatial | 64)))" -ne 0 ] && ! command -v python3 >/dev/null; then
-    printf '%s\n' 'Для программ на Python и подключения ZMROBO установи системный Python 3.'
+    printf '%s\n' "$(install_message 331)"
 fi
 if [ "$((selection & (16 | 2048)))" -ne 0 ] && ! command -v g++ >/dev/null && ! command -v clang++ >/dev/null; then
-    printf '%s\n' 'Для запуска программ на C++ установи системный g++ или clang++.'
+    printf '%s\n' "$(install_message 334)"
 fi
 exit 0

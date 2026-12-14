@@ -1,3 +1,5 @@
+#include <QElapsedTimer>
+#include <QDebug>
 #include "device/EV3Connection.h"
 #include <QCoreApplication>
 #include <QFile>
@@ -12,11 +14,7 @@
 #include <iostream>
 #include <cstring>
 #ifndef Q_OS_WIN
-#ifdef Q_OS_MACOS
-#include <util.h>
-#else
 #include <pty.h>
-#endif
 #include <unistd.h>
 #include <thread>
 #include <atomic>
@@ -92,6 +90,8 @@ class FirmwareTransferFixture {
     QString port;
     std::atomic<int> failContinueBlock{0};
     std::atomic<bool> denyDirectories{false};
+    std::atomic<int> staleBeforeDirectory{0};
+    std::atomic<int> staleOnly{0};
     std::atomic<bool> dropNextReply{false};
     QMap<QString, QByteArray> files; // Inspect only after stop().
     QStringList events;
@@ -270,12 +270,54 @@ class FirmwareTransferFixture {
                 response += packet.mid(2, 2);
                 response.append(static_cast<char>(system ? (error ? 5 : 3) : 2));
                 response += payload;
+                // Replies left in the serial/HID queue must not be used as
+                // acknowledgement for the request currently in flight.
+                const bool create = system && quint8(packet[5]) == 0x9B;
+                const auto noMatch = staleOnly.exchange(0);
+                const auto oldCount = noMatch ? noMatch : (create ? staleBeforeDirectory.exchange(0) : 0);
+                for (int i = 0; i < oldCount; ++i) {
+                    auto delayed = response;
+                    const quint16 id = quint16(word(packet, 2) - i - 1);
+                    delayed[2] = char(id & 255);
+                    delayed[3] = char(id >> 8);
+                    if (create) delayed[6] = char(0x05);
+                    assert(::write(master_, delayed.constData(), size_t(delayed.size())) == delayed.size());
+                }
+                if (noMatch) continue;
                 assert(::write(master_, response.constData(), size_t(response.size())) == response.size());
             }
         }
         assert(handles_.isEmpty());
     }
 };
+
+static void delayedReplyRegression() {
+    FirmwareTransferFixture firmware;
+    EV3Connection connection;
+    connection.setTimeout(500);
+    assert(connection.connectBluetooth(firmware.port));
+    assert(connection.readBattery() == 7.5);
+    firmware.staleBeforeDirectory = 24;
+    const auto program = EV3Connection::makeLauncher("echo test");
+    if (!connection.uploadVmProgram(program, "sinx")) {
+        qCritical().noquote() << connection.lastError();
+        std::abort();
+    }
+    const auto uploaded = connection.uploadedProgramPath();
+    assert(!uploaded.isEmpty());
+    connection.setTimeout(150);
+    firmware.staleOnly = 35;
+    QElapsedTimer clock;
+    clock.start();
+    assert(connection.readBattery() < 0);
+    assert(clock.elapsed() >= 110 && clock.elapsed() < 750);
+    assert(connection.lastError().contains("DIRECT 0x81"));
+    assert(connection.lastError().contains(QString::fromUtf8("счётчик")));
+    assert(connection.readBattery() == 7.5);
+    connection.disconnectDevice();
+    firmware.stop();
+    assert(firmware.files.value(uploaded) == program);
+}
 
 static void uploadRegressions() {
     QTemporaryDir temporary;
@@ -306,6 +348,8 @@ static void uploadRegressions() {
     connection.setTimeout(2000);
     QStringList messages;
     QObject::connect(&connection, &EV3Connection::log, &connection,
+                     [&](const QString &message) { messages.append(message); });
+    QObject::connect(&connection, &EV3Connection::transferDetail, &connection,
                      [&](const QString &message) { messages.append(message); });
     assert(connection.connectBluetooth(firmware.port));
     const QMap<QString, QString> resources{{"studio-config.json", configPath}};
@@ -556,6 +600,7 @@ int main(int argc, char **argv) {
     ::close(master);
     assert(receivedFile == QByteArray(1850, 'x'));
     assert(requests == 6);
+    delayedReplyRegression();
     uploadRegressions();
     vmUploadRegressions();
 #endif

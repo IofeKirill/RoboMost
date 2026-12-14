@@ -72,6 +72,8 @@ class BuildManager : public QObject {
     Stage m_stage = Idle;
     QString m_cmake, m_buildDirectory, m_brickBuildProgram;
     QString m_brickConfigureDigest, m_brickConfigureStamp;
+    QByteArray m_brickOutputLine, m_brickErrorLine, m_brickFirstError;
+    void forwardCompilerOutput(const QByteArray &data, QByteArray &partial);
     QStringList m_brickBuildArguments;
     QStringList m_additionalSources, m_assets;
     QMap<QString, QString> m_preparedSourceDirectories;

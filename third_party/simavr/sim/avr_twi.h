@@ -27,6 +27,7 @@ extern "C" {
 #endif
 
 #include "sim_avr.h"
+#include "avr_ioport.h"
 
 //#include "sim_twi.h"
 
@@ -64,6 +65,12 @@ typedef struct avr_twi_msg_irq_t {
 
 // add port number to get the real IRQ
 #define AVR_IOCTL_TWI_GETIRQ(_name) AVR_IOCTL_DEF('t','w','i',(_name))
+#define AVR_IOCTL_TWI_SET_EDGE_OBSERVER(_name) AVR_IOCTL_DEF('t','w','e',(_name))
+
+typedef struct avr_twi_edge_observer_t {
+	void (*notify)(void *, avr_cycle_count_t, uint8_t force);
+	void *context;
+} avr_twi_edge_observer_t;
 
 typedef struct avr_twi_t {
 	avr_io_t	io;
@@ -92,12 +99,31 @@ typedef struct avr_twi_t {
 	uint8_t state;
 	uint8_t peer_addr;
 	uint8_t next_twstate;
+
+	/* Models with wired pads use the hardware state machine below. */
+	avr_regbit_t sda_bit, scl_bit;
+	avr_ioport_pin_t sda, scl;
+	avr_twi_edge_observer_t observer;
+	struct {
+		uint8_t active, busy, changing, sda_high, scl_high;
+		uint8_t sda_low, scl_low, status;
+		struct {
+			uint8_t owned, phase, kind, repeated, index, shift, ack;
+			uint8_t peer_answered, peer_data;
+			uint32_t half_period;
+		} master;
+		struct {
+			uint8_t phase, index, shift, general_call, ack, status, arbitration;
+		} slave;
+	} bus;
 } avr_twi_t;
 
 void
 avr_twi_init(
 		avr_t * avr,
 		avr_twi_t * port);
+
+void avr_twi_clock_gate(avr_twi_t *twi);
 
 /*
  * Create a message value for twi including the 'msg' bitfield,

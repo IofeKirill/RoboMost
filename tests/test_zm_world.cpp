@@ -149,7 +149,9 @@ int main(int argc, char **argv) {
           "linecolor persistence runtime");
     call(world, "set", {"cells", 128, 4095});
     check(call(world, "get_default", {"cells", 128, 0}).toInt() == 4095, "128thmemorycell");
-    world.zmCommand(0, "set", {"cells", 129, 0}, &error);
+    call(world, "set", {"cells", 156, 4095});
+    check(call(world, "get_default", {"cells", 156, 0}).toInt() == 4095, "last cell is writable");
+    world.zmCommand(0, "set", {"cells", 157, 0}, &error);
     check(!error.isEmpty(), "memory bound validated");
     world.zmCommand(0, "read", {1, "light"}, &error);
     check(!error.isEmpty(), "unconfiguredsensor expliciterror");

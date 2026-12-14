@@ -70,7 +70,7 @@ int main(int argc,char **argv) {
         ++parts; pins+=definition.pins.size(); inspect(definition);
     }
     check(parts==102,QStringLiteral("Audit must cover every one of the 102 visible component types"));
-    check(pins==2266,QStringLiteral("Audit must cover all 2266 electrical contacts, including the sixth LU relay terminal"));
+    check(pins==2270,QStringLiteral("Audit must cover all 2270 electrical contacts, including the sixth LU relay terminal"));
     expected("transistor-pnp","E",3,40); expected("transistor-pnp","B",13,40); expected("transistor-pnp","C",23,40);
     expected("mosfet-p","S",3,40); expected("mosfet-p","G",13,40); expected("mosfet-p","D",23,40);
     expected("regulator-3v3","GND",4.347826,40); expected("regulator-3v3","OUT",14.347826,40); expected("regulator-3v3","IN",24.347826,40);

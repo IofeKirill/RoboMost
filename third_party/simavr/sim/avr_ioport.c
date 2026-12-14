@@ -20,9 +20,176 @@
  */
 
 #include <stdio.h>
+#include <string.h>
 #include "avr_ioport.h"
 
-#define D(_w)
+#define AVR_IOCTL_IOPORT_GETPIN_REGBIT AVR_IOCTL_DEF('i','o','b','r')
+#define AVR_IOCTL_IOPORT_GETPIN(_name) AVR_IOCTL_DEF('i','o','b',(_name))
+
+typedef struct avr_ioport_pin_lookup_t {
+	avr_regbit_t bit;
+	avr_ioport_pin_t pin;
+} avr_ioport_pin_lookup_t;
+
+static void
+avr_ioport_drive_state(const avr_ioport_t *p, uint8_t *enable, uint8_t *levels)
+{
+	const uint8_t *data = p->io.avr->data;
+	uint8_t ddr = data[p->r_ddr];
+	*enable = ddr;
+	*levels = data[p->r_port];
+	for (int i = 0; i < AVR_IOPORT_OVERRIDE_COUNT; ++i) {
+		uint8_t mask = p->override[i].active;
+		*enable = (*enable & ~mask) |
+				(((ddr & ~p->override[i].input) | p->override[i].output) & mask);
+		*levels = (*levels & ~mask) | (p->override[i].levels & mask);
+	}
+}
+
+static uint8_t
+avr_ioport_pullups(avr_ioport_t *p, uint8_t output_enable)
+{
+	avr_t *avr = p->io.avr;
+	return avr_regbit_get(avr, p->pud) ? 0 : avr->data[p->r_port] & ~output_enable;
+}
+
+static uint8_t
+avr_ioport_digital_disabled(avr_ioport_t *p)
+{
+	return p->r_didr ?
+			(p->io.avr->data[p->r_didr] & p->didr_mask) << p->didr_shift : 0;
+}
+
+static void
+avr_ioport_set_level(avr_ioport_t *p, uint8_t mask, uint8_t level)
+{
+	uint8_t before = p->levels;
+	p->levels = level ? before | mask : before & ~mask;
+	if (before == p->levels || !p->r_pcint || (avr_ioport_digital_disabled(p) & mask))
+		return;
+
+	avr_t *avr = p->io.avr;
+	int enabled = avr->data[p->r_pcint];
+	if (p->pcint.mask)
+		enabled &= p->pcint.mask;
+	if (p->pcint.shift > 0)
+		enabled <<= p->pcint.shift;
+	else if (p->pcint.shift < 0)
+		enabled >>= -p->pcint.shift;
+	if (enabled & mask)
+		avr_raise_interrupt(avr, &p->pcint);
+}
+
+static void
+avr_ioport_publish_pin(avr_ioport_t *p, uint8_t bit, uint8_t drive_enable,
+		uint8_t drive_levels, uint8_t pullups)
+{
+	uint8_t mask = 1 << bit;
+	uint8_t level = pullups & mask;
+	if (drive_enable & mask)
+		level = drive_levels & mask;
+	else if (p->input_driven & mask)
+		level = p->input_levels & mask;
+	else if (p->external.pull_mask & mask)
+		level = p->external.pull_value & mask;
+
+	avr_ioport_set_level(p, mask, level);
+	uint8_t updating = p->updating_pin;
+	p->updating_pin |= mask;
+	avr_raise_irq(p->io.irq + bit, !!level);
+	p->updating_pin = updating;
+}
+
+static void
+avr_ioport_refresh_pin(avr_ioport_pin_t pin)
+{
+	avr_ioport_t *p = pin.port;
+	uint8_t enable, levels;
+	avr_ioport_drive_state(p, &enable, &levels);
+	uint8_t pullups = avr_ioport_pullups(p, enable);
+	for (uint8_t bit = 0; bit < 8; ++bit)
+		if (pin.mask & (1 << bit))
+			avr_ioport_publish_pin(p, bit, enable, levels, pullups);
+	avr_raise_irq(p->io.irq + IOPORT_IRQ_PIN_ALL, p->levels);
+	avr_raise_irq(p->io.irq + IOPORT_IRQ_PULLUP, pullups);
+	avr_raise_irq(p->io.irq + IOPORT_IRQ_OUTPUT_ENABLE, enable);
+}
+
+avr_ioport_pin_t
+avr_ioport_getpin(avr_t *avr, avr_regbit_t bit)
+{
+	avr_ioport_pin_lookup_t request = {.bit = bit};
+	if (bit.reg)
+		avr_ioctl(avr, AVR_IOCTL_IOPORT_GETPIN_REGBIT, &request);
+	return request.pin;
+}
+
+avr_ioport_pin_t
+avr_ioport_get_named_pin(avr_t *avr, char port, uint8_t bit)
+{
+	avr_ioport_pin_t pin = {0};
+	if (bit < 8) {
+		pin.mask = 1 << bit;
+		avr_ioctl(avr, AVR_IOCTL_IOPORT_GETPIN(port), &pin);
+	}
+	return pin;
+}
+
+void
+avr_ioport_override(avr_ioport_pin_t pin, unsigned source, uint8_t enabled,
+		uint8_t level, enum avr_ioport_direction direction)
+{
+	avr_ioport_t *p = pin.port;
+	if (!p || source >= AVR_IOPORT_OVERRIDE_COUNT)
+		return;
+
+	uint8_t mask = pin.mask;
+	uint8_t active = enabled ? mask : 0;
+	uint8_t levels = active && level ? mask : 0;
+	uint8_t input = direction == AVR_IOPORT_DIRECTION_INPUT ? active : 0;
+	uint8_t output = direction == AVR_IOPORT_DIRECTION_OUTPUT ? active : 0;
+	if ((p->override[source].active & mask) == active &&
+			(p->override[source].levels & mask) == levels &&
+			(p->override[source].input & mask) == input &&
+			(p->override[source].output & mask) == output)
+		return;
+	p->override[source].active = (p->override[source].active & ~mask) | active;
+	p->override[source].levels = (p->override[source].levels & ~mask) | levels;
+	p->override[source].input = (p->override[source].input & ~mask) | input;
+	p->override[source].output = (p->override[source].output & ~mask) | output;
+	avr_ioport_refresh_pin(pin);
+}
+
+uint8_t
+avr_ioport_level(avr_ioport_pin_t pin)
+{
+	return pin.port && (pin.port->levels & pin.mask);
+}
+
+uint8_t
+avr_ioport_is_output(avr_ioport_pin_t pin)
+{
+	if (!pin.port)
+		return 0;
+	uint8_t enable, levels;
+	avr_ioport_drive_state(pin.port, &enable, &levels);
+	return !!(enable & pin.mask);
+}
+
+void
+avr_ioport_drive_input(avr_ioport_pin_t pin, uint8_t driven, uint8_t level)
+{
+	avr_ioport_t *p = pin.port;
+	if (!p)
+		return;
+	uint8_t mask = driven ? pin.mask : 0;
+	uint8_t levels = driven && level ? pin.mask : 0;
+	if ((p->input_driven & pin.mask) == mask && (p->input_levels & pin.mask) == levels)
+		return;
+	p->input_driven = (p->input_driven & ~pin.mask) | mask;
+	p->input_levels = (p->input_levels & ~pin.mask) | levels;
+	avr_ioport_refresh_pin(pin);
+}
 
 static uint8_t
 avr_ioport_read(
@@ -31,13 +198,9 @@ avr_ioport_read(
 		void * param)
 {
 	avr_ioport_t * p = (avr_ioport_t *)param;
-	uint8_t ddr = avr->data[p->r_ddr];
-	uint8_t v = (avr->data[p->r_pin] & ~ddr) | (avr->data[p->r_port] & ddr);
-	avr->data[addr] = v;
-	// made to trigger potential watchpoints
-	v = avr_core_watch_read(avr, addr);
+	avr->data[addr] = p->levels & ~avr_ioport_digital_disabled(p);
+	uint8_t v = avr_core_watch_read(avr, addr);
 	avr_raise_irq(p->io.irq + IOPORT_IRQ_REG_PIN, v);
-	D(if (avr->data[addr] != v) printf("** PIN%c(%02x) = %02x\r\n", p->name, addr, v);)
 
 	return v;
 }
@@ -47,22 +210,7 @@ avr_ioport_update_irqs(
 		avr_ioport_t * p)
 {
 	avr_t * avr = p->io.avr;
-	uint8_t ddr = avr->data[p->r_ddr];
-	// Set the PORT value if the pin is marked as output
-	// otherwise, if there is an 'external' pullup, set it
-	// otherwise, if the PORT pin was 1 to indicate an
-	// internal pullup, set that.
-	for (int i = 0; i < 8; i++) {
-		if (ddr & (1 << i))
-			avr_raise_irq(p->io.irq + i, (avr->data[p->r_port] >> i) & 1);
-		else if (p->external.pull_mask & (1 << i))
-			avr_raise_irq(p->io.irq + i, (p->external.pull_value >> i) & 1);
-		else if ((avr->data[p->r_port] >> i) & 1)
-			avr_raise_irq(p->io.irq + i, 1);
-	}
-	uint8_t pin = (avr->data[p->r_pin] & ~ddr) | (avr->data[p->r_port] & ddr);
-	pin = (pin & ~p->external.pull_mask) | p->external.pull_value;
-	avr_raise_irq(p->io.irq + IOPORT_IRQ_PIN_ALL, pin);
+	avr_ioport_refresh_pin((avr_ioport_pin_t){p, 0xff});
 
 	// if IRQs are registered on the PORT register (for example, VCD dumps) send
 	// those as well
@@ -83,7 +231,6 @@ avr_ioport_write(
 {
 	avr_ioport_t * p = (avr_ioport_t *)param;
 
-	D(if (avr->data[addr] != v) printf("** PORT%c(%02x) = %02x\r\n", p->name, addr, v);)
 	avr_core_watch_write(avr, addr, v);
 	avr_raise_irq(p->io.irq + IOPORT_IRQ_REG_PORT, v);
 	avr_ioport_update_irqs(p);
@@ -119,9 +266,8 @@ avr_ioport_ddr_write(
 {
 	avr_ioport_t * p = (avr_ioport_t *)param;
 
-	D(if (avr->data[addr] != v) printf("** DDR%c(%02x) = %02x\r\n", p->name, addr, v);)
-	avr_raise_irq(p->io.irq + IOPORT_IRQ_DIRECTION_ALL, v);
 	avr_core_watch_write(avr, addr, v);
+	avr_raise_irq(p->io.irq + IOPORT_IRQ_DIRECTION_ALL, v);
 
 	avr_ioport_update_irqs(p);
 }
@@ -138,36 +284,12 @@ avr_ioport_irq_notify(
 		void * param)
 {
 	avr_ioport_t * p = (avr_ioport_t *)param;
-	avr_t * avr = p->io.avr;
-
-	int output = value & AVR_IOPORT_OUTPUT;
-	value &= 0xff;
 	uint8_t mask = 1 << irq->irq;
-		// set the real PIN bit. ddr doesn't matter here as it's masked when read.
-	avr->data[p->r_pin] &= ~mask;
-	if (value)
-		avr->data[p->r_pin] |= mask;
-
-	if (output)	// if the IRQ was marked as Output, also do the IO write
-		avr_ioport_write(avr, p->r_port, (avr->data[p->r_port] & ~mask) | (value ? mask : 0), p);
-
-	if (p->r_pcint) {
-		// if the pcint bit is on, try to raise it
-		int raisedata = avr->data[p->r_pcint];
-		uint8_t uiRegMask = p->pcint.mask;
-		int8_t iShift = p->pcint.shift;
-		if (uiRegMask) // If mask is 0, do nothing (backwards compat)
-			raisedata &= uiRegMask; // Mask off
-
-		if (iShift>0) // Shift data if necessary for alignment.
-			raisedata <<= iShift;
-		else if (iShift<0)
-			raisedata >>= -iShift;
-
-		int raise = raisedata & mask;
-		if (raise)
-			avr_raise_interrupt(avr, &p->pcint);
-	}
+	if (p->updating_pin & mask)
+		return;
+	avr_ioport_pin_t pin = {p, mask};
+	if (!avr_ioport_is_output(pin))
+		avr_ioport_drive_input(pin, !(irq->flags & IRQ_FLAG_FLOATING), !!value);
 }
 
 static void
@@ -175,8 +297,19 @@ avr_ioport_reset(
 		avr_io_t * port)
 {
 	avr_ioport_t * p = (avr_ioport_t *)port;
+	memset(p->override, 0, sizeof(p->override));
 	for (int i = 0; i < IOPORT_IRQ_PIN_ALL; i++)
 		avr_irq_register_notify(p->io.irq + i, avr_ioport_irq_notify, p);
+	avr_ioport_refresh_pin((avr_ioport_pin_t){p, 0xff});
+}
+
+static void
+avr_ioport_pud_changed(avr_irq_t *irq, uint32_t value, void *param)
+{
+	avr_ioport_t *p = (avr_ioport_t *)param;
+	(void)irq;
+	(void)value;
+	avr_ioport_refresh_pin((avr_ioport_pin_t){p, 0xff});
 }
 
 static int
@@ -194,6 +327,14 @@ avr_ioport_ioctl(
 		return -1;
 
 	switch(ctl) {
+		case AVR_IOCTL_IOPORT_GETPIN_REGBIT: {
+			avr_ioport_pin_lookup_t *request = (avr_ioport_pin_lookup_t *)io_param;
+			avr_regbit_t bit = request->bit;
+			if (bit.reg != p->r_port && bit.reg != p->r_pin && bit.reg != p->r_ddr)
+				return -1;
+			request->pin = (avr_ioport_pin_t){p, bit.mask << bit.bit};
+			return 0;
+		}
 		case AVR_IOCTL_IOPORT_GETIRQ_REGBIT: {
 			avr_ioport_getirq_t * r = (avr_ioport_getirq_t*)io_param;
 
@@ -214,15 +355,23 @@ avr_ioport_ioctl(
 			}
 		}	break;
 		default: {
+			if (ctl == AVR_IOCTL_IOPORT_GETPIN(p->name)) {
+				((avr_ioport_pin_t *)io_param)->port = p;
+				return 0;
+			}
 			/*
 			 * Return the port state if the IOCTL matches us.
 			 */
 			if (ctl == AVR_IOCTL_IOPORT_GETSTATE(p->name)) {
+				uint8_t output_enable, output_levels;
+				avr_ioport_drive_state(p, &output_enable, &output_levels);
 				avr_ioport_state_t state = {
 					.name = p->name,
 					.port = avr->data[p->r_port],
 					.ddr = avr->data[p->r_ddr],
-					.pin = avr->data[p->r_pin],
+					.pin = p->levels,
+					.output_enable = output_enable,
+					.pullups = avr_ioport_pullups(p, output_enable),
 				};
 				if (io_param)
 					*((avr_ioport_state_t*)io_param) = state;
@@ -235,6 +384,7 @@ avr_ioport_ioctl(
 				avr_ioport_external_t * m = (avr_ioport_external_t*)io_param;
 				p->external.pull_mask = m->mask;
 				p->external.pull_value = m->value;
+				avr_ioport_refresh_pin((avr_ioport_pin_t){p, 0xff});
 				res = 0;
 			}
 		}
@@ -256,6 +406,8 @@ static const char * irq_names[IOPORT_IRQ_COUNT] = {
 	[IOPORT_IRQ_DIRECTION_ALL] = "8>ddr",
 	[IOPORT_IRQ_REG_PORT] = "8>port",
 	[IOPORT_IRQ_REG_PIN] = "8>pin",
+	[IOPORT_IRQ_PULLUP] = "8>pullup",
+	[IOPORT_IRQ_OUTPUT_ENABLE] = "8>output_enable",
 };
 
 static	avr_io_t	_io = {
@@ -279,6 +431,7 @@ void avr_ioport_init(avr_t * avr, avr_ioport_t * p)
 
 	avr_register_io(avr, &p->io);
 	avr_register_vector(avr, &p->pcint);
+	avr_register_interrupt_flags(avr, p->pcint.raised.reg);
 	// allocate this module's IRQ
 	avr_io_setirqs(&p->io, AVR_IOCTL_IOPORT_GETIRQ(p->name), IOPORT_IRQ_COUNT, NULL);
 
@@ -288,5 +441,9 @@ void avr_ioport_init(avr_t * avr, avr_ioport_t * p)
 	avr_register_io_write(avr, p->r_port, avr_ioport_write, p);
 	avr_register_io_read(avr, p->r_pin, avr_ioport_read, p);
 	avr_register_io_write(avr, p->r_pin, avr_ioport_pin_write, p);
+	avr_register_io_write_one_mask(avr, p->r_pin, 0xff);
 	avr_register_io_write(avr, p->r_ddr, avr_ioport_ddr_write, p);
+	if (p->pud.reg)
+		avr_irq_register_notify(avr_iomem_getirq(avr, p->pud.reg, NULL, p->pud.bit),
+				avr_ioport_pud_changed, p);
 }

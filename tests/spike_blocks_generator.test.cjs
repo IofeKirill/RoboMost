@@ -29,3 +29,38 @@ sys.modules['motor'].run=lambda port,speed:calls.append(('motor',port,speed))
 test('invalid controller, ports and foreign firmware calls never return stale source',()=>{
  for(const ast of [p([],{controller:'EV3'}),p([cmd('SetMotorSpeed',l(1),l(50))]),p([cmd('motor.run',e('Port','OUT_A'),l(20))])]){const r=generator.generate(ast);assert.ok(r.errors.length);assert.equal(r.code,'');}
 });
+test('encoder correction sends signed integer speeds through the SPIKE motor API', () => {
+ const port = letter => e('Port', 'port.' + letter);
+ const pair = e('Pair', 'motor_pair.PAIR_1');
+ const binary = (op, left, right) => ({type:'binary', op, left, right});
+ const set = (id, value) => ({type:'set', id, value});
+ const positions = binary('-', cmd('motor.relative_position', port('B')), cmd('motor.relative_position', port('C')));
+ const result = generator.generate(p([
+  set('correction', binary('*', positions, l(.5))),
+  set('left', binary('-', l(20), v('correction'))),
+  set('right', binary('+', l(20), v('correction'))),
+  cmd('motor.run', port('B'), v('left')),
+  cmd('motor.run', port('C'), v('right')),
+  cmd('motor_pair.pair', pair, port('B'), port('C')),
+  cmd('motor_pair.move_tank', pair, v('right'), v('left')),
+ ], {variables:['correction', 'left', 'right'].map(name => ({id:name, name}))}));
+ assert.deepEqual(result.errors, []);
+ const wire = `import os, sys
+sys.path.insert(0, os.path.dirname(sys.argv[1]))
+from api import API
+velocities = []
+def call(operation, *args):
+    if operation == 'system_time': return 0
+    if operation == 'motor.relative_position': return {1: 61, 2: 0}[args[0]]
+    if operation == 'motor.status': return {}
+    if operation == 'motor.run':
+        velocities.append(args[:2])
+        return
+    raise AssertionError(operation)
+API(call, {})
+`;
+ const api = require.resolve('../runtime/spike/api.py');
+ const expected = '\nassert velocities == [(1, -10), (2, 50), (1, 50), (2, -10)], velocities\n';
+ const run = spawnSync(process.env.PYTHON || 'python3', ['-B', '-c', wire + result.code + expected, api], {encoding:'utf8'});
+ assert.equal(run.status, 0, run.stderr);
+});

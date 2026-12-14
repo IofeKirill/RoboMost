@@ -26,6 +26,8 @@
 #include "sim_interrupts.h"
 #include "sim_avr.h"
 #include "sim_core.h"
+#include "sim_io.h"
+#include "avr_flash.h"
 
 DEFINE_FIFO(avr_int_vector_p, avr_int_pending);
 
@@ -151,7 +153,7 @@ avr_raise_interrupt(
 			if (vector->trace)
 				printf("IRQ%d Waking CPU due to interrupt\n",
 					vector->vector);
-			avr->state = cpu_Running;	// in case we were sleeping
+			avr_wake_on_interrupt(avr, vector);
 		}
 	}
 	// return 'raised' even if it was already pending
@@ -178,6 +180,30 @@ avr_clear_interrupt(
 
 	if (vector->raised.reg && !vector->raise_sticky)
 		avr_regbit_clear(avr, vector->raised);
+}
+
+static void
+avr_interrupt_flags_write(avr_t *avr, avr_io_addr_t addr, uint8_t value, void *param)
+{
+	(void)param;
+	avr_int_table_t *table = &avr->interrupts;
+	for (int i = 0; i < table->vector_count; ++i) {
+		avr_int_vector_t *vector = table->vector[i];
+		if (vector->raised.reg == addr && (value & (vector->raised.mask << vector->raised.bit))) {
+			avr_clear_interrupt(avr, vector);
+			if (vector->raise_sticky)
+				avr_regbit_clear(avr, vector->raised);
+		}
+	}
+}
+
+void
+avr_register_interrupt_flags(avr_t *avr, avr_io_addr_t addr)
+{
+	if (addr) {
+		avr_register_io_write(avr, addr, avr_interrupt_flags_write, NULL);
+		avr_register_io_write_one_mask(avr, addr, 0xff);
+	}
 }
 
 int
@@ -237,13 +263,14 @@ avr_service_interrupts(
 {
 	if (!avr->sreg[S_I] || !avr->interrupt_state)
 		return;
-
 	if (avr->interrupt_state < 0) {
 		avr->interrupt_state++;
 		if (avr->interrupt_state == 0)
 			avr->interrupt_state = avr_has_pending_interrupts(avr);
 		return;
 	}
+	if (avr->flash_controller && avr_flash_interrupt_blocked(avr))
+		return;
 
 	avr_int_table_p table = &avr->interrupts;
 
@@ -278,7 +305,9 @@ avr_service_interrupts(
 			printf("IRQ%d calling\n", vector->vector);
 		_avr_push_addr(avr, avr->pc);
 		avr_sreg_set(avr, S_I, 0);
-		avr->pc = vector->vector * avr->vector_size;
+		avr->pc = avr->interrupt_vector_base + vector->vector * avr->vector_size;
+		if (avr->interrupt_entry_cycles)
+			avr->interrupt_entry_end = avr->cycle + avr->interrupt_entry_cycles;
 
 		avr_raise_irq(vector->irq + AVR_INT_IRQ_RUNNING, 1);
 		avr_raise_irq(table->irq + AVR_INT_IRQ_RUNNING, vector->vector);

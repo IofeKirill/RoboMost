@@ -1,4 +1,6 @@
+#include "Localization.h"
 #include "MainWindow.h"
+#include "ControllerProfile.h"
 #include "InstalledComponents.h"
 #include "ProjectImport.h"
 #include "ProjectResources.h"
@@ -8,7 +10,9 @@
 #include "../sim/Canvas.h"
 #include "../sim/World.h"
 #include "../ui/CommandBrowser.h"
+#include <QDirIterator>
 #include <QtWidgets>
+#include <algorithm>
 #include <memory>
 
 namespace studio {
@@ -16,6 +20,11 @@ namespace {
 constexpr int ItemKindRole = Qt::UserRole + 71;
 constexpr int FolderLoadedRole = Qt::UserRole + 72;
 constexpr int FolderLimit = 2000;
+#ifdef Q_OS_WIN
+constexpr auto PathCaseSensitivity = Qt::CaseInsensitive;
+#else
+constexpr auto PathCaseSensitivity = Qt::CaseSensitive;
+#endif
 
 QString canonical(const QString &path) {
     const QFileInfo file(path);
@@ -24,11 +33,33 @@ QString canonical(const QString &path) {
 }
 bool projectFile(const QString &path) {
     const auto suffix = QFileInfo(path).suffix().toLower();
-    return QStringList{"robomost", "iofe", "ev3project", "zmproject"}.contains(suffix);
+    return QStringList{"robomost", "ev3project", "zmproject"}.contains(suffix);
+}
+QString dedicatedProjectFolder(const QString &path) {
+    const QFileInfo manifest(path);
+    if (!manifest.isFile() || manifest.isSymLink()) return {};
+    const auto directory = manifest.absoluteDir();
+    const auto folder = directory.absolutePath();
+    if (directory.isRoot() || directory.dirName().compare(manifest.completeBaseName(), PathCaseSensitivity) != 0 ||
+        directory.canonicalPath().compare(folder, PathCaseSensitivity) != 0 ||
+        folder.compare(canonical(QDir::homePath()), PathCaseSensitivity) == 0) return {};
+
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) return {};
+    const auto project = QJsonDocument::fromJson(file.readAll()).object();
+    if (project["format"] != "robomost-folder-project" || project["version"].toInt() != 1 ||
+        project["field2D"] != "field-2d.ev3field" || !QFileInfo(directory.filePath("field-2d.ev3field")).isFile()) return {};
+
+    QDirIterator entries(folder, QDir::Files | QDir::Hidden | QDir::System, QDirIterator::Subdirectories);
+    while (entries.hasNext()) {
+        const auto candidate = entries.next();
+        if (projectFile(candidate) && candidate.compare(path, PathCaseSensitivity) != 0) return {};
+    }
+    return folder;
 }
 bool programFile(const QString &path) {
     return !VisualProgram::fileKind(path).isEmpty() ||
-           QStringList{"cpp", "cc", "cxx", "c", "nxc", "py", "ino"}.contains(QFileInfo(path).suffix().toLower());
+           (ControllerProfile::basicSource(path) || QStringList{"cpp", "cc", "cxx", "c", "nxc", "py", "ino"}.contains(QFileInfo(path).suffix().toLower()));
 }
 bool sourceFile(const QString &path) {
     return programFile(path) || QStringList{"h", "hpp", "hh", "hxx", "nqh"}.contains(QFileInfo(path).suffix().toLower());
@@ -277,8 +308,7 @@ void MainWindow::finishSharedProgramChange() {
     m_blocks->setProject(m_blockProjects.value(selected, BlocksEditor::emptyProject(m_world->robotConfig(selected)["controller"].toString("EV3"))));
     {
         QScopedValueRollback<bool> loading(m_loading, true);
-        refreshRobots(); QSignalBlocker blocked(m_robotCombo);
-        m_robotCombo->setCurrentIndex(m_robotCombo->findData(selected));
+        refreshRobots(selected);
         m_canvas->setSelectedRobot(selected);
     }
     // A freshly created project is finalized before the welcome stack changes.
@@ -393,11 +423,11 @@ void MainWindow::configureWorkspaceTree() {
         QMenu menu(this);
         QAction *open = nullptr;
         if (kind == "project" || kind == "workspace-program") {
-            open = menu.addAction(kind == "project" ? "Открыть проект" : "Открыть программу");
+            open = menu.addAction(kind == "project" ? studio::Localization::text("Открыть проект") : studio::Localization::text("Открыть программу"));
             menu.addSeparator();
         }
-        auto *folder = menu.addAction("Открыть папку…");
-        auto *refresh = menu.addAction("Обновить список");
+        auto *folder = menu.addAction(studio::Localization::text("Открыть папку…"));
+        auto *refresh = menu.addAction(studio::Localization::text("Обновить список"));
         const auto selected = menu.exec(m_files->viewport()->mapToGlobal(point));
         if (open && selected == open) activate(kind, path);
         else if (selected == folder) openWorkspaceFolder();
@@ -424,7 +454,7 @@ void MainWindow::showWorkspaceFiles() {
 void MainWindow::openWorkspaceFolder() {
     const auto initial = m_folderWorkspace ? m_folderWorkspace->directory : QString();
     auto *parent = m_projectFilesDialog->isVisible() ? static_cast<QWidget *>(m_projectFilesDialog) : this;
-    const auto path = QFileDialog::getExistingDirectory(parent, "Открыть папку с проектами", initial);
+    const auto path = QFileDialog::getExistingDirectory(parent, studio::Localization::text("Открыть папку с проектами"), initial);
     if (!path.isEmpty() && setWorkspaceFolder(path)) showWorkspaceFiles();
 }
 
@@ -458,7 +488,7 @@ void MainWindow::populateWorkspaceFolder(QTreeWidgetItem *item) {
         if (entry.isDir() && ignoredFolder(entry.fileName())) continue;
         if (entry.isFile() && !projectFile(entry.fileName()) && !sourceFile(entry.fileName())) continue;
         if (++count > FolderLimit) {
-            auto *more = new QTreeWidgetItem(item, {"Слишком много файлов — открой вложенную папку"});
+            auto *more = new QTreeWidgetItem(item, {studio::Localization::text("Слишком много файлов — открой вложенную папку")});
             more->setFlags(Qt::NoItemFlags);
             break;
         }
@@ -486,7 +516,7 @@ bool MainWindow::captureWorkspaceProject() {
     if (VisualProgram::isVisual(m_kind) && !m_blockProgramFiles.contains(m_contextRobot) && m_blocks) {
         QString error;
         if (m_blocks->isReady() && !m_blocks->flush(&error)) {
-            QMessageBox::warning(this, "Переключение проекта", error);
+            QMessageBox::warning(this, studio::Localization::text("Переключение проекта"), error);
             return false;
         }
         m_blockProjects[m_contextRobot] = m_blocks->project();
@@ -495,7 +525,7 @@ bool MainWindow::captureWorkspaceProject() {
         auto *blocks = qobject_cast<BlocksEditor *>(m_editors->widget(index));
         QString error;
         if (blocks && blocks->isReady() && !blocks->flush(&error)) {
-            QMessageBox::warning(this, "Переключение проекта", error);
+            QMessageBox::warning(this, studio::Localization::text("Переключение проекта"), error);
             return false;
         }
     }
@@ -554,7 +584,7 @@ bool MainWindow::restoreWorkspaceProject(const QString &key) {
                 auto incoming = state->scene; incoming["robots"] = QJsonArray{originalRobot};
                 ProjectImport::SceneMerge result;
                 if (!ProjectImport::mergeRobots(shared.scene, incoming, {}, &result, &error)) {
-                    QMessageBox::warning(this, "Переключение проекта", error); return false;
+                    QMessageBox::warning(this, studio::Localization::text("Переключение проекта"), error); return false;
                 }
                 shared.scene = result.scene; selected = result.robotIds.value(originalId);
             }
@@ -590,7 +620,7 @@ bool MainWindow::restoreWorkspaceProject(const QString &key) {
         }
     }
     if (!m_world->loadScene(useSharedScene ? shared.scene : state->scene, &error)) {
-        QMessageBox::warning(this, "Переключение проекта", error);
+        QMessageBox::warning(this, studio::Localization::text("Переключение проекта"), error);
         return false;
     }
     clearEditors(true);
@@ -689,6 +719,80 @@ void MainWindow::workspaceProjectClosed() {
     if (m_folderWorkspace) { m_folderWorkspace->activePath.clear(); m_folderWorkspace->activeRoot.clear(); m_folderWorkspace->activeEntry.clear(); }
 }
 
+void MainWindow::deleteRecentProject(const QString &path) {
+    const auto full = QFileInfo(path).absoluteFilePath();
+    const auto target = canonical(full);
+    const auto folder = dedicatedProjectFolder(full);
+    const auto sameFile = [&target](const QString &candidate) {
+        return !candidate.isEmpty() && canonical(candidate).compare(target, PathCaseSensitivity) == 0;
+    };
+    const auto affected = [&folder, &target](const QString &candidate) {
+        if (candidate.isEmpty()) return false;
+        const auto resolved = canonical(candidate);
+        return resolved.compare(target, PathCaseSensitivity) == 0 ||
+               (!folder.isEmpty() && resolved.startsWith(folder + '/', PathCaseSensitivity));
+    };
+    const auto canMoveToTrash = [&] {
+        const QFileInfo file(full);
+        if (!full.endsWith(".robomost", Qt::CaseInsensitive) || !file.isFile() || file.isSymLink() ||
+            !sameFile(full) || dedicatedProjectFolder(full) != folder) {
+            QMessageBox::information(this, studio::Localization::text("Удаление проекта"), studio::Localization::text("Выбранный файл проекта недоступен."));
+            return false;
+        }
+        if (affected(m_projectPath) || affected(m_standaloneProgram) || affected(m_entry) ||
+            (m_folderWorkspace && affected(m_folderWorkspace->activePath))) {
+            QMessageBox::information(this, studio::Localization::text("Удаление проекта"), studio::Localization::text("Закрой проект перед удалением."));
+            return false;
+        }
+        if (m_folderWorkspace && std::any_of(m_folderWorkspace->projects.keyBegin(), m_folderWorkspace->projects.keyEnd(), affected)) {
+            QMessageBox::information(this, studio::Localization::text("Удаление проекта"),
+                studio::Localization::text("Выбери проект в «Файлы проекта → Открытые проекты и программы» и закрой его."));
+            return false;
+        }
+        for (int i = 0; i < m_editors->count(); ++i) {
+            if (affected(m_editors->widget(i)->property("path").toString())) {
+                QMessageBox::information(this, studio::Localization::text("Удаление проекта"), studio::Localization::text("Закрой открытые файлы проекта перед удалением."));
+                return false;
+            }
+        }
+        return true;
+    };
+    if (!canMoveToTrash()) return;
+
+    QMessageBox confirm(QMessageBox::Question, "Удаление проекта", {}, QMessageBox::NoButton, this);
+    confirm.setObjectName("deleteRecentProjectConfirm");
+    confirm.setTextFormat(Qt::PlainText);
+    const auto trashPath = folder.isEmpty() ? full : folder;
+    const auto question = folder.isEmpty() ? QStringLiteral("Переместить файл проекта в корзину?\n\n%1") :
+        QStringLiteral("Переместить папку проекта со всеми её файлами в корзину?\n\n%1");
+    confirm.setText(question.arg(QDir::toNativeSeparators(trashPath)));
+    auto *trash = confirm.addButton(studio::Localization::text("В корзину"), QMessageBox::DestructiveRole);
+    auto *cancel = confirm.addButton(QMessageBox::Cancel);
+    cancel->setText(studio::Localization::text("Отмена"));
+    confirm.setDefaultButton(cancel);
+    confirm.setEscapeButton(cancel);
+    confirm.exec();
+    if (confirm.clickedButton() != trash || !canMoveToTrash()) return;
+
+    QSettings settings;
+    auto recent = settings.value("projects/recent").toStringList();
+    recent.erase(std::remove_if(recent.begin(), recent.end(), sameFile), recent.end());
+    auto controllers = settings.value("projects/recentControllers").toMap();
+    for (auto it = controllers.begin(); it != controllers.end();) {
+        if (sameFile(it.key())) it = controllers.erase(it);
+        else ++it;
+    }
+    QFile file(trashPath);
+    if (!file.moveToTrash()) {
+        QMessageBox::warning(this, studio::Localization::text("Удаление проекта"), studio::Localization::text("Не удалось переместить проект в корзину. %1").arg(file.errorString()));
+        return;
+    }
+    settings.setValue("projects/recent", recent);
+    settings.setValue("projects/recentControllers", controllers);
+    refreshWelcome();
+    refreshFiles();
+}
+
 bool MainWindow::restoreSharedEditorForRobot(int robotId) {
     if (m_folderProject || !m_standaloneProgram.isEmpty() || !m_folderWorkspace || m_folderWorkspace->switching) return false;
     for (auto it = m_folderWorkspace->projects.cbegin(); it != m_folderWorkspace->projects.cend(); ++it) {
@@ -724,9 +828,9 @@ bool MainWindow::maybeSaveWorkspace() {
     QMessageBox box(QMessageBox::Question, "Несохранённая работа",
                     "Сохранить изменения открытых проектов и программ перед выходом?",
                     QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, this);
-    box.button(QMessageBox::Save)->setText("Сохранить все");
-    box.button(QMessageBox::Discard)->setText("Не сохранять");
-    box.button(QMessageBox::Cancel)->setText("Отмена");
+    box.button(QMessageBox::Save)->setText(studio::Localization::text("Сохранить все"));
+    box.button(QMessageBox::Discard)->setText(studio::Localization::text("Не сохранять"));
+    box.button(QMessageBox::Cancel)->setText(studio::Localization::text("Отмена"));
     box.setDefaultButton(QMessageBox::Save);
     const auto answer = static_cast<QMessageBox::StandardButton>(box.exec());
     if (answer == QMessageBox::Cancel) return false;
@@ -775,7 +879,7 @@ void MainWindow::refreshFiles() {
     QSignalBlocker treeSignals(m_files);
     m_files->clear();
     const auto primary = m_projectPath.isEmpty() ? (m_standaloneProgram.isEmpty() ? m_entry : m_standaloneProgram) : m_projectPath;
-    auto *root = new QTreeWidgetItem(m_files, {primary.isEmpty() ? QString("Полигон") : QFileInfo(primary).completeBaseName()});
+    auto *root = new QTreeWidgetItem(m_files, {primary.isEmpty() ? studio::Localization::text("Полигон") : QFileInfo(primary).completeBaseName()});
     root->setToolTip(0, m_projectPath);
     for (const auto &path : m_sourceFiles) {
         auto *item = new QTreeWidgetItem(root, {QFileInfo(path).fileName()});
@@ -783,7 +887,7 @@ void MainWindow::refreshFiles() {
         item->setToolTip(0, path);
     }
     if (!m_assetFiles.isEmpty()) {
-        auto *resources = new QTreeWidgetItem(root, {"Ресурсы"});
+        auto *resources = new QTreeWidgetItem(root, {studio::Localization::text("Ресурсы")});
         for (const auto &asset : m_assetFiles) {
             const auto full = QDir(m_projectDir).absoluteFilePath(asset), relative = QDir(m_projectDir).relativeFilePath(full);
             auto *item = new QTreeWidgetItem(resources, {ProjectResources::safeRelativePath(relative) ? relative : QFileInfo(full).fileName()});
@@ -792,11 +896,11 @@ void MainWindow::refreshFiles() {
         resources->setExpanded(true);
     }
     if (!waterWorkspaceActive()) {
-        auto *view = new QTreeWidgetItem(root, {"2D-модель"});
+        auto *view = new QTreeWidgetItem(root, {studio::Localization::text("2D-модель")});
         view->setData(0, ItemKindRole, "view2d");
     }
     if (m_folderProject || !m_standaloneProgram.isEmpty()) {
-        auto *view3D = new QTreeWidgetItem(root, {"3D-модель"});
+        auto *view3D = new QTreeWidgetItem(root, {studio::Localization::text("3D-модель")});
         view3D->setData(0, ItemKindRole, "view3d");
         const auto simulation3D = InstalledComponents::for3DSection(waterWorkspaceActive());
         if (!InstalledComponents::available(simulation3D)) {
@@ -806,7 +910,7 @@ void MainWindow::refreshFiles() {
     }
     root->setExpanded(true);
     if (!m_folderProject && m_standaloneProgram.isEmpty() && has3DPrograms()) {
-        auto *programs = new QTreeWidgetItem(m_files, {"Программы 3D-модели"});
+        auto *programs = new QTreeWidgetItem(m_files, {studio::Localization::text("Программы 3D-модели")});
         for (int index = 0; index < m_editors->count(); ++index) {
             auto *tab = m_editors->widget(index);
             if (!tab->property("controller3D").isValid()) continue;
@@ -822,16 +926,16 @@ void MainWindow::refreshFiles() {
     const auto active = workspaceKey(m_folderWorkspace, m_projectPath, m_entry, m_projectDir, m_standaloneProgram);
     if (!active.isEmpty()) activateIdentity(m_folderWorkspace, active, m_projectDir, m_entry);
     if (!m_folderWorkspace->projects.isEmpty()) {
-        auto *opened = new QTreeWidgetItem(m_files, {"Открытые проекты и программы"});
+        auto *opened = new QTreeWidgetItem(m_files, {studio::Localization::text("Открытые проекты и программы")});
         for (auto it = m_folderWorkspace->projects.cbegin(); it != m_folderWorkspace->projects.cend(); ++it) {
             const auto state = it.value();
-            auto *item = new QTreeWidgetItem(opened, {(it.key().startsWith(":field:") ? QString("Полигон без файла") : QFileInfo(it.key()).fileName()) + (state->modified() ? " *" : "")});
+            auto *item = new QTreeWidgetItem(opened, {(it.key().startsWith(":field:") ? studio::Localization::text("Полигон без файла") : QFileInfo(it.key()).fileName()) + (state->modified() ? " *" : "")});
             item->setData(0, Qt::UserRole, it.key()); item->setData(0, ItemKindRole, "project"); item->setToolTip(0, it.key());
         }
         opened->setExpanded(true);
     }
     if (m_folderWorkspace->directory.isEmpty()) return;
-    auto *folder = new QTreeWidgetItem(m_files, {"Рабочая папка · " + QFileInfo(m_folderWorkspace->directory).fileName()});
+    auto *folder = new QTreeWidgetItem(m_files, {studio::Localization::text("Рабочая папка · ") + QFileInfo(m_folderWorkspace->directory).fileName()});
     folder->setData(0, Qt::UserRole, m_folderWorkspace->directory); folder->setData(0, ItemKindRole, "folder");
     folder->setToolTip(0, m_folderWorkspace->directory); folder->setIcon(0, style()->standardIcon(QStyle::SP_DirIcon));
     populateWorkspaceFolder(folder); folder->setExpanded(true);

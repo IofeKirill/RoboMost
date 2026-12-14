@@ -1,3 +1,5 @@
+#include "../ui/KeyboardShortcuts.h"
+#include "Localization.h"
 #include "MainWindow.h"
 #include "InstalledComponents.h"
 #include "UserPaths.h"
@@ -5,6 +7,7 @@
 #include "arduino/SchematicWorkspace.h"
 #include "arduino/ArduinoReference.h"
 #include "arduino/ComponentReference.h"
+#include "editor/CodeEditor.h"
 #include "ui/Theme.h"
 #include "ui/CommandBrowser.h"
 #include <QFileDialog>
@@ -17,11 +20,9 @@
 #include <QClipboard>
 #include <QDockWidget>
 #include <QHeaderView>
-#include <QInputDialog>
 #include <QLineEdit>
 #include <QMenu>
 #include <QMenuBar>
-#include <QPlainTextEdit>
 #include <QRegularExpression>
 #include <QScrollBar>
 #include <QSignalBlocker>
@@ -110,7 +111,8 @@ QString treePath(const QTreeWidgetItem *item) {
 bool filterArduinoBranch(QTreeWidgetItem *item, const QString &needle, bool basicOnly) {
     if (!item->childCount()) {
         const bool visible = basicOnly
-            ? CommandBrowser::isBasicTextCommand("Arduino", item->data(0, ArduinoCommandRole).toJsonObject().value("name").toString())
+            ? item->data(0, ArduinoCommandRole).toJsonObject().value("controlTemplate").toBool() ||
+                  CommandBrowser::isBasicTextCommand("Arduino", item->data(0, ArduinoCommandRole).toJsonObject().value("name").toString())
             : needle.isEmpty() || item->data(0, ArduinoCommandSearchRole).toString().contains(needle);
         item->setHidden(!visible);
         return visible;
@@ -122,9 +124,9 @@ bool filterArduinoBranch(QTreeWidgetItem *item, const QString &needle, bool basi
     if (!needle.isEmpty()) item->setExpanded(visible);
     return visible;
 }
-QPlainTextEdit *arduinoEditor(arduino::CircuitWorkspace *workspace) {
+CodeEditor *arduinoEditor(arduino::CircuitWorkspace *workspace) {
     auto *sources = workspace ? workspace->findChild<QTabWidget *>(QStringLiteral("arduinoSources")) : nullptr;
-    return sources ? qobject_cast<QPlainTextEdit *>(sources->currentWidget()) : nullptr;
+    return sources ? qobject_cast<CodeEditor *>(sources->currentWidget()) : nullptr;
 }
 bool belongsTo(QObject *object, QObject *ancestor) {
     for (auto *at = object; at; at = at->parent()) if (at == ancestor) return true;
@@ -181,8 +183,9 @@ void MainWindow::installArduinoUi() {
         return result;
     };
     auto *project = menu(QStringLiteral("Проект"), QStringLiteral("arduinoProjectMenu"));
-    proxy(project, QStringLiteral("Создать схему"), QStringLiteral("circuitNew"), QKeySequence::New);
+    proxy(project, Localization::text("Создать проект"), QStringLiteral("circuitNew"), QKeySequence::New);
     proxy(project, QStringLiteral("Открыть…"), QStringLiteral("circuitOpen"), QKeySequence::Open);
+    addRecentProjectsMenu(project, QStringLiteral("arduinoRecentProjectsMenu"));
     if (auto *save = findChild<QAction *>(QStringLiteral("mainSaveAction"))) project->addAction(save);
     if (auto *save = findChild<QAction *>(QStringLiteral("mainSaveAsAction"))) project->addAction(save);
     project->addSeparator();
@@ -199,17 +202,20 @@ void MainWindow::installArduinoUi() {
     cut->setProperty("arduinoCodeOnly", true);
     plain(edit, QStringLiteral("Копировать"), QStringLiteral("arduinoCopyMenu"), [this] {
         if (m_arduino->isCodePage()) { if (auto *e = arduinoEditor(m_arduino)) e->copy(); }
-        else if (auto *action = m_arduino->findChild<QAction *>(QStringLiteral("circuitCopy"))) action->trigger();
+        else m_arduino->copySelectionToClipboard();
     }, QKeySequence::Copy);
-    auto *paste = plain(edit, QStringLiteral("Вставить"), QStringLiteral("arduinoPasteMenu"), [this] { if (auto *e = arduinoEditor(m_arduino)) e->paste(); }, QKeySequence::Paste);
-    paste->setProperty("arduinoCodeOnly", true);
+    plain(edit, QStringLiteral("Вставить"), QStringLiteral("arduinoPasteMenu"), [this] {
+        if (m_arduino->isCodePage()) { if (auto *e = arduinoEditor(m_arduino)) e->paste(); }
+        else m_arduino->pasteSelectionFromClipboard();
+    }, QKeySequence::Paste);
     auto *find = plain(edit, QStringLiteral("Найти…"), QStringLiteral("arduinoFindMenu"), [this] {
-        auto *e = arduinoEditor(m_arduino); if (!e) return;
-        bool ok = false; const auto text = QInputDialog::getText(this, QStringLiteral("Поиск в программе"), QStringLiteral("Текст"), QLineEdit::Normal, {}, &ok);
-        if (!ok || text.isEmpty() || e->find(text)) return;
-        auto cursor = e->textCursor(); cursor.movePosition(QTextCursor::Start); e->setTextCursor(cursor); e->find(text);
+        if (auto *e = arduinoEditor(m_arduino)) e->openSearch();
     }, QKeySequence::Find);
     find->setProperty("arduinoCodeOnly", true);
+    auto *replace = plain(edit, QStringLiteral("Заменить…"), QStringLiteral("arduinoReplaceMenu"), [this] {
+        if (auto *e = arduinoEditor(m_arduino)) e->openSearch(true);
+    });
+    replace->setProperty("arduinoCodeOnly", true);
     edit->addSeparator();
     proxy(edit, QStringLiteral("Повернуть компонент"), QStringLiteral("circuitRotate"), {}, true);
     proxy(edit, QStringLiteral("Создать копию выделенного"), QStringLiteral("circuitCopy"), QKeySequence(QStringLiteral("Ctrl+D")), true);
@@ -260,7 +266,12 @@ void MainWindow::installArduinoUi() {
     });
     commandHelp->setProperty("arduinoRequiresCommand", true);
     plain(help, QStringLiteral("Справка RoboMost"), QStringLiteral("arduinoRoboMostHelpMenu"), [this] { showHelp(); });
-    plain(help, QStringLiteral("Сообщить об ошибке…"), QStringLiteral("arduinoReportFeedbackMenu"), [this] { reportFeedback(); });
+    plain(help, Localization::text("Горячие клавиши"), QStringLiteral("arduinoKeyboardShortcutsAction"),
+          [this] { KeyboardShortcuts::show(this); });
+    plain(help, presentationTitle(PresentationDeck::Arduino), QStringLiteral("arduinoPresentationAction"), [this] {
+        showPresentation(PresentationDeck::Arduino);
+    });
+    plain(help, tr("Сообщить об ошибке или предложить улучшение…"), QStringLiteral("arduinoReportFeedbackMenu"), [this] { reportFeedback(); });
 
     m_arduinoCommandsDock = CommandBrowser::createCommandDock(this, QStringLiteral("Команды Arduino"));
     m_arduinoCommandsDock->setObjectName(QStringLiteral("arduinoCommandsDock"));
@@ -270,7 +281,7 @@ void MainWindow::installArduinoUi() {
     m_arduinoCommandScope->setObjectName(QStringLiteral("arduinoCommandScope"));
     layout->addWidget(m_arduinoCommandScope);
     m_arduinoCommandSearch = new QLineEdit(contents); m_arduinoCommandSearch->setObjectName(QStringLiteral("arduinoCommandSearch"));
-    m_arduinoCommandSearch->setPlaceholderText(QStringLiteral("Найти команду или библиотеку…"));
+    m_arduinoCommandSearch->setPlaceholderText(studio::Localization::text("Найти команду или библиотеку…"));
     layout->addWidget(m_arduinoCommandSearch);
     auto *tabs = new QTabBar(contents);
     tabs->setObjectName("arduinoCommandTabs");
@@ -284,19 +295,28 @@ void MainWindow::installArduinoUi() {
     layout->addWidget(m_arduinoCommands, 1); m_arduinoCommandsDock->setWidget(contents);
     addDockWidget(Qt::RightDockWidgetArea, m_arduinoCommandsDock);
     resizeDocks({m_arduinoCommandsDock}, {300}, Qt::Horizontal);
-    connect(m_arduinoCommands, &QTreeWidget::itemDoubleClicked, this, [this](QTreeWidgetItem *item, int column) {
+    connect(m_arduinoCommands, &QTreeWidget::itemClicked, this, [this](QTreeWidgetItem *item, int column) {
         if (column != 0 || !item) return;
         const auto command = item->data(0, ArduinoCommandRole).toJsonObject();
-        if (!command.isEmpty()) m_arduino->insertCommand(commandInsertion(command));
+        if (command.isEmpty()) return;
+        if (CommandBrowser::isHelpVisible(this)) emit m_arduino->commandHelpRequested(command);
+        else if (command.value("controlTemplate").toBool()) {
+            if (auto *code = arduinoEditor(m_arduino)) CommandBrowser::insertControlTemplate(*code, command);
+        } else m_arduino->insertCommand(commandInsertion(command));
     });
-    connect(m_arduinoCommands, &QTreeWidget::currentItemChanged, this, [this] { updateArduinoActionStates(); });
+    connect(m_arduinoCommands, &QTreeWidget::currentItemChanged, this, [this](QTreeWidgetItem *item) {
+        updateArduinoActionStates();
+        if (!item || !CommandBrowser::isHelpVisible(this)) return;
+        const auto command = item->data(0, ArduinoCommandRole).toJsonObject();
+        if (!command.isEmpty()) emit m_arduino->commandHelpRequested(command);
+    });
     connect(m_arduinoCommands, &QTreeWidget::customContextMenuRequested, this, [this](const QPoint &position) {
         auto *item = m_arduinoCommands->itemAt(position); if (!item) return;
         const auto command = item->data(0, ArduinoCommandRole).toJsonObject(); if (command.isEmpty()) return;
         m_arduinoCommands->setCurrentItem(item);
-        QMenu popup(this); auto *information = popup.addAction(QStringLiteral("Информация о команде…"));
+        QMenu popup(this); auto *information = popup.addAction(studio::Localization::text("Информация о команде…"));
         information->setObjectName(QStringLiteral("arduinoCommandInformation"));
-        auto *copy = popup.addAction(QStringLiteral("Копировать пример"));
+        auto *copy = popup.addAction(studio::Localization::text("Копировать пример"));
         auto *chosen = popup.exec(m_arduinoCommands->viewport()->mapToGlobal(position));
         if (chosen == information) emit m_arduino->commandHelpRequested(command);
         if (chosen == copy) QApplication::clipboard()->setText(command.value("example").toString(commandInsertion(command)));
@@ -452,6 +472,11 @@ void MainWindow::refreshArduinoCommands() {
         for (const auto &name : group.second) addCommand(parent, group.first, basic.value(name));
         parent->setExpanded(initial || expanded.contains(group.first));
     }
+    const auto templates = CommandBrowser::controlTemplates("cpp");
+    const auto flowPath = templates.first().toObject().value("category").toString();
+    auto *flow = CommandBrowser::category(m_arduinoCommands, flowPath);
+    for (const auto &value : templates) addCommand(flow, flowPath, value.toObject());
+    flow->setExpanded(expanded.contains(flowPath));
     for (auto it = libraries.cbegin(); it != libraries.cend(); ++it) {
         auto *parent = CommandBrowser::category(m_arduinoCommands, it.key());
         parent->setData(0, ArduinoCommandCategoryRole, "Библиотеки");
@@ -475,11 +500,11 @@ void MainWindow::refreshArduinoCommandTheme() {
 
 bool MainWindow::maybeSaveArduino() {
     if (!m_arduino || !m_arduino->isModified()) return true;
-    QMessageBox box(QMessageBox::Question, "Arduino — схемы", "Сохранить изменения схемы и программы?",
+    QMessageBox box(QMessageBox::Question, Localization::text("Проект Arduino"), Localization::text("Сохранить изменения схемы и программы?"),
                     QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, this);
-    box.button(QMessageBox::Save)->setText("Сохранить");
-    box.button(QMessageBox::Discard)->setText("Не сохранять");
-    box.button(QMessageBox::Cancel)->setText("Отмена");
+    box.button(QMessageBox::Save)->setText(studio::Localization::text("Сохранить"));
+    box.button(QMessageBox::Discard)->setText(studio::Localization::text("Не сохранять"));
+    box.button(QMessageBox::Cancel)->setText(studio::Localization::text("Отмена"));
     const auto answer = box.exec();
     if (answer == QMessageBox::Cancel) return false;
     if (answer == QMessageBox::Discard) return true;
@@ -491,13 +516,22 @@ void MainWindow::configureCircuitConnection() {
 }
 
 void MainWindow::showArduinoCircuits(const QString &path, bool waterProgram) {
+    openArduinoWorkspace(path, waterProgram, std::nullopt);
+}
+
+void MainWindow::newArduinoProject(const QString &board) {
+    if (m_stack->currentWidget() == m_workspace && !maybeSave()) return;
+    openArduinoWorkspace({}, false, board);
+}
+
+void MainWindow::openArduinoWorkspace(const QString &path, bool waterProgram, const std::optional<QString> &draftBoard) {
     const auto component = InstalledComponents::Component::Arduino;
     const bool waterAccess = waterProgram && InstalledComponents::available(InstalledComponents::Component::Aquarobots);
     if (!waterAccess && !InstalledComponents::available(component)) {
-        QMessageBox::information(this, "Arduino — схемы", InstalledComponents::unavailableReason(component));
+        QMessageBox::information(this, studio::Localization::text("Arduino — схемы"), InstalledComponents::unavailableReason(component));
         return;
     }
-    if (!path.isEmpty() && !maybeSaveArduino()) return;
+    if ((!path.isEmpty() || draftBoard) && !maybeSaveArduino()) return;
     if (!m_arduino) {
         m_arduino = new arduino::CircuitWorkspace;
         m_arduino->setObjectName("arduinoCircuitsWorkspace");
@@ -517,6 +551,7 @@ void MainWindow::showArduinoCircuits(const QString &path, bool waterProgram) {
             m_arduinoSceneRobotId.clear();
             m_arduinoSceneWater = false;
         });
+        connect(m_arduino, &arduino::CircuitWorkspace::projectFileAccessed, this, &MainWindow::rememberArduinoProject);
         connect(m_arduino, &arduino::CircuitWorkspace::robotModelRequested, this, &MainWindow::openCircuitRobotModel);
         connect(m_arduino, &arduino::CircuitWorkspace::themeToggleRequested, this, [this] {
             setTheme(!Theme::isLight());
@@ -531,11 +566,13 @@ void MainWindow::showArduinoCircuits(const QString &path, bool waterProgram) {
     const bool previousWaterAccess = m_arduinoSceneWater &&
         InstalledComponents::available(InstalledComponents::Component::Aquarobots);
     m_arduino->setWaterProgramAccess(waterAccess);
-    if (!path.isEmpty()) {
+    if (draftBoard) {
+        m_arduino->newProject(*draftBoard);
+    } else if (!path.isEmpty()) {
         QString error;
         if (!m_arduino->loadProject(path, &error)) {
             m_arduino->setWaterProgramAccess(previousWaterAccess);
-            QMessageBox::warning(this, "Открытие Arduino-схемы", error); return;
+            QMessageBox::warning(this, Localization::text("Открытие проекта Arduino"), error); return;
         }
     }
     const auto uno = InstalledComponents::Component::Uno;
@@ -556,6 +593,6 @@ void MainWindow::showArduinoCircuits(const QString &path, bool waterProgram) {
     m_arduino->setLightTheme(Theme::isLight());
     CommandBrowser::clearHelp(this);
     m_stack->setCurrentWidget(m_arduino);
-    setWindowTitle("Arduino — схемы · RoboMost");
+    setWindowTitle(studio::Localization::text("Arduino — схемы · RoboMost"));
 }
 }

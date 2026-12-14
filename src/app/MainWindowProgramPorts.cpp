@@ -1,7 +1,11 @@
 #include "MainWindow.h"
 #include "ControllerProfile.h"
+#include "EV3BasicCompiler.h"
+#include "Localization.h"
 #include "NXCCompiler.h"
 #include "PortDeclarations.h"
+#include "ProgramPortNames.h"
+#include "ProgramDevices.h"
 #include "PythonPortDeclarations.h"
 #include "../arduino/CircuitWorkspace.h"
 #include "../blocks/BlocksEditor.h"
@@ -65,7 +69,7 @@ QList<PortRow> rowsForController(const QString &controller, const QJsonObject &p
     const int sensors = zm ? ZMRobotData::sensorCount(profile) : spike ? 6 : 4;
     for (int port = 0; port < motors; ++port) {
         const auto key = ZMRobotData::portName(port);
-        rows.append({"motorNames", key, zm ? "M" + QString::number(port + 1) : "Мотор " + key});
+        rows.append({"motorNames", key, zm ? "M" + QString::number(port + 1) : Localization::text("Мотор %1").arg(key)});
     }
     for (int port = 1; port <= sensors; ++port) {
         const auto key = QString::number(port);
@@ -90,6 +94,61 @@ QJsonObject namesFromProfile(const QJsonObject &profile) {
         }
     }
     return {{"motorNames", profile.value("motorNames").toObject()}, {"sensorNames", sensors}};
+}
+
+const QString e6Begin = QStringLiteral("// <RoboMost:E6 ports>");
+const QString e6End = QStringLiteral("// </RoboMost:E6 ports>");
+
+QJsonObject e6PortNames(const QString &source) {
+    const int first = source.indexOf(e6Begin);
+    const int last = source.indexOf(e6End, first + e6Begin.size());
+    if (first < 0 || last < 0) return {};
+    QJsonObject motors, sensors;
+    static const QRegularExpression row(R"(^[ \t]*#define[ \t]+([A-Za-z_]\w*)[ \t]+([1-8])[ \t]+//[ \t]*([MP])\2[ \t]*$)", QRegularExpression::MultilineOption);
+    const auto block = source.mid(first + e6Begin.size(), last - first - e6Begin.size());
+    auto matches = row.globalMatch(block);
+    while (matches.hasNext()) {
+        const auto match = matches.next();
+        const auto port = match.captured(2);
+        const bool motor = match.captured(3) == "M";
+        auto &names = motor ? motors : sensors;
+        const auto key = motor ? ZMRobotData::portName(port.toInt() - 1) : port;
+        const auto old = names.value(key).toString();
+        names[key] = old.isEmpty() ? match.captured(1) : old + ", " + match.captured(1);
+    }
+    return {{"motorNames", motors}, {"sensorNames", sensors}};
+}
+
+PortDeclarationUpdate updateE6Ports(const QString &source, const QJsonObject &names, const QString &id) {
+    const int first = source.indexOf(e6Begin);
+    const int last = source.indexOf(e6End);
+    if ((first < 0) != (last < 0) || (first >= 0 && last <= first))
+        return {source, QObject::tr("Проверь начало и конец блока имён портов C."), false};
+    const int length = first < 0 ? 0 : last + e6End.size() - first;
+    auto outside = source;
+    if (length) outside.remove(first, length);
+    QStringList lines, identifiers;
+    const QRegularExpression valid(R"(^[A-Za-z_]\w*$)");
+    for (const auto &row : rowsForController(id, {{"controller", id}, {"platform", "zmrobo"}}, {})) {
+        for (auto alias : names.value(row.group).toObject().value(row.key).toString().split(',', Qt::SkipEmptyParts)) {
+            alias = alias.trimmed();
+            if (!valid.match(alias).hasMatch()) return {source, QObject::tr("Укажи допустимое имя порта C: %1").arg(alias), false};
+            const auto used = QStringLiteral(R"(^[ \t]*#[ \t]*define[ \t]+%1\b)").arg(QRegularExpression::escape(alias));
+            if (QRegularExpression(used, QRegularExpression::MultilineOption).match(outside).hasMatch())
+                return {source, QObject::tr("Имя %1 уже объявлено в программе.").arg(alias), false};
+            identifiers.append(alias);
+            lines.append("#define " + alias + ' ' + row.label.mid(1) + "  // " + row.label);
+        }
+    }
+    const auto error = SensorCatalog::aliasError(identifiers);
+    if (!error.isEmpty()) return {source, error, false};
+    auto result = outside;
+    if (!lines.isEmpty()) {
+        const auto block = e6Begin + '\n' + lines.join('\n') + '\n' + e6End;
+        if (first >= 0) result.insert(first, block);
+        else result.prepend(block + "\n\n");
+    }
+    return {result, {}, result != source};
 }
 
 QJsonObject namesFromDefines(const QString &source, bool arduino) {
@@ -173,10 +232,86 @@ void replaceManagedText(QPlainTextEdit *editor, const QString &before, const QSt
 }
 }
 
+QJsonObject ProgramPortNames::read(const CodeEditor *code, const QJsonObject &robot) {
+    const auto source = code->toPlainText();
+    const auto language = ControllerProfile::sourceKind(code->property("path").toString());
+    if (ControllerProfile::zmNative(robot.value("controller").toString(), language)) return e6PortNames(source);
+    if (language == "basic") {
+        auto names = namesFromProfile(robot);
+        const auto stored = ProgramDevices::readBasicText(code->source());
+        for (const auto *key : {"motorNames", "sensorNames"})
+            if (stored.contains(key)) names[key] = stored.value(key);
+        return names;
+    }
+    auto names = language == "python" ? PythonPortDeclarations::readNames(source, robot)
+               : language == "nxc" ? namesFromDefines(source, false) : PortDeclarations::readNames(source);
+    if (names.isEmpty()) names = namesFromProfile(robot);
+    return names;
+}
+
+PortDeclarationUpdate ProgramPortNames::prepare(const CodeEditor *code, const QJsonObject &robot, const QJsonObject &names) {
+    const auto source = code->toPlainText();
+    const auto language = ControllerProfile::sourceKind(code->property("path").toString());
+    const auto config = programConfiguration(robot, names);
+    if (ControllerProfile::zmNative(robot.value("controller").toString(), language)) return updateE6Ports(source, names, robot.value("controller").toString());
+    if (language == "python") return PythonPortDeclarations::synchronize(source, config, true);
+    if (language == "nxc") return NXCCompiler::synchronizeAliases(source, config, true);
+    if (language == "basic") return {source, EV3BasicCompiler::validatePortNames(names), false};
+    return PortDeclarations::synchronize(source, config, true);
+}
+
+QStringList ProgramPortNames::identifiers(const QJsonObject &names) {
+    QStringList aliases;
+    for (const auto &group : names) {
+        for (const auto &value : group.toObject()) {
+            for (const auto &name : value.toString().split(',', Qt::SkipEmptyParts)) {
+                if (!name.trimmed().isEmpty()) aliases.append(name.trimmed());
+            }
+        }
+    }
+    return aliases;
+}
+
+PortDeclarationUpdate ProgramPortNames::prepareDevices(const CodeEditor *code, const QJsonObject &robot,
+                                                        const QJsonObject &names, bool namesChanged) {
+    const auto original = code->toPlainText();
+    auto update = namesChanged ? prepare(code, robot, names) : PortDeclarationUpdate{original, {}, false};
+    if (!update.error.isEmpty()) return update;
+    if (code->language() != "python" && code->language() != "basic" &&
+        !ControllerProfile::zmNative(robot.value("controller").toString(), code->language()))
+        update.text = ProgramDevices::writeText(update.text, code->property("path").toString(), robot);
+    update.changed = update.text != original;
+    return update;
+}
+
+void ProgramPortNames::apply(CodeEditor *code, const PortDeclarationUpdate &update, const QJsonObject &names,
+                            const QJsonObject &configuration) {
+    if (!update.error.isEmpty()) return;
+    if (update.changed) replaceManagedText(code, code->toPlainText(), update.text);
+    if (code->language() == "basic" && !configuration.isEmpty()) {
+        auto stored = configuration;
+        stored["motorNames"] = names.value("motorNames").toObject();
+        stored["sensorNames"] = names.value("sensorNames").toObject();
+        code->setDeviceConfiguration(stored);
+    } else if (!configuration.isEmpty() && (code->language() == "python" ||
+               ControllerProfile::zmNative(configuration.value("controller").toString(), code->language()))) {
+        code->setDeviceConfiguration(configuration);
+    }
+    code->setPortAliases(identifiers(names));
+}
+
 void MainWindow::configureProgramPorts(bool namesOnly) {
-    if (!namesOnly && activeDiagramEditor()) {
-        configurePorts();
-        return;
+    if (!namesOnly) {
+        auto *native = m_workspace->currentWidget() == m_codeWorkspace &&
+                       m_codeWorkspace->currentWidget() == m_textCodePage ? editor() : nullptr;
+        const auto path = native ? native->property("path").toString() : QString();
+        const bool text = native && ControllerProfile::sourceKind(path) != "ino";
+        const bool visual = activeDiagramEditor() || (m_workspace->currentWidget() == m_codeWorkspace &&
+            (robotBlocksPageActive() || qobject_cast<BlocksEditor *>(m_editors->currentWidget())));
+        if (text || visual) {
+            configurePorts();
+            return;
+        }
     }
     auto *code = static_cast<QPlainTextEdit *>(editor());
     auto *blocks = qobject_cast<BlocksEditor *>(m_editors->currentWidget());
@@ -206,13 +341,14 @@ void MainWindow::configureProgramPorts(bool namesOnly) {
         language = ControllerProfile::sourceKind(name);
         if (language == "ino") board = "uno";
         if (language == "nxc") profile["controller"] = "NXT";
-        if (language == "python" && !ControllerProfile::python(profile)) profile = {{"controller", "E6"}, {"platform", "zmrobo"}};
+        if (language == "python" && !ControllerProfile::python(profile) && profile.value("controller") != "EV3")
+            profile = {{"controller", "E6"}, {"platform", "zmrobo"}};
     }
     if ((!code && !blocks) || (!arduinoCode && m_workspace->currentWidget() != m_codeWorkspace)) return;
     if (blocks && blocks->isReady()) {
         QString error;
         if (!blocks->flush(&error)) {
-            QMessageBox::warning(this, tr("Настроить порты"), error);
+            QMessageBox::warning(this, tr("Настроить порты"), Localization::displayText(error));
             return;
         }
     }
@@ -220,6 +356,8 @@ void MainWindow::configureProgramPorts(bool namesOnly) {
     const auto rows = rowsForController(controller, profile, board);
     const auto original = code ? code->toPlainText() : QString();
     auto initial = blocks ? blocks->project().value("portNames").toObject()
+                  : ControllerProfile::zmNative(controller, language) ? e6PortNames(original)
+                  : language == "basic" ? ProgramPortNames::read(qobject_cast<CodeEditor *>(code), profile)
                   : language == "python" ? PythonPortDeclarations::readNames(original, profile)
                   : language == "nxc" || language == "ino" ? namesFromDefines(original, language == "ino")
                   : PortDeclarations::readNames(original);
@@ -276,14 +414,21 @@ void MainWindow::configureProgramPorts(bool namesOnly) {
             for (const auto &row : rows)
                 if (names.value(row.group).toObject().value(row.key).toString().contains(','))
                     error = tr("Для блоков укажи одно имя на порт.");
-            if (!error.isEmpty()) { status->setText(error); return; }
+            if (!error.isEmpty()) { status->setText(Localization::displayText(error)); return; }
             blocks->setProgramPortNames(names);
+        } else if (language == "basic") {
+            auto *native = qobject_cast<CodeEditor *>(code);
+            const auto update = ProgramPortNames::prepare(native, profile, names);
+            if (!update.error.isEmpty()) { status->setText(update.error); return; }
+            const auto stored = ProgramDevices::readBasicText(native->source());
+            ProgramPortNames::apply(native, update, names, ProgramDevices::apply(profile, stored));
         } else {
-            const auto update = language == "python" ? PythonPortDeclarations::synchronize(original, config, true)
+            const auto update = ControllerProfile::zmNative(controller, language) ? updateE6Ports(original, names, controller)
+                               : language == "python" ? PythonPortDeclarations::synchronize(original, config, true)
                                : language == "nxc" ? NXCCompiler::synchronizeAliases(original, config, true)
                                : language == "ino" ? updateArduino(original, names)
                                : PortDeclarations::synchronize(original, config, true);
-            if (!update.error.isEmpty()) { status->setText(update.error); return; }
+            if (!update.error.isEmpty()) { status->setText(Localization::displayText(update.error)); return; }
             if (update.changed) replaceManagedText(code, original, update.text);
             if (auto *nativeEditor = qobject_cast<CodeEditor *>(code)) {
                 QStringList aliases;

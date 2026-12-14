@@ -1,4 +1,5 @@
 #include "RussianTranslation.h"
+#include "Localization.h"
 #include <QCoreApplication>
 #include <QHash>
 #include <QSet>
@@ -52,7 +53,8 @@ class DialogTranslator final : public QTranslator {
         // Qt5 and Qt6 use different mnemonic positions for the same labels.
         // The bundled translation supplies proper accelerators where available.
         key.remove('&');
-        return text.value(key);
+        const auto russian = text.value(key);
+        return Localization::language() == QStringLiteral("ru") ? russian : Localization::lookup(russian);
     }
 };
 }
@@ -64,6 +66,7 @@ void install() {
     auto *fallback = new DialogTranslator(application);
     fallback->setObjectName(QStringLiteral("robomostRussianDialogFallback"));
     QCoreApplication::installTranslator(fallback);
+    if (Localization::language() != QStringLiteral("ru")) return;
     auto *official = new QTranslator(application);
     official->setObjectName(QStringLiteral("robomostRussianQtTranslation"));
     if (official->load(QStringLiteral(":/translations/qtbase_ru.qm")))

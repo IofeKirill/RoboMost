@@ -11,11 +11,24 @@ namespace studio { namespace UserPaths {
 QString rootDirectory() {
     auto documents = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
     if (documents.isEmpty()) documents = QDir::homePath() + "/Documents";
-    return QDir(documents).filePath(QCoreApplication::applicationName() == "RoboMostAlpha" ? "RoboMost Alpha" : "RoboMost");
+    return QDir(documents).filePath("RoboMost");
+}
+QString draftDirectory() {
+    return QDir(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation)).absoluteFilePath("drafts");
+}
+bool isDraftProject(const QString &path) {
+    const QFileInfo file(path);
+    if (file.fileName() != "Untitled.robomost") return false;
+    const auto relative = QDir(draftDirectory()).relativeFilePath(file.absoluteFilePath()).split('/');
+    return relative.size() == 3 && relative[0].startsWith("draft-") && relative[1] == "Untitled";
 }
 QString programDirectory() {
-    const auto selected = QSettings().value("paths/programs", rootDirectory()).toString();
+    const QSettings settings;
+    const auto selected = settings.value("paths/newFiles", settings.value("paths/programs")).toString();
     return selected.isEmpty() ? rootDirectory() : QDir::cleanPath(selected);
+}
+void setProgramDirectory(const QString &path) {
+    if (!path.isEmpty()) QSettings().setValue("paths/newFiles", QDir::cleanPath(path));
 }
 QString fieldDirectory() { return QDir(rootDirectory()).filePath(QString::fromUtf8("Полигоны")); }
 QString safeFileName(const QString &title) {
@@ -29,25 +42,33 @@ QString safeFileName(const QString &title) {
     return result.isEmpty() ? QString::fromUtf8("Новый полигон") : result;
 }
 QString programSuggestion(const QString &name) {
-    QDir().mkpath(programDirectory());
-    return QDir(programDirectory()).filePath(name);
+    const QDir directory(programDirectory());
+    QDir().mkpath(directory.absolutePath());
+    return directory.absoluteFilePath(name);
 }
 void rememberProgramFile(const QString &path) {
     if (!path.isEmpty()) QSettings().setValue("paths/programs", QFileInfo(path).absolutePath());
 }
 QString projectSuggestion(const QString &name) {
     const QSettings settings;
-    const auto remembered = settings.value("paths/projectParent").toString();
-    QDir directory(remembered.isEmpty() ? programDirectory() : remembered);
-    if (remembered.isEmpty() && QFileInfo(directory.filePath("field-2d.ev3field")).isFile()) {
+    if (!settings.value("paths/newFiles").toString().isEmpty()) return programSuggestion(name);
+    const auto lastProjectParent = settings.value("paths/projectParent").toString();
+    const auto lastProgramParent = settings.value("paths/programs").toString();
+    QDir directory(programDirectory());
+    bool insideProject = false;
+    if (QFileInfo(directory.filePath("field-2d.ev3field")).isFile()) {
         // Earlier versions saved a new project's directory as the next save location.
         const auto recent = settings.value("projects/recent").toStringList();
-        if (std::any_of(recent.cbegin(), recent.cend(), [&directory](const QString &path) {
+        insideProject = std::any_of(recent.cbegin(), recent.cend(), [&directory](const QString &path) {
                 const QFileInfo file(path);
                 return file.suffix().compare("robomost", Qt::CaseInsensitive) == 0 &&
                        file.isFile() && file.absoluteDir() == directory;
-            }))
-            directory.cdUp();
+            });
+    }
+    if (lastProjectParent.isEmpty()) {
+        if (insideProject) directory.cdUp();
+    } else if (lastProgramParent.isEmpty() || !directory.exists() || insideProject) {
+        directory.setPath(lastProjectParent);
     }
     QDir().mkpath(directory.absolutePath());
     return directory.absoluteFilePath(name);

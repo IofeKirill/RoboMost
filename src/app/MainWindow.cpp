@@ -1,8 +1,14 @@
+#include "../ui/KeyboardShortcuts.h"
+#include "../update/Client.h"
+#include "NativeCheck.h"
 #include "ApplicationPaths.h"
 #include <QPainter>
 #include "../device/NXTSetupDialog.h"
 #include "MainWindow.h"
+#include "Localization.h"
 #include "InstalledComponents.h"
+#include "EV3VisualCode.h"
+#include "E6CProgram.h"
 #include "InstalledComponents.h"
 #include "arduino/CircuitWorkspace.h"
 #include "arduino/ArduinoReference.h"
@@ -11,12 +17,17 @@
 #include "../sim/UnoRobotGeometry.h"
 #include "ProjectResources.h"
 #include "ProjectBundle.h"
+#include "RoboCodeImport.h"
 #include "PersonalFields.h"
 #include "UserPaths.h"
 #include "PortDeclarations.h"
+#include "ProgramPortNames.h"
+#include "ProgramDevices.h"
 #include "PythonPortDeclarations.h"
 #include "ControllerProfile.h"
 #include "NXCCompiler.h"
+#include "EV3BasicCompiler.h"
+#include "EV3PythonCompiler.h"
 #include "../device/SensorCatalog.h"
 #include "../ui/DesktopSound.h"
 #include "SimulationServer.h"
@@ -34,6 +45,7 @@
 #include "../ui/PortsDialog.h"
 #include "../ui/BrickWidget.h"
 #include "../ui/Theme.h"
+#include "../ui/PresentationViewer.h"
 #include "../ui/WelcomeWidgets.h"
 #include "../ui/SensorProperties.h"
 #include "../ui/CommandFavorites.h"
@@ -70,13 +82,98 @@ static const char *starter = R"CPP(int main()
 )CPP";
 
 static bool portableProject(const QString &path) {
-    return path.endsWith(".robomost", Qt::CaseInsensitive) || path.endsWith(".iofe", Qt::CaseInsensitive);
+    return path.endsWith(".robomost", Qt::CaseInsensitive);
 }
+
+static QString sourcePathIdentity(const QString &path) {
+    if (path.isEmpty()) return {};
+    const QFileInfo file(path);
+    auto key = file.canonicalFilePath();
+    if (key.isEmpty()) key = file.absoluteFilePath();
+#ifdef Q_OS_WIN
+    key = key.toCaseFolded();
+#endif
+    return key;
+}
+
+static QStringList recentProjectPaths() {
+    static const QStringList supported{"robomost", "rmcircuit", "rmschematic"};
+    const QSettings settings;
+    const auto controllers = settings.value("projects/recentControllers").toMap();
+    QStringList projects;
+    for (const auto &path : settings.value("projects/recent").toStringList()) {
+        const QFileInfo file(path);
+        if (!file.isFile() || (!supported.contains(file.suffix().toLower()) &&
+                              controllers.value(file.absoluteFilePath()).toString() != "ARDUINO")) continue;
+        projects.append(path);
+        if (projects.size() == 6) break;
+    }
+    return projects;
+}
+
+struct RecentProjectPresentation {
+    QString icon;
+    QString type;
+};
+
+static RecentProjectPresentation recentProjectPresentation(const QFileInfo &info, const QVariantMap &cachedControllers) {
+    const auto suffix = info.suffix().toLower();
+    if (suffix == "rmschematic")
+        return {"schematic", Localization::text("Принципиальная электросхема")};
+    if (suffix == "rmcircuit" || cachedControllers.value(info.absoluteFilePath()).toString() == "ARDUINO")
+        return {"arduino", Localization::text("Схема Arduino")};
+
+    QStringList controllers;
+    // The welcome screen only reads plain manifests. Portable bundles already
+    // have controller metadata from their last successful open or save.
+    QFile file(info.absoluteFilePath());
+    if (file.open(QIODevice::ReadOnly) && file.size() <= 8 * 1024 * 1024 && !ProjectBundle::isBundle(file.fileName())) {
+        const auto manifest = QJsonDocument::fromJson(file.readAll()).object();
+        const auto format = manifest.value("format").toString();
+        if (format == "robomost-folder-project" || format == "ev3-studio-project") {
+            const auto scene = manifest.value("scene3D").toObject();
+            const auto options = scene.value("options").toObject();
+            if (options.value("aqua").toObject().value("active").toBool() ||
+                scene.value("aqua").toObject().value("active").toBool())
+                return {"water", Localization::text("Водный проект")};
+            controllers.append(manifest.value("controller").toString());
+            for (const auto &robot : manifest.value("scene").toObject().value("robots").toArray())
+                controllers.append(robot.toObject().value("controller").toString());
+            controllers.removeAll(QString());
+            if (controllers.isEmpty()) controllers.append(options.value("controller").toString());
+        }
+    }
+    controllers.removeAll(QString());
+    if (controllers.isEmpty())
+        controllers = cachedControllers.value(info.absoluteFilePath()).toString().split('/', Qt::SkipEmptyParts);
+
+    static const QStringList lego{"EV3", "NXT", "SPIKE"};
+    static const QStringList zmrobo{"E6", "M6", "E7"};
+    QString icon;
+    QStringList labels;
+    for (const auto &entry : controllers) {
+        const auto id = entry.trimmed().toUpper();
+        QString label;
+        auto iconName = id.toLower();
+        if (lego.contains(id)) label = "LEGO " + id;
+        else if (zmrobo.contains(id)) label = "ZMROBO " + id;
+        else if (VexIQ::isController(id)) label = id=="IQ1" ? QStringLiteral("VEX IQ 1") : QStringLiteral("VEX IQ 2");
+        else if (id == "UNO" || id == "ARDUINO") {
+            label = id == "UNO" ? QStringLiteral("Arduino Uno") : QStringLiteral("Arduino");
+            iconName = "arduino";
+        }
+        if (label.isEmpty() || labels.contains(label)) continue;
+        if (icon.isEmpty()) icon = iconName;
+        labels.append(label);
+    }
+    return {icon, labels.join(" / ")};
+}
+
 static QMessageBox::StandardButton askSave(QWidget *parent, const QString &title, const QString &text) {
     QMessageBox box(QMessageBox::Question, title, text, QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, parent);
-    box.button(QMessageBox::Save)->setText("Сохранить");
-    box.button(QMessageBox::Discard)->setText("Не сохранять");
-    box.button(QMessageBox::Cancel)->setText("Отмена");
+    box.button(QMessageBox::Save)->setText(studio::Localization::text("Сохранить"));
+    box.button(QMessageBox::Discard)->setText(studio::Localization::text("Не сохранять"));
+    box.button(QMessageBox::Cancel)->setText(studio::Localization::text("Отмена"));
     box.setDefaultButton(QMessageBox::Save);
     return static_cast<QMessageBox::StandardButton>(box.exec());
 }
@@ -88,7 +185,7 @@ QString MainWindow::projectWorkspace() {
 }
 
 static QPushButton *button(const QString &text, QLayout *l, std::function<void()> fn) {
-    auto *b = new QPushButton(text);
+    auto *b = new QPushButton(studio::Localization::displayText(text));
     l->addWidget(b);
     QObject::connect(b, &QPushButton::clicked, b, std::move(fn));
     return b;
@@ -301,9 +398,9 @@ static void styleSimulationControls(QWidget *controls) {
     const bool light = Theme::isLight();
     const bool blue = Theme::isBlue();
     const auto accent = Theme::accent();
-    const auto accentHover = light ? (blue ? "#216e9e" : "#205e53") : (blue ? "#9dd7fb" : "#8ce5c9");
-    const QColor surface = light ? QColor(255, 255, 255, 240) : QColor(23, 37, 48, 217);
-    const QColor border(light ? "#bbc7d1" : "#657b88");
+    const auto accentHover = light ? (blue ? "#216e9e" : "#205e53") : (blue ? "#9dd7fb" : "#d5f498");
+    const QColor surface = light ? QColor(255, 255, 255, 240) : QColor(48, 48, 54, 217);
+    const QColor border(light ? "#bbc7d1" : "#54545e");
     const auto cssColor = [](const QColor &color, double opacity = 1) {
         return QStringLiteral("rgba(%1,%2,%3,%4)")
             .arg(color.red()).arg(color.green()).arg(color.blue()).arg(qRound(color.alpha() * opacity));
@@ -321,25 +418,25 @@ QPushButton#simulationStart:hover { background: %5; }
 QPushButton:focus { border-color: %4; }
 QPushButton:disabled { background: %6; border-color: %7; }
 QPushButton#simulationStart:disabled { background: %8; border-color: %8; }
-)CSS").arg(cssColor(surface), border.name(), light ? "#e0eaf0" : "#364b5b", accent.name(), accentHover,
+)CSS").arg(cssColor(surface), border.name(), light ? "#e0eaf0" : "#3b3b45", accent.name(), accentHover,
            cssColor(surface, .4), cssColor(border, .4), cssColor(accent, .4)));
     for (auto *control : controls->findChildren<QPushButton *>()) {
         const auto ink = control->objectName() == "simulationStart"
-            ? (light ? "#ffffff" : (blue ? "#122c3e" : "#102f26"))
-            : (light ? "#172b37" : "#edf8ff");
+            ? (light ? "#ffffff" : (blue ? "#122c3e" : "#1b1b1f"))
+            : (light ? "#172b37" : "#ececf0");
         control->setIcon(simulationControlIcon(control->objectName(), QColor(ink)));
     }
 }
 
-MainWindow::MainWindow(QWidget *p)
+MainWindow::MainWindow(QWidget *p, bool autoGuidedTours)
     : QMainWindow(p), m_world(new World(this)), m_canvas(new Canvas(m_world)),
       m_builder(new BuildManager(this)), m_server(new SimulationServer(m_world, this)),
       m_device(new EV3Connection(this)), m_python(new PythonRunner(m_world, this)),
-      m_zmDevice(new ZMROBOConnection(this)) {
+      m_zmDevice(new ZMROBOConnection(this)), m_autoGuidedTours(autoGuidedTours) {
     setWindowTitle("RoboMost");
     setWindowIcon(QIcon(":/icons/robomost.ico"));
     resize(1460, 940);
-    setMinimumSize(1120, 720);
+    setMinimumSize(560, 350);
     applyTheme();
 #if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
     connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged, this, [this] {
@@ -354,11 +451,11 @@ MainWindow::MainWindow(QWidget *p)
     navigation->setMovable(false);
     navigation->setFloatable(false);
     navigation->setContextMenuPolicy(Qt::PreventContextMenu);
-    auto *homeButton = new QPushButton("На главную", navigation);
+    auto *homeButton = new QPushButton(studio::Localization::text("На главную"), navigation);
     homeButton->setObjectName("workspaceHomeButton");
     navigation->addWidget(homeButton);
     const auto projectButton = [this, navigation](const QString &label, const char *name, void (MainWindow::*action)()) {
-        auto *control = new QPushButton(label, navigation);
+        auto *control = new QPushButton(Localization::displayText(label), navigation);
         control->setObjectName(name);
         control->setMinimumHeight(32);
         connect(control, &QPushButton::clicked, this, action);
@@ -371,23 +468,42 @@ MainWindow::MainWindow(QWidget *p)
     m_returnToArduinoNavigation = projectButton("В Arduino", "workspaceReturnToArduino",
                                                   &MainWindow::returnToArduinoFromModel);
     m_returnToArduinoNavigation->setVisible(false);
-    const auto modelControls = [](const char *name, QWidget *parent) {
-        auto *controls = new QWidget(parent);
-        controls->setObjectName(name);
-        auto *layout = new QHBoxLayout(controls);
-        layout->setContentsMargins(0, 0, 0, 0);
-        layout->setSpacing(5);
-        return controls;
-    };
-    auto *blockModelsTool = navigation->addWidget(modelControls("blockModelControls", navigation));
-    blockModelsTool->setObjectName("blockModelTools");
-    blockModelsTool->setVisible(false);
+    auto *modes = new QWidget(navigation);
+    modes->setObjectName("workspaceModeControls");
+    auto *modesLayout = new QHBoxLayout(modes);
+    modesLayout->setContentsMargins(0, 0, 0, 0);
+    modesLayout->setSpacing(5);
+    auto *codeMode = button("Код", modesLayout, [this] {
+        m_workspace->setCurrentWidget(m_codeWorkspace);
+        updateFileWorkspaceControls();
+    });
+    codeMode->setObjectName("workspaceCode");
+    codeMode->setCheckable(true);
+    m_sendTo2D = button("2D", modesLayout, [this] {
+        if (m_workspace->currentWidget() == m_codeWorkspace) transferCurrentProgram(false);
+        else open2D();
+        updateFileWorkspaceControls();
+    });
+    m_sendTo2D->setObjectName("workspace2D");
+    m_sendTo2D->setCheckable(true);
+    m_sendTo3D = button("3D", modesLayout, [this] {
+        if (m_workspace->currentWidget() == m_codeWorkspace) transferCurrentProgram(true);
+        else open3D();
+        updateFileWorkspaceControls();
+    });
+    m_sendTo3D->setObjectName("workspace3D");
+    m_sendTo3D->setCheckable(true);
+    auto *modesTool = navigation->addWidget(modes);
+    modesTool->setObjectName("workspaceModesTool");
+    modesTool->setVisible(false);
     addToolBar(Qt::TopToolBarArea, navigation);
     connect(homeButton, &QPushButton::clicked, this, &MainWindow::returnToHome);
     m_stack->addWidget(welcomePage());
     m_workspace = new QTabWidget;
+    m_workspace->tabBar()->hide();
     m_editors = new QTabWidget;
     m_editors->setTabsClosable(true);
+    m_editors->setTabBarAutoHide(true);
     m_editors->setDocumentMode(true);
     auto *assignment = new QWidget;
     assignment->setObjectName("codeToolbar");
@@ -423,8 +539,9 @@ MainWindow::MainWindow(QWidget *p)
     const auto tool = [assignment, assignmentLayout](const QString &name, const QString &hint, const QString &icon) {
         auto *control = new QToolButton(assignment);
         control->setObjectName(name);
-        control->setToolTip(hint);
-        control->setAccessibleName(hint);
+        const auto label = Localization::displayText(hint);
+        control->setToolTip(label);
+        control->setAccessibleName(label);
         control->setProperty("tool", icon);
         control->setIcon(drawingIcon(icon));
         control->setIconSize(QSize(24, 24));
@@ -440,26 +557,22 @@ MainWindow::MainWindow(QWidget *p)
         } else if (activePlatform() == "zmrobo") {
             runOnZMROBO();
         } else if (m_device->isConnected() && !m_device->uploadedProgramPath().isEmpty()) {
-            if (!m_device->startProgram(m_device->uploadedProgramPath()))
+            if (m_device->startProgram(m_device->uploadedProgramPath()))
+                log(Localization::text("Команда запуска отправлена"));
+            else
                 statusBar()->showMessage(m_device->lastError(), 6500);
         } else {
-            statusBar()->showMessage("Сначала загрузи программу на робота.", 6000);
+            statusBar()->showMessage(studio::Localization::text("Сначала загрузи программу на робота."), 6000);
         }
     });
     m_stopRobotButton = tool("codeStopRobot", "Остановить программу", "programStop");
     connect(m_stopRobotButton, &QToolButton::clicked, this, [this] {
         if (editingSpike()) m_spikeDevice->request("stop");
-        else if (activePlatform() == "zmrobo") m_zmDevice->stopProgram();
+        else if (activePlatform() == "zmrobo") stopOnZMROBO();
         else m_device->stopProgram();
     });
     m_uploadRobotButton = tool("codeUploadRobot", "Загрузить на робота", "programUpload");
     connect(m_uploadRobotButton, &QToolButton::clicked, this, &MainWindow::upload);
-    auto *codeModels = modelControls("codeModelControls", assignment);
-    m_sendTo2D = button("2D", codeModels->layout(), [this] { transferCurrentProgram(false); });
-    m_sendTo2D->setObjectName("transferProgramTo2D");
-    m_sendTo3D = button("3D", codeModels->layout(), [this] { transferCurrentProgram(true); });
-    m_sendTo3D->setObjectName("transferProgramTo3D");
-    assignmentLayout->addWidget(codeModels);
     m_programMemoryButton = button("Ячейки памяти", assignmentLayout, [this] { configureProgramMemory(); });
     m_programMemoryButton->setObjectName("programMemoryButton");
     m_programMemoryButton->hide();
@@ -474,13 +587,14 @@ MainWindow::MainWindow(QWidget *p)
     codeLayout->addWidget(assignment);
     codeLayout->addWidget(m_editors, 1);
     m_codeWorkspace->addWidget(m_textCodePage);
-    m_workspace->addTab(m_codeWorkspace, "Код");
+    m_workspace->addTab(m_codeWorkspace, studio::Localization::text("Код"));
     m_workspace->addTab(simulationPage(), "2D");
     m_blocks = new BlocksEditor;
     m_blocks->setActive(false);
     m_blocks->setObjectName("blocksEditor");
     m_codeWorkspace->addWidget(m_blocks);
     m_simulation3D = new Simulation3DPage;
+    connect(m_simulation3D, &Simulation3DPage::frontendReady, this, &MainWindow::scheduleGuidedTour);
     m_simulation3D->setLightTheme(Theme::isLight(), Theme::isBlue());
     const int simulation3DTab = m_workspace->addTab(m_simulation3D, "3D");
     if (!InstalledComponents::available(InstalledComponents::Component::Simulation3D)) {
@@ -502,6 +616,34 @@ MainWindow::MainWindow(QWidget *p)
     connect(m_simulation3D, &Simulation3DPage::adoptProgramFileRequested, this,
             [this](const QString &path, QString *target) { *target = adoptProgramFile(path); });
     connect(m_simulation3D, &Simulation3DPage::openEditorRequested, this, &MainWindow::open3DProgram);
+    connect(m_simulation3D, &Simulation3DPage::robotDevicesRequested, this, [this](const QString &robotId, const QString &device) {
+        auto robot = m_simulation3D->portsRobotConfiguration(robotId);
+        if (robot.isEmpty()) return;
+        const auto controller = robot.value("controller").toString();
+        const bool vex = VexIQ::matches(robot), zm = ZMRobotData::isZM(robot);
+        const auto part = device.section(':', 1);
+        if (device.startsWith("sensor:") && part.toInt() > 0) {
+            robot["portMapSelection"] = vex ? "smart:" + part : controller == "SPIKE"
+                ? "smart:" + QString(QChar('A' + part.toInt() - 1)) : zm ? "input:P" + part : "input:" + part;
+        } else if (device.startsWith("drive:")) {
+            const int index = part.toInt();
+            const auto mapped = robot.value("driveMotorPorts").toArray();
+            const auto value = index < mapped.size() ? mapped.at(index) : robot.value(index == 0 ? "leftPort" : "rightPort");
+            const auto label = value.toString();
+            const int port = vex && label.size() == 1 ? label.front().unicode() - 'A' + 1
+                                                       : ZMRobotData::motorIndex(value) + 1;
+            if (port > 0) robot["portMapSelection"] = vex ? "smart:" + QString::number(port)
+                : zm ? "motor:M" + QString::number(port) : "motor:" + QString(QChar('A' + port - 1));
+        } else if (vex && device.startsWith("joint:")) {
+            const int port = robot.value("vexMechanismPorts").toObject().value(part == "lift" ? "lift" : "grip").toInt();
+            if (port > 0) robot["portMapSelection"] = "smart:" + QString::number(port);
+        }
+        const auto apply = [this, robotId](const QJsonObject &configuration) {
+            return m_simulation3D->applyRobotDevices(robotId, {}, configuration, this);
+        };
+        if (VexIQ::matches(robot)) editVexPorts(robot, nullptr, apply);
+        else editPortDevices(robot, nullptr, nullptr, apply);
+    });
     connect(m_simulation3D, &Simulation3DPage::blocksBufferRequested, this,
             [this](const QString &path, QJsonValue *buffer) {
         const auto full = QFileInfo(path).absoluteFilePath();
@@ -514,6 +656,7 @@ MainWindow::MainWindow(QWidget *p)
             break;
         }
     });
+    connect(m_simulation3D, &Simulation3DPage::vexBlocksRequested, this, &MainWindow::compileVexSceneBlocks);
     connect(m_simulation3D, &Simulation3DPage::editorBufferRequested, this,
             [this](const QString &path, QJsonValue *buffer) {
         const auto full = QFileInfo(path).absoluteFilePath();
@@ -587,6 +730,7 @@ MainWindow::MainWindow(QWidget *p)
         syncWorkspaceLanguage();
         refreshPlatformCommands();
         updateWorkspaceVisibility();
+        updateFileWorkspaceControls();
     });
     updateWorkspaceVisibility();
     connect(m_editors, &QTabWidget::currentChanged, this, [this](int) {
@@ -621,6 +765,16 @@ MainWindow::MainWindow(QWidget *p)
     connect(m_blocks, &BlocksEditor::compileRequested, this, [this](const QString &code) {
         const auto action = m_pendingBlocksAction;
         m_pendingBlocksAction.clear();
+        if (action.isEmpty() && !robotBlocksPageActive()) return;
+        if (action.isEmpty() && VexIQ::isController(m_blocks->project().value("controller").toString())) { buildVex(false, m_blocks); return; }
+        if (action.isEmpty() && activeE6Visual() == m_blocks && QStringList{"c", "cpp"}.contains(m_blocks->project().value("codeLanguage").toString())) {
+            buildE6C(false, m_blocks);
+            return;
+        }
+        if (action.isEmpty() && activeZMROBODiagram() == m_blocks) {
+            processZMROBODiagram(m_blocks, ZMROBODiagramAction::Check, code);
+            return;
+        }
         if (!prepareBlocksSource(code)) return;
         QScopedValueRollback<bool> dispatch(m_dispatchingBlocks, true);
         if (action == "simulation") runSimulation();
@@ -630,11 +784,26 @@ MainWindow::MainWindow(QWidget *p)
         else buildBrick(false);
     });
     connect(m_blocks, &BlocksEditor::uploadRequested, this, [this](const QString &code) {
+        if (!robotBlocksPageActive()) return;
         m_pendingBlocksAction.clear();
+        if (VexIQ::isController(m_blocks->project().value("controller").toString())) { buildVex(true, m_blocks); return; }
+        if (activeE6Visual() == m_blocks && e6VisualUploadLanguage() != "python") {
+            buildE6C(true, m_blocks);
+            return;
+        }
+        if (activeZMROBODiagram() == m_blocks) {
+            processZMROBODiagram(m_blocks, ZMROBODiagramAction::Upload, code);
+            return;
+        }
+        if (activeEv3Visual() == m_blocks && ev3VisualUploadLanguage() != "cpp") {
+            uploadEv3Visual(m_blocks);
+            return;
+        }
         if (!prepareBlocksSource(code)) return;
         QScopedValueRollback<bool> dispatch(m_dispatchingBlocks, true);
         buildBrick(true);
     });
+    connect(m_blocks, &BlocksEditor::ev3UploadMenuRequested, this, &MainWindow::showEv3VisualUploadMenu);
     connect(m_blocks, &BlocksEditor::open2DRequested, this, [this](const QString &) {
         if (!m_preparingImportedBlocks) transferCurrentProgram(false);
     });
@@ -645,7 +814,7 @@ MainWindow::MainWindow(QWidget *p)
         runSimulation();
     });
     connect(m_blocks, &BlocksEditor::connectDeviceRequested, this, &MainWindow::connectDevice);
-    connect(m_blocks, &BlocksEditor::stopRequested, this, &MainWindow::stop);
+    connect(m_blocks, &BlocksEditor::stopRequested, this, &MainWindow::stopSimulationByUser);
     connect(m_blocks, &BlocksEditor::themeToggleRequested, this, [this] { setTheme(!Theme::isLight()); });
     connect(m_blocks, &BlocksEditor::errorOccurred, this, [this](const QString &error) {
         if (!m_blocks->isActive() || !VisualProgram::isVisual(m_kind)) return;
@@ -658,7 +827,8 @@ MainWindow::MainWindow(QWidget *p)
     connect(m_blocks, &BlocksEditor::fileActionRequested, this, [this](const QString &action) {
         const bool diagram = VisualProgram::kind(m_blocks->project()) == "diagram";
         if (action == "new" && diagram)
-            createDiagramFile(BlocksEditor::emptyDiagram(m_blocks->project().value("controller").toString()), "Новая блок-схема.rmdiagram");
+            createDiagramFile(BlocksEditor::emptyDiagram(m_blocks->project().value("controller").toString(),
+                                                        m_blocks->project().value("spikeProfile").toString()), "Новая блок-схема.rmdiagram");
         else if (action == "new") newProject();
         else if (action == "open" && diagram) openStandaloneProgramDialog();
         else if (action == "open") openProjectDialog();
@@ -675,9 +845,11 @@ MainWindow::MainWindow(QWidget *p)
         }
         else if (action == "spikeStop" && editingSpike() && m_spikeDevice->connected()) m_spikeDevice->request("stop");
         else if (action == "exportCpp" || action == "exportPython" || action.compare("exportNXC", Qt::CaseInsensitive) == 0) {
-            const bool python = activeLanguage() == "python";
-            const auto ext = python ? QString(".py") : activeLanguage() == "nxc" ? QString(".nxc") : QString(".cpp");
-            const auto language = python ? QString("Python") : activeLanguage() == "nxc" ? QString("NXC") : QString("C++");
+            const auto native = activeE6Visual() == m_blocks ? m_blocks->project().value("codeLanguage").toString() : QString();
+            const bool nativeZm = native == "c" || native == "cpp";
+            const bool python = !nativeZm && activeLanguage() == "python";
+            const auto ext = nativeZm ? "." + native : python ? QString(".py") : activeLanguage() == "nxc" ? QString(".nxc") : QString(".cpp");
+            const auto language = native == "c" ? QString("C") : python ? QString("Python") : activeLanguage() == "nxc" ? QString("NXC") : QString("C++");
             const auto title = "Экспорт " + language;
             QString error;
             if (!m_blocks->flush(&error) || !m_blocks->errors().isEmpty()) {
@@ -685,13 +857,17 @@ MainWindow::MainWindow(QWidget *p)
                 QMessageBox::warning(this, title, error);
                 return;
             }
-            if (m_blocks->cppSource().trimmed().isEmpty()) return;
-            auto path = QFileDialog::getSaveFileName(this, "Экспорт программы " + language,
-                UserPaths::programSuggestion("program" + ext), python ? "Python (*.py)" : activeLanguage() == "nxc" ? "NXC (*.nxc)" : "C++ (*.cpp)");
+            const auto exported = nativeZm ? m_blocks->e6CSource(&error) : m_blocks->cppSource();
+            if (!error.isEmpty()) { QMessageBox::warning(this, title, error); return; }
+            if (exported.trimmed().isEmpty()) return;
+            const auto suggested = python && diagram && activeZMROBODiagram() == m_blocks
+                ? zmroboDiagramProgramName(activeProgramPath()) : "program" + ext;
+            auto path = QFileDialog::getSaveFileName(this, studio::Localization::text("Экспорт программы ") + language,
+                UserPaths::programSuggestion(suggested), native == "c" ? "C (*.c)" : python ? "Python (*.py)" : activeLanguage() == "nxc" ? "NXC (*.nxc)" : "C++ (*.cpp)");
             if (path.isEmpty()) return;
             if (!path.endsWith(ext, Qt::CaseInsensitive)) path += ext;
             QSaveFile output(path);
-            const auto bytes = m_blocks->cppSource().toUtf8();
+            const auto bytes = exported.toUtf8();
             if (!output.open(QIODevice::WriteOnly) || output.write(bytes) != bytes.size() || !output.commit())
                 QMessageBox::warning(this, title, output.errorString());
             else UserPaths::rememberProgramFile(path);
@@ -699,17 +875,40 @@ MainWindow::MainWindow(QWidget *p)
     });
     m_blocks->setDarkTheme(!Theme::isLight(), Theme::isBlue());
     connect(m_python, &PythonRunner::output, this, [this](int id, const QString &text) { log(QString("[%1 %2] ").arg(ControllerProfile::title(m_world->robotConfig(id))).arg(id + 1) + text); });
-    connect(m_python, &PythonRunner::errorOccurred, this, [this](int id, const QString &text) { log(QString("[%1 %2] ").arg(ControllerProfile::title(m_world->robotConfig(id))).arg(id + 1) + text); });
-    connect(m_python, &PythonRunner::finished, this, [this](int, bool) { programFinished(); });
+    connect(m_python, &PythonRunner::errorOccurred, this, [this](int id, const QString &text) {
+        const auto report=m_python->property("nativeReport").toJsonObject();
+        if(!report.isEmpty()){
+            const auto path=report["path"].toString();
+            const auto summary=NativeReport::show(this,report,[this,path](int n,const QString &reason){
+                for(auto *code:findChildren<CodeEditor*>()){
+                    if(code->property("path").toString()!=path)continue;
+                    m_workspace->setCurrentWidget(m_codeWorkspace);
+                    m_codeWorkspace->setCurrentWidget(m_textCodePage);
+                    m_editors->setCurrentWidget(code);
+                    code->setDiagnostic(n,reason);
+                    code->goToLine(n);
+                    break;
+                }
+            });
+            log(summary);
+            showSimulationError(summary.section('\n',0,0));
+            return;
+        }
+        log(QString("[%1 %2] ").arg(ControllerProfile::title(m_world->robotConfig(id))).arg(id + 1) + text);
+        showSimulationError(text);
+    });
+    connect(m_python, &PythonRunner::finished, this, [this](int, bool success) {
+        if (!success) showSimulationError(tr("Ошибка выполнения Python. Подробности во вкладке «Вывод»."));
+        programFinished();
+    });
     connect(m_python, &PythonRunner::variablesChanged, this, [this](int id, const QJsonObject &values) {
         for (auto it = values.begin(); it != values.end(); ++it) {
             const auto value = it.value(); const auto text = value.isString() ? value.toString() : value.isObject() ? QString::fromUtf8(QJsonDocument(value.toObject()).toJson(QJsonDocument::Compact)) : value.isArray() ? QString::fromUtf8(QJsonDocument(value.toArray()).toJson(QJsonDocument::Compact)) : value.isDouble() ? QString::number(value.toDouble(), 'g', 14) : value.toBool() ? QString("True") : QString("False");
             m_world->command(id, "watch", {it.key(), text});
         }
     });
-    connect(m_python, &PythonRunner::displayChanged, this, [this](int id, const QString &row, const QString &text) { m_world->command(id, "screen_text", {"0", row, text}); });
     m_timeLabel = new QLabel("0.00 s");
-    m_stateLabel = new QLabel("Готово");
+    m_stateLabel = new QLabel(studio::Localization::text("Готово"));
     statusBar()->addWidget(m_stateLabel, 1);
     statusBar()->addPermanentWidget(m_timeLabel);
     m_graph = new GraphWidget; // owned by graph dialog on demand; delete in destructor
@@ -738,9 +937,9 @@ MainWindow::MainWindow(QWidget *p)
     });
     connect(m_builder, &BuildManager::output, this, [this](const QString &text) {
         log(text);
-        QRegularExpression gcc("([^\\n]+\\.(?:cpp|cc|cxx)):(\\d+):(\\d+): (?:fatal )?error: ([^\\n]+)");
+        QRegularExpression gcc("([^\\n]+\\.(?:cpp|cc|cxx|c|py|bas|sb|bp)):(\\d+):(\\d+): (?:fatal )?error: ([^\\n]+)", QRegularExpression::CaseInsensitiveOption);
         QRegularExpression msvc(
-            "([^\\n]+\\.(?:cpp|cc|cxx))\\((\\d+)(?:,\\d+)?\\): (?:fatal )?error[^:]*: ([^\\n]+)");
+            "([^\\n]+\\.(?:cpp|cc|cxx|c|py|bas|sb|bp))\\((\\d+)(?:,\\d+)?\\): (?:fatal )?error[^:]*: ([^\\n]+)", QRegularExpression::CaseInsensitiveOption);
         auto match = gcc.match(text);
         bool isGcc = match.hasMatch();
         if (!isGcc)
@@ -764,35 +963,44 @@ MainWindow::MainWindow(QWidget *p)
     connect(m_builder, &BuildManager::finished, this,
             [this](bool success, const QString &binary, BuildManager::Target target) {
                 if (!success) {
+                    m_pythonBrickProjectName.clear();
+                    m_visualBrickProjectName.clear();
+                    if (m_runAfterBuild) showSimulationError(tr("Ошибка сборки. Подробности во вкладке «Вывод»."));
                     m_uploadAfterBrickBuild = false;
                     m_buildQueue.clear();
                     m_runAfterBuild = false;
                     m_stateLabel->setText(target == BuildManager::Brick && m_armSetupDialog &&
                                                   m_armSetupDialog->isVisible()
-                                              ? "Настрой компилятор для EV3"
-                                              : "Ошибка сборки");
+                                              ? studio::Localization::text("Настрой компилятор для EV3")
+                                              : studio::Localization::text("Ошибка сборки"));
                     syncWorkspaceLanguage();
                     return;
                 }
                 syncWorkspaceLanguage();
-                log("Сборка завершена: " + binary + "\n");
+                log(studio::Localization::text("Сборка завершена: ") + binary + "\n");
                 if (target == BuildManager::Brick) {
                     m_lastArmSetupReason.clear();
                     m_pendingBrick = binary;
-                    m_stateLabel->setText("Программа для EV3 собрана");
-                    const bool uploadAfterBuild = m_uploadAfterBrickBuild;
-                    m_uploadAfterBrickBuild = false;
+                    m_stateLabel->setText(studio::Localization::text("Программа для EV3 собрана"));
+                    const bool uploadAfterBuild = std::exchange(m_uploadAfterBrickBuild, false);
+                    const auto pythonName = std::exchange(m_pythonBrickProjectName, QString{});
+                    const auto visualName = std::exchange(m_visualBrickProjectName, QString{});
+                    if (!pythonName.isEmpty() &&
+                        !saveEv3Vm(EV3Connection::nativeLauncherForProject(pythonName),
+                                   QFileInfo(binary).dir().filePath("program.rbf")))
+                        return;
                     if (!uploadAfterBuild) {
-                        log("Проверка завершена. Программа собрана без загрузки на EV3.\n");
+                        log(studio::Localization::text("Проверка завершена. Программа собрана без загрузки на EV3.\n"));
                         return;
                     }
-                    const auto name = QFileInfo(m_projectPath.isEmpty() ? m_entry : m_projectPath).completeBaseName();
+                    const auto name = !visualName.isEmpty() ? visualName : pythonName.isEmpty()
+                        ? QFileInfo(m_projectPath.isEmpty() ? m_entry : m_projectPath).completeBaseName() : pythonName;
                     continueWithEv3([this, binary, name] {
                         QApplication::setOverrideCursor(Qt::WaitCursor);
                         const bool ok = deployProgram(binary, name);
                         QApplication::restoreOverrideCursor();
                         if (ok)
-                            m_stateLabel->setText("Программа загружена на EV3");
+                            m_stateLabel->setText(studio::Localization::text("Программа загружена на EV3"));
                     });
                     return;
                 }
@@ -819,42 +1027,93 @@ MainWindow::MainWindow(QWidget *p)
     });
     connect(m_device, &EV3Connection::log, this, &MainWindow::log);
     connect(m_device, &EV3Connection::connectionChanged, this, [this](bool on) {
-        m_stateLabel->setText(on ? "EV3 подключён: " + m_device->name() : "EV3 отключён");
+        m_stateLabel->setText(on ? studio::Localization::text("EV3 подключён: ") + m_device->name() : studio::Localization::text("EV3 отключён"));
         if (activePlatform() != "zmrobo" && !editingSpike()) m_blocks->setDeviceConnected(on, on ? m_device->name() : QString());
         refreshHardwareControls();
     });
     connect(m_zmDevice, &ZMROBOConnection::output, this, &MainWindow::log);
-    connect(m_zmDevice, &ZMROBOConnection::errorOccurred, this, [this](const QString &error) { log(error); statusBar()->showMessage(error, 9000); m_zmPendingUpload.clear(); m_zmPendingSource.clear(); m_zmPendingPlay = false; });
+    connect(m_zmDevice, &ZMROBOConnection::errorOccurred, this, [this](const QString &error) {
+        log(error);
+        statusBar()->showMessage(error, 9000);
+    });
     connect(m_zmDevice, &ZMROBOConnection::connectedChanged, this, [this](bool on, const QString &name) {
         if (activePlatform() == "zmrobo") m_blocks->setDeviceConnected(on, name);
-        m_stateLabel->setText(on ? "ZMROBO подключён: " + name : "ZMROBO отключён");
+        m_stateLabel->setText(on ? studio::Localization::text("ZMROBO подключён: ") + name : studio::Localization::text("ZMROBO отключён"));
         refreshHardwareControls();
-        if (on && !m_zmPendingUpload.isEmpty()) QTimer::singleShot(0, this, &MainWindow::connectZMROBO);
     });
-    connect(m_zmDevice, &ZMROBOConnection::operationFinished, this, [this] { refreshHardwareControls(); });
+    connect(m_zmDevice, &ZMROBOConnection::operationFinished, this, [this](const QString &action, bool ok) {
+        refreshHardwareControls();
+        if (action != m_zmPendingProgram.connectAction || m_zmPendingProgram.path.isEmpty()) return;
+        if (!ok) { m_zmPendingProgram = {}; return; }
+        QTimer::singleShot(0, this, [this, action] {
+            if (m_zmPendingProgram.connectAction == action) sendPendingZMROBOProgram();
+        });
+    });
     connect(m_zmDevice, &ZMROBOConnection::uploadFinished, this, [this](bool ok) {
         if (ok) showUploadToast();
     });
     connect(m_server, &SimulationServer::log, this, &MainWindow::log);
     initializeSpikeConnection();
     if (!m_server->listen())
-        log("Не удалось открыть локальный канал симулятора.\n");
+        log(studio::Localization::text("Не удалось открыть локальный канал симулятора.\n"));
     m_timer.setTimerType(Qt::PreciseTimer);
     m_timer.setInterval(PlanarSimulationTiming::nominalStepMs);
-    connect(&m_timer, &QTimer::timeout, this, [this] {
+    const auto advancePlanar = [this] {
         const int multiplier = m_running && m_unoProcesses.isEmpty() ? int(m_factor) : 1;
-        const int interval = PlanarSimulationTiming::wallIntervalMs(multiplier);
+        const bool pythonDrivesWorld = m_running && m_processes.isEmpty() && m_unoProcesses.isEmpty() &&
+                                       m_python->runningOnlyZmrobo(true);
+        const bool synchronized = pythonDrivesWorld && m_python->runningOnlyZmrobo();
+        const bool alignWaits = synchronized || (pythonDrivesWorld && multiplier == 1);
+        const int interval = PlanarSimulationTiming::wallIntervalMs(multiplier, pythonDrivesWorld);
         if (m_timer.interval() != interval)
             m_timer.setInterval(interval);
+        if (!alignWaits)
+            m_shortWaitCarry = 0;
         if (!m_running || m_unoFrameClock)
             return;
         const auto elapsed = m_clock.nsecsElapsed();
         m_clock.restart();
-        m_world->step(PlanarSimulationTiming::advanceSeconds(elapsed, multiplier));
-    });
-    m_timer.start();
+        double step = PlanarSimulationTiming::advanceSeconds(elapsed, multiplier);
+        if (synchronized) {
+            step = PlanarSimulationTiming::synchronizedStep(*m_python, elapsed, multiplier, m_shortWaitCarry);
+            if (step <= 0.) return;
+        } else if (alignWaits) {
+            m_shortWaitCarry = std::max(0., m_shortWaitCarry);
+            const double budget = std::min(step + m_shortWaitCarry, PlanarSimulationTiming::maximumStepSeconds);
+            step = m_python->stepBeforeWait(budget, synchronized);
+            m_shortWaitCarry = std::min(budget - step, PlanarSimulationTiming::maximumShortWaitCarrySeconds);
+        }
+        // A late UI tick can cover several short deadlines. Execute each
+        // separately so the controller reads sensors between physics steps.
+        for(int count=0;step>0 && count<16;++count) {
+            m_world->step(step);
+            if (m_world->relayRestartRequired()) {
+                stop();
+                launchPrograms();
+                break;
+            }
+            if (m_world->relayAttemptFinished()) {
+                stop();
+                updateMonitor();
+                break;
+            }
+            if (!synchronized || !m_running || count==15 || !(m_shortWaitCarry >= .000999)) break;
+            step=PlanarSimulationTiming::synchronizedStep(*m_python,0,multiplier,m_shortWaitCarry);
+        }
+    };
+    connect(&m_timer, &QTimer::timeout, this, advancePlanar);
+    // Queue this outside receive(): a relay restart can destroy the current worker.
+    connect(m_python, &PythonRunner::scanReady, this, [this, advancePlanar] {
+        if (m_running && m_processes.isEmpty() && m_unoProcesses.isEmpty() && m_python->runningOnlyZmrobo())
+            advancePlanar();
+    }, Qt::QueuedConnection);
     m_monitorTimer.setInterval(100);
-    connect(&m_monitorTimer, &QTimer::timeout, this, &MainWindow::updateMonitor);
+    connect(&m_monitorTimer, &QTimer::timeout, this, [this] {
+        // Keep recording active simulations even when their tab is hidden. In
+        // all other cases, only sample the world while its page is on screen.
+        if (m_running || (m_workspace->currentIndex() == 1 && m_workspace->isVisible() && !isMinimized()))
+            updateMonitor();
+    });
     m_monitorTimer.start();
     m_loading = true;
     auto initialScene = World::defaultScene("empty");
@@ -871,6 +1130,7 @@ MainWindow::MainWindow(QWidget *p)
 }
 
 MainWindow::~MainWindow() {
+    stopGuidedTour();
     disconnect(m_runAction, &QAction::changed, this, &MainWindow::refreshSimulationControls);
     disconnect(m_stopAction, &QAction::changed, this, &MainWindow::refreshSimulationControls);
     stop();
@@ -904,6 +1164,9 @@ void MainWindow::applyTheme() {
             control->setIcon(drawingIcon(control->property("drawingHistory").toString()));
     if (auto *controls = findChild<QWidget *>("simulationRunControls"))
         styleSimulationControls(controls);
+    if (m_simulationErrorLabel)
+        m_simulationErrorLabel->setStyleSheet(Theme::isLight() ? "color:#982823; padding:4px;"
+                                                             : "color:#ffaaa3; padding:4px;");
     for (auto *label : findChildren<QLabel *>())
         if (label->property("homeIcon").isValid())
             label->setPixmap(style()->standardIcon(QStyle::StandardPixmap(label->property("homeIcon").toInt()))
@@ -938,7 +1201,7 @@ void MainWindow::setTheme(bool light) {
 void MainWindow::addAppearanceMenus(QMenu *parent, bool mainMenu) {
     const auto addChoice = [this, mainMenu](QMenu *menu, QActionGroup *group, const QString &label, const char *name,
                                            const char *property, int value, bool selected, auto update) {
-        auto *action = menu->addAction(label);
+        auto *action = menu->addAction(Localization::displayText(label));
         if (mainMenu) action->setObjectName(name);
         action->setProperty(property, value);
         action->setCheckable(true);
@@ -947,7 +1210,24 @@ void MainWindow::addAppearanceMenus(QMenu *parent, bool mainMenu) {
         connect(action, &QAction::triggered, this, [this, update] { update(); applyTheme(); });
     };
 
-    auto *modes = parent->addMenu("Тема");
+    auto *languageMenu = parent->addMenu(Localization::text("Язык интерфейса"));
+    auto *languages = new QActionGroup(languageMenu);
+    const auto preferred = QSettings().value(QStringLiteral("ui/language"), Localization::language()).toString();
+    for (const auto &choice : Localization::availableLanguages()) {
+        auto *action = languageMenu->addAction(choice.second);
+        languages->addAction(action);
+        action->setCheckable(true);
+        action->setChecked(choice.first == preferred);
+        connect(action, &QAction::triggered, this, [this, code = choice.first] {
+            QSettings().setValue(QStringLiteral("ui/language"), code);
+            if (code != Localization::language()) {
+                QMessageBox::information(this, Localization::text("Язык интерфейса"),
+                    Localization::text("Язык изменится при следующем запуске RoboMost."));
+            }
+        });
+    }
+
+    auto *modes = parent->addMenu(studio::Localization::text("Тема"));
     auto *modeGroup = new QActionGroup(modes);
     const auto mode = Theme::mode();
     for (const auto &[value, label, name] : {
@@ -958,11 +1238,11 @@ void MainWindow::addAppearanceMenus(QMenu *parent, bool mainMenu) {
                   [value] { Theme::setMode(value); });
     }
 
-    auto *colors = parent->addMenu("Цвет оформления");
+    auto *colors = parent->addMenu(studio::Localization::text("Цвет оформления"));
     auto *accentGroup = new QActionGroup(colors);
     const auto accent = Theme::accentPreference();
     for (const auto &[value, label, name] : {
-             std::make_tuple(Theme::Accent::Green, "Зелёный", "themeGreen"),
+             std::make_tuple(Theme::Accent::Green, "Лаймовый", "themeGreen"),
              std::make_tuple(Theme::Accent::Blue, "Синий", "themeBlue")}) {
         addChoice(colors, accentGroup, QString::fromUtf8(label), name, "appearanceAccent", int(value), value == accent,
                   [value] { Theme::setAccent(value); });
@@ -986,19 +1266,30 @@ void MainWindow::refreshHardwareControls() {
     const bool installed = InstalledComponents::available(component);
     const bool ev3 = profile == "EV3";
     const bool spike = profile == "SPIKE";
-    const bool hasProgram = !activeProgramPath().isEmpty();
-    const bool connected = zm ? m_zmDevice->isConnected() : spike ? m_spikeDevice->connected() : ev3 && m_device->isConnected();
+    const bool vex = VexIQ::isController(profile);
+    const auto activeProgram = activeProgramPath();
+    const auto filename = activeZMROBODiagram() ? zmroboDiagramProgramName(activeProgram)
+                                                : QFileInfo(activeProgram).fileName();
+    const bool hasProgram = !filename.isEmpty();
+    const auto vexName = profile == "IQ2" ? vexConnectionName() : QString();
+    const bool connected = vex ? !vexName.isEmpty() : zm ? m_zmDevice->isConnected() :
+        spike ? m_spikeDevice->connected() : ev3 && m_device->isConnected();
     const bool ready = installed && !buildBusy() && (!zm || !m_zmDevice->busy()) && (!spike || !m_spikeDevice->busy());
     m_connectRobotButton->setVisible(hasProgram && activeLanguage() != "ino");
     m_connectRobotButton->setEnabled(ready);
-    const auto deviceName = zm ? m_zmDevice->name() : spike ? m_spikeDevice->state()["name"].toString() : m_device->name();
-    m_connectRobotButton->setText(connected ? deviceName : QStringLiteral("Подключить"));
+    const auto deviceName = vex ? vexName : zm ? m_zmDevice->name() : spike ? m_spikeDevice->state()["name"].toString() : m_device->name();
+    QString connectionLabel = connected ? deviceName : Localization::text("Подключить");
+    if (zm && connected) {
+        if (m_zmDevice->transport() == ZMROBOConnection::USBStorage) connectionLabel = Localization::text("Загрузка программы");
+        else if (m_zmDevice->transport() == ZMROBOConnection::USBSerial) connectionLabel = Localization::text("Отладка по USB");
+    }
+    m_connectRobotButton->setText(connectionLabel);
     if (m_blocks) m_blocks->setDeviceConnected(connected, deviceName);
     if (auto *diagram = qobject_cast<BlocksEditor *>(m_editors->currentWidget());
         diagram && VisualProgram::kind(diagram->project()) == "diagram")
         diagram->setDeviceConnected(connected, deviceName);
     m_connectRobotButton->setToolTip(!installed ? InstalledComponents::unavailableReason(component) :
-        connected ? QStringLiteral("Робот подключён") : QStringLiteral("Подключить робота"));
+        connected ? studio::Localization::text("Робот подключён · ") + deviceName : studio::Localization::text("Подключить робота"));
     QPixmap indicator(12, 12);
     indicator.fill(Qt::transparent);
     QPainter painter(&indicator);
@@ -1009,9 +1300,29 @@ void MainWindow::refreshHardwareControls() {
     painter.end();
     m_connectRobotButton->setIcon(QIcon(indicator));
     m_startRobotButton->setEnabled(hasProgram && ready && (zm || spike || (ev3 && connected)));
-    m_stopRobotButton->setEnabled(ready && connected &&
+    const bool nativeZM = zm && (activeLanguage() == "c" || activeLanguage() == "cpp");
+    m_startRobotButton->setToolTip(!nativeZM ? studio::Localization::text("Запустить программу") :
+        profile == "E6" && !activeDiagramEditor() && !activeE6Visual() ?
+        studio::Localization::text("Запустить C/C++ на E6 через отладчик Python. Для .bin используй F6 и меню контроллера.") :
+        studio::Localization::text("Загрузи файл .bin клавишей F6 и запусти его из меню контроллера."));
+    m_stopRobotButton->setEnabled(ready && connected && !vex &&
                                  (!zm || m_zmDevice->transport() != ZMROBOConnection::USBStorage));
-    m_uploadRobotButton->setEnabled(hasProgram && ready && m_uploadAction && m_uploadAction->isEnabled());
+    const auto *visual = activeEv3Visual();
+    const auto *e6Visual = activeE6Visual();
+    const bool visualUpload = (e6Visual && e6Visual->isReady() && ready && e6VisualUploadLanguage() != "python") ||
+        (visual && visual->isReady() && ready &&
+        (ev3VisualUploadLanguage() != "cpp" || (m_uploadAction && m_uploadAction->isEnabled())));
+    m_uploadRobotButton->setEnabled(visualUpload || (hasProgram && ready && m_uploadAction && m_uploadAction->isEnabled()));
+    auto *menu = profile == "IQ2" ? vexUploadMenu() : visual ? ev3VisualUploadMenu() : e6Visual ? e6VisualUploadMenu() : nullptr;
+    m_uploadRobotButton->setMenu(menu);
+    m_uploadRobotButton->setPopupMode(menu ? QToolButton::MenuButtonPopup : QToolButton::DelayedPopup);
+    m_uploadRobotButton->setFixedWidth(menu ? 56 : 42);
+    const auto uploadLabel = profile == "IQ1" ? Localization::text("Экспорт в VEXcode IQ") : hasProgram ? Localization::text("Загрузить «%1»").arg(filename)
+                                        : Localization::text("Загрузить на робота");
+    m_uploadRobotButton->setAccessibleName(uploadLabel);
+    const auto language = visual ? QStringLiteral(" · ") + EV3VisualCode::languageName(ev3VisualUploadLanguage())
+        : e6Visual ? (e6VisualUploadLanguage() == "cpp" ? QStringLiteral(" · C++") : e6VisualUploadLanguage() != "python" ? QStringLiteral(" · C") : QStringLiteral(" · Python")) : QString();
+    m_uploadRobotButton->setToolTip(uploadLabel + language + QStringLiteral(" · F6"));
 }
 
 void MainWindow::refreshSimulationControls() {
@@ -1031,14 +1342,43 @@ void MainWindow::refreshSimulationControls() {
     stopControl->setEnabled(m_stopAction && m_stopAction->isEnabled() && busy);
 }
 
+void MainWindow::showSimulationError(const QString &details) {
+    if (!m_simulationErrorLabel || !m_simulationErrorLabel->text().isEmpty()) return;
+    const auto lines = details.split('\n', Qt::SkipEmptyParts);
+    QString summary = lines.isEmpty() ? QString() : lines.constLast().trimmed();
+    static const QRegularExpression exception(QStringLiteral("^\\s*(?:[\\w.]*Error|[\\w.]*Exception):"));
+    for (auto line = lines.crbegin(); line != lines.crend(); ++line) {
+        if (exception.match(*line).hasMatch()) {
+            summary = line->trimmed();
+            break;
+        }
+    }
+    if (summary.isEmpty()) summary = tr("Ошибка выполнения программы.");
+    if (summary.size() > 200) summary = summary.left(199) + QChar(0x2026);
+    m_simulationErrorLabel->setText(summary);
+    m_simulationErrorLabel->setToolTip(details.toHtmlEscaped().replace('\n', "<br>"));
+    m_simulationErrorLabel->show();
+}
+
+void MainWindow::updateSimulationTimeLabel() {
+    const auto elapsed = QLocale(QLocale::Russian).toString(m_world->simulationTime(), 'f', 2);
+    m_simulationTimeLabel->setText(tr("Время модели · %1 с").arg(elapsed));
+}
+
 void MainWindow::showUploadToast() {
+    showSuccessToast(studio::Localization::text("✓  Программа загружена"),
+                     QStringLiteral("programUploadedToast"));
+}
+
+void MainWindow::showSuccessToast(const QString &message, const QString &objectName) {
     if (!m_uploadToast) {
-        m_uploadToast = new QLabel(QStringLiteral("✓  Программа загружена"), this);
-        m_uploadToast->setObjectName("programUploadedToast");
+        m_uploadToast = new QLabel(this);
         m_uploadToast->setAttribute(Qt::WA_TransparentForMouseEvents);
         m_uploadToastTimer.setSingleShot(true);
         connect(&m_uploadToastTimer, &QTimer::timeout, m_uploadToast, &QWidget::hide);
     }
+    m_uploadToast->setObjectName(objectName);
+    m_uploadToast->setText(message);
     m_uploadToast->setStyleSheet(Theme::isLight() ?
         "QLabel {background:#e2f5e9; color:#19452e; border:1px solid #82b394; border-radius:7px; padding:9px 14px;}" :
         "QLabel {background:#203e32; color:#daf5e4; border:1px solid #497e60; border-radius:7px; padding:9px 14px;}");
@@ -1059,12 +1399,15 @@ void MainWindow::syncWorkspaceLanguage() {
     const bool modelProgram = editing3DProgram();
     const bool zm = activePlatform() == "zmrobo";
     const auto language = activeLanguage();
+    const bool ev3Python = ControllerProfile::ev3Python(editorRobotProfile(editor()), activeProgramPath());
     auto *activeDiagram = activeDiagramEditor();
     const bool sceneDiagram = modelProgram && activeDiagram;
+    const auto *hardwareDiagram = activeZMROBODiagram();
     if (m_compileAction) {
-        m_compileAction->setText(sceneDiagram ? "Проверить блок-схему" :
-            language == "python" ? "Проверить программу" : "Скомпилировать программу");
-        m_compileAction->setIconText(sceneDiagram || language == "python" ? "Проверить" : "Компилировать");
+        m_compileAction->setText(sceneDiagram ? studio::Localization::text("Проверить блок-схему") :
+            (language == "python" && !ev3Python) ? studio::Localization::text("Проверить программу") : studio::Localization::text("Скомпилировать программу"));
+        m_compileAction->setIconText(sceneDiagram || (language == "python" && !ev3Python)
+            ? Localization::text("Проверить") : Localization::text("Компилировать"));
     }
     for (auto *action : findChildren<QAction *>()) {
         if (action->property("zmOnly").toBool()) action->setVisible(zm);
@@ -1072,13 +1415,18 @@ void MainWindow::syncWorkspaceLanguage() {
         if (action->property("ev3Only").toBool()) action->setVisible(!zm && m_world->robotConfig(m_contextRobot)["controller"].toString("EV3") == "EV3");
         if (action->objectName() == "ev3LoadElfAction") action->setEnabled(!buildBusy());
         if (action->property("sourceFile").toBool()) {
-            action->setEnabled(!modelProgram);
-            action->setText(language == "python" ? "Добавить файл Python…" : language == "nxc" ? "Добавить файл NXC…" : language == "ino" ? "Добавить файл скетча…" : "Добавить файл C++…");
+            action->setEnabled(!modelProgram && language != "basic");
+            action->setText(language == "python" ? studio::Localization::text("Добавить файл Python…") : language == "nxc" ? studio::Localization::text("Добавить файл NXC…") : language == "ino" ? studio::Localization::text("Добавить файл скетча…") : studio::Localization::text("Добавить файл C++…"));
         }
-        if (action->property("toolSettings").toBool()) action->setText(language == "python" ? "Средства Python…" : "Компиляторы и пути…");
+        if (action->property("toolSettings").toBool()) action->setText(language == "python" ? studio::Localization::text("Средства Python…") : studio::Localization::text("Компиляторы и пути…"));
         if (action->property("connectRobot").toBool()) {
-            const bool nxt = QStringList{"NXT", "SPIKE"}.contains(m_world->robotConfig(m_contextRobot)["controller"].toString());
-            action->setText(zm ? "Подключить ZMROBO…" : nxt ? "Подключить " + m_world->robotConfig(m_contextRobot)["controller"].toString() + "…" : "Подключить EV3…"); action->setEnabled(language != "ino" && !m_ev3Connecting);
+            const auto controller = m_world->robotConfig(m_contextRobot)["controller"].toString();
+            const bool useControllerName = controller == "NXT" || controller == "SPIKE";
+            const bool vex = VexIQ::isController(controller);
+            const auto label = vex ? Localization::text("Подключить VEX IQ…") : zm ? Localization::text("Подключить ZMROBO…") : useControllerName
+                ? Localization::text("Подключить %1…").arg(controller) : Localization::text("Подключить EV3…");
+            action->setText(label);
+            action->setEnabled(language != "ino" && !m_ev3Connecting);
         }
     }
     const bool compatible = programCompatible(m_contextRobot);
@@ -1088,23 +1436,38 @@ void MainWindow::syncWorkspaceLanguage() {
         VisualProgram::kind(diagram->project()) == "diagram";
     const bool code = m_kind != "field" && !blocks && compatible &&
         !(ino && m_programs.value(m_contextRobot).endsWith(".rmcircuit", Qt::CaseInsensitive));
-    const bool executable = !modelProgram && !buildBusy() && (diagramOpen ? diagram->isReady()
+    const bool executable = !modelProgram && !buildBusy() && (hardwareDiagram ? hardwareDiagram->isReady() : diagramOpen ? diagram->isReady()
         : compatible && ((!activeProgramPath().isEmpty() && !blocks) || code || (ino && !m_programs.value(m_contextRobot).isEmpty()) ||
           (blocks && m_blocks && m_blocks->isReady())));
     if (auto *menu = findChild<QMenu *>("mainProgramMenu")) menu->setEnabled(!modelProgram || sceneDiagram);
     if (auto *action = findChild<QAction *>("mainSaveAction"))
-        action->setText(!m_standaloneProgram.isEmpty() && m_projectPath.isEmpty() ? "Сохранить программу" : "Сохранить проект");
+        action->setText(!m_standaloneProgram.isEmpty() && m_projectPath.isEmpty() ? studio::Localization::text("Сохранить программу") : studio::Localization::text("Сохранить проект"));
     if (auto *action = findChild<QAction *>("mainSaveAsAction"))
-        action->setText(diagramOpen || (!m_standaloneProgram.isEmpty() && !activeProgramPath().isEmpty())
-                            ? "Сохранить копию программы…" : "Сохранить проект как…");
+        action->setText((diagramOpen && (!UserPaths::isDraftProject(m_projectPath) || modelProgram)) ||
+                        (!m_standaloneProgram.isEmpty() && !activeProgramPath().isEmpty())
+                            ? studio::Localization::text("Сохранить копию программы…") : studio::Localization::text("Сохранить проект как…"));
+    if (auto *action = findChild<QAction *>("saveProgramCopyAction"))
+        action->setEnabled(!activeProgramPath().isEmpty() && (editor() || activeDiagramEditor()));
     if (m_compileAction)
         m_compileAction->setEnabled(sceneDiagram ? activeDiagram->isReady() && !buildBusy() : executable);
-    if (m_uploadAction)
-        m_uploadAction->setEnabled(executable && (zm || editingSpike() || QStringList{"EV3","NXT"}.contains(m_world->robotConfig(m_contextRobot)["controller"].toString("EV3"))));
+    if (m_uploadAction) {
+        const auto active = activeProgramPath();
+        const auto file = hardwareDiagram ? zmroboDiagramProgramName(active) : QFileInfo(active).fileName();
+        const auto label = file.isEmpty()
+            ? (zm ? Localization::text("Загрузка программы") : Localization::text("Загрузить на робота"))
+            : Localization::text("Загрузить «%1»").arg(file);
+        m_uploadAction->setToolTip(label);
+        m_uploadAction->setText(QString(label).replace('&', "&&"));
+        const auto *visual = activeEv3Visual();
+        const auto *e6 = activeE6Visual();
+        const bool visualUpload = (visual && visual->isReady() && !buildBusy() && ev3VisualUploadLanguage() != "cpp") ||
+            (e6 && e6->isReady() && !buildBusy() && e6VisualUploadLanguage() != "python");
+        m_uploadAction->setEnabled(visualUpload || (executable && (activePlatform() == "vex" || ev3Python || zm || editingSpike() || QStringList{"EV3","NXT"}.contains(m_world->robotConfig(m_contextRobot)["controller"].toString("EV3")))));
+    }
     refreshHardwareControls();
     refreshSimulationControls();
-    const auto busyText = m_ev3Connecting ? QStringLiteral("Подключение EV3…") :
-        buildBusy() ? QStringLiteral("Компиляция…") : m_running ? QStringLiteral("Выполнение в 2D") : QString();
+    const auto busyText = m_ev3Connecting ? Localization::text("Подключение EV3…") :
+        buildBusy() ? Localization::text("Компиляция…") : m_running ? Localization::text("Выполнение в 2D") : QString();
     if (m_blocks) m_blocks->setBusy(!busyText.isEmpty(), busyText);
     if (diagramOpen) diagram->setBusy(!busyText.isEmpty(), busyText);
     if (m_robotSettings) m_robotSettings->setEditingEnabled(!buildBusy() && !m_running);
@@ -1122,14 +1485,20 @@ QWidget *MainWindow::welcomePage() {
     auto *page = new QWidget;
     page->setObjectName("welcomePage");
     const bool light = Theme::isLight();
-    const auto accent = Theme::accent();
+    const bool blue = Theme::isBlue();
+    const auto accent = blue ? QColor(light ? "#087887" : "#41cbdb") : Theme::accent();
     const auto muted = Theme::muted().name();
     const auto colors = QApplication::palette();
-    const auto surface = colors.color(QPalette::Base).lighter(light ? 106 : 118).name();
+    const auto surface = (light ? colors.color(QPalette::Base).lighter(106) :
+                                  colors.color(QPalette::AlternateBase)).name();
     const auto hover = colors.color(QPalette::Button).name();
     const auto border = colors.color(QPalette::Mid).name();
-    const QString primaryText = light ? "#ffffff" : "#102231";
-    const QString primaryHover = light ? accent.darker(120).name() : accent.lighter(112).name();
+    const bool lime = !light && !blue;
+    const QString primaryText = light || lime ? "#ffffff" : "#102231";
+    const QString primaryHover = lime ? QStringLiteral("#3d5845") :
+        (light ? accent.darker(120).name() : accent.lighter(112).name());
+    const QString primaryBackground = lime ? colors.color(QPalette::Highlight).name() : accent.name();
+    const QString primaryBorder = lime ? QStringLiteral("#607f5b") : accent.name();
     page->setStyleSheet(QStringLiteral(
         "QLabel#homeBrand {font-size:36px;font-weight:600;}"
         "QLabel[role=homeSubtitle] {font-size:13px;color:%1;}"
@@ -1138,9 +1507,8 @@ QWidget *MainWindow::welcomePage() {
         "QLabel[role=homeDetail] {font-size:13px;color:%1;}"
         "QLabel[role=homeVersion] {font-size:11px;color:%1;border:1px solid %3;"
         " border-radius:4px;padding:3px 7px;}"
-        "QLabel[role=homeController] {font-size:11px;color:%4;}"
         "QPushButton[homeAction=true],QPushButton[recentProject=true],QPushButton[homeCommand=true]"
-        " {background:%5;border:1px solid %3;border-radius:8px;padding:0;text-align:left;}"
+        " {background:%5;border:1px solid %3;border-radius:9px;padding:0;text-align:left;}"
         "QPushButton[homeAction=true]:hover,QPushButton[recentProject=true]:hover,"
         "QPushButton[homeCommand=true]:hover {background:%2;border-color:%4;}"
         "QPushButton[homeAction=true]:focus,QPushButton[recentProject=true]:focus,"
@@ -1148,17 +1516,19 @@ QWidget *MainWindow::welcomePage() {
         "QPushButton[homeAction=true] QLabel,QPushButton[recentProject=true] QLabel"
         " {background:transparent;border:0;}"
         "QPushButton[homeAction=true] QLabel[role=modeIcon] {background:%2;border-radius:8px;}"
+        "QPushButton[recentProject=true] QLabel[role=projectIcon] {background:%2;border-radius:7px;}"
         "QPushButton[homeAction=true]:disabled {background:%8;border-color:%3;}"
         "QPushButton[homeAction=true] QLabel:disabled {background:transparent;color:%9;}"
         "QPushButton[homeAction=true] QLabel[role=modeIcon]:disabled {background:%8;}"
         "QPushButton[homeCommand=true] {font-size:15px;font-weight:600;padding:0 14px;}"
-        "QPushButton[homeCommand=true][homePrimary=true] {background:%4;color:%6;border-color:%4;}"
+        "QPushButton[homeCommand=true][homePrimary=true] {background:%10;color:%6;border-color:%11;}"
         "QPushButton[homeCommand=true][homePrimary=true]:hover {background:%7;}"
         "QPushButton[homeCommand=true][homePrimary=true]:focus {border:2px solid %6;}"
         "QScrollArea#homeScroll,QWidget#homeSurface {background:transparent;border:0;}"
         "QLabel[role=projectTitle] {font-size:14px;font-weight:500;}")
         .arg(muted, hover, border, accent.name(), surface, primaryText, primaryHover,
-             colors.color(QPalette::AlternateBase).name(), colors.color(QPalette::Disabled, QPalette::Text).name()));
+             colors.color(QPalette::AlternateBase).name(), colors.color(QPalette::Disabled, QPalette::Text).name())
+        .arg(primaryBackground, primaryBorder));
     auto icon = [themeAccent = accent](const QString &kind, QColor accent = {}) {
         if (!accent.isValid()) accent = themeAccent;
         QPixmap pixels(64, 64);
@@ -1181,6 +1551,12 @@ QWidget *MainWindow::welcomePage() {
             painter.drawRoundedRect(QRectF(8, 10, 10, 7), 1, 1);
             painter.drawLine(8, 22, 17, 22);
             for (const int y : {10, 16, 22}) painter.drawEllipse(QPointF(22.5, y), 1.2, 1.2);
+        } else if (kind == "vex") {
+            painter.drawRoundedRect(QRectF(5.5, 6, 21, 21), 3, 3);
+            painter.drawRoundedRect(QRectF(10, 9.5, 12, 8), 1.4, 1.4);
+            painter.drawLine(13.5,22,18.5,22);
+            painter.drawLine(16,19.5,16,24.5);
+            for (const int x : {8, 13, 19, 24}) painter.drawLine(x,3.5,x,6);
         } else if (kind == "arduino") {
             QPolygonF board;
             board << QPointF(5, 5) << QPointF(24, 5) << QPointF(28, 9)
@@ -1251,28 +1627,33 @@ QWidget *MainWindow::welcomePage() {
         return QIcon(pixels);
     };
     auto *outer = new QVBoxLayout(page);
-    outer->setContentsMargins(32, 32, 32, 24);
-    auto *scroll = new QScrollArea;
+    outer->setContentsMargins(0, 0, 0, 0);
+    auto *scroll = new WelcomeScrollArea;
     scroll->setObjectName("homeScroll");
     scroll->setWidgetResizable(true);
     scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     scroll->setFrameShape(QFrame::NoFrame);
-    auto *content = new QWidget;
+    auto *content = new WelcomeSurface(light);
     content->setObjectName("homeSurface");
     auto *centre = new QVBoxLayout(content);
-    centre->setContentsMargins(0, 0, 0, 0);
-    auto *body = new QWidget;
+    centre->setContentsMargins(24, 22, 24, 22);
+    auto *body = new QWidget(content);
     body->setObjectName("homeContent");
     body->setMinimumWidth(0);
-    body->setMaximumWidth(1200);
+    body->setMaximumWidth(1364);
     body->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Maximum);
+    content->setContent(body);
     auto *layout = new QVBoxLayout(body);
     layout->setContentsMargins(0, 0, 0, 0);
-    layout->setSpacing(22);
-    auto *heading = new QHBoxLayout;
+    layout->setSpacing(14);
+    auto *brandPanel = new QWidget;
+    auto *heading = new QHBoxLayout(brandPanel);
+    heading->setContentsMargins(0, 0, 0, 0);
     heading->setSpacing(14);
     auto *mark = new QLabel;
-    mark->setPixmap(QPixmap(":/icons/robomost-mark.png").scaled(48, 48, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+    auto logo = QPixmap(QStringLiteral(":/home/logo.png")).scaled(96, 96, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+    logo.setDevicePixelRatio(2);
+    mark->setPixmap(logo);
     mark->setFixedSize(50, 50);
     heading->addWidget(mark);
     auto *brand = new QVBoxLayout;
@@ -1289,31 +1670,103 @@ QWidget *MainWindow::welcomePage() {
     }
     brandLine->addStretch();
     brand->addLayout(brandLine);
-    auto *subtitle = new QLabel("Программирование и моделирование роботов");
+    auto *subtitle = new QLabel(studio::Localization::text("Программирование и моделирование роботов"));
     subtitle->setProperty("role", "homeSubtitle"); subtitle->setWordWrap(true);
     brand->addWidget(subtitle);
     heading->addLayout(brand, 1);
-    auto *appearance = new QPushButton("Оформление");
+    auto *controls = new QWidget;
+    auto *actionRows = new QBoxLayout(QBoxLayout::LeftToRight, controls);
+    actionRows->setContentsMargins(0, 0, 0, 0);
+    actionRows->setSpacing(14);
+    auto *actions = new QHBoxLayout;
+    actionRows->addLayout(actions);
+    actionRows->setAlignment(actions, Qt::AlignRight | Qt::AlignTop);
+    actions->setSpacing(14);
+    auto *overview = new QPushButton(QStringLiteral("?"));
+    overview->setObjectName("homeRoboMostOverview");
+    overview->setFixedSize(28, 28);
+    const auto overviewTitle = presentationTitle(PresentationDeck::Overview);
+    overview->setToolTip(overviewTitle);
+    overview->setAccessibleName(overviewTitle);
+    connect(overview, &QPushButton::clicked, this, [this] { showPresentation(PresentationDeck::Overview); });
+    actions->addWidget(overview, 0, Qt::AlignTop);
+    const bool english = Localization::language() == QStringLiteral("en");
+    auto *changes = new QPushButton(Localization::text("Список изменений"));
+    changes->setObjectName("homeChangelog");
+    connect(changes, &QPushButton::clicked, this, [this, changes, english] {
+        QFile source(QStringLiteral(":/home/changelog.json"));
+        if (!source.open(QIODevice::ReadOnly)) return;
+        QDialog dialog(this);
+        dialog.setObjectName("homeChangelogDialog");
+        dialog.setWindowTitle(changes->text());
+        dialog.resize(640, 500);
+        auto *layout = new QVBoxLayout(&dialog);
+        auto *browser = new QTextBrowser(&dialog);
+        browser->setObjectName("homeChangelogContent");
+        QString html;
+        const auto releases = QJsonDocument::fromJson(source.readAll()).array();
+        for (const auto &entry : releases) {
+            const auto release = entry.toObject();
+            const auto version = release.value("version").toString();
+            auto heading = version.toHtmlEscaped();
+            if (version == QCoreApplication::applicationVersion())
+                heading += QStringLiteral(" · ") + Localization::text("Установлена");
+            html += QStringLiteral("<h2>%1</h2><ul>").arg(heading);
+            for (const auto &line : release.value(english ? "en" : "ru").toArray())
+                html += QStringLiteral("<li>%1</li>").arg(Localization::text(line.toString()).toHtmlEscaped());
+            html += QStringLiteral("</ul>");
+        }
+        browser->setHtml(html);
+        layout->addWidget(browser);
+        auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dialog);
+        connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+        layout->addWidget(buttons);
+        dialog.exec();
+    });
+    actions->addWidget(changes, 0, Qt::AlignTop);
+#if defined(Q_OS_WIN) || defined(ROBOMOST_BUILD_UPDATE_TESTS)
+    if (auto *action = studio::updates::versionAction(this)) {
+        auto *updates = new QPushButton(Localization::text("Проверить обновления"));
+        updates->setObjectName("homeCheckUpdates");
+        updates->setEnabled(action->isEnabled());
+        connect(action, &QAction::enabledChanged, updates, &QPushButton::setEnabled);
+        connect(updates, &QPushButton::clicked, action, &QAction::trigger);
+        actions->addWidget(updates, 0, Qt::AlignTop);
+    }
+#endif
+    auto *settingsActions = new QHBoxLayout;
+    settingsActions->setSpacing(14);
+    actionRows->addLayout(settingsActions);
+    actionRows->setAlignment(settingsActions, Qt::AlignRight | Qt::AlignTop);
+    auto *preferences = new QPushButton(Localization::text("Настройки…"));
+    preferences->setObjectName("homeSettings");
+    connect(preferences, &QPushButton::clicked, this, [this] {
+        if (auto *action = findChild<QAction *>("applicationSettings")) action->trigger();
+    });
+    settingsActions->addWidget(preferences, 0, Qt::AlignTop);
+    auto *appearance = new QPushButton(studio::Localization::text("Оформление"));
     appearance->setObjectName("homeTheme");
     auto *appearanceMenu = new QMenu(appearance);
     addAppearanceMenus(appearanceMenu);
     appearance->setMenu(appearanceMenu);
-    heading->addWidget(appearance, 0, Qt::AlignTop);
-    layout->addLayout(heading);
+    settingsActions->addWidget(appearance, 0, Qt::AlignTop);
+    auto *header = new WelcomeHeader(brandPanel, controls);
+    layout->addWidget(header);
 
-    auto *commands = new WelcomeCardGrid(3, 222);
+    auto *commands = new WelcomeCardGrid(3, 171);
     auto command = [&](const QString &name, const QString &text, const QString &symbol,
                        bool primary, std::function<void()> callback) {
-        auto *choice = new QPushButton(text);
+        const auto label = Localization::displayText(text);
+        auto *choice = new QPushButton(label);
         choice->setObjectName(name);
-        choice->setAccessibleName(text);
+        choice->setAccessibleName(label);
         choice->setProperty("homeCommand", true);
         choice->setProperty("homePrimary", primary);
         choice->setIcon(icon(symbol, primary ? QColor(primaryText) : accent));
         choice->setIconSize(QSize(22, 22));
-        choice->setMinimumHeight(50);
+        choice->setMinimumWidth(0);
         choice->setCursor(Qt::PointingHandCursor);
-        choice->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+        choice->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
         connect(choice, &QPushButton::clicked, choice, std::move(callback));
         commands->addCard(choice);
     };
@@ -1322,39 +1775,56 @@ QWidget *MainWindow::welcomePage() {
     command("homeOpenProgram", "Открыть программу…", "code", false, [this] { openStandaloneProgramDialog(); });
     layout->addWidget(commands);
 
-    auto *modes = new WelcomeCardGrid(3, 346);
+    auto *modes = new WelcomeCardGrid(3, 220);
     modes->setObjectName("homeModes");
+    const QHash<QString, QPair<QString, QColor>> artwork{
+        {"lego", {"lego-ev3", QColor("#53616a")}},
+        {"zmrobo", {"zmrobo-mecanum", QColor("#53616a")}},
+        {"vex", {"vex-sprint", QColor("#53616a")}},
+        {"arduino", {"arduino-uno", QColor("#53616a")}},
+        {"2d", {light ? "model-2d-light" : "model-2d-dark", QColor("#52616a")}},
+        {"3d", {"model-3d-big-journey", QColor("#53616a")}},
+        {"water", {"aqua-pool", QColor("#53616a")}}
+    };
     auto makeCard = [&](const QString &name, const QString &text, const QString &detail,
                         const QString &symbol, std::function<void()> callback) {
-        auto *choice = new QPushButton;
+        const auto label = Localization::displayText(text);
+        const auto summary = Localization::displayText(detail);
+        const auto layer = artwork.value(symbol);
+        auto *choice = new WelcomeArtworkButton(layer.first, layer.second, light);
         choice->setObjectName(name);
         choice->setProperty("homeAction", true);
-        choice->setAccessibleName(text);
-        choice->setAccessibleDescription(detail);
-        choice->setMinimumHeight(96);
+        choice->setAccessibleName(label);
+        choice->setAccessibleDescription(summary);
         choice->setCursor(Qt::PointingHandCursor);
         choice->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
         auto *row = new QHBoxLayout(choice);
         row->setContentsMargins(16, 14, 16, 14);
-        row->setSpacing(14);
+        row->setSpacing(16);
         auto *art = new QLabel;
         art->setProperty("role", "modeIcon");
-        art->setPixmap(icon(symbol).pixmap(34, 34));
-        art->setFixedSize(48, 48);
+        const auto modeIcon = icon(symbol);
+        art->setPixmap(modeIcon.pixmap(34, 34));
+        art->setFixedSize(46, 46);
         art->setAlignment(Qt::AlignCenter);
         row->addWidget(art, 0, Qt::AlignVCenter);
-        auto *words = new QVBoxLayout;
+        auto *textArea = new QWidget(choice);
+        textArea->setAttribute(Qt::WA_TransparentForMouseEvents);
+        auto *words = new QVBoxLayout(textArea);
+        words->setContentsMargins(0, 0, 0, 0);
         words->setSpacing(4);
         words->setAlignment(Qt::AlignVCenter);
-        auto *caption = new QLabel(text);
+        auto *caption = new QLabel(label);
         caption->setProperty("role", "homeActionTitle");
         caption->setWordWrap(true);
         words->addWidget(caption);
-        auto *description = new QLabel(detail);
+        auto *description = new QLabel(summary);
         description->setProperty("role", "homeDetail");
         description->setWordWrap(true);
         words->addWidget(description);
-        row->addLayout(words, 1);
+        row->addWidget(textArea, 1);
+        row->addStretch();
+        choice->setContent(textArea, caption, description, art, modeIcon);
         for (auto *label : choice->findChildren<QLabel *>()) label->setAttribute(Qt::WA_TransparentForMouseEvents);
         connect(choice, &QPushButton::clicked, choice, std::move(callback));
         return choice;
@@ -1379,60 +1849,96 @@ QWidget *MainWindow::welcomePage() {
                               [this] { newPlatformProject("ev3"); }), Component::Lego);
     addComponentCard(makeCard("homeZMROBO", "ZMROBO", "E6, M6 и E7", "zmrobo",
                               [this] { newPlatformProject("zmrobo"); }), Component::Zmrobo);
+    addComponentCard(makeCard("homeVexIQ", "VEX IQ", "IQ 1, IQ 2", "vex",
+                              [this] { newPlatformProject("vex"); }), Component::VexIQ);
     addComponentCard(makeCard("homeArduinoCircuits", "Arduino — схемы", "Сборка цепей для Uno, Nano и Mega", "arduino",
-                              [this] { showArduinoCircuits(); }), Component::Arduino);
+                              [this] { newPlatformProject("arduino"); }), Component::Arduino);
     modes->addCard(makeCard("homeCreateField", "2D-модель", "Поле и трассы для роботов", "2d",
                             [this] { open2D(); }));
     addComponentCard(makeCard("homeOpen3D", "3D-модель", "Пространственные полигоны и физика", "3d",
                               [this] { open3D(); }), Component::Simulation3D);
     addComponentCard(makeCard("homeWaterPolygons", "Аквароботы", "Водные полигоны и испытания в бассейне", "water",
-                              [this] { openWaterPolygons(); }), Component::Aquarobots);
-    modes->addCard(makeCard("homeSchematicEditor", "Редактор схем", "Принципиальные схемы", "schematic",
-                            [this] { showSchematicEditor(); }));
+                              [this] { chooseWaterRobot(); }), Component::Aquarobots);
     layout->addWidget(modes);
 
-    auto *recent = new WelcomeCardGrid(2, 400);
+    auto *recent = new WelcomeCardGrid(2, 268);
     recent->setObjectName("homeRecentPane");
     const auto controllers = QSettings().value("projects/recentControllers").toMap();
-    int count = 0;
-    for (const auto &path : QSettings().value("projects/recent").toStringList()) {
+    const auto projects = recentProjectPaths();
+    for (const auto &path : projects) {
         const QFileInfo info(path);
-        if (!info.isFile() || !path.endsWith(".robomost", Qt::CaseInsensitive)) continue;
-        ++count;
+        const auto presentation = recentProjectPresentation(info, controllers);
+        const auto fullPath = QDir::toNativeSeparators(info.absoluteFilePath());
+        const auto description = presentation.type.isEmpty() ? fullPath : presentation.type + '\n' + fullPath;
         auto *choice = new QPushButton;
-        choice->setProperty("recentProject", true); choice->setProperty("projectPath", path);
-        choice->setMinimumWidth(0); choice->setMinimumHeight(66);
+        choice->setProperty("recentProject", true);
+        choice->setProperty("projectPath", path);
+        choice->setMinimumWidth(0);
         choice->setCursor(Qt::PointingHandCursor);
         choice->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
-        choice->setAccessibleName(info.completeBaseName()); choice->setToolTip(QDir::toNativeSeparators(info.absoluteFilePath()));
-        auto *row = new QHBoxLayout(choice); row->setContentsMargins(10, 9, 10, 9); row->setSpacing(12);
-        auto *art = new QLabel; art->setPixmap(icon("file").pixmap(26, 26)); art->setFixedSize(28, 28);
+        choice->setAccessibleName(info.completeBaseName());
+        choice->setAccessibleDescription(description);
+        choice->setToolTip(description);
+        auto *row = new QHBoxLayout(choice);
+        row->setContentsMargins(14, 8, 14, 8);
+        row->setSpacing(12);
+        const auto projectIcon = presentation.icon.isEmpty() ? QIcon() :
+            QIcon(QStringLiteral(":/home/project-icons/%1.png").arg(presentation.icon));
+        auto *art = new QLabel;
+        art->setObjectName("homeRecentIcon");
+        art->setProperty("role", "projectIcon");
+        const auto recentIcon = projectIcon.isNull() ? icon("file") : projectIcon;
+        art->setProperty("sourceIcon", recentIcon);
+        art->setPixmap(recentIcon.pixmap(32, 32));
+        art->setAlignment(Qt::AlignCenter);
+        art->setFixedSize(40, 40);
         row->addWidget(art);
-        auto *words = new QVBoxLayout; words->setSpacing(5);
-        auto *nameLine = new QHBoxLayout;
-        auto *name = new WelcomePathLabel(info.completeBaseName()); name->setProperty("role", "projectTitle");
-        nameLine->addWidget(name, 1);
-        const auto kind = controllers.value(info.absoluteFilePath()).toString();
-        if (!kind.isEmpty()) {
-            auto *type = new QLabel(kind);
-            type->setProperty("role", "homeController");
-            nameLine->addWidget(type);
-        }
-        words->addLayout(nameLine);
-        words->addWidget(new WelcomePathLabel(QDir::toNativeSeparators(info.absoluteFilePath())));
+        auto *words = new QVBoxLayout;
+        words->setSpacing(3);
+        auto *name = new WelcomePathLabel(info.completeBaseName());
+        name->setProperty("role", "projectTitle");
+        words->addWidget(name);
+        words->addWidget(new WelcomePathLabel(fullPath));
         row->addLayout(words, 1);
         for (auto *label : choice->findChildren<QLabel *>()) label->setAttribute(Qt::WA_TransparentForMouseEvents);
         connect(choice, &QPushButton::clicked, this, [this, path] { openProject(path); });
+        if (info.suffix().compare("robomost", Qt::CaseInsensitive) == 0) {
+            choice->setContextMenuPolicy(Qt::CustomContextMenu);
+            connect(choice, &QPushButton::customContextMenuRequested, this, [this, choice, path](const QPoint &position) {
+                QMenu menu(choice);
+                auto *remove = menu.addAction(studio::Localization::text("Удалить проект…"));
+                if (menu.exec(choice->mapToGlobal(position)) == remove) deleteRecentProject(path);
+            });
+        }
         recent->addCard(choice);
-        if (count >= 6) break;
     }
-    if (count) {
-        auto *recentTitle = new QLabel("Недавние проекты");
+    QWidget *recentHeader = nullptr;
+    QToolButton *recentMore = nullptr;
+    if (!projects.isEmpty()) {
+        recentHeader = new QWidget;
+        auto *recentHeading = new QHBoxLayout(recentHeader);
+        recentHeading->setContentsMargins(0, 0, 0, 0);
+        auto *recentTitle = new QLabel(studio::Localization::text("Недавние проекты"));
+        recentTitle->setObjectName("homeRecentTitle");
         recentTitle->setProperty("role", "homeSection");
-        layout->addWidget(recentTitle);
+        recentHeading->addWidget(recentTitle, 1);
+        recentMore = new QToolButton(recentHeader);
+        recentMore->setObjectName("homeAllRecent");
+        recentMore->setText(Localization::text("Все проекты"));
+        recentMore->setPopupMode(QToolButton::InstantPopup);
+        auto *allProjects = new QMenu(recentMore);
+        for (const auto &path : projects) {
+            auto *action = allProjects->addAction(QFileInfo(path).completeBaseName());
+            action->setToolTip(QDir::toNativeSeparators(path));
+            connect(action, &QAction::triggered, this, [this, path] { openProject(path); });
+        }
+        recentMore->setMenu(allProjects);
+        recentHeading->addWidget(recentMore);
+        layout->addWidget(recentHeader);
         layout->addWidget(recent);
     } else {
         delete recent;
+        recent = nullptr;
     }
     auto *bodyRow = new QHBoxLayout;
     bodyRow->setContentsMargins(0, 0, 0, 0);
@@ -1440,6 +1946,64 @@ QWidget *MainWindow::welcomePage() {
     centre->addLayout(bodyRow);
     centre->addStretch();
     scroll->setWidget(content); outer->addWidget(scroll);
+    scroll->setViewportLayout([=](QSize viewport) {
+        const int horizontalMargin = qBound(10, viewport.width() / 55, 32);
+        const int verticalMargin = qBound(6, viewport.height() / 52, 24);
+        const int gap = qBound(6, viewport.height() / 67, 18);
+        centre->setContentsMargins(horizontalMargin, verticalMargin, horizontalMargin, verticalMargin);
+        layout->setSpacing(gap);
+        commands->setSpacing(gap);
+        modes->setSpacing(gap);
+        if (recent) recent->setSpacing(gap);
+
+        const bool compact = viewport.height() < 630;
+        const int emblem = compact ? 38 : 50;
+        mark->setFixedSize(emblem, emblem);
+        mark->setPixmap(logo.scaled(emblem * 2, emblem * 2, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+        title->setStyleSheet(compact ? QStringLiteral("font-size:26px;") : QString());
+        const int actionHeight = qBound(34, viewport.height() / 16, 52);
+        commands->setCardHeight(actionHeight);
+        for (auto *card : commands->cards()) {
+            auto *button = static_cast<QPushButton *>(card);
+            const int size = qBound(16, actionHeight / 2, 22);
+            button->setIconSize(QSize(size, size));
+        }
+
+        // Budget against the whole recent grid, including every row and gap.
+        const int scrollbar = scroll->style()->pixelMetric(QStyle::PM_ScrollBarExtent, nullptr, scroll);
+        const int width = qBound(1, viewport.width() - horizontalMargin * 2 - scrollbar,
+                                 body->maximumWidth());
+        const bool stacked = actions->sizeHint().width() + settingsActions->sizeHint().width() + 14 > width;
+        actionRows->setDirection(stacked ? QBoxLayout::TopToBottom : QBoxLayout::LeftToRight);
+        actionRows->setSpacing(stacked ? 6 : 14);
+        int remaining = viewport.height() - verticalMargin * 2 - gap * 2
+            - header->heightAtWidth(width) - commands->heightAtWidth(width, actionHeight);
+        const int minimumModeHeight = compact ? 48 : 86;
+        if (recentHeader) {
+            const int titleHeight = qMax(23, recentMore->sizeHint().height());
+            recentHeader->setFixedHeight(titleHeight);
+            remaining -= titleHeight + gap;
+            const int recentHeight = qBound(34, viewport.height() / 15, 58);
+            const int budget = remaining - modes->heightAtWidth(width, minimumModeHeight) - gap;
+            int visible = recent->cards().size();
+            while (visible > 0 && recent->heightAtWidth(width, recentHeight, visible) > budget) --visible;
+            recent->setVisibleCount(visible);
+            recent->setVisible(visible > 0);
+            recentMore->setVisible(visible < recent->cards().size());
+            if (visible > 0) remaining -= recent->heightAtWidth(width, recentHeight, visible) + gap;
+            recent->setCardHeight(recentHeight);
+            for (auto *card : recent->cards()) {
+                const int size = qBound(22, recentHeight - 14, 40);
+                card->layout()->setContentsMargins(10, 4, 10, 4);
+                auto *art = card->findChild<QLabel *>("homeRecentIcon");
+                art->setFixedSize(size, size);
+                art->setPixmap(art->property("sourceIcon").value<QIcon>().pixmap(size - 6, size - 6));
+                for (auto *label : card->findChildren<QLabel *>())
+                    if (label->property("role") == "homeDetail") label->setVisible(recentHeight >= 47);
+            }
+        }
+        modes->setCardHeight(modes->heightForSpace(width, remaining, minimumModeHeight, 234));
+    });
     return page;
 }
 void MainWindow::refreshWelcome() {
@@ -1467,9 +2031,9 @@ QWidget *MainWindow::simulationPage() {
     bar->setSpacing(6);
     m_mode = new QComboBox;
     m_mode->setObjectName("fieldsMode");
-    m_mode->addItem("Мои полигоны", "polygons");
-    m_mode->addItem("Задания", "tasks");
-    m_mode->addItem("Соревнования", "competitions");
+    m_mode->addItem(studio::Localization::text("Мои полигоны"), "polygons");
+    m_mode->addItem(studio::Localization::text("Задания"), "tasks");
+    m_mode->addItem(studio::Localization::text("Соревнования"), "competitions");
     m_mode->setCurrentIndex(m_mode->findData("tasks"));
     bar->addWidget(m_mode);
     m_preset = new QComboBox;
@@ -1480,8 +2044,10 @@ QWidget *MainWindow::simulationPage() {
     button("Загрузить", bar, [this] { loadPreset(); })->setObjectName("loadFieldPreset");
     button("Новый вариант", bar, [this] { loadNextFieldVariant(); })->setObjectName("newFieldVariant");
     button("В мои полигоны", bar, [this] { copyFieldToPersonal(); })->setObjectName("copyToPersonal");
+    button("Удалить", bar, [this] { removePersonalField(); })->setObjectName("removePersonalField");
+    button("Пустое поле", bar, [this] { clearField(); })->setObjectName("clearField");
     auto *settings = new QToolButton(w);
-    settings->setText("Настройки 2D");
+    settings->setText(studio::Localization::text("Настройки 2D"));
     settings->setObjectName("simulationViewOptions");
     settings->setPopupMode(QToolButton::InstantPopup);
     auto *settingsMenu = new QMenu(settings);
@@ -1493,34 +2059,34 @@ QWidget *MainWindow::simulationPage() {
     settingsAction->setDefaultWidget(optionWidgets);
     settingsMenu->addAction(settingsAction);
     bar->addWidget(settings);
-    auto *grid = new QCheckBox("Сетка");
+    auto *grid = new QCheckBox(studio::Localization::text("Сетка"));
     grid->setChecked(true);
     options->addWidget(grid);
     connect(grid, &QCheckBox::toggled, m_canvas, &Canvas::setGrid);
-    auto *snap = new QCheckBox("Привязка 10 см");
+    auto *snap = new QCheckBox(studio::Localization::text("Привязка 10 см"));
     options->addWidget(snap);
     connect(snap, &QCheckBox::toggled, m_canvas, &Canvas::setSnap);
-    m_fieldLock = new QCheckBox("Блокировка элементов");
+    m_fieldLock = new QCheckBox(studio::Localization::text("Блокировка элементов"));
     options->addWidget(m_fieldLock);
     connect(m_fieldLock, &QCheckBox::toggled, this, [this](bool enabled) {
         m_canvas->setLocked(enabled);
         m_world->setFieldLocked(enabled);
     });
-    m_regions = new QCheckBox("Регионы");
+    m_regions = new QCheckBox(studio::Localization::text("Регионы"));
     m_regions->setChecked(false);
     options->addWidget(m_regions);
     connect(m_regions, &QCheckBox::toggled, m_canvas, &Canvas::setShowRegions);
     connect(m_canvas, &Canvas::showRegionsChanged, m_regions, &QCheckBox::setChecked);
-    m_realism = new QCheckBox("Реалистичность");
+    m_realism = new QCheckBox(studio::Localization::text("Реалистичность"));
     options->addWidget(m_realism);
     connect(m_realism, &QCheckBox::toggled, this, [this](bool v) { m_world->setRealistic(v); });
     m_wear = new QSlider(Qt::Horizontal);
     m_wear->setRange(0, 100);
     m_wear->setValue(25);
     m_wear->setMinimumWidth(85);
-    m_wear->setToolTip("Изношенность, %");
+    m_wear->setToolTip(studio::Localization::text("Изношенность, %"));
     auto *wearRow = new QHBoxLayout;
-    wearRow->addWidget(new QLabel("Изношенность"));
+    wearRow->addWidget(new QLabel(studio::Localization::text("Изношенность")));
     wearRow->addWidget(m_wear, 1);
     options->addLayout(wearRow);
     connect(m_wear, &QSlider::valueChanged, this, [this](int v) {
@@ -1528,10 +2094,25 @@ QWidget *MainWindow::simulationPage() {
         if (activePlatform() == "zmrobo" && m_contextRobot >= 0) m_world->setRobotWear(m_contextRobot, v);
         else m_world->setWear(v);
     });
+    auto *dirtRow = new QHBoxLayout;
+    const auto dirtLabel = Localization::text("Загрязнение полигона");
+    auto *dirtCaption = new QLabel(dirtLabel);
+    m_fieldDirt = new QSpinBox;
+    m_fieldDirt->setObjectName("fieldDirt");
+    m_fieldDirt->setAccessibleName(dirtLabel);
+    m_fieldDirt->setRange(0, 100);
+    m_fieldDirt->setSuffix(QStringLiteral(" %"));
+    m_fieldDirt->setKeyboardTracking(false);
+    dirtCaption->setBuddy(m_fieldDirt);
+    dirtRow->addWidget(dirtCaption, 1);
+    dirtRow->addWidget(m_fieldDirt);
+    options->addLayout(dirtRow);
+    connect(m_fieldDirt, qOverload<int>(&QSpinBox::valueChanged), this,
+            [this](int value) { if (!m_loading) m_world->setFieldDirt(value); });
     m_speed = new QComboBox;
     for (int n : {1, 2, 4, 8})
         m_speed->addItem(QString::number(n) + "×", n);
-    m_speed->setToolTip("Скорость симуляции");
+    m_speed->setToolTip(studio::Localization::text("Скорость симуляции"));
     bar->addWidget(m_speed);
     connect(m_speed, qOverload<int>(&QComboBox::currentIndexChanged), this,
             [this] { m_factor = m_speed->currentData().toDouble(); });
@@ -1597,14 +2178,23 @@ QWidget *MainWindow::simulationPage() {
         control->setIcon(drawingIcon(tool));
         control->setIconSize(QSize(32, 32));
         control->setMinimumHeight(42);
-        control->setToolTip(tool == "undo" ? "Отменить" : "Повторить");
+        control->setToolTip(tool == "undo" ? studio::Localization::text("Отменить") : studio::Localization::text("Повторить"));
     }
     tools->addLayout(history);
     button("Фон…", tools, [this] {
-        auto p = QFileDialog::getOpenFileName(this, "Фон поля", {}, "Изображения (*.png *.jpg *.bmp)");
+        auto p = QFileDialog::getOpenFileName(this, studio::Localization::text("Фон поля"), {}, "Изображения (*.png *.jpg *.bmp)");
         if (!p.isEmpty())
             m_canvas->setBackgroundImage(p);
     });
+    m_simulationErrorLabel = new QLabel;
+    m_simulationErrorLabel->setObjectName("simulationError");
+    m_simulationErrorLabel->setAccessibleName(tr("Ошибка запуска или выполнения программы"));
+    m_simulationErrorLabel->setTextFormat(Qt::PlainText);
+    m_simulationErrorLabel->setWordWrap(true);
+    m_simulationErrorLabel->setStyleSheet(Theme::isLight() ? "color:#982823; padding:4px;"
+                                                         : "color:#ffaaa3; padding:4px;");
+    m_simulationErrorLabel->hide();
+    tools->addWidget(m_simulationErrorLabel);
     tools->addStretch();
     auto *toolScroll = new QScrollArea;
     toolScroll->setWidget(toolContent);
@@ -1640,13 +2230,21 @@ QWidget *MainWindow::simulationPage() {
     addRunControl("simulationReset", "На старт", "На старт", [this] {
         stop();
         m_world->reset();
+        // Fitting the field is a separate action. Keep the current pan and zoom.
+        updateMonitor();
     });
     addRunControl("simulationGraphs", "Графики", "Графики показаний", [this] { showGraphs(); });
     styleSimulationControls(runControls);
     railLayout->addWidget(runControls, 0, Qt::AlignHCenter);
+    m_simulationTimeLabel = new QLabel;
+    m_simulationTimeLabel->setObjectName("simulationTime");
+    m_simulationTimeLabel->setAlignment(Qt::AlignCenter);
+    m_simulationTimeLabel->setToolTip(tr("Время симуляции с начала запуска"));
+    railLayout->addWidget(m_simulationTimeLabel);
+    updateSimulationTimeLabel();
     button("Вписать поле", railLayout, [this] { m_canvas->fitToView(); })
         ->setObjectName("simulationFitField");
-    m_taskLabel = new QLabel("Свободный полигон");
+    m_taskLabel = new QLabel(studio::Localization::text("Свободный полигон"));
     m_taskLabel->setAlignment(Qt::AlignCenter);
     m_taskLabel->setWordWrap(true);
     railLayout->addWidget(m_taskLabel);
@@ -1679,15 +2277,15 @@ QWidget *MainWindow::simulationPage() {
     auto *values = new QWidget;
     auto *vl = new QVBoxLayout(values);
     m_readings = new QTableWidget(0, 2);
-    m_readings->setHorizontalHeaderLabels({"Канал", "Значение"});
+    m_readings->setHorizontalHeaderLabels({studio::Localization::text("Канал"), studio::Localization::text("Значение")});
     m_readings->verticalHeader()->hide();
     m_readings->horizontalHeader()->setStretchLastSection(true);
     m_readings->setEditTriggers(QAbstractItemView::NoEditTriggers);
     vl->addWidget(m_readings);
     button("Прочитать показания", vl, [this] { updateMonitor(); });
-    panel->addTab(values, "Показания");
+    panel->addTab(values, studio::Localization::text("Показания"));
     m_robotConfiguration = configurationPage();
-    panel->addTab(m_robotConfiguration, "Робот");
+    panel->addTab(m_robotConfiguration, studio::Localization::text("Робот"));
     m_robotMemory = new MemoryGrid([this](const QJsonObject &cells) {
         if (m_robotCombo->currentIndex() < 0 || m_running || !m_processes.isEmpty()) return;
         const int id = m_robotCombo->currentData().toInt();
@@ -1699,7 +2297,7 @@ QWidget *MainWindow::simulationPage() {
         }
     });
     m_robotMemory->setObjectName("robotMemoryGrid");
-    panel->addTab(m_robotMemory, "Память");
+    panel->addTab(m_robotMemory, studio::Localization::text("Ячейки"));
     m_brick = new BrickWidget;
     m_controllerStack = new QStackedWidget;
     m_controllerStack->addWidget(m_brick);
@@ -1714,7 +2312,7 @@ QWidget *MainWindow::simulationPage() {
     m_taskInfo = new QTextBrowser;
     m_taskInfo->setOpenExternalLinks(false);
     tl->addWidget(m_taskInfo);
-    m_training = new QCheckBox("Отключить ограничения (без баллов)");
+    m_training = new QCheckBox(studio::Localization::text("Отключить ограничения (без баллов)"));
     tl->addWidget(m_training);
     connect(m_training, &QCheckBox::toggled, this, [this](bool enabled) {
         if (!m_processes.isEmpty()) {
@@ -1724,14 +2322,14 @@ QWidget *MainWindow::simulationPage() {
         }
         auto scene = m_world->scene();
         scene["training"] = enabled;
-        m_world->loadScene(scene);
+        m_world->editScene(scene);
     });
     button("Редактор задания…", tl, [this] { editTask(); });
     button("Проверить условия", tl, [this] {
         m_world->step(.001);
         updateMonitor();
     });
-    panel->addTab(taskPage, "Задание");
+    panel->addTab(taskPage, studio::Localization::text("Задание"));
     m_robotProgramPanel = new QWidget;
     auto *program = new QVBoxLayout(m_robotProgramPanel);
     m_robotProgramStatus = new QLabel;
@@ -1757,7 +2355,7 @@ QWidget *MainWindow::simulationPage() {
     m_fieldOutput = new QPlainTextEdit;
     m_fieldOutput->setReadOnly(true);
     m_fieldOutput->setObjectName("fieldOutput");
-    panel->addTab(m_fieldOutput, "Вывод");
+    panel->addTab(m_fieldOutput, studio::Localization::text("Вывод"));
     panel->setCurrentWidget(m_robotConfiguration);
     auto *robotSide = new QWidget;
     robotSide->setMinimumWidth(290);
@@ -1767,12 +2365,12 @@ QWidget *MainWindow::simulationPage() {
     robotPickerRow->addWidget(m_robotCombo, 1);
     auto *add = button("+", robotPickerRow, [this] { addRobot(); });
     add->setObjectName("addFieldRobot");
-    add->setToolTip("Добавить робота");
-    add->setAccessibleName("Добавить робота");
+    add->setToolTip(studio::Localization::text("Добавить робота"));
+    add->setAccessibleName(studio::Localization::text("Добавить робота"));
     auto *remove = button("−", robotPickerRow, [this] { removeSelectedRobot(); });
     remove->setObjectName("removeFieldRobot");
-    remove->setToolTip("Убрать робота");
-    remove->setAccessibleName("Убрать робота");
+    remove->setToolTip(studio::Localization::text("Убрать робота"));
+    remove->setAccessibleName(studio::Localization::text("Убрать робота"));
     side->addLayout(robotPickerRow);
     side->addWidget(panel, 1);
     split->addWidget(robotSide);
@@ -1814,44 +2412,44 @@ QWidget *MainWindow::configurationPage() {
         m_controllerStack->setVisible(!m_controllerStack->isVisible());
     })->setObjectName("fieldControllerButton");
     auto *construction = new QToolButton;
-    construction->setText("Файл конструкции");
+    construction->setText(studio::Localization::text("Файл конструкции"));
     construction->setObjectName("robotConstructionMenuButton");
     construction->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     construction->setPopupMode(QToolButton::InstantPopup);
     auto *constructionMenu = new QMenu(construction);
     construction->setMenu(constructionMenu);
     l->addWidget(construction);
-    constructionMenu->addAction("Открыть конструкцию…", this, [this] {
+    constructionMenu->addAction(studio::Localization::text("Открыть конструкцию…"), this, [this] {
         if (m_running || buildBusy() || m_robotCombo->currentIndex() < 0) return;
         const auto directory = m_projectDir.isEmpty() ? UserPaths::programDirectory() : m_projectDir;
-        const auto path = QFileDialog::getOpenFileName(this, "Конструкция", directory, "Конструкция (*.ev3robot)");
+        const auto path = QFileDialog::getOpenFileName(this, studio::Localization::text("Конструкция"), directory, "Конструкция (*.ev3robot)");
         if (path.isEmpty()) return;
         QFile file(path);
         if (!file.open(QIODevice::ReadOnly)) {
-            QMessageBox::warning(this, "Конструкция", file.errorString());
+            QMessageBox::warning(this, studio::Localization::text("Конструкция"), file.errorString());
             return;
         }
         auto robot = QJsonDocument::fromJson(file.readAll()).object();
         if (robot.isEmpty()) {
-            QMessageBox::warning(this, "Конструкция", "Файл не содержит конструкцию робота.");
+            QMessageBox::warning(this, studio::Localization::text("Конструкция"), studio::Localization::text("Файл не содержит конструкцию робота."));
             return;
         }
         const int id = m_robotCombo->currentData().toInt();
         const auto current = m_world->robotConfig(id);
         for (const auto key : {"id", "name", "x", "y", "angle"}) robot[key] = current[key];
         QString error;
-        if (!m_world->replaceRobot(id, robot, &error)) QMessageBox::warning(this, "Конструкция", error);
+        if (!m_world->replaceRobot(id, robot, &error)) QMessageBox::warning(this, studio::Localization::text("Конструкция"), error);
     });
-    constructionMenu->addAction("Сохранить конструкцию…", this, [this] {
+    constructionMenu->addAction(studio::Localization::text("Сохранить конструкцию…"), this, [this] {
         if (m_robotCombo->currentIndex() < 0) return;
         const auto directory = m_projectDir.isEmpty() ? UserPaths::programDirectory() : m_projectDir;
-        const auto path = QFileDialog::getSaveFileName(this, "Конструкция", QDir(directory).filePath("robot.ev3robot"),
+        const auto path = QFileDialog::getSaveFileName(this, studio::Localization::text("Конструкция"), QDir(directory).filePath("robot.ev3robot"),
                                                       "Конструкция (*.ev3robot)");
         if (path.isEmpty()) return;
         const auto bytes = QJsonDocument(m_world->robotConfig(m_robotCombo->currentData().toInt())).toJson();
         QSaveFile file(path);
         if (!file.open(QIODevice::WriteOnly) || file.write(bytes) != bytes.size() || !file.commit())
-            QMessageBox::warning(this, "Конструкция", file.errorString());
+            QMessageBox::warning(this, studio::Localization::text("Конструкция"), file.errorString());
     });
     m_robotSettings = new RobotSettingsPanel(m_world, m_canvas);
     l->addWidget(m_robotSettings);
@@ -1877,17 +2475,21 @@ BlocksEditor *MainWindow::activeDiagramEditor() const {
 
 void MainWindow::updateDiagramMenu() {
     auto *diagram = activeDiagramEditor();
+    if (auto *menu = findChild<QMenu *>("projectDiagramMenu")) menu->menuAction()->setVisible(diagram != nullptr);
+    if (auto *menu = findChild<QMenu *>("subprogramMenu")) menu->menuAction()->setVisible(diagram != nullptr);
     const auto state = diagram ? diagram->diagramMenuState() : QJsonObject{};
     const bool python = diagram && diagram->project().value("language") == "python";
     for (auto *action : findChildren<QAction *>()) {
         const auto command = action->property("diagramMenuAction").toString();
         if (command.isEmpty()) continue;
         if (command == "toggleCode")
-            action->setText(python ? "Показать Python блок-схемы" : "Показать C++ блок-схемы");
+            action->setText(python ? studio::Localization::text("Показать Python блок-схемы") : studio::Localization::text("Показать C++ блок-схемы"));
         const bool history = command == "undo" || command == "redo";
+        const bool saveSubprogram = command == "saveSubprogramLibrary" || command == "saveSubprogramFile";
         const bool visible = diagram && (command != "exportPython" || python) && (command != "exportCpp" || !python);
         action->setVisible(visible);
-        action->setEnabled(diagram && diagram->isReady() && (!history || state.value(command).toBool()));
+        action->setEnabled(diagram && diagram->isReady() && (!history || state.value(command).toBool()) &&
+                           (!saveSubprogram || state.value("hasSubprograms").toBool()));
         if (action->isCheckable()) action->setChecked(state.value(command).toBool());
     }
 }
@@ -1916,8 +2518,7 @@ void MainWindow::updateWorkspaceVisibility() {
     const bool visualTab = codePage && visualEditor && (source3D || VisualProgram::kind(visualEditor->project()) == "diagram");
     const bool sceneDiagram = source3D && activeDiagramEditor();
     const bool full3D = scene3D && isFullScreen();
-    m_workspace->tabBar()->setVisible(!full3D && !codePage);
-    setMinimumSize(work || circuits ? 1120 : 680, work || circuits ? 720 : 540);
+    fitToScreen();
     updateArduinoUiVisibility(circuits);
     menuBar()->setVisible((work || circuits) && !full3D);
     statusBar()->setVisible(work && !scene3D);
@@ -1941,9 +2542,10 @@ void MainWindow::updateWorkspaceVisibility() {
                      (codePage &&
                       (!help || d->property("helpRequested").toBool())));
     }
+    CommandBrowser::alignHelpWithCommands(this);
     for (auto *t : findChildren<QToolBar *>()) {
         if (t->objectName() == "workspaceNavigation") {
-            t->setVisible(work || circuits || schematic);
+            t->setVisible((work || circuits || schematic) && !full3D);
             continue;
         }
         if (m_arduino && m_arduino->isAncestorOf(t)) continue;
@@ -1954,6 +2556,8 @@ void MainWindow::updateWorkspaceVisibility() {
     const bool editing = work && !scene3D && m_workspace->currentIndex() != 1;
     if (auto *action = findChild<QAction *>("codeDevicesPortsTool"))
         action->setVisible((editing && !activeDiagramEditor()) || (circuits && m_arduino->isCodePage()));
+    if (auto *action = findChild<QAction *>("arduinoSchematicEditorAction"))
+        action->setVisible(circuits);
     if (auto *action = findChild<QAction *>("codeZmFirmwareTool")) {
         const auto *blocks = robotBlocksPageActive() ? m_blocks : visualEditor;
         const bool zmrobo = blocks ? ZMRobotData::supportedController(blocks->project().value("controller").toString())
@@ -1974,6 +2578,7 @@ void MainWindow::updateWorkspaceVisibility() {
     if (auto *action = findChild<QAction *>("editorStopProxy"))
         action->setVisible(editing && !source3D);
     updateDiagramMenu();
+    scheduleGuidedTour();
 }
 
 void MainWindow::refreshVariants() {
@@ -1999,6 +2604,10 @@ void MainWindow::refreshVariants() {
         control->setVisible(builtIn);
         control->setEnabled(builtIn && !presetId.isEmpty());
     }
+    if (auto *control = controls->findChild<QPushButton *>("removePersonalField")) {
+        control->setVisible(!builtIn);
+        control->setEnabled(!builtIn && !presetId.isEmpty());
+    }
 }
 
 void MainWindow::loadNextFieldVariant() {
@@ -2018,7 +2627,7 @@ void MainWindow::refreshFieldCatalogue() {
         for (const auto &entry : entries)
             m_preset->addItem(entry.title, entry.path);
         if (entries.isEmpty())
-            m_preset->addItem("Пока нет сохранённых полигонов", QString());
+            m_preset->addItem(studio::Localization::text("Пока нет сохранённых полигонов"), QString());
         m_preset->setEnabled(!entries.isEmpty());
     } else {
         m_preset->setEnabled(true);
@@ -2029,7 +2638,7 @@ void MainWindow::refreshFieldCatalogue() {
         for (const auto &p : presets)
             if (p.category == "Ралли") {
                 if (!separator) { m_preset->insertSeparator(m_preset->count()); separator = true; }
-                m_preset->addItem(p.title + " · Автомобиль", p.id);
+                m_preset->addItem(p.title + studio::Localization::text(" · Автомобиль"), p.id);
             }
     }
     int ix = m_preset->findData(previous);
@@ -2045,7 +2654,7 @@ void MainWindow::syncFieldControls() {
     const bool hasTask = !scene.value("task").toObject().isEmpty();
     const auto loadedMode = personal ? QStringLiteral("polygons") :
         profile.value("mode").toString(hasTask ? QStringLiteral("tasks") : QString());
-    QSignalBlocker a(m_mode), b(m_preset), c(m_realism), d(m_wear), e(m_fieldLock), f(m_training);
+    QSignalBlocker a(m_mode), b(m_preset), c(m_realism), d(m_wear), e(m_fieldLock), f(m_training), g(m_fieldDirt);
     const auto mode = loadedMode.isEmpty() ? m_mode->currentData().toString() : loadedMode;
     int modeIndex = m_mode->findData(mode);
     if (modeIndex >= 0 && modeIndex != m_mode->currentIndex()) {
@@ -2065,6 +2674,7 @@ void MainWindow::syncFieldControls() {
     m_fieldVariant = std::clamp(profile.value("seed").toInt(m_fieldVariant), 1, std::max(1, m_fieldVariantCount));
     m_realism->setChecked(scene.value("realistic").toBool());
     m_wear->setValue(scene.value("wear").toInt(25));
+    m_fieldDirt->setValue(qRound(scene.value("fieldDirt").toDouble()));
     m_training->setChecked(scene.value("training").toBool());
     const bool judged = loadedMode == "tasks" || loadedMode == "competitions";
     m_realism->setEnabled(!judged);
@@ -2081,26 +2691,25 @@ void MainWindow::refreshPortAliases() {
             continue;
         const auto path = ed->property("path").toString();
         const auto robot = editorRobotProfile(ed);
-        ed->setLanguage(path.endsWith(".py", Qt::CaseInsensitive) ? "python" : path.endsWith(".nxc", Qt::CaseInsensitive) ? "nxc" : "cpp");
+        ed->setLanguage(ControllerProfile::sourceKind(path));
+        if (VexIQ::matches(robot)) {
+            const auto commands = VexIQ::catalogue(dataDirectory("blocks") + "/vex-catalog.js",
+                robot, ed->language() == "python");
+            if (ed->language() == "python") ed->setPythonCommands(commands);
+            else ed->setCppCommands(commands);
+            continue;
+        }
+        if (ed->language() == "basic") ed->setBasicCommands(EV3BasicCompiler::catalog());
         if (ed->language() == "nxc") ed->setNXCCommands(NXCCompiler::catalog());
         if (ed->language() == "python") {
-            QJsonArray filtered;
-            const auto group = ControllerProfile::resourceGroup(robot);
-            if (ControllerProfile::python(robot) && !group.isEmpty()) {
-                QFile catalog(dataDirectory(group) + "/commands.json");
-                if (catalog.open(QIODevice::ReadOnly)) {
-                    const auto controller = robot["controller"].toString("E6");
-                    for (const auto &value : QJsonDocument::fromJson(catalog.readAll()).array())
-                        if (controller == "SPIKE" || value.toObject()["controllers"].toArray().contains(controller)) filtered.append(value);
-                }
-            }
-            ed->setPythonCommands(filtered);
+            ed->setPythonCommands(ControllerProfile::ev3Python(robot, path) ? ev3PythonCommands()
+                : ControllerProfile::python(robot) ? textCommandCatalog(robot) : QJsonArray{});
         }
-        ed->setPortAliases(SensorCatalog::portAliases(robot).keys());
+        ed->setPortAliases(ProgramPortNames::identifiers(ProgramPortNames::read(ed, robot)));
     }
 }
 
-bool MainWindow::synchronizePortDeclarations(bool showErrors) {
+bool MainWindow::synchronizePortDeclarations(bool showErrors, const QString &onlyFile) {
     struct Change { CodeEditor *editor; QString text; };
     QList<Change> changes;
     for (int i = 0; i < m_editors->count(); ++i) {
@@ -2108,6 +2717,7 @@ bool MainWindow::synchronizePortDeclarations(bool showErrors) {
         if (!ed)
             continue;
         const auto path = QFileInfo(ed->property("path").toString()).absoluteFilePath();
+        if ((!onlyFile.isEmpty() && path != onlyFile) || ControllerProfile::basicSource(path)) continue;
         int robotId = -1;
         for (auto it = m_programs.cbegin(); it != m_programs.cend(); ++it)
             if (QFileInfo(it.value()).absoluteFilePath() == path) {
@@ -2116,50 +2726,76 @@ bool MainWindow::synchronizePortDeclarations(bool showErrors) {
             }
         if (robotId < 0 && path == QFileInfo(m_entry).absoluteFilePath())
             robotId = m_robotCombo->currentData().toInt();
-        if (robotId < 0 || VisualProgram::isVisual(m_programKinds.value(robotId)) || m_programKinds.value(robotId) == "ino") continue;
-        const auto robot = m_world->robotConfig(robotId);
-        if (path.endsWith(".py") && !ControllerProfile::python(robot)) continue;
+        if (VisualProgram::isVisual(m_programKinds.value(robotId)) || m_programKinds.value(robotId) == "ino") continue;
+        auto robot = m_world->robotConfig(robotId);
+        if (robotId < 0) {
+            const auto configuration = ProgramDevices::readText(ed->source(), ed->language() == "python");
+            const auto controller = configuration.value("controller").toString();
+            if (VexIQ::isController(controller))
+                robot = ProgramDevices::apply(QJsonObject{{"platform", "vex"}, {"controller", controller}}, configuration);
+        }
+        if (VexIQ::matches(robot) && ed->language() != "python") {
+            if (robotId >= 0 && !ProgramDevices::readText(ed->source()).isEmpty())
+                ed->setDeviceConfiguration(robot);
+            continue;
+        }
+        if (VexIQ::matches(robot) && (robot.contains("motorTypes") || robot.contains("sensors"))) {
+            const auto update = VexIQ::synchronizeDeclarations(ed->source(), robot, ed->language() == "python");
+            if (!update.error.isEmpty()) {
+                if (showErrors) QMessageBox::warning(this, Localization::text("Устройства и порты"),
+                                                    Localization::displayText(update.error));
+                else log(update.error);
+                return false;
+            }
+            if (update.text != ed->source()) changes.append({ed, update.text});
+            continue;
+        }
+        if (robotId < 0 || VexIQ::matches(robot)) continue;
+        if (ControllerProfile::sourceKind(path) == "python" && !ControllerProfile::python(robot)) continue;
+        if (ControllerProfile::zmNative(robot.value("controller").toString(), ControllerProfile::sourceKind(path))) continue;
         const auto update = path.endsWith(".py") ? PythonPortDeclarations::synchronize(ed->source(), robot) : path.endsWith(".nxc") ? NXCCompiler::synchronizeAliases(ed->source(), robot) : PortDeclarations::synchronize(ed->source(), robot);
         if (!update.error.isEmpty()) {
             if (showErrors)
-                QMessageBox::warning(this, "Имена портов", update.error);
+                QMessageBox::warning(this, studio::Localization::text("Имена портов"), update.error);
             else
-                log("Имена портов: " + update.error);
+                log(studio::Localization::text("Имена портов: ") + update.error);
             return false;
         }
         if (update.changed)
             changes.append({ed, update.text});
     }
-    for (const auto &change : changes) {
-        const auto old = change.editor->source();
-        int prefix = 0, suffix = 0;
-        while (prefix < old.size() && prefix < change.text.size() && old[prefix] == change.text[prefix])
-            ++prefix;
-        while (suffix < old.size() - prefix && suffix < change.text.size() - prefix &&
-               old[old.size() - suffix - 1] == change.text[change.text.size() - suffix - 1])
-            ++suffix;
-        const int oldAnchor = change.editor->textCursor().anchor();
-        const int oldPosition = change.editor->textCursor().position();
-        QTextCursor edit(change.editor->document());
-        edit.beginEditBlock();
-        edit.setPosition(prefix);
-        edit.setPosition(old.size() - suffix, QTextCursor::KeepAnchor);
-        edit.insertText(change.text.mid(prefix, change.text.size() - prefix - suffix));
-        edit.endEditBlock();
-        auto position = [&](int p) {
-            if (p <= prefix) return p;
-            if (p >= old.size() - suffix) return p + int(change.text.size() - old.size());
-            return prefix + int(change.text.size()) - prefix - suffix;
-        };
-        QTextCursor restored(change.editor->document());
-        const int lastPosition = change.editor->document()->characterCount() - 1;
-        restored.setPosition(std::clamp(position(oldAnchor), 0, lastPosition));
-        restored.setPosition(std::clamp(position(oldPosition), 0, lastPosition), QTextCursor::KeepAnchor);
-        change.editor->setTextCursor(restored);
-        if (!m_loading)
-            m_dirty = true;
-    }
+    for (const auto &change : changes) applyPortDeclarationText(change.editor, change.text);
     return true;
+}
+
+void MainWindow::applyPortDeclarationText(CodeEditor *code, const QString &text) {
+    const auto old = code->source();
+    if (old == text) return;
+    int prefix = 0, suffix = 0;
+    while (prefix < old.size() && prefix < text.size() && old[prefix] == text[prefix])
+        ++prefix;
+    while (suffix < old.size() - prefix && suffix < text.size() - prefix &&
+           old[old.size() - suffix - 1] == text[text.size() - suffix - 1])
+        ++suffix;
+    const int oldAnchor = code->textCursor().anchor();
+    const int oldPosition = code->textCursor().position();
+    QTextCursor edit(code->document());
+    edit.beginEditBlock();
+    edit.setPosition(prefix);
+    edit.setPosition(old.size() - suffix, QTextCursor::KeepAnchor);
+    edit.insertText(text.mid(prefix, text.size() - prefix - suffix));
+    edit.endEditBlock();
+    const auto position = [&](int index) {
+        if (index <= prefix) return index;
+        if (index >= old.size() - suffix) return index + int(text.size() - old.size());
+        return int(text.size()) - suffix;
+    };
+    QTextCursor restored(code->document());
+    const int lastPosition = code->document()->characterCount() - 1;
+    restored.setPosition(std::clamp(position(oldAnchor), 0, lastPosition));
+    restored.setPosition(std::clamp(position(oldPosition), 0, lastPosition), QTextCursor::KeepAnchor);
+    code->setTextCursor(restored);
+    if (!m_loading) m_dirty = true;
 }
 
 QStringList MainWindow::helperSources(int robotId) const {
@@ -2225,11 +2861,11 @@ void MainWindow::addAssets() {
     const int id = m_robotCombo->currentData().toInt();
     const auto scope = m_programScopes.value(id, m_projectDir);
     if (scope.isEmpty()) {
-        QMessageBox::information(this, "Ресурсы", "Сначала создай или открой проект.");
+        QMessageBox::information(this, studio::Localization::text("Ресурсы"), studio::Localization::text("Сначала создай или открой проект."));
         return;
     }
     const auto files =
-        QFileDialog::getOpenFileNames(this, "Добавить ресурсы проекта", scope,
+        QFileDialog::getOpenFileNames(this, studio::Localization::text("Добавить ресурсы проекта"), scope,
                                       "Все файлы (*);;Изображения (*.png *.bmp *.jpg);;Звук (*.wav *.rsf)");
     for (const auto &source : files) {
         const auto relative = "assets/" + QFileInfo(source).fileName(),
@@ -2237,11 +2873,11 @@ void MainWindow::addAssets() {
         QDir().mkpath(QFileInfo(destination).absolutePath());
         if (QFileInfo(source).absoluteFilePath() != QFileInfo(destination).absoluteFilePath()) {
             if (QFileInfo::exists(destination)) {
-                QMessageBox::warning(this, "Ресурсы", "Файл уже есть: " + relative);
+                QMessageBox::warning(this, studio::Localization::text("Ресурсы"), studio::Localization::text("Файл уже есть: ") + relative);
                 continue;
             }
             if (!QFile::copy(source, destination)) {
-                QMessageBox::warning(this, "Ресурсы", "Не удалось скопировать " + source);
+                QMessageBox::warning(this, studio::Localization::text("Ресурсы"), studio::Localization::text("Не удалось скопировать ") + source);
                 continue;
             }
         }
@@ -2273,13 +2909,14 @@ bool MainWindow::deployProgram(const QString &binary, const QString &name) {
         }
     }
     if (!error.isEmpty()) {
-        QMessageBox::warning(this, "Ресурсы EV3", error);
+        QMessageBox::warning(this, studio::Localization::text("Ресурсы EV3"), error);
         return false;
     }
     if (!m_device->uploadProgram(binary, name, ProjectResources::stagedFiles(directory))) {
         QMessageBox::warning(this, "EV3", m_device->lastError());
         return false;
     }
+    log(Localization::text("Программа загружена на EV3"));
     showUploadToast();
     refreshHardwareControls();
     return true;
@@ -2293,72 +2930,151 @@ void MainWindow::configurePorts() {
         else configureCircuitConnection();
         return;
     }
-    auto *diagram = activeDiagramEditor();
-    if (diagram && diagram->isReady()) {
+    const bool programPage = m_workspace->currentWidget() == m_codeWorkspace;
+    auto *visual = programPage ? (robotBlocksPageActive() ? m_blocks
+                 : qobject_cast<BlocksEditor *>(m_editors->currentWidget())) : nullptr;
+    auto *code = programPage && !visual ? editor() : nullptr;
+    if (visual && visual->isReady()) {
         QString error;
-        if (!diagram->flush(&error)) {
+        if (!visual->flush(&error)) {
             QMessageBox::warning(this, tr("Устройства и порты"), error);
             return;
         }
     }
-    const auto diagramProject = diagram ? diagram->project() : QJsonObject{};
-    const auto portNames = diagramProject.value("portNames");
-    const auto sensorModes = diagramProject.value("initialSensorModes").toObject();
-    if (editing3DProgram()) {
+    const auto path = activeProgramPath();
+    const bool explicit3D = editing3DProgram();
+    const int selected = m_robotCombo && m_robotCombo->currentIndex() >= 0 ? m_robotCombo->currentData().toInt() : -1;
+    const int id = programPage ? (explicit3D ? -1 : robotBoundToProgram2D(path)) : selected;
+    if (id < 0 && programPage && !path.isEmpty()) {
         const auto *tab = m_editors->currentWidget();
-        if (diagramProject.value("controller") == "EV3") {
-            const auto robot = tab->property("robot3DConfig").toJsonObject();
-            if (robot.isEmpty()) {
-                configureProgramPorts(true);
+        const auto preferred = explicit3D && tab->property("water3D").toBool() == m_simulation3D->waterOnly()
+            ? tab->property("robot3D").toString() : QString();
+        const auto robotId = m_simulation3D->boundRobotId(path, preferred);
+        const auto robot = m_simulation3D->portsRobotConfiguration(robotId);
+        if (!robot.isEmpty()) {
+            if (VexIQ::matches(robot)) {
+                editVexPorts(robot,visual,[this,robotId,path](const QJsonObject &configuration) {
+                    return m_simulation3D->applyRobotDevices(robotId,path,configuration,this);
+                }, code);
                 return;
             }
-            PortsDialog dlg(robot, this, PortsDialog::Scope::DiagramReadOnlyRobot, sensorModes, portNames);
-            if (dlg.exec() == QDialog::Accepted) {
-                if (dlg.programPortNamesChanged()) diagram->setProgramPortNames(dlg.programPortNames());
-                diagram->setInitialSensorModes(dlg.initialSensorModes());
+            const bool modeless = code && ZMRobotData::isZM(robot);
+            editPortDevices(robot, visual, code, [this, robotId, path, robot, modeless](const QJsonObject &configuration) {
+                if (modeless && (m_simulation3D->boundRobotId(path, robotId) != robotId ||
+                                 m_simulation3D->portsRobotConfiguration(robotId) != robot))
+                    return false;
+                return m_simulation3D->applyRobotDevices(robotId, path, configuration, this);
+            });
+            return;
+        }
+    }
+    auto robot = m_world->robotConfig(id);
+    if (!robot.isEmpty()) {
+        if (VexIQ::matches(robot)) { configureVexPorts(id, visual, code); return; }
+        if (ControllerProfile::arduino(robot)) { configureUnoPins(id); return; }
+        if (m_running || !m_processes.isEmpty()) {
+            QMessageBox::information(this, tr("Устройства и порты"), tr("Останови программу перед изменением подключений."));
+            return;
+        }
+        const bool modeless = code && ZMRobotData::isZM(robot);
+        auto editRobot = robot;
+        const int sensor = m_canvas->selectedRobot() == id ? m_canvas->selectedSensorPort() : -1;
+        if (sensor > 0) {
+            editRobot["portMapSelection"] = robot.value("controller") == "SPIKE"
+                ? "smart:" + QString(QChar('A' + sensor - 1)) : ZMRobotData::isZM(robot)
+                    ? "input:P" + QString::number(sensor) : "input:" + QString::number(sensor);
+        }
+        editPortDevices(editRobot, visual, code, [this, id, path, robot, modeless](const QJsonObject &configuration) {
+            if (modeless) {
+                auto current = m_world->robotConfig(id);
+                // The canvas retains the current pose when applying port changes.
+                for (const auto *key : {"x", "y", "angle", "startPose"}) current[key] = robot.value(key);
+                if (robotBoundToProgram2D(path) != id || current != robot) return false;
             }
+            return m_canvas->applyRobotConfiguration(id, configuration);
+        });
+    } else if (visual || code) {
+        auto controller = visual ? visual->project().value("controller").toString()
+                                 : editorRobotProfile(code).value("controller").toString();
+        if (code && !VexIQ::isController(controller)) {
+            const auto language = ControllerProfile::sourceKind(path);
+            if (language == "nxc") controller = "NXT";
+            else if (language == "cpp") controller = "EV3";
+            else if (!ZMRobotData::supportedController(controller) && controller != "SPIKE" && controller != "EV3") controller = "E6";
+        }
+        if (VexIQ::isController(controller)) {
+            const auto previous=visual ? visual->project().value("deviceConfiguration").toObject() :
+                code ? ProgramDevices::readText(code->source(),path.endsWith(".py",Qt::CaseInsensitive)) : QJsonObject{};
+            const QJsonObject empty{{"platform", "vex"}, {"controller", controller},
+                                    {"motorTypes", QJsonObject{}}, {"sensors", QJsonArray{}}};
+            editVexPorts(ProgramDevices::apply(empty, previous), visual,
+                         [visual,code](const QJsonObject &configuration) {
+                if (visual) {
+                    auto project=visual->project();
+                    project["deviceConfiguration"]=ProgramDevices::extract(configuration);
+                    visual->setProject(project);
+                    return true;
+                }
+                return code!=nullptr;
+            }, code);
             return;
         }
-        m_simulation3D->editProgramPorts(tab->property("path").toString(), tab->property("controller3D").toString(),
-                                        tab->property("robot3D").toString(), QJsonValue::fromVariant(tab->property("water3D")), this, diagram);
-        return;
-    }
-    int id = m_robotCombo && m_robotCombo->currentIndex() >= 0 ? m_robotCombo->currentData().toInt() : -1;
-    const auto programPath = activeProgramPath();
-    if (VisualProgram::fileKind(programPath) == "diagram") {
-        id = robotBoundToProgram2D(programPath);
-    } else if (m_workspace->currentWidget() == m_codeWorkspace && m_codeWorkspace->currentWidget() == m_textCodePage && editor()) {
-        const auto path = QFileInfo(editor()->property("path").toString()).absoluteFilePath();
-        if (QFileInfo(m_programs.value(id)).absoluteFilePath() != path)
-            for (auto it = m_programs.cbegin(); it != m_programs.cend(); ++it)
-                if (!it.value().isEmpty() && QFileInfo(it.value()).absoluteFilePath() == path) { id = it.key(); break; }
-    }
-    const auto robot = m_world->robotConfig(id);
-    if (id < 0 || robot.isEmpty()) {
-        if (diagram) {
-            configureProgramPorts(true);
-            return;
+        if (ZMRobotData::supportedController(controller)) {
+            robot = ZMRobotData::defaults(controller, controller == "M6" ? "m6" : "e6-standard");
+        } else if (controller == "NXT") {
+            robot = LegoModelData::nxtGeometryDefaults();
+        } else if (controller == "SPIKE") {
+            robot = LegoModelData::spikeGeometryDefaults();
         }
-        QMessageBox::information(this, "Устройства и порты", "Добавь робота, чтобы настроить его устройства и порты.");
+        robot["controller"] = controller;
+        robot["platform"] = ZMRobotData::supportedController(controller) ? "zmrobo" : "ev3";
+        robot["sensors"] = QJsonArray{};
+        const auto configuration = visual ? visual->project().value("deviceConfiguration").toObject()
+            : code->language() == "basic" ? ProgramDevices::readBasicText(code->source())
+            : ProgramDevices::readText(code->source(), code->language() == "python");
+        const bool modeless = code && ZMRobotData::isZM(robot);
+        editPortDevices(ProgramDevices::apply(robot, configuration), visual, code,
+                        [this, path, explicit3D, modeless](const QJsonObject &) {
+            return !modeless || ((explicit3D || robotBoundToProgram2D(path) < 0) &&
+                                m_simulation3D->boundRobotId(path).isEmpty());
+        });
+    } else {
+        QMessageBox::information(this, tr("Устройства и порты"), tr("Добавь робота, чтобы настроить его устройства и порты."));
+    }
+}
+
+void MainWindow::editPortDevices(const QJsonObject &robot, BlocksEditor *visual, CodeEditor *code,
+                                 const ApplyPortDevices &applyRobot) {
+    if (ZMRobotData::isZM(robot)) {
+        configureZMPorts(robot, visual, code, applyRobot);
         return;
     }
-    if (ControllerProfile::arduino(robot)) { configureUnoPins(id); return; }
-    if (ZMRobotData::isZM(robot)) { configureZMPorts(id, diagram); return; }
-    if (m_running) {
-        QMessageBox::information(this, "Порты", "Останови программу перед изменением подключений.");
-        return;
+    const auto project = visual ? visual->project() : QJsonObject{};
+    const auto scope = visual && VisualProgram::kind(project) == "diagram" ? PortsDialog::Scope::Diagram
+        : code || visual ? PortsDialog::Scope::Code : PortsDialog::Scope::Robot;
+    PortsDialog::PortValidator validate;
+    if (code) validate = [code](const QJsonObject &configuration, const QJsonObject &names) {
+        return ProgramPortNames::prepare(code, configuration, names).error;
+    };
+    const auto names = code ? QJsonValue(ProgramPortNames::read(code, robot)) : project.value("portNames");
+    PortsDialog dlg(robot, this, scope, project.value("initialSensorModes").toObject(), names, validate);
+    if (dlg.exec() != QDialog::Accepted) return;
+    const auto configuration = visual ? SensorCatalog::applyInitialModes(dlg.configuration(), dlg.initialSensorModes())
+                                      : dlg.configuration();
+    if (!applyRobot(configuration)) return;
+    if (visual) {
+        if (dlg.programPortNamesChanged()) visual->setProgramPortNames(dlg.programPortNames());
+        visual->setInitialSensorModes(dlg.initialSensorModes());
+        visual->setDeviceConfiguration(configuration);
+        visual->setRobotConfiguration(configuration);
     }
-    PortsDialog dlg(robot, this, diagram ? PortsDialog::Scope::Diagram : PortsDialog::Scope::Robot,
-                    sensorModes, portNames);
-    if (dlg.exec() == QDialog::Accepted) {
-        if (!m_canvas->applyRobotConfiguration(id, dlg.configuration())) return;
-        if (diagram) {
-            if (dlg.programPortNamesChanged()) diagram->setProgramPortNames(dlg.programPortNames());
-            diagram->setInitialSensorModes(dlg.initialSensorModes());
-        }
-        if (VisualProgram::fileKind(programPath) == "diagram") refreshConfiguration();
-        if (m_kind == "cpp") synchronizePortDeclarations();
+    if (code) {
+        const auto names = dlg.programPortNames();
+        ProgramPortNames::apply(code,
+            ProgramPortNames::prepareDevices(code, configuration, names, dlg.programPortNamesChanged()), names, configuration);
     }
+    if (m_kind == "cpp") synchronizePortDeclarations();
+    refreshConfiguration();
 }
 
 void MainWindow::editTask() {
@@ -2368,8 +3084,8 @@ void MainWindow::editTask() {
     if (dlg.exec() == QDialog::Accepted) {
         QString error;
         auto scene = dlg.configuration();
-        if (!m_world->loadScene(scene, &error))
-            QMessageBox::warning(this, "Задание", error);
+        if (!m_world->editScene(scene, &error))
+            QMessageBox::warning(this, studio::Localization::text("Задание"), error);
         else {
             m_canvas->clearHistory();
             updateMonitor();
@@ -2380,14 +3096,14 @@ void MainWindow::editTask() {
 void MainWindow::createDocks() {
     m_projectFilesDialog = new QDialog(this);
     m_projectFilesDialog->setObjectName("projectFilesDialog");
-    m_projectFilesDialog->setWindowTitle("Файлы проекта");
+    m_projectFilesDialog->setWindowTitle(studio::Localization::text("Файлы проекта"));
     m_projectFilesDialog->resize(540, 560);
     auto *projectFilesLayout = new QVBoxLayout(m_projectFilesDialog);
     m_files = new QTreeWidget(m_projectFilesDialog);
     m_files->setHeaderHidden(true);
     projectFilesLayout->addWidget(m_files);
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, m_projectFilesDialog);
-    buttons->button(QDialogButtonBox::Close)->setText("Закрыть");
+    buttons->button(QDialogButtonBox::Close)->setText(studio::Localization::text("Закрыть"));
     projectFilesLayout->addWidget(buttons);
     connect(buttons, &QDialogButtonBox::rejected, m_projectFilesDialog, &QDialog::reject);
     configureWorkspaceTree();
@@ -2405,7 +3121,12 @@ void MainWindow::createDocks() {
     commandLayout->addWidget(m_commandScope);
     commandLayout->addWidget(m_commands, 1);
     commands->setWidget(commandPanel);
-    connect(m_commandScope, &QPushButton::toggled, this, &MainWindow::filterPlatformCommands);
+    connect(m_commandScope, &QPushButton::toggled, this, [this] {
+        if (m_commands->property("commandControllerContext").toString().startsWith("vex/"))
+            refreshPlatformCommands();
+        else
+            filterPlatformCommands();
+    });
     commands->setMinimumHeight(180);
     addDockWidget(Qt::RightDockWidgetArea, commands);
     QMap<QString, QTreeWidgetItem *> categories, sensorGroups;
@@ -2435,19 +3156,47 @@ void MainWindow::createDocks() {
         item->setIcon(0, CommandCatalog::icon(cmd));
         item->setData(0, Qt::UserRole + 1, cmd.color.name());
         item->setForeground(0, CommandCatalog::displayColor(cmd.color, Theme::isLight()));
-        item->setToolTip(0, cmd.signature + "\n" + cmd.description);
+        item->setToolTip(0, cmd.signature + "\n" + Localization::displayText(cmd.description));
         item->setData(0, Qt::UserRole, cmd.id);
     }
     m_commands->setIndentation(13);
     m_commands->setIconSize(QSize(18, 18));
     m_commands->collapseAll();
     m_favorites = new CommandFavorites(m_commands, this);
-    connect(m_commands, &QTreeWidget::itemDoubleClicked, this, [this](QTreeWidgetItem *i, int column) {
+    const auto showCommandHelp = [this](const QString &id, const QJsonObject &entry) {
+        if (id.startsWith("zm:") || id.startsWith("ino:")) {
+            if (entry.isEmpty()) return;
+            CommandBrowser::showHelp(this, entry["title"].toString(), [entry, id] {
+                return id.startsWith("ino:") ? arduino::ArduinoReference::helpHtml(entry, Theme::isLight())
+                                             : CommandBrowser::helpHtml(entry);
+            });
+            return;
+        }
+        const auto cmd = CommandCatalog::find(id);
+        if (!cmd.id.isEmpty())
+            CommandBrowser::showHelp(this, cmd.title, [cmd] { return CommandCatalog::helpHtml(cmd); });
+    };
+    connect(m_commands, &QTreeWidget::currentItemChanged, this, [this, showCommandHelp](QTreeWidgetItem *item) {
+        if (item && m_commands->currentColumn() == 0 && CommandBrowser::isHelpVisible(this))
+            showCommandHelp(item->data(0, Qt::UserRole).toString(), item->data(0, Qt::UserRole + 2).toJsonObject());
+    });
+    connect(m_commands, &QTreeWidget::itemClicked, this, [this](QTreeWidgetItem *i, int column) {
         if (column != 0)
             return;
-        if (const auto id = i->data(0, Qt::UserRole).toString(); id.startsWith("zm:") || id.startsWith("ino:")) {
+        const auto id = i->data(0, Qt::UserRole).toString();
+        if (id.startsWith("zm:") || id.startsWith("ino:")) {
             if (editor()) {
-                auto snippet = i->data(0, Qt::UserRole + 2).toJsonObject()["snippet"].toString();
+                const auto command = i->data(0, Qt::UserRole + 2).toJsonObject();
+                if (command.value("controlTemplate").toBool()) {
+                    CommandBrowser::insertControlTemplate(*editor(), command);
+                    return;
+                }
+                if (command.value("requiresVexConfiguration").toBool()) {
+                    statusBar()->showMessage(Localization::text("Сначала настрой устройство в «Устройства и порты»."), 6500);
+                    return;
+                }
+                auto snippet = command.value("snippet").toString();
+                if (snippet.isEmpty()) return;
                 snippet.replace("\\n", "\n").replace("\\t", "\t");
                 snippet.replace(QRegularExpression("\\$\\{[0-9]+:([^}]+)\\}"), "\\1");
                 auto *code = editor();
@@ -2455,13 +3204,17 @@ void MainWindow::createDocks() {
                 cursor.beginEditBlock();
                 if (code->language() == "python") {
                     cursor.removeSelectedText();
-                    const auto plan = PythonPortDeclarations::commandInsertion(code->source(), editorRobotProfile(code), snippet);
+                    QStringList requiredImports;
+                    for (const auto &statement : command.value("imports").toArray()) requiredImports << statement.toString();
+                    const auto plan = PythonPortDeclarations::commandInsertion(
+                        code->source(), editorRobotProfile(code), snippet, requiredImports);
                     snippet = plan.snippet;
                     if (!plan.imports.isEmpty()) {
                         QTextCursor import(code->document());
                         import.setPosition(plan.importOffset);
                         import.insertText(plan.imports);
                     }
+                    snippet = CommandBrowser::indentSnippet(cursor, snippet);
                 }
                 cursor.insertText(snippet);
                 cursor.endEditBlock();
@@ -2470,49 +3223,44 @@ void MainWindow::createDocks() {
             }
             return;
         }
-        auto cmd = CommandCatalog::find(i->data(0, Qt::UserRole).toString());
+        const auto cmd = CommandCatalog::find(id);
         if (editor() && !cmd.id.isEmpty()) {
             editor()->insertPlainText(cmd.snippet);
             editor()->setFocus();
         }
     });
     m_commands->setContextMenuPolicy(Qt::CustomContextMenu);
-    connect(m_commands, &QTreeWidget::customContextMenuRequested, this, [this](QPoint pos) {
+    connect(m_commands, &QTreeWidget::customContextMenuRequested, this, [this, showCommandHelp](QPoint pos) {
         auto *i = m_commands->itemAt(pos);
         if (!i)
             return;
         if (const auto id = i->data(0, Qt::UserRole).toString(); id.startsWith("zm:") || id.startsWith("ino:")) {
             const auto cmd = i->data(0, Qt::UserRole + 2).toJsonObject();
-            QMenu menu; auto *info = menu.addAction("Информация о команде…"); auto *copy = menu.addAction("Копировать пример");
+            QMenu menu; auto *info = menu.addAction(studio::Localization::text("Информация о команде…")); auto *copy = menu.addAction(studio::Localization::text("Копировать пример"));
             auto *favorite = menu.addAction(m_favorites->isFavorite(id)
-                                               ? "★ Убрать из избранного" : "☆ Добавить в избранное");
+                                               ? studio::Localization::text("★ Убрать из избранного") : studio::Localization::text("☆ Добавить в избранное"));
             auto *choice = menu.exec(m_commands->viewport()->mapToGlobal(pos));
             if (choice == favorite) m_favorites->toggle(id);
             if (choice == copy) QApplication::clipboard()->setText(CommandBrowser::example(cmd));
-            if (choice == info)
-                CommandBrowser::showHelp(this, cmd["title"].toString(), [cmd, id] {
-                    return id.startsWith("ino:") ? arduino::ArduinoReference::helpHtml(cmd, Theme::isLight())
-                                                 : CommandBrowser::helpHtml(cmd);
-                });
+            if (choice == info) showCommandHelp(id, cmd);
             return;
         }
         auto cmd = CommandCatalog::find(i->data(0, Qt::UserRole).toString());
         if (cmd.id.isEmpty())
             return;
         QMenu menu;
-        auto *info = menu.addAction("Информация о команде…");
-        auto *copy = menu.addAction("Копировать пример");
+        auto *info = menu.addAction(studio::Localization::text("Информация о команде…"));
+        auto *copy = menu.addAction(studio::Localization::text("Копировать пример"));
         auto *favorite = menu.addAction(m_favorites->isFavorite(cmd.id)
-                                           ? "★ Убрать из избранного" : "☆ Добавить в избранное");
+                                           ? studio::Localization::text("★ Убрать из избранного") : studio::Localization::text("☆ Добавить в избранное"));
         auto *action = menu.exec(m_commands->viewport()->mapToGlobal(pos));
         if (action == favorite)
             m_favorites->toggle(cmd.id);
         if (action == copy)
             QApplication::clipboard()->setText(cmd.example);
-        if (action == info)
-            CommandBrowser::showHelp(this, cmd.title, [cmd] { return CommandCatalog::helpHtml(cmd); });
+        if (action == info) showCommandHelp(cmd.id, {});
     });
-    auto *output = new QDockWidget("Вывод и сборка", this);
+    auto *output = new QDockWidget(studio::Localization::text("Вывод и сборка"), this);
     output->setObjectName("outputDock");
     m_output = new QPlainTextEdit;
     m_output->setReadOnly(true);
@@ -2533,6 +3281,45 @@ void MainWindow::createDocks() {
     resizeDocks({commands}, {290}, Qt::Horizontal);
 }
 
+void MainWindow::addRecentProjectsMenu(QMenu *parent, const QString &name) {
+    auto *menu = parent->addMenu(Localization::text("Недавние проекты"));
+    menu->setObjectName(name);
+    menu->setToolTipsVisible(true);
+    connect(menu, &QMenu::aboutToShow, this, [this, menu] {
+        menu->clear();
+        for (const auto &path : recentProjectPaths()) {
+            const QFileInfo info(path);
+            auto *action = menu->addAction(info.completeBaseName().replace('&', "&&"),
+                                           this, [this, path] { openProject(path); });
+            action->setToolTip(QDir::toNativeSeparators(info.absoluteFilePath()));
+        }
+        if (menu->actions().isEmpty()) menu->addAction(Localization::text("Нет недавних проектов"))->setEnabled(false);
+    });
+}
+
+void MainWindow::rememberArduinoProject(const QString &path) {
+    const auto full = QFileInfo(path).absoluteFilePath();
+    const auto key = sourcePathIdentity(full);
+    const auto localData = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
+    const auto robotSketches = sourcePathIdentity(QDir(localData).filePath("robot-sketch-links"));
+    if (UserPaths::isDraftProject(full) || key.startsWith(robotSketches + '/')) return;
+
+    QSettings settings;
+    auto recent = settings.value("projects/recent").toStringList();
+    recent.erase(std::remove_if(recent.begin(), recent.end(), [&key](const auto &candidate) {
+        return sourcePathIdentity(candidate) == key;
+    }), recent.end());
+    recent.prepend(full);
+    settings.setValue("projects/recent", recent.mid(0, 10));
+    if (!full.endsWith(".rmcircuit", Qt::CaseInsensitive)) {
+        auto controllers = settings.value("projects/recentControllers").toMap();
+        controllers.insert(full, QStringLiteral("ARDUINO"));
+        settings.setValue("projects/recentControllers", controllers);
+    }
+    UserPaths::rememberProgramFile(full);
+    refreshWelcome();
+}
+
 void MainWindow::createMenus() {
     const auto addDiagramAction = [this](QMenu *menu, const QString &title, const QString &command, bool checkable = false) {
         auto *action = menu->addAction(title, this, [this, command] {
@@ -2544,22 +3331,44 @@ void MainWindow::createMenus() {
         action->setVisible(false);
         return action;
     };
-    auto *file = menuBar()->addMenu("Проект");
-    auto *arduinoAction = file->addAction("Arduino — схемы", this, [this] { showArduinoCircuits(); });
-    arduinoAction->setObjectName("openArduinoCircuits");
-    if (!InstalledComponents::available(InstalledComponents::Component::Arduino)) {
-        arduinoAction->setEnabled(false);
-        arduinoAction->setToolTip(InstalledComponents::unavailableReason(InstalledComponents::Component::Arduino));
-    }
-    file->addAction("Создать проект…", this, &MainWindow::newProject, QKeySequence::New);
-    file->addAction("Открыть проект…", this, &MainWindow::openProjectDialog, QKeySequence::Open);
-    file->addAction("Открыть программу…", this, &MainWindow::openStandaloneProgramDialog);
-    file->addAction("Открыть папку…", this, &MainWindow::openWorkspaceFolder)->setObjectName("openWorkspaceFolder");
-    file->addAction("Файлы проекта…", this, &MainWindow::showWorkspaceFiles)->setObjectName("showProjectFiles");
-    auto *saveAction=file->addAction("Сохранить", this, [this] {
+    auto *file = menuBar()->addMenu(studio::Localization::text("Проект"));
+    file->addAction(studio::Localization::text("Создать проект…"), this, &MainWindow::newProject, QKeySequence::New);
+    file->addAction(studio::Localization::text("Открыть проект…"), this, &MainWindow::openProjectDialog, QKeySequence::Open);
+    file->addAction(studio::Localization::text("Импортировать папку ZMROBO…"), this, [this] {
+        importZmroboFolder();
+    })->setObjectName("importZmroboFolder");
+    file->addAction(studio::Localization::text("Импортировать из RoboCode…"), this, [this] {
+        importRoboCodeProject();
+    })->setObjectName("importRoboCodeProject");
+    addRecentProjectsMenu(file, QStringLiteral("recentProjectsMenu"));
+    auto *files = file->addMenu(studio::Localization::text("Файлы"));
+    files->addAction(studio::Localization::text("Открыть программу…"), this, &MainWindow::openStandaloneProgramDialog);
+    files->addAction(studio::Localization::text("Открыть папку…"), this, &MainWindow::openWorkspaceFolder)->setObjectName("openWorkspaceFolder");
+    files->addAction(studio::Localization::text("Файлы проекта…"), this, &MainWindow::showWorkspaceFiles)->setObjectName("showProjectFiles");
+    files->addSeparator();
+    files->addAction(studio::Localization::text("Добавить файл C++…"), this, &MainWindow::addSource)->setProperty("sourceFile", true);
+    files->addAction(studio::Localization::text("Добавить ресурс…"), this, &MainWindow::addAssets);
+    files->addAction(studio::Localization::text("Сохранить копию программы…"), this, [this] {
+        if (auto *diagram = activeDiagramEditor(); diagram && diagram != m_blocks)
+            save3DProgram(diagram, true);
+        else if (auto *code = editor(); code && !activeProgramPath().isEmpty())
+            save3DProgram(code, true);
+    })->setObjectName("saveProgramCopyAction");
+    file->addSeparator();
+    auto *saveAction=file->addAction(studio::Localization::text("Сохранить"), this, [this] {
         saveProject();
     }, QKeySequence::Save);
-    auto *saveAsAction=file->addAction("Сохранить как…", this, [this] {
+    file->addAction(studio::Localization::text("Сохранить проект как…"), this, &MainWindow::saveProjectAs)
+        ->setObjectName("mainSaveProjectAsAction");
+    // Keep the contextual shortcut for standalone program copies and recovery.
+    auto *saveAsAction = new QAction(studio::Localization::text("Сохранить как…"), this);
+    saveAsAction->setShortcuts(QKeySequence::SaveAs);
+    connect(saveAsAction, &QAction::triggered, this, [this] {
+        if (UserPaths::isDraftProject(m_projectPath) && !editing3DProgram()) {
+            saveProjectAs();
+            return;
+        }
+        ensureFolderProjectLocation(false);
         const auto source = activeProgramPath();
         if (auto *diagram = activeDiagramEditor(); diagram && diagram != m_blocks)
             save3DProgram(diagram, true);
@@ -2569,7 +3378,7 @@ void MainWindow::createMenus() {
                  m_codeWorkspace->currentWidget() == m_textCodePage && editor() && !QFileInfo(source).isFile())
             save3DProgram(editor(), true);
         else saveProjectAs();
-    }, QKeySequence::SaveAs);
+    });
     // Both workspaces share these actions and retain one shortcut registration.
     saveAction->setObjectName("mainSaveAction");saveAsAction->setObjectName("mainSaveAsAction");
     const auto ensureBinding=[](QAction *action,const QString &binding){
@@ -2578,20 +3387,21 @@ void MainWindow::createMenus() {
     };
     ensureBinding(saveAction,QStringLiteral("Ctrl+S"));ensureBinding(saveAsAction,QStringLiteral("Ctrl+Shift+S"));
     addAction(saveAction);addAction(saveAsAction);
-    addDiagramAction(file, "Новая блок-схема…", "new");
-    addDiagramAction(file, "Пример блок-схемы: движение по линии…", "exampleRegulator");
-    addDiagramAction(file, "Пример блок-схемы: подпрограммы…", "exampleMove");
-    addDiagramAction(file, "Экспорт C++…", "exportCpp");
-    addDiagramAction(file, "Экспорт Python…", "exportPython");
-    file->addAction("Сохранить работу как проект…", this, &MainWindow::saveProjectAs);
-    file->addAction("Добавить файл C++…", this, &MainWindow::addSource)->setProperty("sourceFile", true);
-    file->addAction("Добавить ресурс…", this, &MainWindow::addAssets);
+    auto *diagrams = file->addMenu(studio::Localization::text("Блок-схемы"));
+    diagrams->setObjectName("projectDiagramMenu");
+    diagrams->menuAction()->setVisible(false);
+    addDiagramAction(diagrams, studio::Localization::text("Новая блок-схема…"), "new");
+    addDiagramAction(diagrams, studio::Localization::text("Пример: движение по линии…"), "exampleRegulator");
+    addDiagramAction(diagrams, studio::Localization::text("Пример: подпрограммы…"), "exampleMove");
+    diagrams->addSeparator();
+    addDiagramAction(diagrams, studio::Localization::text("Экспорт C++…"), "exportCpp");
+    addDiagramAction(diagrams, studio::Localization::text("Экспорт Python…"), "exportPython");
     file->addSeparator();
-    file->addAction("Закрыть проект", this, &MainWindow::closeProjectToHome);
-    file->addAction("Выход", this, &QWidget::close, QKeySequence::Quit)->setObjectName("mainQuitAction");
-    auto *edit = menuBar()->addMenu("Правка");
+    file->addAction(studio::Localization::text("Закрыть проект"), this, &MainWindow::closeProjectToHome);
+    file->addAction(studio::Localization::text("Выход"), this, &QWidget::close, QKeySequence::Quit)->setObjectName("mainQuitAction");
+    auto *edit = menuBar()->addMenu(studio::Localization::text("Правка"));
     edit->addAction(
-        "Отменить", this,
+        studio::Localization::text("Отменить"), this,
         [this] {
             if (m_workspace->currentIndex() == 1)
                 m_canvas->undo();
@@ -2600,7 +3410,7 @@ void MainWindow::createMenus() {
         },
         QKeySequence::Undo);
     edit->addAction(
-        "Повторить", this,
+        studio::Localization::text("Повторить"), this,
         [this] {
             if (m_workspace->currentIndex() == 1)
                 m_canvas->redo();
@@ -2609,49 +3419,42 @@ void MainWindow::createMenus() {
         },
         QKeySequence::Redo);
     edit->addAction(
-        "Найти…", this,
+        studio::Localization::text("Найти…"), this,
         [this] {
-            if (!editor())
-                return;
-            bool ok;
-            auto text = QInputDialog::getText(this, "Поиск", "Текст", QLineEdit::Normal, {}, &ok);
-            if (ok && !text.isEmpty() && !editor()->find(text)) {
-                auto c = editor()->textCursor();
-                c.movePosition(QTextCursor::Start);
-                editor()->setTextCursor(c);
-                editor()->find(text);
-            }
+            if (auto *code = editor()) code->openSearch();
         },
         QKeySequence::Find);
+    edit->addAction(studio::Localization::text("Заменить…"), this, [this] {
+        if (auto *code = editor()) code->openSearch(true);
+    });
     for (auto *action : edit->actions()) action->setProperty("editorOnly", true);
     addActions(edit->actions());
     menuBar()->removeAction(edit->menuAction());
-    auto *run = menuBar()->addMenu("Программа");
+    auto *run = menuBar()->addMenu(studio::Localization::text("Программа"));
     run->setObjectName("mainProgramMenu");
     m_runAction =
-        run->addAction("▶ Старт в 2D", this, &MainWindow::runSimulation, QKeySequence(Qt::CTRL | Qt::Key_F5));
-    auto *open2DAction = run->addAction("Открыть 2D", this,
+        run->addAction(studio::Localization::text("▶ Старт в 2D"), this, &MainWindow::runSimulation, QKeySequence(Qt::CTRL | Qt::Key_F5));
+    auto *open2DAction = run->addAction(studio::Localization::text("Открыть 2D"), this,
                                        [this] { transferCurrentProgram(false); }, QKeySequence(Qt::Key_F5));
     open2DAction->setObjectName("open2DAction");
-    run->addAction("Открыть 3D-модель", this, [this] { transferCurrentProgram(true); });
-    run->addAction("Собрать для 2D", this, &MainWindow::buildOnly, QKeySequence(Qt::CTRL | Qt::Key_B))
+    run->addAction(studio::Localization::text("Открыть 3D-модель"), this, [this] { transferCurrentProgram(true); });
+    run->addAction(studio::Localization::text("Собрать для 2D"), this, &MainWindow::buildOnly, QKeySequence(Qt::CTRL | Qt::Key_B))
         ->setObjectName("build2DAction");
     run->addAction(
-        "Пауза / Продолжить модель", this,
+        studio::Localization::text("Пауза / Продолжить модель"), this,
         [this] {
             if (m_processes.isEmpty() && !m_python->running() && m_unoProcesses.isEmpty())
                 return;
-            m_running = !m_running;
+            setPlanarRunning(!m_running);
             pauseUnoProcesses(!m_running);
-            m_clock.restart();
-            m_stateLabel->setText(m_running ? "Выполнение в 2D" : "Пауза");
+            m_stateLabel->setText(m_running ? studio::Localization::text("Выполнение в 2D") : studio::Localization::text("Пауза"));
         },
         QKeySequence(Qt::Key_F8))->setObjectName("pause2DAction");
-    m_stopAction = run->addAction("■ Стоп", this, &MainWindow::stop, QKeySequence(Qt::SHIFT | Qt::Key_F5));
-    addDiagramAction(run, "Отменить действие в схеме", "undo");
-    addDiagramAction(run, "Повторить действие в схеме", "redo");
+    m_stopAction = run->addAction(studio::Localization::text("■ Стоп"), this, &MainWindow::stopSimulationByUser, QKeySequence(Qt::SHIFT | Qt::Key_F5));
+    addDiagramAction(run, studio::Localization::text("Отменить действие в схеме"), "undo");
+    addDiagramAction(run, studio::Localization::text("Повторить действие в схеме"), "redo");
     run->addSeparator();
-    auto *devicesPortsAction = run->addAction("Настроить порты…", this, &MainWindow::configureProgramPorts);
+    auto *devicesPortsAction = run->addAction(studio::Localization::text("Настроить порты…"), this, &MainWindow::configureProgramPorts);
     devicesPortsAction->setObjectName("devicesPortsAction");
     auto *navigation = findChild<QToolBar *>("workspaceNavigation");
     auto *ports = new QToolButton(navigation);
@@ -2659,13 +3462,26 @@ void MainWindow::createMenus() {
     ports->setToolButtonStyle(Qt::ToolButtonTextOnly);
     ports->setDefaultAction(devicesPortsAction);
     navigation->addWidget(ports)->setObjectName("codeDevicesPortsTool");
-    run->addAction("Подключить EV3…", this, [this] { openRobotConnection(true); })->setProperty("connectRobot", true);
-    auto *firmwareAction = run->addAction("Обновление прошивки ZMROBO…", this, &MainWindow::checkZMROBOFirmware);
+    auto *schematic = new QToolButton(navigation);
+    schematic->setObjectName("arduinoSchematicEditorButton");
+    schematic->setToolButtonStyle(Qt::ToolButtonTextOnly);
+    schematic->setText(Localization::text("Редактор схем"));
+    connect(schematic, &QToolButton::clicked, this, [this] { showSchematicEditor(); });
+    auto *schematicAction = navigation->addWidget(schematic);
+    schematicAction->setObjectName("arduinoSchematicEditorAction");
+    schematicAction->setVisible(false);
+    run->addAction(studio::Localization::text("Подключить EV3…"), this, [this] { openRobotConnection(true); })->setProperty("connectRobot", true);
+    auto *firmwareAction = run->addAction(studio::Localization::text("Обновление прошивки ZMROBO…"), this, &MainWindow::checkZMROBOFirmware);
     firmwareAction->setObjectName("zmFirmwareAction");
-    firmwareAction->setIconText("Прошивка…");
+    firmwareAction->setIconText(Localization::text("Прошивка…"));
     const auto zmComponent = InstalledComponents::Component::Zmrobo;
     firmwareAction->setEnabled(InstalledComponents::available(zmComponent));
-    firmwareAction->setToolTip(firmwareAction->isEnabled() ? "Проверить версию и обновить ZMROBO по USB"
+#ifdef Q_OS_WIN
+    const auto firmwareHint = Localization::text("Скачать прошивку на USB-диск контроллера.");
+#else
+    const auto firmwareHint = Localization::text("Проверить версию и обновить ZMROBO по USB");
+#endif
+    firmwareAction->setToolTip(firmwareAction->isEnabled() ? firmwareHint
                                                           : InstalledComponents::unavailableReason(zmComponent));
     auto *firmware = new QToolButton(navigation);
     firmware->setObjectName("codeZmFirmwareButton");
@@ -2674,26 +3490,26 @@ void MainWindow::createMenus() {
     auto *firmwareTool = navigation->addWidget(firmware);
     firmwareTool->setObjectName("codeZmFirmwareTool");
     firmwareTool->setVisible(false);
-    m_compileAction = run->addAction("Скомпилировать программу", this, &MainWindow::compileProgram,
+    m_compileAction = run->addAction(studio::Localization::text("Скомпилировать программу"), this, &MainWindow::compileProgram,
                                     QKeySequence(Qt::Key_F7));
     m_compileAction->setObjectName("compileProgramAction");
     m_uploadAction =
-        run->addAction("Загрузить на робота", this, &MainWindow::upload, QKeySequence(Qt::Key_F6));
+        run->addAction(studio::Localization::text("Загрузить на робота"), this, &MainWindow::upload, QKeySequence(Qt::Key_F6));
     m_uploadAction->setObjectName("uploadProgramAction");
-    m_uploadAction->setIconText("Загрузить");
-    run->addAction("Запустить на ZMROBO", this, &MainWindow::runOnZMROBO)->setProperty("zmOnly", true);
-    run->addAction("Остановить ZMROBO", this, [this] { m_zmDevice->stopProgram(); })->setProperty("zmOnly", true);
-    run->addAction("Запустить на SPIKE", this, &MainWindow::runOnSpike)->setProperty("spikeOnly", true);
-    run->addAction("Остановить SPIKE", this, [this] {
+    m_uploadAction->setIconText(Localization::text("Загрузить"));
+    run->addAction(studio::Localization::text("Запустить на ZMROBO"), this, &MainWindow::runOnZMROBO)->setProperty("zmOnly", true);
+    run->addAction(studio::Localization::text("Остановить ZMROBO"), this, &MainWindow::stopOnZMROBO)->setProperty("zmOnly", true);
+    run->addAction(studio::Localization::text("Запустить на SPIKE"), this, &MainWindow::runOnSpike)->setProperty("spikeOnly", true);
+    run->addAction(studio::Localization::text("Остановить SPIKE"), this, [this] {
         if (m_spikeDevice->connected()) m_spikeDevice->request("stop");
     })->setProperty("spikeOnly", true);
-    run->addAction("Память ZMROBO…", this, [this] {
+    run->addAction(studio::Localization::text("Память ZMROBO…"), this, [this] {
         if (!activeProgramPath().isEmpty()) configureProgramMemory();
         else { open2D(); m_robotPanel->setCurrentWidget(m_robotMemory); }
     })->setProperty("zmOnly", true);
-    auto *elfAction = run->addAction("Загрузить готовый ELF…", this, [this] {
+    auto *elfAction = run->addAction(studio::Localization::text("Загрузить готовый ELF…"), this, [this] {
         if (buildBusy()) return;
-        auto file = QFileDialog::getOpenFileName(this, "Программа для EV3", UserPaths::programDirectory(),
+        auto file = QFileDialog::getOpenFileName(this, studio::Localization::text("Программа для EV3"), UserPaths::programDirectory(),
                                                  "ARM ELF (*.elf)");
         if (file.isEmpty())
             return;
@@ -2705,49 +3521,56 @@ void MainWindow::createMenus() {
     });
     elfAction->setObjectName("ev3LoadElfAction");
     elfAction->setProperty("ev3Only", true);
-    run->addAction("Остановить программу EV3", this, [this] { m_device->stopProgram(); })->setProperty("ev3Only", true);
-    run->addAction("Прочитать вывод EV3", this, [this] {
+    run->addAction(studio::Localization::text("Остановить программу EV3"), this, [this] { m_device->stopProgram(); })->setProperty("ev3Only", true);
+    run->addAction(studio::Localization::text("Прочитать вывод EV3"), this, [this] {
         if (!m_device->isConnected()) {
-            QMessageBox::information(this, "EV3", "Подключи кирпич.");
+            QMessageBox::information(this, "EV3", studio::Localization::text("Подключи кирпич."));
             return;
         }
         auto directory = m_device->activeProgramDirectory();
         if (directory.isEmpty()) {
             QMessageBox::information(this, "EV3", m_device->uploadedProgramPath().isEmpty()
-                ? "Сначала загрузи программу из этой среды."
-                : "У программы в байткоде EV3 нет файла вывода. Результат виден на экране контроллера.");
+                ? studio::Localization::text("Сначала загрузи программу из этой среды.")
+                : studio::Localization::text("У программы в байткоде EV3 нет файла вывода. Результат виден на экране контроллера."));
             return;
         }
         auto bytes = m_device->downloadFile(directory + "/output.log");
         if (bytes.isEmpty() && !m_device->lastError().isEmpty())
             QMessageBox::warning(this, "EV3", m_device->lastError());
         else
-            log("[Вывод EV3]\n" + QString::fromUtf8(bytes));
+            log(studio::Localization::text("[Вывод EV3]\n") + QString::fromUtf8(bytes));
     });
-    run->addAction("Напряжение аккумулятора EV3", this, [this] {
+    run->addAction(studio::Localization::text("Напряжение аккумулятора EV3"), this, [this] {
         if (!m_device->isConnected()) {
-            QMessageBox::information(this, "EV3", "Подключи кирпич.");
+            QMessageBox::information(this, "EV3", studio::Localization::text("Подключи кирпич."));
             return;
         }
         auto volts = m_device->readBattery();
         if (volts < 0)
             QMessageBox::warning(this, "EV3", m_device->lastError());
         else
-            QMessageBox::information(this, "Аккумулятор EV3", QString::number(volts, 'f', 2) + " В");
+            QMessageBox::information(this, studio::Localization::text("Аккумулятор EV3"), QString::number(volts, 'f', 2) + studio::Localization::text(" В"));
     });
     for (auto *action : run->actions()) if (action->text().contains("EV3") && !action->property("connectRobot").toBool()) action->setProperty("ev3Only", true);
-    auto *field = new QMenu("Полигон", this);
+    auto *field = new QMenu(studio::Localization::text("Полигон"), this);
     field->setObjectName("fieldMenu");
-    field->addAction("Создать", this, &MainWindow::newField);
-    field->addAction("Открыть полигон…", this, &MainWindow::openField);
-    field->addAction("Сохранить полигон…", this, &MainWindow::exportField);
-    field->addAction("Сохранить в мои полигоны", this, &MainWindow::saveField);
-    auto *tools = menuBar()->addMenu("Вид");
-    addDiagramAction(tools, "Показывать сетку", "showGrid", true);
-    addDiagramAction(tools, "Привязка к сетке", "snapToGrid", true);
-    addDiagramAction(tools, "Показывать параметры блоков", "showLabels", true);
-    addDiagramAction(tools, "Показать C++ блок-схемы", "toggleCode", true);
-    auto *colourCommands = tools->addAction("Цветные команды");
+    field->addAction(studio::Localization::text("Создать"), this, &MainWindow::newField);
+    field->addAction(studio::Localization::text("Открыть полигон…"), this, &MainWindow::openField);
+    field->addAction(studio::Localization::text("Сохранить полигон…"), this, &MainWindow::exportField);
+    field->addAction(studio::Localization::text("Сохранить в мои полигоны"), this, &MainWindow::saveField);
+    auto *subprograms = menuBar()->addMenu(Localization::text("Подпрограммы"));
+    subprograms->setObjectName("subprogramMenu");
+    subprograms->menuAction()->setVisible(false);
+    addDiagramAction(subprograms, Localization::text("Сохранить в библиотеку"), "saveSubprogramLibrary");
+    addDiagramAction(subprograms, Localization::text("Загрузить из библиотеки"), "loadSubprogramLibrary");
+    addDiagramAction(subprograms, Localization::text("Сохранить в файл"), "saveSubprogramFile");
+    addDiagramAction(subprograms, Localization::text("Загрузить из файла"), "loadSubprogramFile");
+    auto *tools = menuBar()->addMenu(studio::Localization::text("Вид"));
+    addDiagramAction(tools, studio::Localization::text("Показывать сетку"), "showGrid", true);
+    addDiagramAction(tools, studio::Localization::text("Привязка к сетке"), "snapToGrid", true);
+    addDiagramAction(tools, studio::Localization::text("Показывать параметры блоков"), "showLabels", true);
+    addDiagramAction(tools, studio::Localization::text("Показать C++ блок-схемы"), "toggleCode", true);
+    auto *colourCommands = tools->addAction(studio::Localization::text("Цветные команды"));
     colourCommands->setObjectName("colouredCommandsAction");
     colourCommands->setCheckable(true);
     colourCommands->setChecked(CommandBrowser::coloured());
@@ -2756,66 +3579,134 @@ void MainWindow::createMenus() {
         refreshPlatformCommands();
         refreshCommandTheme();
     });
-    auto *preferences = tools->addAction("Настройки…", this, [this] {
+    auto *preferences = tools->addAction(studio::Localization::text("Настройки…"), this, [this] {
         QDialog dialog(this);
         dialog.setObjectName("applicationSettingsDialog");
-        dialog.setWindowTitle("Настройки RoboMost");
+        dialog.setWindowTitle(studio::Localization::text("Настройки RoboMost"));
         dialog.setMinimumWidth(580);
         auto *layout = new QVBoxLayout(&dialog);
-        auto *coloured = new QCheckBox("Цветные команды в текстовом редакторе");
+        auto *languageCaption = new QLabel(Localization::text("Язык интерфейса"), &dialog);
+        auto *interfaceLanguage = new QComboBox(&dialog);
+        interfaceLanguage->setObjectName("interfaceLanguage");
+        for (const auto &choice : Localization::availableLanguages())
+            interfaceLanguage->addItem(choice.second, choice.first);
+        const auto savedLanguage = QSettings().value(QStringLiteral("ui/language"), Localization::language()).toString();
+        interfaceLanguage->setCurrentIndex(qMax(0, interfaceLanguage->findData(savedLanguage)));
+        languageCaption->setBuddy(interfaceLanguage);
+        layout->addWidget(languageCaption);
+        layout->addWidget(interfaceLanguage);
+        auto *languageHint = new QLabel(Localization::text("Язык изменится при следующем запуске RoboMost."), &dialog);
+        languageHint->setWordWrap(true);
+        layout->addWidget(languageHint);
+        auto *coloured = new QCheckBox(studio::Localization::text("Цветные команды в текстовом редакторе"));
         coloured->setObjectName("colouredCommands");
         coloured->setChecked(CommandBrowser::coloured());
-        coloured->setToolTip("Сними флажок, чтобы список и названия команд в коде были одноцветными.");
+        coloured->setToolTip(studio::Localization::text("Сними флажок, чтобы список и названия команд в коде были одноцветными."));
         layout->addWidget(coloured);
-        auto *folderLabel = new QLabel("Папка для новых проектов и программ");
+        auto *editorOptions = new QFormLayout;
+        auto *editorFontSize = new QSpinBox(&dialog);
+        editorFontSize->setObjectName("editorFontSize");
+        editorFontSize->setRange(CodeEditor::minimumFontSize, CodeEditor::maximumFontSize);
+        editorFontSize->setValue(CodeEditor::preferredFontSize());
+        editorFontSize->setSuffix(" пт");
+        editorOptions->addRow(studio::Localization::text("Размер шрифта в редакторе кода"), editorFontSize);
+        layout->addLayout(editorOptions);
+        auto *tourOptions = new QHBoxLayout;
+        auto *tourEnabled = new QCheckBox(Localization::text("Показывать обучение"), &dialog);
+        tourEnabled->setObjectName("guidedTourEnabled");
+        tourEnabled->setChecked(guidedToursEnabled());
+        auto *resetTour = new QPushButton(Localization::text("Сбросить обучение"), &dialog);
+        resetTour->setObjectName("guidedTourReset");
+        resetTour->setAutoDefault(false);
+        bool resetTourOnSave = false;
+        connect(resetTour, &QPushButton::clicked, &dialog, [&, tourEnabled, resetTour] {
+            resetTourOnSave = true;
+            tourEnabled->setChecked(true);
+            resetTour->setText(Localization::text("Сбросить после сохранения"));
+            resetTour->setEnabled(false);
+        });
+        tourOptions->addWidget(tourEnabled);
+        tourOptions->addWidget(resetTour);
+        tourOptions->addStretch();
+        layout->addLayout(tourOptions);
+        auto *folderLabel = new QLabel(studio::Localization::text("Папка для новых проектов и программ"));
         layout->addWidget(folderLabel);
         auto *folder = new QLineEdit(UserPaths::programDirectory());
         folder->setObjectName("programSaveDirectory");
         folder->setReadOnly(true);
         auto *row = new QHBoxLayout;
         row->addWidget(folder, 1);
-        auto *browse = new QPushButton("Выбрать…");
+        auto *browse = new QPushButton(studio::Localization::text("Выбрать…"));
         row->addWidget(browse);
         connect(browse, &QPushButton::clicked, &dialog, [&dialog, folder] {
-            const auto path = QFileDialog::getExistingDirectory(&dialog, "Папка программ", folder->text());
+            const auto path = QFileDialog::getExistingDirectory(&dialog, studio::Localization::text("Папка программ"), folder->text());
             if (!path.isEmpty()) folder->setText(path);
         });
         layout->addLayout(row);
-        auto *reset = new QPushButton("Использовать Документы / RoboMost");
+        auto *reset = new QPushButton(studio::Localization::text("Использовать Документы / RoboMost"));
         layout->addWidget(reset, 0, Qt::AlignLeft);
         connect(reset, &QPushButton::clicked, &dialog, [folder] { folder->setText(UserPaths::rootDirectory()); });
-        auto *fields = new QLabel("Мои полигоны: " + QDir::toNativeSeparators(UserPaths::fieldDirectory()));
+        auto *fields = new QLabel(studio::Localization::text("Мои полигоны: ") + QDir::toNativeSeparators(UserPaths::fieldDirectory()));
         fields->setWordWrap(true);
         layout->addWidget(fields);
+        auto *downloadLink = new QLabel(&dialog);
+        downloadLink->setObjectName("robomostDownloadLink");
+        downloadLink->setTextFormat(Qt::RichText);
+        downloadLink->setTextInteractionFlags(Qt::TextBrowserInteraction);
+        downloadLink->setOpenExternalLinks(true);
+        downloadLink->setText(QStringLiteral("<a href=\"https://disk.yandex.ru/d/IRVmetzfcKGCKg\">%1</a>")
+            .arg(Localization::text("Скачать RoboMost").toHtmlEscaped()));
+        layout->addWidget(downloadLink);
         auto *buttons = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel);
-        buttons->button(QDialogButtonBox::Save)->setText("Сохранить");
-        buttons->button(QDialogButtonBox::Cancel)->setText("Отмена");
+        buttons->button(QDialogButtonBox::Save)->setText(studio::Localization::text("Сохранить"));
+        buttons->button(QDialogButtonBox::Cancel)->setText(studio::Localization::text("Отмена"));
         layout->addWidget(buttons);
         connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
         connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
         if (dialog.exec() == QDialog::Accepted) {
             QSettings settings;
+            const auto nextLanguage = interfaceLanguage->currentData().toString();
+            settings.setValue(QStringLiteral("ui/language"), nextLanguage);
             settings.setValue("commands/coloured", coloured->isChecked());
-            settings.setValue("paths/programs", folder->text());
+            CodeEditor::setPreferredFontSize(editorFontSize->value());
+            UserPaths::setProgramDirectory(folder->text());
             if (auto *action = findChild<QAction *>("colouredCommandsAction")) {
                 QSignalBlocker guard(action);
                 action->setChecked(coloured->isChecked());
             }
             refreshPlatformCommands();
             refreshCommandTheme();
+            saveGuidedTourSettings(tourEnabled->isChecked(), resetTourOnSave);
+            if (nextLanguage != savedLanguage && nextLanguage != Localization::language())
+                QMessageBox::information(this, Localization::text("Язык интерфейса"),
+                    Localization::text("Язык изменится при следующем запуске RoboMost."));
         }
     });
     preferences->setObjectName("applicationSettings");
     addAppearanceMenus(tools, true);
     tools->addSeparator();
-    tools->addAction("Компиляторы и пути…", this, &MainWindow::settings)->setProperty("toolSettings", true);
-    auto *help = menuBar()->addMenu("Справка");
-    addDiagramAction(help, "Команды блок-схемы", "textHelp");
-    help->addAction("Команды и первый запуск", this, &MainWindow::showHelp);
-    help->addAction("Сообщить об ошибке…", this, &MainWindow::reportFeedback)->setObjectName("reportFeedbackAction");
-    help->addAction("О программе", this, [this] {
+    tools->addAction(studio::Localization::text("Компиляторы и пути…"), this, &MainWindow::settings)->setProperty("toolSettings", true);
+    auto *help = menuBar()->addMenu(studio::Localization::text("Справка"));
+    addDiagramAction(help, studio::Localization::text("Команды блок-схемы"), "textHelp");
+    help->addAction(studio::Localization::text("Команды и первый запуск"), this, &MainWindow::showHelp);
+    help->addAction(Localization::text("Горячие клавиши"), this, [this] { KeyboardShortcuts::show(this); })
+        ->setObjectName("keyboardShortcutsAction");
+    auto *presentation = help->addAction(QString(), this, [this] { showPresentation(workspacePresentation()); });
+    presentation->setObjectName("workspacePresentationAction");
+    presentation->setVisible(false);
+    connect(help, &QMenu::aboutToShow, this, [this, presentation] {
+        const auto deck = workspacePresentation();
+        presentation->setText(presentationTitle(deck));
+        presentation->setVisible(deck != PresentationDeck::None);
+    });
+    help->addAction(tr("Сообщить об ошибке или предложить улучшение…"), this, &MainWindow::reportFeedback)
+        ->setObjectName("reportFeedbackAction");
+#if defined(Q_OS_WIN) || defined(ROBOMOST_BUILD_UPDATE_TESTS)
+    studio::updates::addVersionAction(help, this);
+#endif
+    help->addAction(studio::Localization::text("О программе"), this, [this] {
         QMessageBox::about(this, "RoboMost",
-                           QStringLiteral("RoboMost %1\nСреда программирования и моделирования роботов.\nLEGO Mindstorms и ZMROBO.\nC++, Python и блоки.\nОбщий 2D-симулятор и 3D для LEGO и ZMROBO.\nСторонние компоненты: THIRD_PARTY_NOTICES.md.").arg(QCoreApplication::applicationVersion()));
+                           studio::Localization::text("RoboMost %1\nСреда программирования и моделирования роботов.\nLEGO Mindstorms и ZMROBO.\nC++, Python и блоки.\nОбщий 2D-симулятор и 3D для LEGO и ZMROBO.\nСторонние компоненты: THIRD_PARTY_NOTICES.md.").arg(QCoreApplication::applicationVersion()));
     });
     const auto addProgramButton = [navigation](QAction *action, const char *name) {
         auto *control = new QToolButton(navigation);
@@ -2832,7 +3723,7 @@ void MainWindow::createMenus() {
     m_projectName->setMaximumWidth(144);
     navigation->addWidget(m_projectName);
     auto *fieldButton = new QToolButton;
-    fieldButton->setText("Полигоны");
+    fieldButton->setText(studio::Localization::text("Полигоны"));
     fieldButton->setObjectName("fieldMenuButton");
     fieldButton->setMenu(field);
     fieldButton->setPopupMode(QToolButton::InstantPopup);
@@ -2841,7 +3732,82 @@ void MainWindow::createMenus() {
 
 }
 
+MainWindow::PresentationDeck MainWindow::presentationForPlatform(const QString &platform) {
+    if (platform == "ev3") return PresentationDeck::Lego;
+    if (platform == "zmrobo") return PresentationDeck::Zmrobo;
+    if (platform == "arduino") return PresentationDeck::Arduino;
+    if (platform == "vex") return PresentationDeck::VexIQ;
+    return PresentationDeck::None;
+}
+
+QString MainWindow::presentationTitle(PresentationDeck deck) {
+    switch (deck) {
+    case PresentationDeck::Overview: return Localization::text("Обзор RoboMost");
+    case PresentationDeck::Lego: return Localization::text("Презентация LEGO");
+    case PresentationDeck::Zmrobo: return Localization::text("Презентация ZMROBO");
+    case PresentationDeck::Arduino: return Localization::text("Презентация Arduino");
+    case PresentationDeck::VexIQ: return Localization::text("Презентация VEX IQ");
+    case PresentationDeck::Aquarobots: return Localization::text("Презентация «Аквароботы»");
+    case PresentationDeck::None: return {};
+    }
+    return {};
+}
+
+MainWindow::PresentationDeck MainWindow::workspacePresentation() const {
+    if (m_stack->currentWidget() != m_workspace) return PresentationDeck::None;
+    if (waterWorkspaceActive()) return PresentationDeck::Aquarobots;
+    if (m_workspace->currentWidget() == m_simulation3D) {
+        const auto controller = m_simulation3D->activeController();
+        if (ZMRobotData::supportedController(controller)) return PresentationDeck::Zmrobo;
+        if (controller == "UNO") return PresentationDeck::Arduino;
+        if (VexIQ::isController(controller)) return PresentationDeck::VexIQ;
+        if (controller == "EV3" || controller == "NXT" || controller == "SPIKE") return PresentationDeck::Lego;
+        return PresentationDeck::None;
+    }
+    return presentationForPlatform(activePlatform());
+}
+
+void MainWindow::showPresentation(PresentationDeck deck, QWidget *owner) {
+    QString folder;
+    switch (deck) {
+    case PresentationDeck::Overview: folder = QStringLiteral("overview"); break;
+    case PresentationDeck::Lego: folder = QStringLiteral("lego"); break;
+    case PresentationDeck::Zmrobo: folder = QStringLiteral("zmrobo"); break;
+    case PresentationDeck::Arduino: folder = QStringLiteral("arduino"); break;
+    case PresentationDeck::VexIQ: folder = QStringLiteral("vex"); break;
+    case PresentationDeck::Aquarobots: folder = QStringLiteral("water"); break;
+    case PresentationDeck::None: return;
+    }
+    auto *parent = owner ? owner : this;
+    for (auto *existing : parent->findChildren<QDialog *>(QStringLiteral("presentationViewer"), Qt::FindDirectChildrenOnly)) {
+        if (existing->property("deck").toString() != folder) continue;
+        existing->showNormal();
+        existing->raise();
+        existing->activateWindow();
+        return;
+    }
+    const QDir directory(QDir(dataDirectory(QStringLiteral("presentations"))).filePath(folder));
+    const auto slides = directory.entryList({QStringLiteral("slide-*.jpg")}, QDir::Files, QDir::Name);
+    const auto title = presentationTitle(deck);
+    if (slides.isEmpty()) {
+        QMessageBox::warning(parent, title, Localization::text("Не удалось открыть презентацию."));
+        return;
+    }
+    auto *viewer = new PresentationViewer(title, directory, slides, parent);
+    viewer->setProperty("deck", folder);
+    if (owner)
+        viewer->open();
+    else
+        viewer->show();
+}
+
 void MainWindow::reportFeedback() {
+    if (auto *draft = findChild<QDialog *>("feedbackDialog", Qt::FindDirectChildrenOnly)) {
+        draft->showNormal();
+        draft->raise();
+        draft->activateWindow();
+        return;
+    }
     QString mode, controller;
     if (m_arduino && m_stack->currentWidget() == m_arduino) {
         mode = m_arduino->isCodePage() ? "Код Arduino" : "Схема Arduino";
@@ -2860,8 +3826,13 @@ void MainWindow::reportFeedback() {
         controller = m_world->robotConfig(m_contextRobot).value("controller").toString();
     }
     const QUrl endpoint(QStringLiteral("https://xn----9sbhi5bbbhefcna.xn--p1ai/api/robomost/feedback"));
-    FeedbackDialog dialog(endpoint, mode, controller, this);
-    dialog.exec();
+    auto *dialog = new FeedbackDialog(endpoint, mode, controller, this);
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    connect(dialog, &QDialog::accepted, this, [this] {
+        showSuccessToast(studio::Localization::text("Сообщение отправлено"),
+                         QStringLiteral("feedbackSentToast"));
+    });
+    dialog->show();
 }
 
 QString MainWindow::dataDirectory(const QString &part) const {
@@ -2901,7 +3872,8 @@ bool MainWindow::editing3DProgram() const {
         && m_editors->currentWidget()->property("controller3D").isValid();
 }
 
-bool MainWindow::save3DProgram(QWidget *tab, bool copy, bool onlyIfChanged) {
+bool MainWindow::save3DProgram(QWidget *tab, bool copy, bool onlyIfChanged, QString *savedPath) {
+    if (!copy && !ensureFolderProjectLocation()) return false;
     const auto source = tab->property("path").toString();
     QFileInfo file(source);
     QString path = source;
@@ -2910,11 +3882,19 @@ bool MainWindow::save3DProgram(QWidget *tab, bool copy, bool onlyIfChanged) {
         auto directory = file.absoluteDir();
         if (!directory.exists()) directory = QDir(UserPaths::programDirectory());
         if (!directory.exists()) directory = QDir::home();
-        path = QFileDialog::getSaveFileName(this, "Сохранить копию программы",
+        path = QFileDialog::getSaveFileName(this, studio::Localization::text("Сохранить копию программы"),
                                           directory.absoluteFilePath(file.fileName()),
                                           QString("Программа (*.%1)").arg(suffix));
         if (path.isEmpty()) return false;
         if (QFileInfo(path).suffix().isEmpty()) path += "." + suffix;
+        if (savedPath && QFileInfo(path).suffix().compare(suffix, Qt::CaseInsensitive) != 0) {
+            QMessageBox::warning(this, studio::Localization::text("Сохранение программы"), studio::Localization::text("Выбери файл с расширением .") + suffix + ".");
+            return false;
+        }
+        if (savedPath && sourcePathIdentity(path) == sourcePathIdentity(source)) {
+            QMessageBox::warning(this, studio::Localization::text("Сохранение программы"), studio::Localization::text("Выбери другое место для копии."));
+            return false;
+        }
     }
     QByteArray bytes;
     auto *code = qobject_cast<CodeEditor *>(tab);
@@ -2923,7 +3903,7 @@ bool MainWindow::save3DProgram(QWidget *tab, bool copy, bool onlyIfChanged) {
     else if (blocks) {
         QString error;
         if (!blocks->flush(&error)) {
-            QMessageBox::warning(this, "Сохранение блоков", error);
+            QMessageBox::warning(this, studio::Localization::text("Сохранение блоков"), error);
             return false;
         }
         const auto project = blocks->project();
@@ -2933,10 +3913,12 @@ bool MainWindow::save3DProgram(QWidget *tab, bool copy, bool onlyIfChanged) {
     } else return false;
     QSaveFile output(path);
     if (!output.open(QIODevice::WriteOnly) || output.write(bytes) != bytes.size() || !output.commit()) {
-        QMessageBox::warning(this, "Сохранение программы", output.errorString());
+        QMessageBox::warning(this, studio::Localization::text("Сохранение программы"),
+            studio::Localization::text("Не удалось сохранить файл:\n%1\n\n%2")
+                .arg(QDir::toNativeSeparators(path), output.errorString()));
         return false;
     }
-    if (!copy || QFileInfo(path) == file) {
+    if (!copy || sourcePathIdentity(path) == sourcePathIdentity(source)) {
         if (code) code->markSaved();
         else {
             tab->setProperty("savedBlockProject", blocks->project());
@@ -2945,7 +3927,8 @@ bool MainWindow::save3DProgram(QWidget *tab, bool copy, bool onlyIfChanged) {
         const int index = m_editors->indexOf(tab);
         if (index >= 0) m_editors->setTabText(index, file.fileName());
     }
-    statusBar()->showMessage("Программа сохранена", 3500);
+    if (savedPath) *savedPath = QFileInfo(path).absoluteFilePath();
+    statusBar()->showMessage(studio::Localization::text("Программа сохранена"), 3500);
     return true;
 }
 
@@ -2955,7 +3938,7 @@ bool MainWindow::confirm3DProgram(QWidget *tab) {
     } else if (auto *blocks = qobject_cast<BlocksEditor *>(tab)) {
         QString error;
         if (!blocks->flush(&error)) {
-            QMessageBox::warning(this, "Сохранение блоков", error);
+            QMessageBox::warning(this, studio::Localization::text("Сохранение блоков"), error);
             return false;
         }
         if (!tab->property("modified3D").toBool()) return true;
@@ -2976,18 +3959,25 @@ void MainWindow::open3DProgram(const QString &path, const QString &controller, c
     } else {
         auto selected = controller;
         const auto language = ControllerProfile::sourceKind(full);
+        if (selected.isEmpty()) selected = programController(full);
         if (selected.isEmpty()) selected = language == "python" ? "E6" : language == "nxc" ? "NXT" : "EV3";
         const bool zm = QStringList{"E6", "E7", "M6"}.contains(selected);
-        if (language == "python" ? !zm && selected != "SPIKE" : language == "nxc" ? selected != "NXT" : selected != "EV3") return;
+        const bool supported = VexIQ::isController(selected)
+            ? language == "cpp" || (selected == "IQ2" && language == "python")
+            : language == "python" ? zm || selected == "SPIKE" || selected == "EV3"
+            : language == "nxc" ? selected == "NXT"
+            : selected == "EV3" || (ControllerProfile::zmNative(selected, language));
+        if (!supported) return;
         openSource(full, selected);
     }
     if (auto *tab = m_editors->currentWidget(); tab && tab->property("path").toString() == full) {
         tab->setProperty("robot3D", robotId);
-        tab->setProperty("water3D", water.isBool() ? QVariant(water.toBool()) : QVariant());
-        if (auto *editor = qobject_cast<BlocksEditor *>(tab); editor && VisualProgram::kind(editor->project()) == "diagram" &&
-            robot.value("controller") == editor->project().value("controller")) {
-            tab->setProperty("robot3DConfig", robot);
-            editor->setRobotConfiguration(robot);
+        tab->setProperty("water3D", water.toBool(m_simulation3D->waterOnly()));
+        auto configuration = m_simulation3D->portsRobotConfiguration(robotId);
+        if (configuration.isEmpty()) configuration = robot;
+        if (auto *editor = qobject_cast<BlocksEditor *>(tab);
+            editor && configuration.value("controller") == editor->project().value("controller")) {
+            editor->setRobotConfiguration(configuration);
         }
     }
     refreshFiles();
@@ -3008,7 +3998,7 @@ void MainWindow::openVisualProgram(const QString &path, const QString &controlle
     const auto project = readBlockProgramFile(full, &error);
     if (selected.isEmpty()) selected = project.value("controller").toString();
     if (project.isEmpty() || VisualProgram::kind(project) != kind || project.value("controller") != selected) {
-        QMessageBox::warning(this, title, error.isEmpty() ? "Программа предназначена для другого контроллера." : error);
+        QMessageBox::warning(this, title, error.isEmpty() ? studio::Localization::text("Программа предназначена для другого контроллера.") : error);
         return;
     }
     BlocksEditor *blocks = nullptr;
@@ -3036,10 +4026,17 @@ void MainWindow::openVisualProgram(const QString &path, const QString &controlle
             if (m_editors->currentWidget() == blocks)
                 transferCurrentProgram(blocks->property("controller3D").isValid());
         });
-        connect(blocks, &BlocksEditor::compileRequested, this, [this, blocks, diagram](const QString &) {
-            if (blocks->property("scene3D").toBool())
-                statusBar()->showMessage(diagram ? "Блок-схема проверена. Запуск доступен в 3D-модели."
-                                                 : "Программа из блоков проверена. Запуск доступен в 3D-модели.", 5000);
+        connect(blocks, &BlocksEditor::compileRequested, this, [this, blocks, diagram](const QString &code) {
+            if (m_editors->currentWidget() != blocks) return;
+            if (VexIQ::isController(blocks->project().value("controller").toString()))
+                buildVex(false, blocks);
+            else if (activeE6Visual() == blocks && QStringList{"c", "cpp"}.contains(blocks->project().value("codeLanguage").toString()))
+                buildE6C(false, blocks);
+            else if (activeZMROBODiagram() == blocks)
+                processZMROBODiagram(blocks, ZMROBODiagramAction::Check, code);
+            else if (blocks->property("scene3D").toBool())
+                statusBar()->showMessage(diagram ? studio::Localization::text("Блок-схема проверена. Запуск доступен в 3D-модели.")
+                                                 : studio::Localization::text("Программа из блоков проверена. Запуск доступен в 3D-модели."), 5000);
             else compileProgram();
         });
         if (diagram) {
@@ -3047,22 +4044,38 @@ void MainWindow::openVisualProgram(const QString &path, const QString &controlle
                 if (blocks->property("scene3D").toBool()) m_workspace->setCurrentWidget(m_simulation3D);
                 else runSimulation();
             });
-            connect(blocks, &BlocksEditor::uploadRequested, this, [this, blocks](const QString &) {
-                if (!blocks->property("scene3D").toBool()) upload();
+            connect(blocks, &BlocksEditor::uploadRequested, this, [this, blocks](const QString &code) {
+                if (activeDiagramEditor() != blocks) return;
+                if (VexIQ::isController(blocks->project().value("controller").toString())) { buildVex(true, blocks); return; }
+                if (activeEv3Visual() == blocks && ev3VisualUploadLanguage() != "cpp") return;
+                if (activeE6Visual() == blocks && e6VisualUploadLanguage() != "python") return;
+                if (activeZMROBODiagram() == blocks)
+                    processZMROBODiagram(blocks, ZMROBODiagramAction::Upload, code);
+                else if (!blocks->property("scene3D").toBool()) upload();
             });
             connect(blocks, &BlocksEditor::connectDeviceRequested, this, &MainWindow::connectDevice);
-            connect(blocks, &BlocksEditor::stopRequested, this, &MainWindow::stop);
+            connect(blocks, &BlocksEditor::stopRequested, this, &MainWindow::stopSimulationByUser);
         }
         connect(blocks, &BlocksEditor::themeToggleRequested, this, [this] { setTheme(!Theme::isLight()); });
         connect(blocks, &BlocksEditor::errorOccurred, this, [this](const QString &message) {
             statusBar()->showMessage(message, 9000);
         });
         connect(blocks, &BlocksEditor::readyChanged, this, [this](bool) { syncWorkspaceLanguage(); });
+        connect(blocks, &BlocksEditor::ev3UploadMenuRequested, this, &MainWindow::showEv3VisualUploadMenu);
+        connect(blocks, &BlocksEditor::uploadRequested, this, [this, blocks] {
+            if (VisualProgram::kind(blocks->project()) != "diagram" && VexIQ::isController(blocks->project().value("controller").toString())) buildVex(true, blocks);
+            else if (activeEv3Visual() == blocks && ev3VisualUploadLanguage() != "cpp") uploadEv3Visual(blocks);
+            else if (activeE6Visual() == blocks && e6VisualUploadLanguage() != "python") buildE6C(true, blocks);
+        });
         if (diagram) connect(blocks, &BlocksEditor::diagramMenuStateChanged, this, &MainWindow::updateDiagramMenu);
         connect(blocks, &BlocksEditor::fileActionRequested, this, [this, blocks, diagram](const QString &action) {
-            if (action == "save" || action == "saveAs") save3DProgram(blocks, action == "saveAs");
+            if ((action == "save" || action == "saveAs") && UserPaths::isDraftProject(m_projectPath) &&
+                !blocks->property("scene3D").toBool())
+                saveProject();
+            else if (action == "save" || action == "saveAs") save3DProgram(blocks, action == "saveAs");
             else if (action == "new" && diagram)
-                createDiagramFile(BlocksEditor::emptyDiagram(blocks->project().value("controller").toString()), "Новая блок-схема.rmdiagram");
+                createDiagramFile(BlocksEditor::emptyDiagram(blocks->project().value("controller").toString(),
+                                                            blocks->project().value("spikeProfile").toString()), "Новая блок-схема.rmdiagram");
             else if (action == "open" && diagram) openStandaloneProgramDialog();
             else if (action == "ports") configureProgramPorts();
             else if (action == "devices") configurePorts();
@@ -3127,33 +4140,44 @@ void MainWindow::openSource(const QString &path, const QString &controller3D) {
     }
     QFile f(full);
     if (!f.open(QIODevice::ReadOnly)) {
-        QMessageBox::warning(this, "Файл", f.errorString());
+        QMessageBox::warning(this, studio::Localization::text("Файл"), f.errorString());
         return;
     }
     auto *e = new CodeEditor;
     connect(e, &CodeEditor::pythonDiagnosticsRequested, this,
             [this, e](quint64 revision, const QString &source, const QStringList &commands) {
-        m_python->checkInEditor(e, e->property("path").toString(), source, commands,
-                                 [guard = QPointer<CodeEditor>(e), revision](const QJsonArray &diagnostics) {
+        const auto robot = editorRobotProfile(e);
+        const auto path = e->property("path").toString();
+        if(e->language()=="cpp"){
+            NativeCheck::start(e,revision,path,source,robot);
+            return;
+        }
+        const bool ev3 = ControllerProfile::ev3Python(robot, path);
+        e->setPortAliases(ProgramPortNames::identifiers(ProgramPortNames::read(e, robot)));
+        m_python->checkInEditor(e, path, source, commands,
+                                 [guard = QPointer<CodeEditor>(e), revision, ev3](const QJsonArray &diagnostics) {
             if (guard)
-                guard->setPythonDiagnostics(revision, diagnostics);
-        });
+                guard->setPythonDiagnostics(revision, ev3 ? EV3PythonCompiler::editorDiagnostics(diagnostics) : diagnostics);
+        }, ev3 ? PythonRunner::EditorTarget::EV3 : PythonRunner::EditorTarget::Generic);
     });
     if (!controller3D.isEmpty()) e->setProperty("controller3D", controller3D);
-    e->setLanguage(full.endsWith(".py", Qt::CaseInsensitive) ? "python" : full.endsWith(".nxc", Qt::CaseInsensitive) ? "nxc" : "cpp");
+    e->setLanguage(ControllerProfile::sourceKind(full));
+    if (e->language() == "basic") e->setBasicCommands(EV3BasicCompiler::catalog());
     if (full.endsWith(".ino", Qt::CaseInsensitive)) e->setCppCommands(arduino::ArduinoReference::completionCommands());
     e->setProperty("path", full);
     e->setSource(QString::fromUtf8(f.readAll()));
     e->markSaved();
     m_editors->addTab(e, QFileInfo(full).fileName());
-    connect(e, &QPlainTextEdit::textChanged, this, [this, e] {
+    const auto updateModifiedState = [this, e] {
         if (!m_loading && m_standaloneProgram.isEmpty())
             m_dirty = true;
         int i = m_editors->indexOf(e);
         if (i >= 0)
             m_editors->setTabText(i, QFileInfo(e->property("path").toString()).fileName() +
                                          (e->isModified() ? " *" : ""));
-    });
+    };
+    connect(e, &QPlainTextEdit::textChanged, this, updateModifiedState);
+    connect(e, &CodeEditor::deviceConfigurationChanged, this, updateModifiedState);
     if (controller3D.isEmpty()) synchronizePortDeclarations(false);
     select(e);
 }
@@ -3168,9 +4192,10 @@ void MainWindow::clearEditors(bool include3D) {
 }
 
 void MainWindow::openProject(const QString &path) {
+    if (RoboCodeImport::supportedExtension(path)) { importRoboCodeProject(path); return; }
     if (path.endsWith(".rmschematic", Qt::CaseInsensitive)) { showSchematicEditor(path); return; }
     if (!VisualProgram::fileKind(path).isEmpty() ||
-        QStringList{"cpp", "c", "cc", "cxx", "py", "ino", "nxc"}.contains(QFileInfo(path).suffix().toLower())) {
+        (ControllerProfile::basicSource(path) || QStringList{"cpp", "c", "cc", "cxx", "py", "ino", "nxc"}.contains(QFileInfo(path).suffix().toLower()))) {
         openStandaloneProgram(path);
         return;
     }
@@ -3185,33 +4210,33 @@ void MainWindow::openProject(const QString &path) {
         root = projectWorkspace();
         QString error;
         if (!ProjectBundle::open(path, root, &obj, &error)) {
-            QMessageBox::warning(this, "Открытие проекта", error);
+            QMessageBox::warning(this, studio::Localization::text("Открытие проекта"), error);
             return;
         }
     } else if (path.endsWith(".xml", Qt::CaseInsensitive) || path.endsWith(".zmproject", Qt::CaseInsensitive)) {
         QString error;
         obj = FieldLibrary::loadFile(path, &error);
         if (obj.isEmpty()) {
-            QMessageBox::warning(this, "Полигон", error);
+            QMessageBox::warning(this, studio::Localization::text("Полигон"), error);
             return;
         }
         root = QFileInfo(path).absolutePath();
     } else {
         QFile file(path);
         if (!file.open(QIODevice::ReadOnly)) {
-            QMessageBox::warning(this, "Открытие", file.errorString());
+            QMessageBox::warning(this, studio::Localization::text("Открытие"), file.errorString());
             return;
         }
         QJsonParseError parse;
         obj = QJsonDocument::fromJson(file.readAll(), &parse).object();
         if (parse.error != QJsonParseError::NoError) {
-            QMessageBox::warning(this, "Открытие", parse.errorString());
+            QMessageBox::warning(this, studio::Localization::text("Открытие"), parse.errorString());
             return;
         }
         root = QFileInfo(path).absolutePath();
         if (obj.value("format") != "ev3-studio-project" && obj.value("format") != "robomost-folder-project") {
             QString error; const auto typed = FieldLibrary::loadFile(path, &error);
-            if (typed.isEmpty()) { QMessageBox::warning(this, "Открытие поля", error); return; }
+            if (typed.isEmpty()) { QMessageBox::warning(this, studio::Localization::text("Открытие поля"), error); return; }
             obj = typed;
         }
     }
@@ -3235,26 +4260,30 @@ void MainWindow::openProject(const QString &path) {
         if (id < 0 || blockFiles.contains(id) || !VisualProgram::isVisual(kind) ||
             !robotControllers.contains(id) || !ProjectResources::safeRelativePath(relative) ||
             VisualProgram::fileKind(relative) != kind) {
-            QMessageBox::warning(this, "Открытие проекта", "Некорректная ссылка на файл визуальной программы.");
+            QMessageBox::warning(this, studio::Localization::text("Открытие проекта"), studio::Localization::text("Некорректная ссылка на файл визуальной программы."));
             return;
         }
         const auto absolute = QDir(root).absoluteFilePath(relative);
         QString error;
         const auto project = readBlockProgramFile(absolute, &error);
         if (project.isEmpty() || VisualProgram::kind(project) != kind || project.value("controller") != robotControllers.value(id)) {
-            QMessageBox::warning(this, "Открытие проекта", error.isEmpty()
-                ? "Формат программы или контроллер робота не совпадает." : error);
+            QMessageBox::warning(this, studio::Localization::text("Открытие проекта"), error.isEmpty()
+                ? studio::Localization::text("Формат программы или контроллер робота не совпадает.") : error);
             return;
         }
         blockFiles[id] = absolute;
         fileBlockProjects[id] = project;
     }
-    m_folderProject = false;
-    m_standaloneProgram.clear();
-    m_defaultProgramController.clear();
-    m_programControllers.clear();
-    m_blockProgramFiles.clear();
-    m_simulation3D->setProjectState({});
+    // Keep the previous workspace identity until its scene has been captured.
+    // In particular, standalone files must never be merged into a portable project.
+    const auto resetFileBindings = [this] {
+        m_folderProject = false;
+        m_standaloneProgram.clear();
+        m_defaultProgramController.clear();
+        m_programControllers.clear();
+        m_blockProgramFiles.clear();
+        m_simulation3D->setProjectState({});
+    };
     const bool portableImport = obj.value("importedPrograms").isArray();
     if (portableImport) {
         root = projectWorkspace(); const QDir workspace(root); auto scene = obj; scene.remove("importedPrograms");
@@ -3264,13 +4293,13 @@ void MainWindow::openProject(const QString &path) {
             const auto imported = value.toObject(); const int id = imported["robot"].toInt(-1); if (!robots.contains(id)) continue;
             QString kind = imported["kind"].toString(ControllerProfile::language(robots[id]));
             const auto blockProject = imported["blockProject"].toObject();
-            if (!blockProject.isEmpty()) { QString error; if (!BlocksEditor::validateProject(blockProject, &error)) { QMessageBox::warning(this, "Импорт блоков", error); return; } kind = VisualProgram::kind(blockProject); }
+            if (!blockProject.isEmpty()) { QString error; if (!BlocksEditor::validateProject(blockProject, &error)) { QMessageBox::warning(this, studio::Localization::text("Импорт блоков"), error); return; } kind = VisualProgram::kind(blockProject); }
             QString file;
             const auto source = imported["source"].toString();
             if (!source.isEmpty()) {
-                file = QString("robot_%1").arg(id + 1) + (kind == "c" ? QString(".c") : ControllerProfile::extension(robots[id]));
+                file = QString("robot_%1").arg(id + 1) + (kind == "c" ? QString(".c") : kind == "cpp" ? QString(".cpp") : ControllerProfile::extension(robots[id]));
                 QSaveFile output(workspace.filePath(file)); const auto bytes = source.toUtf8();
-                if (!output.open(QIODevice::WriteOnly) || output.write(bytes) != bytes.size() || !output.commit()) { QMessageBox::warning(this, "Импорт программы", output.errorString()); return; }
+                if (!output.open(QIODevice::WriteOnly) || output.write(bytes) != bytes.size() || !output.commit()) { QMessageBox::warning(this, studio::Localization::text("Импорт программы"), output.errorString()); return; }
                 files.append(file);
             }
             if (file.isEmpty() && blockProject.isEmpty()) continue;
@@ -3281,7 +4310,8 @@ void MainWindow::openProject(const QString &path) {
     }
     if (obj.value("format").toString() != "ev3-studio-project") {
         QString error; stop(); m_loading = true;
-        if (!m_world->loadScene(studioScene(obj), &error)) { m_loading = false; QMessageBox::warning(this, "Полигон", error); return; }
+        if (!m_world->loadScene(studioScene(obj), &error)) { m_loading = false; QMessageBox::warning(this, studio::Localization::text("Полигон"), error); return; }
+        resetFileBindings();
         m_blocks->setActive(false); CommandBrowser::clearHelp(this);
         clearEditors(); m_sourceFiles.clear(); m_sourceScopes.clear(); m_assetFiles.clear(); m_programs.clear(); m_programKinds.clear(); m_blockProjects.clear(); m_programScopes.clear(); m_pendingImportedBlocks.clear();
         m_robotBanks.clear(); m_robotProgramBanks.clear(); m_projectDir = projectWorkspace(); m_projectPath.clear(); m_entry.clear(); m_kind = "field";
@@ -3304,14 +4334,14 @@ void MainWindow::openProject(const QString &path) {
     QString entry =
         obj.value("entry").toString().isEmpty() ? QString() : resolve(obj.value("entry").toString());
     if (!VisualProgram::isVisual(obj.value("language").toString("cpp")) && !entry.isEmpty() && !QFileInfo::exists(entry)) {
-        QMessageBox::warning(this, "Проект", "Не найден основной файл: " + entry);
+        QMessageBox::warning(this, studio::Localization::text("Проект"), studio::Localization::text("Не найден основной файл: ") + entry);
         return;
     }
     if (VisualProgram::isVisual(obj.value("language").toString())) {
         const auto project = obj.value("blockProject").toObject();
         QString error;
         if (!project.isEmpty() && !BlocksEditor::validateProject(project, &error)) {
-            QMessageBox::warning(this, "Проект из блоков", error);
+            QMessageBox::warning(this, studio::Localization::text("Проект из блоков"), error);
             return;
         }
     }
@@ -3325,15 +4355,16 @@ void MainWindow::openProject(const QString &path) {
     const auto identity = obj["workspaceProgramIdentity"].toString(path);
     QJsonObject commonScene;
     if (!prepareSharedProgramScene(scene, identity, obj["sharedSceneId"].toString(), &commonScene, &worldError)) {
-        QMessageBox::warning(this, "Открытие проекта", worldError); return;
+        QMessageBox::warning(this, studio::Localization::text("Открытие проекта"), worldError); return;
     }
     stop();
     m_loading = true; m_blocks->setActive(false); CommandBrowser::clearHelp(this);
     if (!m_world->loadScene(commonScene, &worldError)) {
         m_loading = false;
-        QMessageBox::warning(this, "Проект", worldError);
+        QMessageBox::warning(this, studio::Localization::text("Проект"), worldError);
         return;
     }
+    resetFileBindings();
     m_canvas->clearHistory();
     m_sourceFiles.clear(); m_sourceScopes.clear();
     m_projectPath = portableImport ? QString() : QFileInfo(path).absoluteFilePath();
@@ -3393,14 +4424,29 @@ void MainWindow::openProject(const QString &path) {
     m_blocks->setRobotConfiguration(m_world->robotConfig(m_contextRobot));
     m_blocks->setProject(m_blockProjects.value(m_contextRobot, BlocksEditor::emptyProject(m_world->robotConfig(m_contextRobot)["controller"].toString("EV3"))));
     clearEditors();
-    if (!VisualProgram::isVisual(m_kind) && !m_entry.isEmpty() && !m_entry.endsWith(".rmcircuit", Qt::CaseInsensitive)) openSource(m_entry);
-    for (auto val : obj.value("files").toArray()) {
-        auto p = resolve(val.toString());
-        if (QFileInfo::exists(p)) {
-            if (!VisualProgram::isVisual(m_kind) && !p.endsWith(".rmcircuit", Qt::CaseInsensitive)) openSource(p);
-            else if (!m_sourceFiles.contains(p)) m_sourceFiles.append(p);
+    QStringList projectFiles;
+    for (const auto &file : obj.value("files").toArray()) {
+        const auto source = resolve(file.toString());
+        if (QFileInfo(source).isFile()) {
+            projectFiles.append(source);
+            if (!m_sourceFiles.contains(source)) m_sourceFiles.append(source);
         }
     }
+    for (const auto &value : obj.value("programs").toArray()) {
+        const auto program = value.toObject();
+        const auto block = program.value("blockFile").toString();
+        if (!block.isEmpty())
+            projectFiles.append(resolve(block));
+        else if (!VisualProgram::isVisual(program.value("kind").toString()))
+            projectFiles.append(resolve(program.value("file").toString()));
+    }
+    const auto savedTab = obj.value("activeProgram").toString();
+    const auto savedPath = !savedTab.isEmpty() && (!bundledSource || ProjectResources::safeRelativePath(savedTab))
+        ? resolve(savedTab) : QString();
+    const bool embeddedBlocks = !QFileInfo(savedPath).isFile() && VisualProgram::isVisual(m_kind) &&
+                                !m_blockProgramFiles.contains(m_contextRobot);
+    const auto activePath = QFileInfo(savedPath).isFile() ? savedPath : robotProgramFile(m_contextRobot);
+    const bool hasProgramTabs = restoreProjectProgramTabs(projectFiles, embeddedBlocks ? QString() : activePath);
     m_mode->setCurrentIndex(obj.value("mode").toInt());
 
     {
@@ -3416,7 +4462,6 @@ void MainWindow::openProject(const QString &path) {
         if (ix >= 0)
             m_preset->setCurrentIndex(ix);
     }
-    if (!VisualProgram::isVisual(m_kind) && !m_entry.isEmpty() && !m_entry.endsWith(".rmcircuit", Qt::CaseInsensitive)) openSource(m_entry);
     m_robotCombo->setCurrentIndex(m_robotCombo->findData(m_contextRobot));
     syncWorkspaceLanguage();
     m_loading = false;
@@ -3429,10 +4474,8 @@ void MainWindow::openProject(const QString &path) {
             m_dirty = m_dirty || edit->isModified();
     m_stack->setCurrentIndex(1);
     m_blocks->setActive(VisualProgram::isVisual(m_kind));
-    if (VisualProgram::isVisual(m_kind) && m_blockProgramFiles.contains(m_contextRobot))
-        openBlockProgramFile(m_blockProgramFiles.value(m_contextRobot), m_world->robotConfig(m_contextRobot)["controller"].toString("EV3"));
-    else if (VisualProgram::isVisual(m_kind)) showCodePage(true);
-    else if (!m_entry.isEmpty()) showCodePage();
+    if (embeddedBlocks) showCodePage(true);
+    else if (hasProgramTabs) showCodePage();
     else m_workspace->setCurrentIndex(1);
     refreshFiles();
     refreshRobots();
@@ -3453,6 +4496,7 @@ void MainWindow::openProject(const QString &path) {
 }
 
 bool MainWindow::saveSources() {
+    if (!ensureFolderProjectLocation()) return false;
     for (int index = 0; index < m_editors->count(); ++index) {
         auto *tab = m_editors->widget(index);
         if (!qobject_cast<BlocksEditor *>(tab)) continue;
@@ -3463,7 +4507,7 @@ bool MainWindow::saveSources() {
     if (VisualProgram::isVisual(m_kind) && m_blocks && !m_blockProgramFiles.contains(m_contextRobot)) {
         QString error;
         if (m_blocks->isReady() && !m_blocks->flush(&error)) {
-            QMessageBox::warning(this, "Сохранение блоков", error);
+            QMessageBox::warning(this, studio::Localization::text("Сохранение блоков"), error);
             return false;
         }
         if (m_blocks->isReady() && m_blocks->errors().isEmpty() && !m_blocks->cppSource().trimmed().isEmpty())
@@ -3473,27 +4517,18 @@ bool MainWindow::saveSources() {
     }
     if (!synchronizePortDeclarations())
         return false;
-    const auto identity = [](const QString &path) {
-        const QFileInfo file(path);
-        auto key = file.canonicalFilePath();
-        if (key.isEmpty()) key = file.absoluteFilePath();
-#ifdef Q_OS_WIN
-        key = key.toCaseFolded();
-#endif
-        return key;
-    };
     QSet<QString> sharedSources;
-    for (const auto &path : m_sourceFiles) sharedSources.insert(identity(path));
-    for (const auto &path : m_programs) sharedSources.insert(identity(path));
+    for (const auto &path : m_sourceFiles) sharedSources.insert(sourcePathIdentity(path));
+    for (const auto &path : m_programs) sharedSources.insert(sourcePathIdentity(path));
     QMap<QString, CodeEditor *> pending;
     const auto editors = findChildren<CodeEditor *>();
     for (auto *editor : editors) {
         const auto path = editor->property("path").toString();
-        if (path.isEmpty() || !editor->isModified() ||
-            (m_editors->indexOf(editor) < 0 && !sharedSources.contains(identity(path)))) continue;
-        const auto key = identity(path);
+        if (path.isEmpty() || !editor->isModified()) continue;
+        const auto key = sourcePathIdentity(path);
+        if (m_editors->indexOf(editor) < 0 && !sharedSources.contains(key)) continue;
         if (pending.contains(key) && pending.value(key)->source() != editor->source()) {
-            QMessageBox::warning(this, "Сохранение", "В разных открытых проектах есть несовпадающие изменения одного файла: " + path);
+            QMessageBox::warning(this, studio::Localization::text("Сохранение"), studio::Localization::text("В разных открытых проектах есть несовпадающие изменения одного файла: ") + path);
             return false;
         }
         pending[key] = editor;
@@ -3501,11 +4536,16 @@ bool MainWindow::saveSources() {
     for (auto it = pending.cbegin(); it != pending.cend(); ++it) {
         auto *e = it.value();
         QSaveFile f(e->property("path").toString());
-        if (!f.open(QIODevice::WriteOnly) || f.write(e->source().toUtf8()) < 0 || !f.commit()) {
-            QMessageBox::warning(this, "Сохранение", f.errorString());
+        const auto bytes = e->source().toUtf8();
+        if (!f.open(QIODevice::WriteOnly) || f.write(bytes) != bytes.size() || !f.commit()) {
+            QMessageBox::warning(this, studio::Localization::text("Сохранение"),
+                studio::Localization::text("Не удалось сохранить файл:\n%1\n\n%2")
+                    .arg(QDir::toNativeSeparators(f.fileName()), f.errorString()));
             return false;
         }
-        for (auto *saved : editors) if (identity(saved->property("path").toString()) == it.key() && saved->source() == e->source()) saved->markSaved();
+        for (auto *saved : editors)
+            if (sourcePathIdentity(saved->property("path").toString()) == it.key() && saved->source() == e->source())
+                saved->markSaved();
         const int index = m_editors->indexOf(e);
         if (index >= 0) m_editors->setTabText(index, QFileInfo(f.fileName()).fileName());
     }
@@ -3515,6 +4555,8 @@ bool MainWindow::saveSources() {
 QJsonObject MainWindow::projectJson() const {
     QJsonArray files, programs, assets, scopes;
     QDir root(m_projectDir);
+    const auto *selectedTab = m_codeWorkspace->currentWidget() == m_textCodePage ? m_editors->currentWidget() : nullptr;
+    const auto selectedProgram = selectedTab ? selectedTab->property("path").toString() : QString();
     for (const auto &path : m_sourceFiles)
         files.append(root.relativeFilePath(path));
     for (const auto &scope : m_sourceScopes) {
@@ -3546,6 +4588,7 @@ QJsonObject MainWindow::projectJson() const {
             {"activeRobot", m_contextRobot},
             {"language", m_entry.isEmpty() && !VisualProgram::isVisual(m_kind) ? QString("field") : m_kind},
             {"entry", m_entry.isEmpty() ? QString() : root.relativeFilePath(m_entry)},
+            {"activeProgram", selectedProgram.isEmpty() ? QString() : root.relativeFilePath(selectedProgram)},
             {"files", files},
             {"assets", assets},
             {"sourceScopes", scopes},
@@ -3735,6 +4778,9 @@ bool MainWindow::writeBundle(const QString &path, QString *error) {
     }
     auto manifest = projectJson();
     manifest["entry"] = m_entry.isEmpty() ? QString() : mapping.value(clean(m_entry));
+    const auto activeProgram = manifest.value("activeProgram").toString();
+    if (!activeProgram.isEmpty())
+        manifest["activeProgram"] = mapping.value(clean(project.absoluteFilePath(activeProgram)));
     QJsonArray sources, programs, scopes;
     for (const auto &source : m_sourceFiles) sources.append(mapping.value(clean(source)));
     for (const auto &value : manifest["programs"].toArray()) {
@@ -3770,26 +4816,28 @@ bool MainWindow::writeProject(const QString &p) {
         if (!writeFolderProject(p)) return false;
     } else if (portableProject(p)) {
         if (!writeBundle(p, &error)) {
-            QMessageBox::warning(this, "Сохранение проекта", error);
+            QMessageBox::warning(this, studio::Localization::text("Сохранение проекта"), error);
             return false;
         }
     } else {
         QSaveFile file(p);
         if (!file.open(QIODevice::WriteOnly) || file.write(QJsonDocument(projectJson()).toJson()) < 0 ||
             !file.commit()) {
-            QMessageBox::warning(this, "Проект", file.errorString());
+            QMessageBox::warning(this, studio::Localization::text("Проект"), file.errorString());
             return false;
         }
     }
     m_dirty = false;
-    m_stateLabel->setText("Проект сохранён");
-    auto recent = QSettings().value("projects/recent").toStringList();
-    recent.removeAll(p);
-    recent.prepend(p);
-    while (recent.size() > 10)
-        recent.removeLast();
-    QSettings().setValue("projects/recent", recent);
-    rememberSharedProject(p);
+    if (!UserPaths::isDraftProject(p)) {
+        m_stateLabel->setText(Localization::text("Проект сохранён"));
+        auto recent = QSettings().value("projects/recent").toStringList();
+        recent.removeAll(p);
+        recent.prepend(p);
+        while (recent.size() > 10)
+            recent.removeLast();
+        QSettings().setValue("projects/recent", recent);
+        rememberSharedProject(p);
+    }
     updateFileWorkspaceControls();
     return true;
 }
@@ -3797,11 +4845,15 @@ bool MainWindow::writeProject(const QString &p) {
 void MainWindow::saveProject() {
     if (m_schematic && m_stack->currentWidget() == m_schematic) { m_schematic->saveInteractive(); return; }
     if (m_arduino && m_stack->currentWidget() == m_arduino) { m_arduino->saveProjectInteractive(); return; }
+    if (UserPaths::isDraftProject(m_projectPath)) {
+        saveFolderProjectAs();
+        return;
+    }
     if (!saveSources())
         return;
     if (m_folderProject) { writeProject(m_projectPath); return; }
     if (!m_standaloneProgram.isEmpty() && m_projectPath.isEmpty()) {
-        statusBar()->showMessage("Программа сохранена", 4000);
+        statusBar()->showMessage(studio::Localization::text("Программа сохранена"), 4000);
         return;
     }
     bool needsPortable = m_projectPath.isEmpty();
@@ -3819,8 +4871,6 @@ void MainWindow::saveProject() {
 void MainWindow::saveProjectAs() {
     if (m_schematic && m_stack->currentWidget() == m_schematic) { m_schematic->saveInteractive(true); return; }
     if (m_arduino && m_stack->currentWidget() == m_arduino) { m_arduino->saveProjectInteractive(true); return; }
-    if (!saveSources())
-        return;
     saveFolderProjectAs();
 }
 
@@ -3829,7 +4879,7 @@ bool MainWindow::maybeSave() {
     if (VisualProgram::isVisual(m_kind) && m_blocks && m_blocks->isReady()) {
         QString error;
         if (!m_blocks->flush(&error)) {
-            QMessageBox::warning(this, "Сохранение блоков", error);
+            QMessageBox::warning(this, studio::Localization::text("Сохранение блоков"), error);
             return false;
         }
     }
@@ -3839,7 +4889,7 @@ bool MainWindow::maybeSave() {
         if (auto *blocks = qobject_cast<BlocksEditor *>(tab)) {
             QString error;
             if (blocks->isReady() && !blocks->flush(&error)) {
-                QMessageBox::warning(this, "Сохранение блоков", error);
+                QMessageBox::warning(this, studio::Localization::text("Сохранение блоков"), error);
                 return false;
             }
         }
@@ -3851,6 +4901,7 @@ bool MainWindow::maybeSave() {
         m_dirty || !m_projectPath.isEmpty() ? "Сохранить изменения проекта?" : "Сохранить изменения программы?");
     if (answer == QMessageBox::Cancel) return false;
     if (answer == QMessageBox::Save) {
+        if (UserPaths::isDraftProject(m_projectPath)) return saveFolderProjectAs();
         if (!saveSources()) return false;
         if (!m_projectPath.isEmpty()) return writeProject(m_projectPath);
         if (m_dirty) return saveFolderProjectAs();
@@ -3862,15 +4913,15 @@ void MainWindow::addSource() {
     const int id = m_contextRobot;
     const auto directory = m_programScopes.value(id, m_projectDir);
     if (directory.isEmpty()) {
-        QMessageBox::information(this, "Добавить файл", "Сначала создай проект или открой программу.");
+        QMessageBox::information(this, studio::Localization::text("Добавить файл"), studio::Localization::text("Сначала создай проект или открой программу."));
         return;
     }
     const auto language = editor() ? activeLanguage() : ControllerProfile::language(editorRobotProfile(nullptr));
     const bool python = language == "python", nxc = language == "nxc";
     const auto extension = language == "python" ? ".py" : language == "nxc" ? ".nxc" : language == "ino" ? ".ino" : ".cpp";
     bool accepted = false;
-    auto name = QInputDialog::getText(this, python ? "Добавить файл Python" : nxc ? "Добавить файл NXC" : "Добавить файл C++",
-                                     "Имя файла", QLineEdit::Normal, QString("functions") + extension, &accepted).trimmed();
+    auto name = QInputDialog::getText(this, python ? studio::Localization::text("Добавить файл Python") : nxc ? studio::Localization::text("Добавить файл NXC") : studio::Localization::text("Добавить файл C++"),
+                                     studio::Localization::text("Имя файла"), QLineEdit::Normal, QString("functions") + extension, &accepted).trimmed();
     if (!accepted || name.isEmpty()) return;
     if (QFileInfo(name).suffix().isEmpty()) name += extension;
     const auto suffix = QFileInfo(name).suffix().toLower();
@@ -3878,16 +4929,16 @@ void MainWindow::addSource() {
                                    : QStringList{"cpp", "cc", "cxx", "h", "hpp", "hh", "hxx"}.contains(suffix);
     if (!validType || name != QFileInfo(name).fileName() || !ProjectResources::safeRelativePath(name) ||
         name.contains(QRegularExpression("[\\\\/:*?\"<>|]")) || name.endsWith('.')) {
-        QMessageBox::warning(this, "Добавить файл", "Укажи имя файла подходящего типа без пути и запрещённых символов.");
+        QMessageBox::warning(this, studio::Localization::text("Добавить файл"), studio::Localization::text("Укажи имя файла подходящего типа без пути и запрещённых символов."));
         return;
     }
     const auto file = QDir(directory).filePath(name);
-    if (QFileInfo::exists(file) && QMessageBox::question(this, "Добавить файл", "Заменить существующий файл «" + name + "»?",
+    if (QFileInfo::exists(file) && QMessageBox::question(this, studio::Localization::text("Добавить файл"), studio::Localization::text("Заменить существующий файл «") + name + "»?",
                                                        QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) return;
     QSaveFile output(file);
     const QByteArray contents = python ? "# Дополнительные функции проекта\n" : "// Дополнительные функции проекта\n";
     if (!output.open(QIODevice::WriteOnly) || output.write(contents) != contents.size() || !output.commit()) {
-        QMessageBox::warning(this, "Добавить файл", output.errorString()); return;
+        QMessageBox::warning(this, studio::Localization::text("Добавить файл"), output.errorString()); return;
     }
     rememberProgramController(file, editorRobotProfile(editor()).value("controller").toString());
     openSource(file); m_dirty = true; captureSharedScene(); refreshFiles();
@@ -3946,21 +4997,49 @@ void MainWindow::newField() {
     replaceSharedScene();
 }
 
+void MainWindow::clearField() {
+    stop();
+    const auto current = m_world->scene();
+    auto blank = World::defaultScene("empty");
+    for (const auto *key : {"width", "height", "fieldOriginX", "fieldOriginY", "robots", "realistic", "wear"})
+        blank[key] = current.value(key);
+    blank["training"] = true;
+    blank["fieldLocked"] = false;
+    QString error;
+    {
+        QScopedValueRollback<bool> loading(m_loading, true);
+        if (!m_world->loadScene(blank, &error)) {
+            QMessageBox::warning(this, Localization::text("Полигон"), error);
+            return;
+        }
+        m_fieldPath.clear();
+        m_regions->setChecked(false);
+        syncFieldControls();
+    }
+    m_canvas->clearHistory();
+    m_canvas->fitToView();
+    rememberRobotBank();
+    m_dirty = true;
+    replaceSharedScene();
+    refreshFiles();
+    updateMonitor();
+}
+
 void MainWindow::openField() {
     if (m_projectPath.isEmpty()) UserPaths::ensureFieldDirectory();
     const auto directory = m_projectPath.isEmpty() ? UserPaths::fieldDirectory() : m_projectDir;
-    const auto path = QFileDialog::getOpenFileName(this, "Открыть полигон", directory, FieldLibrary::fileFilter());
+    const auto path = QFileDialog::getOpenFileName(this, studio::Localization::text("Открыть полигон"), directory, FieldLibrary::fileFilter());
     if (path.isEmpty())
         return;
     if (!QStringList{"ev3field", "json", "xml"}.contains(QFileInfo(path).suffix().toLower())) {
-        QMessageBox::warning(this, "Полигон", "Выбери файл полигона в формате .ev3field, .json или .xml.");
+        QMessageBox::warning(this, studio::Localization::text("Полигон"), studio::Localization::text("Выбери файл полигона в формате .ev3field, .json или .xml."));
         return;
     }
     QString error;
     QStringList warnings;
     auto scene = FieldLibrary::loadFile(path, &error, &warnings);
     if (scene.isEmpty()) {
-        QMessageBox::warning(this, "Полигон", error);
+        QMessageBox::warning(this, studio::Localization::text("Полигон"), error);
         return;
     }
     stop();
@@ -3976,7 +5055,7 @@ void MainWindow::openField() {
     }
     scene = FieldLibrary::withRobots(FieldLibrary::fieldOnly(scene), m_world->scene()["robots"].toArray());
     if (!m_world->loadScene(studioScene(scene), &error))
-        QMessageBox::warning(this, "Полигон", error);
+        QMessageBox::warning(this, studio::Localization::text("Полигон"), error);
     else {
         m_fieldPath = personal ? QFileInfo(path).absoluteFilePath() : QString();
         m_activeRobotBank = scene.value("fieldProfile").toObject().value("id").toString().startsWith("rally") ? "rally" : "normal";
@@ -4009,7 +5088,7 @@ void MainWindow::saveField() {
     QJsonObject saved;
     const auto existing = UserPaths::ownsField(m_fieldPath) ? m_fieldPath : QString();
     if (!PersonalFields::save(scene, existing, title, &path, &saved, &error)) {
-        QMessageBox::warning(this, "Полигон", error);
+        QMessageBox::warning(this, studio::Localization::text("Полигон"), error);
         return;
     }
     saved["robots"] = scene["robots"];
@@ -4017,8 +5096,8 @@ void MainWindow::saveField() {
     {
         QScopedValueRollback<bool> loading(m_loading, true);
         m_fieldPath = path;
-        if (!m_world->loadScene(saved, &error)) {
-            QMessageBox::warning(this, "Полигон", error);
+        if (!m_world->editScene(saved, &error)) {
+            QMessageBox::warning(this, studio::Localization::text("Полигон"), error);
             return;
         }
         QSignalBlocker mode(m_mode);
@@ -4028,7 +5107,7 @@ void MainWindow::saveField() {
     }
     m_canvas->setLocked(false);
     m_dirty = true;
-    statusBar()->showMessage("Полигон сохранён: " + QFileInfo(path).fileName(), 5000);
+    statusBar()->showMessage(studio::Localization::text("Полигон сохранён: ") + QFileInfo(path).fileName(), 5000);
 }
 
 void MainWindow::copyFieldToPersonal() {
@@ -4039,7 +5118,7 @@ void MainWindow::copyFieldToPersonal() {
     auto scene = FieldLibrary::load(m_preset->currentData().toString(), variant,
                                     m_mode->currentData().toString(), &error);
     if (scene.isEmpty()) {
-        QMessageBox::warning(this, "Полигон", error);
+        QMessageBox::warning(this, studio::Localization::text("Полигон"), error);
         return;
     }
     scene = FieldLibrary::withRobots(scene, m_world->scene()["robots"].toArray(), true);
@@ -4048,15 +5127,15 @@ void MainWindow::copyFieldToPersonal() {
     QJsonObject saved;
     const auto title = m_preset->currentText() + " — вариант " + QString::number(variant);
     if (!PersonalFields::save(scene, QString(), title, &path, &saved, &error)) {
-        QMessageBox::warning(this, "Полигон", error);
+        QMessageBox::warning(this, studio::Localization::text("Полигон"), error);
         return;
     }
     saved["robots"] = scene["robots"];
     stop();
     {
         QScopedValueRollback<bool> loading(m_loading, true);
-        if (!m_world->loadScene(saved, &error)) {
-            QMessageBox::warning(this, "Полигон", error);
+        if (!m_world->editScene(saved, &error)) {
+            QMessageBox::warning(this, studio::Localization::text("Полигон"), error);
             return;
         }
         m_fieldPath = path;
@@ -4072,14 +5151,36 @@ void MainWindow::copyFieldToPersonal() {
     m_dirty = true;
     refreshFiles();
     updateMonitor();
-    statusBar()->showMessage("Создана копия: " + QFileInfo(path).fileName(), 5000);
+    statusBar()->showMessage(studio::Localization::text("Создана копия: ") + QFileInfo(path).fileName(), 5000);
+}
+
+void MainWindow::removePersonalField() {
+    const auto path = m_preset->currentData().toString();
+    if (m_mode->currentData().toString() != "polygons" || path.isEmpty())
+        return;
+    const auto title = Localization::text("Полигон");
+    const auto question = Localization::text("Удалить") + QStringLiteral(" «%1»?").arg(m_preset->currentText());
+    if (QMessageBox::question(this, title, question, QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes)
+        return;
+    const bool active = QFileInfo(m_fieldPath) == QFileInfo(path);
+    QString error;
+    if (!PersonalFields::remove(path, &error)) {
+        QMessageBox::warning(this, title, error);
+        refreshFieldCatalogue();
+        return;
+    }
+    if (active) {
+        m_fieldPath.clear();
+        clearField();
+    }
+    refreshFieldCatalogue();
 }
 
 void MainWindow::exportField() {
     if (m_projectPath.isEmpty()) UserPaths::ensureFieldDirectory();
     const auto directory = m_projectPath.isEmpty() ? UserPaths::fieldDirectory() : m_projectDir;
     QString filter;
-    auto path = QFileDialog::getSaveFileName(this, "Сохранить полигон", QDir(directory).filePath("Полигон"),
+    auto path = QFileDialog::getSaveFileName(this, studio::Localization::text("Сохранить полигон"), QDir(directory).filePath("Полигон"),
                                              "Полигон EV3 (*.ev3field);;Полигон ZMROBO (*.xml)", &filter);
     if (path.isEmpty())
         return;
@@ -4089,7 +5190,7 @@ void MainWindow::exportField() {
         if (!path.endsWith(".xml", Qt::CaseInsensitive))
             path += ".xml";
         if (!FieldLibrary::saveXml(path, scene, &error))
-            QMessageBox::warning(this, "Полигон", error);
+            QMessageBox::warning(this, studio::Localization::text("Полигон"), error);
         return;
     }
     if (!path.endsWith(".ev3field", Qt::CaseInsensitive))
@@ -4097,7 +5198,7 @@ void MainWindow::exportField() {
     QSaveFile f(path);
     const auto bytes = QJsonDocument(scene).toJson();
     if (!f.open(QIODevice::WriteOnly) || f.write(bytes) != bytes.size() || !f.commit())
-        QMessageBox::warning(this, "Полигон", f.errorString());
+        QMessageBox::warning(this, studio::Localization::text("Полигон"), f.errorString());
 }
 
 void MainWindow::rememberRobotBank() {
@@ -4154,7 +5255,7 @@ void MainWindow::openWaterPolygons() {
     if (!InstalledComponents::available(InstalledComponents::Component::Aquarobots)) return;
     m_simulation3D->setWaterOnly(true);
     const int tab = m_workspace->indexOf(m_simulation3D);
-    m_workspace->setTabText(tab, "Аквароботы");
+    m_workspace->setTabText(tab, studio::Localization::text("Аквароботы"));
     m_workspace->setTabEnabled(tab, true);
     m_stack->setCurrentIndex(1);
     m_workspace->setCurrentWidget(m_simulation3D);
@@ -4179,20 +5280,31 @@ bool MainWindow::prepareBlocksSource(const QString &code) {
     return writeBlocksSource(m_contextRobot, code);
 }
 
+QString MainWindow::generatedBlockSourcePath(int robotId) const {
+    const auto robot = m_world->robotConfig(robotId);
+    const auto project = robotId == m_contextRobot && m_blocks && VexIQ::isController(m_blocks->project().value("controller").toString())
+        ? m_blocks->project() : m_blockProjects.value(robotId);
+    const auto extension = robot.value("controller") == "IQ2" && project.value("codeLanguage") == "python"
+        ? QStringLiteral(".py") : ControllerProfile::extension(robot);
+    if (UserPaths::isDraftProject(m_projectPath) &&
+        QFileInfo(m_blockProgramFiles.value(robotId)).completeBaseName() == "Untitled")
+        return QDir(m_projectDir).absoluteFilePath(QString(".build/blocks/robot-%1/Untitled").arg(robotId) + extension);
+    return QDir(m_projectDir).absoluteFilePath(QString(".build/blocks/robot-%1").arg(robotId) + extension);
+}
+
 bool MainWindow::writeBlocksSource(int robotId, const QString &code) {
-    if (code.trimmed().isEmpty()) { log("В программе нет исполняемых блоков."); return false; }
+    if (code.trimmed().isEmpty()) { log(studio::Localization::text("В программе нет исполняемых блоков.")); return false; }
     if (m_projectDir.isEmpty()) m_projectDir = projectWorkspace();
     const bool canonical = m_blockProgramFiles.contains(robotId);
-    const auto extension = ControllerProfile::extension(m_world->robotConfig(robotId));
     auto entry = robotId == m_contextRobot ? m_entry : m_programs.value(robotId);
     if (canonical) {
-        const auto directory = QDir(m_projectDir).filePath(".build/blocks");
-        if (!QDir().mkpath(directory)) {
-            log("Не удалось создать папку для подготовки блоков.");
+        entry = generatedBlockSourcePath(robotId);
+        if (!QDir().mkpath(QFileInfo(entry).absolutePath())) {
+            log(studio::Localization::text("Не удалось создать папку для подготовки блоков."));
             return false;
         }
-        entry = QDir(directory).filePath(QString("robot-%1").arg(robotId) + extension);
     } else if (entry.isEmpty()) {
+        const auto extension = ControllerProfile::extension(m_world->robotConfig(robotId));
         entry = QDir(m_programScopes.value(robotId, m_projectDir))
             .filePath(QString("block_program_%1").arg(robotId) + extension);
     }
@@ -4204,7 +5316,7 @@ bool MainWindow::writeBlocksSource(int robotId, const QString &code) {
     if (!unchanged) {
         QSaveFile output(entry);
         if (!output.open(QIODevice::WriteOnly) || output.write(bytes) != bytes.size() || !output.commit()) {
-            log("Не удалось сохранить программу из блоков: " + output.errorString()); return false;
+            log(studio::Localization::text("Не удалось сохранить программу из блоков: ") + output.errorString()); return false;
         }
     }
     if (!canonical && !m_sourceFiles.contains(entry)) m_sourceFiles.append(entry);
@@ -4223,7 +5335,7 @@ void MainWindow::loadPreset() {
         QString error;
         auto scene = FieldLibrary::loadFile(preset, &error);
         if (scene.isEmpty()) {
-            QMessageBox::warning(this, "Полигон", error);
+            QMessageBox::warning(this, studio::Localization::text("Полигон"), error);
             refreshFieldCatalogue();
             return;
         }
@@ -4239,7 +5351,7 @@ void MainWindow::loadPreset() {
         {
             QScopedValueRollback<bool> loading(m_loading, true);
             if (!m_world->loadScene(studioScene(scene), &error)) {
-                QMessageBox::warning(this, "Полигон", error);
+                QMessageBox::warning(this, studio::Localization::text("Полигон"), error);
                 return;
             }
             m_fieldPath = UserPaths::ownsField(preset) ? QFileInfo(preset).absoluteFilePath() : QString();
@@ -4261,7 +5373,7 @@ void MainWindow::loadPreset() {
     QString error;
     auto scene = FieldLibrary::load(preset, variant, mode, &error);
     if (scene.isEmpty()) {
-        QMessageBox::warning(this, "Поле", error);
+        QMessageBox::warning(this, studio::Localization::text("Поле"), error);
         return;
     }
     bool preserveControllers = !m_programScopes.isEmpty();
@@ -4298,7 +5410,7 @@ void MainWindow::loadPreset() {
     scene = FieldLibrary::compactBounds(scene);
     m_fieldPath.clear();
     if (!m_world->loadScene(scene, &error)) {
-        QMessageBox::warning(this, "Поле", error);
+        QMessageBox::warning(this, studio::Localization::text("Поле"), error);
         return;
     }
     m_programs = nextPrograms;
@@ -4319,10 +5431,11 @@ void MainWindow::loadPreset() {
     updateMonitor();
 }
 
-void MainWindow::refreshRobots() {
+void MainWindow::refreshRobots(int preferredRobot) {
     if (!m_robotCombo)
         return;
-    const int selected = m_robotCombo->currentIndex() < 0 ? -1 : m_robotCombo->currentData().toInt();
+    const int previous = m_robotCombo->currentIndex() < 0 ? -1 : m_robotCombo->currentData().toInt();
+    const int selected = preferredRobot < 0 ? previous : preferredRobot;
     QSignalBlocker block(m_robotCombo);
     m_robotCombo->clear();
     for (auto v : m_world->scene().value("robots").toArray()) {
@@ -4344,7 +5457,7 @@ void MainWindow::refreshConfiguration() {
     const bool hasRobot = id >= 0;
     const bool uno = ControllerProfile::arduino(m_world->robotConfig(id));
     if (m_robotSettings) { m_robotSettings->setRobotId(id); m_robotSettings->setVisible(!uno); }
-    if (auto *ports = findChild<QPushButton *>("robotPortSettings")) ports->setText(uno ? "Пины Arduino Uno…" : "Устройства и порты…");
+    if (auto *ports = findChild<QPushButton *>("robotPortSettings")) ports->setText(uno ? studio::Localization::text("Пины Arduino Uno…") : studio::Localization::text("Устройства и порты…"));
     if (auto *schematic = findChild<QPushButton *>("openUno2DSchematic")) schematic->setVisible(uno);
     if (auto *remove = findChild<QPushButton *>("removeFieldRobot")) remove->setEnabled(hasRobot);
     if (auto *construction = findChild<QToolButton *>("robotConstructionMenuButton")) construction->setEnabled(hasRobot);
@@ -4360,7 +5473,7 @@ void MainWindow::refreshConfiguration() {
         const bool blocks = VisualProgram::isVisual(kind);
         const bool assigned = hasRobot && (!file.isEmpty() || blocks);
         m_robotProgramStatus->setText(!file.isEmpty() ? QFileInfo(file).fileName() :
-            kind == "diagram" ? "Блок-схема" : blocks ? "Программа из блоков" : "Программа не назначена");
+            kind == "diagram" ? studio::Localization::text("Блок-схема") : blocks ? studio::Localization::text("Программа из блоков") : studio::Localization::text("Программа не назначена"));
         m_robotProgramStatus->setToolTip(file);
         findChild<QPushButton *>("robotCreateProgram2D")->setVisible(!assigned);
         findChild<QPushButton *>("robotProgramBlocks")->setVisible(!assigned && !uno);
@@ -4377,7 +5490,7 @@ void MainWindow::refreshConfiguration() {
             const bool alternate = snapshot["platform"] == "zmrobo" || snapshot["controller"] != "EV3";
             if (uno) m_controllerStack->hide();
             else m_controllerStack->setCurrentIndex(alternate ? 1 : 0);
-            if (!uno && alternate && m_controllerConsole) m_controllerConsole->setSnapshot(snapshot);
+            if (!uno && alternate && m_controllerConsole) m_controllerConsole->setSnapshot(snapshot, m_world->zmDisplayImage(id));
         }
         if (m_wear) { QSignalBlocker block(m_wear); const auto robot = m_world->robotConfig(id); m_wear->setValue(int(ZMRobotData::isZM(robot) ? robot["wear"].toDouble(m_world->scene()["wear"].toDouble(25)) : m_world->scene()["wear"].toDouble(25))); }
         if (m_robotSettings) m_robotSettings->setRobotId(id);
@@ -4405,7 +5518,7 @@ void MainWindow::assignProgram(RobotProgramAction action) {
     const int id = m_robotCombo->currentIndex() < 0 ? -1 : m_robotCombo->currentData().toInt();
     const auto robot = m_world->robotConfig(id);
     if (robot.isEmpty()) {
-        QMessageBox::information(this, "Программа робота", "Сначала добавь и выбери робота на поле.");
+        QMessageBox::information(this, studio::Localization::text("Программа робота"), studio::Localization::text("Сначала добавь и выбери робота на поле."));
         return;
     }
     const auto language = ControllerProfile::language(robot);
@@ -4423,9 +5536,10 @@ void MainWindow::assignProgram(RobotProgramAction action) {
     QString file;
     const auto directory = m_projectDir.isEmpty() ? UserPaths::programDirectory() : m_projectDir;
     if (action == RobotProgramAction::Open) {
+        if (controller == "EV3") filter += ";;Python (*.py);;BASIC (*.bas *.sb *.bp)";
         filter += language == "ino" ? ";;Проект Arduino (*.rmcircuit)" : ";;Программа из блоков (*.zmblocks)";
         if (VisualProgram::supportsDiagram(controller)) filter += ";;Блок-схема (*.rmdiagram)";
-        file = QFileDialog::getOpenFileName(this, "Открыть программу робота", directory, filter);
+        file = QFileDialog::getOpenFileName(this, studio::Localization::text("Открыть программу робота"), directory, filter);
     } else {
         QFileDialog dialog(this, "Создать программу", directory, filter);
         dialog.setAcceptMode(QFileDialog::AcceptSave);
@@ -4435,11 +5549,11 @@ void MainWindow::assignProgram(RobotProgramAction action) {
         file = dialog.selectedFiles().value(0);
         const auto suffix = QFileInfo(file).suffix().toLower();
         if (suffix != extension.mid(1) && !(language == "cpp" && !blocks && QStringList{"cc", "cxx", "c"}.contains(suffix))) {
-            QMessageBox::warning(this, "Создать программу", "Укажи имя файла с расширением " + extension + ".");
+            QMessageBox::warning(this, studio::Localization::text("Создать программу"), studio::Localization::text("Укажи имя файла с расширением ") + extension + ".");
             return;
         }
         QByteArray contents;
-        if (diagram) contents = QJsonDocument(BlocksEditor::emptyDiagram(controller)).toJson();
+        if (diagram) contents = QJsonDocument(BlocksEditor::emptyDiagram(controller, ControllerProfile::spikeProfile(robot))).toJson();
         else if (blocks) contents = QJsonDocument(BlocksEditor::emptyProject(controller)).toJson();
         else if (language == "ino") contents = arduino::unoRobotStarter().toUtf8();
         else if (language == "nxc") contents = NXCCompiler::starter().toUtf8();
@@ -4449,7 +5563,7 @@ void MainWindow::assignProgram(RobotProgramAction action) {
         else contents = QByteArray(starter);
         QSaveFile output(file);
         if (!output.open(QIODevice::WriteOnly) || output.write(contents) != contents.size() || !output.commit()) {
-            QMessageBox::warning(this, "Создать программу", output.errorString());
+            QMessageBox::warning(this, studio::Localization::text("Создать программу"), output.errorString());
             return;
         }
     }
@@ -4499,7 +5613,7 @@ void MainWindow::transferProgramTo2D(const QString &path, const QString &control
             QString error;
             const auto project = readBlockProgramFile(path, &error);
             if (project.isEmpty()) {
-                QMessageBox::warning(this, "Программа робота", error);
+                QMessageBox::warning(this, studio::Localization::text("Программа робота"), error);
                 return;
             }
             if (project != m_blockProjects.value(assigned) || !QFileInfo(m_programs.value(assigned)).isFile()) {
@@ -4512,15 +5626,15 @@ void MainWindow::transferProgramTo2D(const QString &path, const QString &control
         return;
     }
     if (m_running || buildBusy() || !m_unoProcesses.isEmpty()) {
-        QMessageBox::information(this, "Передать в 2D", "Останови 2D-модель перед назначением программы.");
+        QMessageBox::information(this, studio::Localization::text("Передать в 2D"), studio::Localization::text("Останови 2D-модель перед назначением программы."));
         return;
     }
     if (!QFileInfo(path).isFile() || controller.isEmpty()) return;
     QDialog dialog(this);
     dialog.setObjectName("choose2DRobot");
-    dialog.setWindowTitle("Передать в 2D");
+    dialog.setWindowTitle(studio::Localization::text("Передать в 2D"));
     auto *layout = new QVBoxLayout(&dialog);
-    auto *caption = new QLabel(QString("Выбери робота для программы «%1».").arg(QFileInfo(path).fileName()));
+    auto *caption = new QLabel(studio::Localization::text("Выбери робота для программы «%1».").arg(QFileInfo(path).fileName()));
     caption->setTextFormat(Qt::PlainText);
     caption->setWordWrap(true);
     layout->addWidget(caption);
@@ -4544,14 +5658,14 @@ void MainWindow::transferProgramTo2D(const QString &path, const QString &control
     const bool hasCompatible = fill();
     if (choices->count() == 0) {
         if (hasCompatible) {
-            QMessageBox::information(this, "Передать в 2D",
-                "У совместимых роботов уже есть программы. Замени программу у нужного робота в 2D через «Открыть программу».");
+            QMessageBox::information(this, studio::Localization::text("Передать в 2D"),
+                studio::Localization::text("У совместимых роботов уже есть программы. Замени программу у нужного робота в 2D через «Открыть программу»."));
             return;
         }
         QMessageBox prompt(QMessageBox::Question, "Передать в 2D",
             QString("На 2D-поле нет робота с контроллером %1.").arg(controller), QMessageBox::NoButton, this);
-        auto *add = prompt.addButton("Добавить робота", QMessageBox::AcceptRole);
-        prompt.addButton("Отмена", QMessageBox::RejectRole);
+        auto *add = prompt.addButton(studio::Localization::text("Добавить робота"), QMessageBox::AcceptRole);
+        prompt.addButton(studio::Localization::text("Отмена"), QMessageBox::RejectRole);
         prompt.exec();
         if (prompt.clickedButton() != add) return;
         m_stack->setCurrentIndex(1);
@@ -4561,8 +5675,8 @@ void MainWindow::transferProgramTo2D(const QString &path, const QString &control
         if (choices->count() == 0) return;
     }
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
-    buttons->button(QDialogButtonBox::Ok)->setText("Передать");
-    buttons->button(QDialogButtonBox::Cancel)->setText("Отмена");
+    buttons->button(QDialogButtonBox::Ok)->setText(studio::Localization::text("Передать"));
+    buttons->button(QDialogButtonBox::Cancel)->setText(studio::Localization::text("Отмена"));
     layout->addWidget(buttons);
     connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
@@ -4604,19 +5718,24 @@ bool MainWindow::setRobotProgram2D(int id, const QString &path) {
     const bool blocks = !visualKind.isEmpty();
     QString error;
     QJsonObject blockProgram;
+    QJsonObject deviceConfiguration;
     if (!source.isFile()) {
         error = "Файл программы недоступен.";
     } else if (blocks && language != "ino") {
         blockProgram = readBlockProgramFile(source.absoluteFilePath(), &error);
+        deviceConfiguration = blockProgram.value("deviceConfiguration").toObject();
         if (error.isEmpty() && blockProgram.value("controller").toString() != controller)
             error = "Программа предназначена для другого контроллера.";
+        else if (error.isEmpty() && controller == "SPIKE" && visualKind == "diagram" &&
+                 blockProgram.value("spikeProfile") != ControllerProfile::spikeProfile(robot))
+            error = "Блок-схема предназначена для другого профиля SPIKE.";
     } else {
-        const QStringList supported{"cpp", "cc", "cxx", "c", "py", "nxc", "ino", "rmcircuit"};
+        const QStringList supported{"cpp", "cc", "cxx", "c", "py", "nxc", "ino", "rmcircuit", "bas", "bp", "sb"};
         const auto configuredController = programController(source.absoluteFilePath());
-        if (!supported.contains(suffix) || ControllerProfile::sourceKind(path) != language ||
+        if (!supported.contains(suffix) || !ControllerProfile::acceptsText(robot, ControllerProfile::sourceKind(path)) ||
             (!configuredController.isEmpty() && configuredController.compare(controller, Qt::CaseInsensitive) != 0))
             error = "Выбери программу для контроллера " + controller + ".";
-        else if (language == "python") {
+        else if (language != "ino") {
             CodeEditor *sourceEditor = nullptr;
             for (int index = 0; index < m_editors->count(); ++index) {
                 auto *code = qobject_cast<CodeEditor *>(m_editors->widget(index));
@@ -4631,31 +5750,39 @@ bool MainWindow::setRobotProgram2D(int id, const QString &path) {
             } else {
                 QFile input(path);
                 if (!input.open(QIODevice::ReadOnly)) error = input.errorString();
-                else contents = QString::fromUtf8(input.readAll());
+                else if (input.size() <= 2 * 1024 * 1024 || language == "python")
+                    contents = QString::fromUtf8(input.readAll());
             }
-            if (error.isEmpty() && !ControllerProfile::pythonCompatible(robot, contents))
+            const bool pythonSource = ControllerProfile::sourceKind(path) == "python";
+            deviceConfiguration = language == "basic" ? ProgramDevices::readBasicText(contents)
+                                                        : ProgramDevices::readText(contents, pythonSource);
+            if (pythonSource && error.isEmpty() && !ControllerProfile::pythonCompatible(robot, contents))
                 error = "Выбери программу Python для контроллера " + controller + ".";
         } else if (language == "ino" && resolveArduinoSketch(path, &error).isEmpty() && error.isEmpty()) {
             error = "Не удалось прочитать скетч Arduino.";
         }
     }
+    if (error.isEmpty() && !deviceConfiguration.isEmpty() && deviceConfiguration.value("controller") != controller)
+        error = tr("Настройки устройств программы предназначены для другого контроллера.");
     if (!error.isEmpty()) {
-        QMessageBox::warning(this, "Программа робота", error);
+        QMessageBox::warning(this, studio::Localization::text("Программа робота"), error);
         return false;
     }
     if (m_contextRobot >= 0 && VisualProgram::isVisual(m_kind) && !m_blockProgramFiles.contains(m_contextRobot)) {
         if (m_blocks->isReady() && !m_blocks->flush(&error)) {
-            QMessageBox::warning(this, "Программа робота", error);
+            QMessageBox::warning(this, studio::Localization::text("Программа робота"), error);
             return false;
         }
         m_blockProjects[m_contextRobot] = m_blocks->project();
     }
     const auto program = adoptProgramFile(source.absoluteFilePath());
     if (program.isEmpty()) return false;
+    if (!deviceConfiguration.isEmpty() &&
+        !m_canvas->applyRobotConfiguration(id, ProgramDevices::apply(robot, deviceConfiguration))) return false;
     if (m_projectDir.isEmpty()) m_projectDir = QFileInfo(program).absolutePath();
     rememberProgramController(program, controller);
     if (!m_sourceFiles.contains(program)) m_sourceFiles.append(program);
-    m_programKinds[id] = blocks ? visualKind : language;
+    m_programKinds[id] = blocks ? visualKind : ControllerProfile::sourceKind(program);
     m_programScopes[id] = QFileInfo(program).absolutePath();
     if (blocks) {
         m_programs.remove(id);
@@ -4703,6 +5830,15 @@ void MainWindow::showRobotProgram2D(int id) {
         openArduinoRobotCode(program, robot.value("arduinoPins").toObject());
     } else if (!program.isEmpty()) {
         openSource(program);
+        auto *code = editor();
+        if (code && QFileInfo(code->property("path").toString()) == QFileInfo(program) &&
+            code->property("controller3D").isValid()) {
+            code->setProperty("controller3D", QVariant());
+            code->setProperty("robot3D", QVariant());
+            code->setProperty("water3D", QVariant());
+            refreshPortAliases();
+            updateWorkspaceVisibility();
+        }
     }
 }
 
@@ -4729,8 +5865,12 @@ void MainWindow::removeRobotProgram2D(int id) {
 void MainWindow::updateMonitor() {
     if (!m_readings)
         return;
-    int id = m_robotCombo->currentData().toInt();
+    const int id = m_robotCombo->currentIndex() < 0 ? -1 : m_robotCombo->currentData().toInt();
     auto r = m_world->snapshot(id);
+    const bool hasMemory = ZMRobotData::isZM(r);
+    const int memoryTab = m_robotPanel->indexOf(m_robotMemory);
+    if (memoryTab >= 0 && m_robotPanel->isTabVisible(memoryTab) != hasMemory)
+        refreshRobotMemory();
     auto state = m_world->state();
     double t = state.value("time").toDouble();
     auto task = state.value("taskResult").toObject();
@@ -4800,7 +5940,9 @@ void MainWindow::updateMonitor() {
         stop();
         m_stateLabel->setText(task.value("status").toString());
     }
-    m_timeLabel->setText(QString::number(t / 1000., 'f', 2) + " s");
+    const auto elapsed = QString::number(t / 1000., 'f', 2);
+    m_timeLabel->setText(elapsed + " s");
+    if (m_running) updateSimulationTimeLabel();
     QList<QPair<QString, QString>> rows;
     QMap<QString, double> series;
     auto add = [&](const QString &name, QJsonValue v) {
@@ -4840,10 +5982,16 @@ void MainWindow::updateMonitor() {
     for (int i = 0; i < enc.size(); ++i)
         add("Энкодер " + (r["platform"] == "zmrobo" ? QString("M%1").arg(i + 1) : QString(QChar('A' + i))), enc[i]);
     }
+    const auto wheelDirt = r.value("wheelDirt").toArray();
+    if (wheelDirt.size() == 2) {
+        add(Localization::text("Загрязнение левого колеса, %"), qRound(wheelDirt[0].toDouble() * 100.));
+        add(Localization::text("Загрязнение правого колеса, %"), qRound(wheelDirt[1].toDouble() * 100.));
+    }
     auto sensors = r.value("sensorValues").toObject();
     for (auto i = sensors.begin(); i != sensors.end(); ++i) {
         auto data = i.value().toObject();
-        const auto port = r["controller"] == "SPIKE" ? QString(QChar('A' + i.key().toInt() - 1)) : "S" + i.key();
+        const auto port = r["controller"] == "SPIKE" ? QString(QChar('A' + i.key().toInt() - 1))
+            : (ZMRobotData::isZM(r) ? "P" : "S") + i.key();
         auto type = SensorCatalog::find(data.value("type").toString(), r["platform"].toString());
         for (const auto &candidate : SensorCatalog::forRobot(r)) if (candidate.id == data.value("type").toString()) { type = candidate; break; }
         add(port + " · " + type.title, data.value("value"));
@@ -4861,7 +6009,7 @@ void MainWindow::updateMonitor() {
     }
     for (auto it = variables.begin(); it != variables.end(); ++it)
         add("Задание · " + it.key(), it.value());
-    if (r["platform"] == "zmrobo") {
+    if (hasMemory) {
         const auto cells = r["cells"].toObject();
         for (auto it = cells.begin(); it != cells.end(); ++it) add("Память · ячейка " + it.key(), it.value());
     }
@@ -4870,13 +6018,18 @@ void MainWindow::updateMonitor() {
         add(i.key(), i.value());
     m_readings->setRowCount(rows.size());
     for (int i = 0; i < rows.size(); ++i) {
-        m_readings->setItem(i, 0, new QTableWidgetItem(rows[i].first));
-        m_readings->setItem(i, 1, new QTableWidgetItem(rows[i].second));
+        for (int col = 0; col < 2; ++col) {
+            const auto &text = col ? rows[i].second : rows[i].first;
+            auto *cell = m_readings->item(i, col);
+            if (!cell) m_readings->setItem(i, col, new QTableWidgetItem(text));
+            else if (cell->text() != text) cell->setText(text);
+        }
     }
     m_brick->setSnapshot(r);
-    const bool alternate = r["platform"] == "zmrobo" || r["controller"] == "NXT" || r["controller"] == "SPIKE";
+    const bool alternate = r["platform"] == "zmrobo" || VexIQ::matches(r) ||
+        r["controller"] == "NXT" || r["controller"] == "SPIKE";
     m_controllerStack->setCurrentIndex(uno ? 2 : alternate ? 1 : 0);
-    if (!uno && alternate) m_controllerConsole->setSnapshot(r);
+    if (!uno && alternate) m_controllerConsole->setSnapshot(r, m_world->zmDisplayImage(id));
     if (m_running) {
         QMap<QString, double> all;
         for (auto v : state.value("robots").toArray()) {
@@ -4890,7 +6043,7 @@ void MainWindow::updateMonitor() {
                 for (auto it = data.begin(); it != data.end(); ++it) {
                     auto value = key == "sensorValues" ? it.value().toObject().value("value") : it.value();
                     if (value.isDouble())
-                        all[prefix + (key == "sensorValues" ? (rob["controller"] == "SPIKE" ? QString(QChar('A' + it.key().toInt() - 1)) : "S" + it.key()) : it.key())] = value.toDouble();
+                        all[prefix + (key == "sensorValues" ? (rob["controller"] == "SPIKE" ? QString(QChar('A' + it.key().toInt() - 1)) : (ZMRobotData::isZM(rob) ? "P" : "S") + it.key()) : it.key())] = value.toDouble();
                 }
             }
         }
@@ -4902,7 +6055,7 @@ void MainWindow::buildOnly() {
     if (waterWorkspaceActive()) return;
     if (m_arduino && m_stack->currentWidget() == m_arduino) return;
     if (!selectDiagramRobot()) return;
-    if (!programCompatible(m_contextRobot)) { log("Назначь программу для выбранного контроллера."); return; }
+    if (!programCompatible(m_contextRobot)) { log(studio::Localization::text("Назначь программу для выбранного контроллера.")); return; }
     if (robotBlocksPageActive() && VisualProgram::isVisual(m_kind) && !m_blockProgramFiles.contains(m_contextRobot) && !m_dispatchingBlocks) {
         m_pendingBlocksAction = "desktop";
         m_blocks->requestCompile();
@@ -4917,7 +6070,7 @@ void MainWindow::buildOnly() {
         return;
     auto source = m_programs.value(m_robotCombo->currentData().toInt(), m_entry.isEmpty() ? currentSource() : m_entry);
     if (!QFileInfo::exists(source)) {
-        QMessageBox::information(this, "Сборка", "Создай или открой программу.");
+        QMessageBox::information(this, studio::Localization::text("Сборка"), studio::Localization::text("Создай или открой программу."));
         return;
     }
     stop();
@@ -4931,7 +6084,14 @@ void MainWindow::runSimulation() {
     if (waterWorkspaceActive() || m_preparingImportedBlocks) return;
     if (m_arduino && m_stack->currentWidget() == m_arduino) return;
     if (!selectDiagramRobot()) return;
-    if (!programCompatible(m_contextRobot)) { log("Программа предназначена для другого контроллера. Назначь совместимую программу. Исходная программа сохранена."); return; }
+    if (qEnvironmentVariableIsSet("ROBOMOST_BUILD_TRACE") && (!m_dispatchingBlocks || !m_simulationLaunchTrace.isValid()))
+        m_simulationLaunchTrace.start();
+    if (m_simulationErrorLabel) {
+        m_simulationErrorLabel->clear();
+        m_simulationErrorLabel->setToolTip({});
+        m_simulationErrorLabel->hide();
+    }
+    if (!programCompatible(m_contextRobot)) { log(studio::Localization::text("Программа предназначена для другого контроллера. Назначь совместимую программу. Исходная программа сохранена.")); return; }
     if (robotBlocksPageActive() && VisualProgram::isVisual(m_kind) && !m_blockProgramFiles.contains(m_contextRobot) && !m_dispatchingBlocks) {
         m_pendingBlocksAction = "simulation";
         m_blocks->requestCompile();
@@ -4943,19 +6103,30 @@ void MainWindow::runSimulation() {
         return;
     QString importedBlocksError;
     if (!prepareImportedBlocks(&importedBlocksError)) {
-        QMessageBox::warning(this, "Блоки добавленного робота", importedBlocksError);
+        QMessageBox::warning(this, studio::Localization::text("Блоки добавленного робота"), importedBlocksError);
         return;
     }
+    if (m_simulationLaunchTrace.isValid())
+        qInfo() << "2D source preparation ms" << m_simulationLaunchTrace.elapsed();
     if (!m_folderProject && portableProject(m_projectPath) && !writeProject(m_projectPath))
         return;
     for (auto it = m_programKinds.cbegin(); it != m_programKinds.cend(); ++it) {
         if (VisualProgram::isVisual(it.value()) && m_world->robotConfig(it.key()).contains("id") && m_programs.value(it.key()).isEmpty()) {
-            QMessageBox::information(this, "Блоки робота", "Открой блоки робота «" + m_world->robotConfig(it.key())["name"].toString() + "» и исправь ошибки перед запуском."); return;
+            QMessageBox::information(this, studio::Localization::text("Блоки робота"), studio::Localization::text("Открой блоки робота «") + m_world->robotConfig(it.key())["name"].toString() + studio::Localization::text("» и исправь ошибки перед запуском.")); return;
         }
     }
     if (m_programs.isEmpty()) {
-        QMessageBox::information(this, "Запуск", "Создай или открой программу.");
+        QMessageBox::information(this, studio::Localization::text("Запуск"), studio::Localization::text("Создай или открой программу."));
         return;
+    }
+    const auto scene = m_world->scene();
+    if (!scene["training"].toBool() && scene["courseRules"].toObject()["relayVersion"] == "5.3") {
+        const auto robots = scene["robots"].toArray();
+        if (robots.size() != 2 || m_programs.value(robots.at(0).toObject()["id"].toInt()).isEmpty() ||
+            m_programs.value(robots.at(1).toObject()["id"].toInt()).isEmpty()) {
+            QMessageBox::information(this, studio::Localization::text("Эстафета"), studio::Localization::text("Назначь программу каждому из двух роботов."));
+            return;
+        }
     }
     stop();
     reconcileProgramCells();
@@ -4979,16 +6150,16 @@ void MainWindow::runSimulation() {
             if (!InstalledComponents::available(component)) {
                 m_buildQueue.clear();
                 m_runAfterBuild = false;
-                QMessageBox::information(this, "Запуск", InstalledComponents::unavailableReason(component));
+                QMessageBox::information(this, studio::Localization::text("Запуск"), InstalledComponents::unavailableReason(component));
                 return;
             }
-            if (!programCompatible(id)) { m_buildQueue.clear(); m_runAfterBuild = false; QMessageBox::information(this, "Программа робота", "Программа робота «" + v.toObject()["name"].toString() + "» относится к другому контроллеру. Назначь совместимую программу."); return; }
+            if (!programCompatible(id)) { m_buildQueue.clear(); m_runAfterBuild = false; QMessageBox::information(this, studio::Localization::text("Программа робота"), studio::Localization::text("Программа робота «") + v.toObject()["name"].toString() + studio::Localization::text("» относится к другому контроллеру. Назначь совместимую программу.")); return; }
             m_buildQueue.enqueue({id, source});
         }
     }
     if (m_buildQueue.isEmpty()) {
         m_runAfterBuild = false;
-        QMessageBox::information(this, "Запуск", "Назначь роботу программу.");
+        QMessageBox::information(this, studio::Localization::text("Запуск"), studio::Localization::text("Назначь роботу программу."));
         return;
     }
     refreshSimulationControls();
@@ -5000,7 +6171,7 @@ void MainWindow::buildNext() {
         if (m_runAfterBuild)
             launchPrograms();
         else
-            m_stateLabel->setText("Сборка завершена");
+            m_stateLabel->setText(studio::Localization::text("Сборка завершена"));
         return;
     }
     auto pair = m_buildQueue.dequeue();
@@ -5010,24 +6181,102 @@ void MainWindow::buildNext() {
     for (int i = 0; i < m_editors->count(); ++i)
         if (auto *ed = qobject_cast<CodeEditor *>(m_editors->widget(i)))
             ed->clearDiagnostics();
-    if (ControllerProfile::arduino(m_world->robotConfig(pair.first))) {
+    const auto robot = m_world->robotConfig(pair.first);
+    if (!m_runAfterBuild && ControllerProfile::zmNative(robot.value("controller").toString(), ControllerProfile::sourceKind(pair.second))) {
+        buildE6C(false);
+        return;
+    }
+    if (ControllerProfile::arduino(robot)) {
         if (!m_runAfterBuild) { startUnoProcess(pair.first,pair.second,true); return; }
         m_binaries[pair.first] = pair.second;
         QTimer::singleShot(0, this, &MainWindow::buildNext);
         return;
     }
-    if (ControllerProfile::python(m_world->robotConfig(pair.first))) {
+    if (ControllerProfile::zmDevice(robot.value("controller").toString()) && m_runAfterBuild &&
+        (ControllerProfile::zmNative(robot.value("controller").toString(), ControllerProfile::sourceKind(pair.second)) ||
+         (VisualProgram::isVisual(m_programKinds.value(pair.first)) &&
+          QStringList{"c", "cpp"}.contains(m_blockProjects.value(pair.first).value("codeLanguage").toString())))) {
+        m_binaries[pair.first] = pair.second;
+        QTimer::singleShot(0, this, &MainWindow::buildNext);
+        return;
+    }
+    if (ControllerProfile::ev3Python(robot, pair.second)) {
+        QFile input(pair.second);
+        EV3PythonCompiler::Result result;
+        if (input.open(QIODevice::ReadOnly)) {
+            const auto code = QString::fromUtf8(input.read(256 * 1024 + 1));
+            const auto config = ProgramDevices::apply(robot, ProgramDevices::readText(code, true));
+            result = EV3PythonCompiler::compile(code, config, PythonRunner::executable(),
+                                               EV3PythonCompiler::Target::Simulation);
+        } else {
+            result.error = input.errorString();
+        }
+        if (result.nativeSource.isEmpty()) {
+            const auto details = result.line > 0
+                ? Localization::text("Строка %1: %2").arg(result.line).arg(result.error) : result.error;
+            log(details);
+            if (m_runAfterBuild) showSimulationError(details);
+            m_buildQueue.clear();
+            m_runAfterBuild = false;
+            m_stateLabel->setText(Localization::text("Ошибка сборки Python для EV3"));
+            for (auto *code : findChildren<CodeEditor *>())
+                if (code->property("path").toString() == pair.second && result.line > 0)
+                    code->setDiagnostic(result.line, result.error);
+            refreshSimulationControls();
+            return;
+        }
+        m_builder->setAdditionalSources({});
+        configureBuild(pair.first);
+        m_builder->setRobotConfiguration(result.robotConfiguration);
+        m_stateLabel->setText(Localization::text("Сборка…"));
+        m_builder->build(pair.second, dir, BuildManager::Desktop,
+                         EV3PythonCompiler::sourceForPath(result.nativeSource, pair.second));
+        syncWorkspaceLanguage();
+        return;
+    }
+    const bool vexPython = VexIQ::matches(robot) && ControllerProfile::sourceKind(pair.second) == "python";
+    if (VexIQ::matches(robot) && !vexPython) {
+        QFile input(pair.second);
+        if (!input.open(QIODevice::ReadOnly)) {
+            showSimulationError(input.errorString());
+            m_buildQueue.clear();
+            m_runAfterBuild = false;
+            refreshSimulationControls();
+            return;
+        }
+        auto source = QString::fromUtf8(input.readAll());
+        if (!VisualProgram::isVisual(m_programKinds.value(pair.first))) {
+            const auto update = VexIQ::synchronizeDeclarations(source, robot, false);
+            if (!update.error.isEmpty()) {
+                showSimulationError(update.error);
+                m_buildQueue.clear();
+                m_runAfterBuild = false;
+                refreshSimulationControls();
+                return;
+            }
+            source = update.text;
+        }
+        const auto text = VexIQ::simulatorSource(source);
+        m_builder->setAdditionalSources({});
+        configureBuild(pair.first);
+        m_builder->build(pair.second, dir, BuildManager::Desktop, text);
+        return;
+    }
+    if (ControllerProfile::python(robot) || vexPython) {
         QFile source(pair.second); QString error;
         if (!source.open(QIODevice::ReadOnly) || !m_python->check(pair.second, QString::fromUtf8(source.readAll()), &error)) {
-            log(error.isEmpty() ? source.errorString() : error); m_buildQueue.clear(); m_runAfterBuild = false;
-            m_stateLabel->setText("Ошибка Python");
+            const auto details = error.isEmpty() ? source.errorString() : error;
+            log(details);
+            if (m_runAfterBuild) showSimulationError(details);
+            m_buildQueue.clear(); m_runAfterBuild = false;
+            m_stateLabel->setText(studio::Localization::text("Ошибка Python"));
             refreshSimulationControls();
             return;
         }
         m_binaries[pair.first] = pair.second;
         QTimer::singleShot(0, this, &MainWindow::buildNext); return;
     }
-    m_stateLabel->setText("Сборка…");
+    m_stateLabel->setText(studio::Localization::text("Сборка…"));
     m_builder->setAdditionalSources(m_world->robotConfig(pair.first)["controller"] == "NXT" ? QStringList{} : helperSources(pair.first));
     configureBuild(pair.first);
     QString source = pair.second;
@@ -5037,7 +6286,20 @@ void MainWindow::buildNext() {
             log(error);
             m_buildQueue.clear();
             m_runAfterBuild = false;
-            m_stateLabel->setText("Ошибка NXC");
+            m_stateLabel->setText(studio::Localization::text("Ошибка NXC"));
+            refreshSimulationControls();
+            return;
+        }
+    }
+    if (ControllerProfile::basicSource(source)) {
+        QString error;
+        source = EV3BasicCompiler::prepareSource(source, dir, m_world->robotConfig(pair.first), &error);
+        if (source.isEmpty()) {
+            log(error);
+            if (m_runAfterBuild) showSimulationError(error);
+            m_buildQueue.clear();
+            m_runAfterBuild = false;
+            m_stateLabel->setText(Localization::text("Ошибка BASIC"));
             refreshSimulationControls();
             return;
         }
@@ -5046,25 +6308,85 @@ void MainWindow::buildNext() {
     syncWorkspaceLanguage();
 }
 
+void MainWindow::setPlanarRunning(bool running) {
+    // The precise clock can tick every millisecond. Never leave it armed
+    // on the home screen, after a run, or while the simulation is paused.
+    m_running = running;
+    m_shortWaitCarry = running ? -1. : 0.;
+    if (!running) {
+        m_timer.stop();
+        return;
+    }
+    m_clock.restart();
+    m_timer.start(PlanarSimulationTiming::nominalStepMs);
+}
+
 void MainWindow::launchPrograms() {
     m_runAfterBuild = false;
     if (waterWorkspaceActive()) return;
-    m_world->reset();
-    m_graph->clear();
+    const auto launchTrace = m_simulationLaunchTrace;
+    m_simulationLaunchTrace.invalidate();
+    if (launchTrace.isValid())
+        qInfo() << "2D preparation and compilation ms" << launchTrace.elapsed();
+    if (m_world->relayRestartRequired()) {
+        m_world->restartRelayAttempt();
+    } else {
+        m_world->reset();
+        m_graph->clear();
+    }
+    if (m_world->relayAttemptFinished()) {
+        updateMonitor();
+        return;
+    }
+    for (auto it = m_binaries.cbegin(); it != m_binaries.cend(); ++it) {
+        if (!m_world->snapshot(it.key()).value("blocked").toBool()) continue;
+        const auto warning = Localization::text("На старте робот пересекается с препятствием. Измените стартовую позицию или выберите другую модель.");
+        setPlanarRunning(false);
+        m_canvas->setRunning(false);
+        m_workspace->setCurrentIndex(1);
+        m_stateLabel->setText(tr("Ошибка запуска"));
+        showSimulationError(warning);
+        log(m_world->robotConfig(it.key()).value("name").toString() + " — " + warning);
+        refreshSimulationControls();
+        return;
+    }
     m_canvas->setRunning(true);
-    m_running = true;
+    setPlanarRunning(true);
     syncWorkspaceLanguage();
-    m_clock.restart();
-    m_stateLabel->setText("Выполнение в 2D");
+    updateSimulationTimeLabel();
+    m_stateLabel->setText(studio::Localization::text("Выполнение в 2D"));
     m_stack->setCurrentIndex(1);
     m_workspace->setCurrentIndex(1);
     m_unoFrameClock = m_binaries.size() == 1 && ControllerProfile::arduino(m_world->robotConfig(m_binaries.firstKey()));
     for (auto it = m_binaries.cbegin(); it != m_binaries.cend(); ++it) {
         int id = it.key();
         if (ControllerProfile::arduino(m_world->robotConfig(id))) { startUnoProcess(id, it.value(), false); continue; }
-        if (ControllerProfile::python(m_world->robotConfig(id))) {
+        if (ControllerProfile::python(m_world->robotConfig(id)) ||
+            (VexIQ::matches(m_world->robotConfig(id)) && ControllerProfile::sourceKind(it.value()) == "python")) {
             QFile source(it.value()); QString error;
-            if (!source.open(QIODevice::ReadOnly) || !m_python->start(id, it.value(), QString::fromUtf8(source.readAll()), &error)) log(error.isEmpty() ? source.errorString() : error);
+            auto filename = it.value();
+            QString program;
+            if (source.open(QIODevice::ReadOnly)) {
+                program = QString::fromUtf8(source.readAll());
+                const auto board = m_world->robotConfig(id).value("controller").toString();
+                const bool e6 = ControllerProfile::zmDevice(board);
+                const bool cFile = ControllerProfile::zmNative(board, ControllerProfile::sourceKind(filename));
+                const bool visualC = e6 && VisualProgram::isVisual(m_programKinds.value(id)) &&
+                    QStringList{"c", "cpp"}.contains(m_blockProjects.value(id).value("codeLanguage").toString());
+                if (visualC) program = E6CProgram::convert(program, &error, board);
+                if ((visualC || cFile) && error.isEmpty()) {
+                    program = E6CProgram::simulatorLauncher(filename, program, &error, board,
+                        visualC ? m_blockProjects.value(id).value("codeLanguage").toString() : ControllerProfile::sourceKind(filename));
+                    filename = QFileInfo(filename).absolutePath() + '/' + QFileInfo(filename).completeBaseName() + ".py";
+                }
+            }
+            if (!source.isOpen() || !error.isEmpty() ||
+                !m_python->start(id, filename, program, &error,
+                                 m_folderProject ? m_projectDir : QString())) {
+                const auto details = error.isEmpty() ? source.errorString() : error;
+                log(details);
+                showSimulationError(details);
+            }
             continue;
         }
         auto *p = new QProcess(this);
@@ -5085,23 +6407,32 @@ void MainWindow::launchPrograms() {
         p->setProcessEnvironment(env);
         p->setWorkingDirectory(actorRoot);
         p->setProcessChannelMode(QProcess::MergedChannels);
+        if (launchTrace.isValid())
+            connect(p, &QProcess::started, this, [launchTrace, id] {
+                qInfo() << "2D program process started ms" << launchTrace.elapsed() << "robot" << id;
+            });
         connect(p, &QProcess::readyReadStandardOutput, this, [this, p, id] {
             log("[" + ControllerProfile::title(m_world->robotConfig(id)) + " " + QString::number(id + 1) + "] " + QString::fromUtf8(p->readAllStandardOutput()));
         });
         connect(p, qOverload<int, QProcess::ExitStatus>(&QProcess::finished), this,
-                [this, p, id](int code, QProcess::ExitStatus) {
+                [this, p, id](int code, QProcess::ExitStatus status) {
                     if (m_processes.value(id) != p)
                         return;
                     m_processes.remove(id);
                     for (auto port : {"A", "B", "C", "D"})
                         m_world->command(id, "motor_stop", {port, "1"});
-                    log(QString("[%1 %2] Завершено, код %3\n").arg(ControllerProfile::title(m_world->robotConfig(id))).arg(id + 1).arg(code));
+                    log(studio::Localization::text("[%1 %2] Завершено, код %3\n").arg(ControllerProfile::title(m_world->robotConfig(id))).arg(id + 1).arg(code));
                     p->deleteLater();
+                    if (status != QProcess::NormalExit || code != 0)
+                        showSimulationError(tr("Программа завершилась с ошибкой (код %1).").arg(code));
                     if (m_processes.isEmpty() && !m_python->running() && m_unoProcesses.isEmpty()) {
-                        m_running = false;
+                        m_world->finishRelayAttemptEarly();
+                        updateSimulationTimeLabel();
+                        setPlanarRunning(false);
                         m_canvas->setRunning(false);
                         m_world->stopAll();
-                        m_stateLabel->setText("Программа завершена");
+                        m_stateLabel->setText(m_simulationErrorLabel->text().isEmpty() ? tr("Программа завершена")
+                                                                                     : tr("Ошибка выполнения"));
                         syncWorkspaceLanguage();
                         updateMonitor();
                         if (!m_folderProject && portableProject(m_projectPath))
@@ -5111,10 +6442,12 @@ void MainWindow::launchPrograms() {
         connect(p, &QProcess::errorOccurred, this, [this, p, id](QProcess::ProcessError error) {
             if (error == QProcess::FailedToStart) {
                 log(p->errorString());
+                showSimulationError(p->errorString());
                 m_processes.remove(id);
                 p->deleteLater();
                 if (m_processes.isEmpty() && !m_python->running() && m_unoProcesses.isEmpty()) {
-                    m_running = false;
+                    updateSimulationTimeLabel();
+                    setPlanarRunning(false);
                     m_canvas->setRunning(false);
                     m_world->stopAll();
                     syncWorkspaceLanguage();
@@ -5125,25 +6458,38 @@ void MainWindow::launchPrograms() {
         p->start(it.value(), QStringList{});
     }
     if (m_processes.isEmpty() && !m_python->running() && m_unoProcesses.isEmpty()) {
-        m_running = false;
+        setPlanarRunning(false);
         m_unoFrameClock = false;
         m_canvas->setRunning(false);
+        if (!m_simulationErrorLabel->text().isEmpty()) m_stateLabel->setText(tr("Ошибка запуска"));
         syncWorkspaceLanguage();
     }
 }
 
+void MainWindow::stopSimulationByUser() {
+    if (m_running || !m_processes.isEmpty() || m_python->running() || !m_unoProcesses.isEmpty())
+        m_world->finishRelayAttemptEarly();
+    stop();
+    updateMonitor();
+}
+
 void MainWindow::stop() {
+    if (m_running) updateSimulationTimeLabel();
     if (m_arduino && m_stack->currentWidget() == m_arduino) m_arduino->setSimulationRunning(false);
     if (m_nxcBuilder && m_nxcBuilder->state() != QProcess::NotRunning) { m_nxcBuilder->setProperty("cancelled", true); m_nxcBuilder->kill(); }
-    m_zmPendingUpload.clear(); m_zmPendingSource.clear(); m_zmPendingPlay = false;
+    const bool connectingZm = !m_zmPendingProgram.connectAction.isEmpty();
+    m_zmPendingProgram = {};
+    if (connectingZm) m_zmDevice->cancelConnectionAttempt();
     m_python->stopAll();
     stopUnoProcesses();
     if (m_audio)
         m_audio->stop();
-    m_running = false;
+    setPlanarRunning(false);
     m_canvas->setRunning(false);
     m_runAfterBuild = false;
     m_uploadAfterBrickBuild = false;
+    m_pythonBrickProjectName.clear();
+    m_visualBrickProjectName.clear();
     if (m_ev3Connecting) ++m_ev3ConnectionRequest;
     m_pendingBlocksAction.clear();
     m_buildQueue.clear();
@@ -5158,60 +6504,178 @@ void MainWindow::stop() {
         else { connect(p, qOverload<int, QProcess::ExitStatus>(&QProcess::finished), p, &QObject::deleteLater); p->kill(); }
     }
     if (m_stateLabel)
-        m_stateLabel->setText("Остановлено");
+        m_stateLabel->setText(studio::Localization::text("Остановлено"));
     syncWorkspaceLanguage();
 }
 
 void MainWindow::upload() {
+    if (VexIQ::matches(editorRobotProfile(editor()))) { buildVex(true); return; }
+    if (auto *visual = activeE6Visual(); visual && e6VisualUploadLanguage() != "python") {
+        buildE6C(true, visual);
+        return;
+    }
+    if (ControllerProfile::zmNative(editorRobotProfile(editor()).value("controller").toString(), activeLanguage())) {
+        buildE6C(true);
+        return;
+    }
+    if (auto *visual = activeEv3Visual(); visual && ev3VisualUploadLanguage() != "cpp") {
+        uploadEv3Visual(visual);
+        return;
+    }
+    if (auto *diagram = activeZMROBODiagram()) {
+        processZMROBODiagram(diagram, ZMROBODiagramAction::Upload);
+        return;
+    }
     if (!selectDiagramRobot()) return;
-    if (!programCompatible(m_contextRobot)) { log("Программа предназначена для другого контроллера. Назначь совместимую программу. Исходная программа сохранена."); return; }
+    if (!programCompatible(m_contextRobot)) { log(studio::Localization::text("Программа предназначена для другого контроллера. Назначь совместимую программу. Исходная программа сохранена.")); return; }
     if (robotBlocksPageActive() && VisualProgram::isVisual(m_kind) && !m_blockProgramFiles.contains(m_contextRobot) && !m_dispatchingBlocks) { m_blocks->requestUpload(); return; }
     if (!prepareActiveBoundBlocks()) return;
     buildBrick(true);
 }
 
 void MainWindow::compileProgram() {
+    if (VexIQ::matches(editorRobotProfile(editor()))) { buildVex(false); return; }
+    if (auto *visual = activeE6Visual(); visual && QStringList{"c", "cpp"}.contains(visual->project().value("codeLanguage").toString())) {
+        buildE6C(false, visual);
+        return;
+    }
+    if (ControllerProfile::zmNative(editorRobotProfile(editor()).value("controller").toString(), activeLanguage())) {
+        buildE6C(false);
+        return;
+    }
     if (m_arduino && m_stack->currentWidget() == m_arduino) return;
+    if (auto *diagram = activeZMROBODiagram()) {
+        processZMROBODiagram(diagram, ZMROBODiagramAction::Check);
+        return;
+    }
     if (auto *diagram = activeDiagramEditor(); diagram && editing3DProgram()) {
         diagram->requestCompile();
         return;
     }
     if (!selectDiagramRobot()) return;
-    if (!programCompatible(m_contextRobot)) { log("Программа предназначена для другого контроллера. Назначь совместимую программу. Исходная программа сохранена."); return; }
+    if (!programCompatible(m_contextRobot)) { log(studio::Localization::text("Программа предназначена для другого контроллера. Назначь совместимую программу. Исходная программа сохранена.")); return; }
     if (robotBlocksPageActive() && VisualProgram::isVisual(m_kind) && !m_blockProgramFiles.contains(m_contextRobot) && !m_dispatchingBlocks) { m_pendingBlocksAction = "compile"; m_blocks->requestCompile(); return; }
     if (!prepareActiveBoundBlocks()) return;
     buildBrick(false);
+}
+
+bool MainWindow::readPythonUploadSource(QString &path, QString &source) {
+    auto *code = qobject_cast<CodeEditor *>(m_editors->currentWidget());
+    const QFileInfo original(path);
+    const auto originalPath = sourcePathIdentity(path);
+    const bool active = code && !originalPath.isEmpty() && sourcePathIdentity(code->property("path").toString()) == originalPath;
+    const auto recover = [&](const QString &error) {
+        QMessageBox message(QMessageBox::Warning, "Файл для загрузки",
+            QStringLiteral("Не удалось подготовить файл:\n%1\n\n%2")
+                .arg(QDir::toNativeSeparators(path), error), QMessageBox::Cancel, this);
+        message.setTextFormat(Qt::PlainText);
+        message.setObjectName("pythonUploadRecovery");
+        auto *copy = active ? message.addButton(studio::Localization::text("Сохранить копию для загрузки…"), QMessageBox::AcceptRole) : nullptr;
+        if (copy) copy->setObjectName("savePythonUploadCopy");
+        message.exec();
+        return copy && message.clickedButton() == copy && save3DProgram(code, true, false, &path);
+    };
+    if (active) {
+        if (!synchronizePortDeclarations(true, original.absoluteFilePath())) return false;
+        if (code->isModified() || !original.isFile()) {
+            for (auto *other : findChildren<CodeEditor *>()) {
+                if (other != code && other->isModified() && sourcePathIdentity(other->property("path").toString()) == originalPath &&
+                    other->source() != code->source()) {
+                    if (!recover("У этого файла есть разные несохранённые изменения в открытых вкладках.")) return false;
+                    break;
+                }
+            }
+            if (sourcePathIdentity(path) == originalPath) {
+                const auto bytes = code->source().toUtf8();
+                QSaveFile output(path);
+                if (output.open(QIODevice::WriteOnly) && output.write(bytes) == bytes.size() && output.commit()) {
+                    code->markSaved();
+                    m_editors->setTabText(m_editors->indexOf(code), original.fileName());
+                } else {
+                    const auto error = output.errorString();
+                    if (output.isOpen()) output.cancelWriting();
+                    if (!recover(error)) return false;
+                }
+            }
+        }
+    } else if (!saveSources()) return false;
+
+    QFile input(path);
+    if (!input.open(QIODevice::ReadOnly)) {
+        if (!recover(input.errorString())) return false;
+        input.setFileName(path);
+        if (!input.open(QIODevice::ReadOnly)) {
+            QMessageBox::warning(this, studio::Localization::text("Файл для загрузки"),
+                QDir::toNativeSeparators(path) + '\n' + input.errorString());
+            return false;
+        }
+    }
+    source = QString::fromUtf8(input.readAll());
+    return true;
 }
 
 void MainWindow::buildBrick(bool uploadAfterBuild) {
     const auto controller = editorRobotProfile(editor()).value("controller").toString("EV3");
     const auto component = InstalledComponents::forController(controller);
     if (!InstalledComponents::available(component)) {
-        QMessageBox::information(this, "Программа робота", InstalledComponents::unavailableReason(component));
+        QMessageBox::information(this, studio::Localization::text("Программа робота"), InstalledComponents::unavailableReason(component));
         return;
     }
     const auto program = activeProgramPath();
     const auto sourceFromEditor = !VisualProgram::fileKind(program).isEmpty() ? QString() : program;
+    if (ControllerProfile::zmNative(controller, activeLanguage())) { buildE6C(uploadAfterBuild); return; }
     if (activeLanguage() == "ino") {
-        if (uploadAfterBuild) log("Для загрузки на плату открой Arduino — схемы или Arduino IDE.");
+        if (uploadAfterBuild) log(studio::Localization::text("Для загрузки на плату открой Arduino — схемы или Arduino IDE."));
         else buildOnly();
         return;
     }
-    if (!programCompatible(m_contextRobot)) { log("Программа предназначена для другого контроллера. Назначь совместимую программу. Исходная программа сохранена."); return; }
+    if (!programCompatible(m_contextRobot)) { log(studio::Localization::text("Программа предназначена для другого контроллера. Назначь совместимую программу. Исходная программа сохранена.")); return; }
     if (activeLanguage() == "python") {
-        if (!saveSources()) return;
-        const auto file = sourceFromEditor.isEmpty() ? m_programs.value(m_robotCombo->currentData().toInt(), m_entry) : sourceFromEditor;
-        QFile source(file); QString error;
-        if (!source.open(QIODevice::ReadOnly)) { QMessageBox::warning(this, "Python", source.errorString()); return; }
-        const auto snapshotSource = QString::fromUtf8(source.readAll());
-        if (!m_python->check(file, snapshotSource, &error)) {
-            QMessageBox::warning(this, "Python", error.isEmpty() ? source.errorString() : error); return;
+        if (controller == "EV3") {
+            if (!buildBusy()) buildEv3Python(sourceFromEditor, uploadAfterBuild);
+            return;
         }
-        if (uploadAfterBuild && editingSpike()) { sendSpikeProgram(file, snapshotSource, false); return; }
+        if (uploadAfterBuild && !editingSpike() &&
+            (m_zmConnectionDialogOpen || m_zmDevice->busy() || !m_zmPendingProgram.path.isEmpty())) {
+            statusBar()->showMessage(studio::Localization::text("Дождись завершения текущей команды ZMROBO."), 4000);
+            return;
+        }
+        auto file = sourceFromEditor.isEmpty() ? m_programs.value(m_robotCombo->currentData().toInt(), m_entry) : sourceFromEditor;
+        QString snapshotSource;
         if (uploadAfterBuild) {
-            m_zmPendingUpload = file; m_zmPendingSource = snapshotSource; m_zmPendingPlay = false; connectZMROBO();
+            if (!readPythonUploadSource(file, snapshotSource)) return;
+        } else {
+            if (!saveSources()) return;
+            QFile source(file);
+            if (!source.open(QIODevice::ReadOnly)) { QMessageBox::warning(this, "Python", source.errorString()); return; }
+            snapshotSource = QString::fromUtf8(source.readAll());
         }
-        else { log("Python: синтаксис проверен."); m_stateLabel->setText("Python: проверка завершена"); }
+        QString error;
+        if (!m_python->check(file, snapshotSource, &error)) {
+            QMessageBox::warning(this, "Python", error.isEmpty() ? tr("Не удалось проверить синтаксис Python.") : error);
+            return;
+        }
+        if (uploadAfterBuild && editingSpike()) {
+            statusBar()->showMessage(studio::Localization::text("Загрузка «%1» на контроллер…").arg(QFileInfo(file).fileName()), 6000);
+            sendSpikeProgram(file, snapshotSource, false);
+            return;
+        }
+        if (uploadAfterBuild) {
+            const int robot = m_robotCombo->currentData().toInt();
+            const bool diagram = sourceFromEditor.isEmpty() && m_programKinds.value(robot) == "diagram";
+            const auto diagramPath = m_blockProgramFiles.value(robot);
+            const auto destination = diagram ? zmroboDiagramProgramName(diagramPath) : QFileInfo(file).fileName();
+            const auto validation = ZMROBOConnection::validFileName(destination);
+            if (!validation.isEmpty()) {
+                QMessageBox::warning(this, studio::Localization::text("Файл для загрузки"), validation);
+                return;
+            }
+            statusBar()->showMessage(studio::Localization::text("Загрузка «%1» на контроллер…").arg(destination), 6000);
+            m_zmPendingProgram = {diagram && !diagramPath.isEmpty() ? diagramPath : file,
+                                  snapshotSource, controller, false, {}, destination};
+            connectZMROBO();
+        }
+        else { log(studio::Localization::text("Python: синтаксис проверен.")); m_stateLabel->setText(studio::Localization::text("Python: проверка завершена")); }
         return;
     }
     if (activeLanguage() == "nxc") {
@@ -5225,9 +6689,9 @@ void MainWindow::buildBrick(bool uploadAfterBuild) {
     }
     if (buildBusy())
         return;
-    const auto source = sourceFromEditor.isEmpty() ? m_programs.value(m_robotCombo->currentData().toInt(), m_entry) : sourceFromEditor;
+    auto source = sourceFromEditor.isEmpty() ? m_programs.value(m_robotCombo->currentData().toInt(), m_entry) : sourceFromEditor;
     if (!QFileInfo::exists(source)) {
-        QMessageBox::information(this, "EV3", "Открой проект с программой.");
+        QMessageBox::information(this, "EV3", studio::Localization::text("Открой проект с программой."));
         return;
     }
     if (!saveSources())
@@ -5237,18 +6701,44 @@ void MainWindow::buildBrick(bool uploadAfterBuild) {
     for (auto *edit : findChildren<CodeEditor *>())
         edit->clearDiagnostics();
     const int robotId = m_robotCombo->currentData().toInt();
-    const auto helpers = helperSources(robotId);
+    const auto directory = QDir(m_projectDir).filePath(".build/brick");
+    const bool basic = ControllerProfile::basicSource(source);
     const auto name = QFileInfo(m_projectPath.isEmpty() ? source : m_projectPath).completeBaseName();
-    if (controller == "EV3" && helpers.isEmpty() && m_assetFiles.isEmpty() &&
+    QJsonObject basicConfiguration;
+    if (basic) {
+        const auto boundRobot = robotBoundToProgram2D(source);
+        auto robot = robotConfigurationForBuild(boundRobot);
+        if (robot.isEmpty()) robot = editorRobotProfile(editor());
+        const bool direct = !QSettings().value("compiler/advancedCustom").toBool();
+        QString error;
+        const auto result = EV3BasicCompiler::prepareBrick(source, directory, robot, direct, &error);
+        if (!result.bytecode.isEmpty()) {
+            if (!saveEv3Vm(result.bytecode, QDir(directory).filePath(QFileInfo(source).completeBaseName() + ".rbf")))
+                return;
+            m_stateLabel->setText(Localization::text("Программа для EV3 собрана"));
+            if (uploadAfterBuild) uploadEv3Vm(result.bytecode, name);
+            return;
+        }
+        source = result.nativePath;
+        if (source.isEmpty()) {
+            log(error);
+            m_stateLabel->setText(Localization::text("Ошибка BASIC"));
+            return;
+        }
+        basicConfiguration = result.robot;
+    }
+    const auto helpers = basic ? QStringList{} : helperSources(robotId);
+    if (!basic && controller == "EV3" && helpers.isEmpty() && m_assetFiles.isEmpty() &&
         buildEv3Vm(source, name, robotId, uploadAfterBuild))
         return;
     m_builder->setAdditionalSources(helpers);
     configureBuild(robotId);
+    if (basic) m_builder->setRobotConfiguration(basicConfiguration);
     m_uploadAfterBrickBuild = uploadAfterBuild;
     m_compileAction->setEnabled(false);
     m_uploadAction->setEnabled(false);
-    m_stateLabel->setText("Компиляция программы для EV3");
-    m_builder->build(source, QDir(m_projectDir).filePath(".build/brick"), BuildManager::Brick);
+    m_stateLabel->setText(studio::Localization::text("Компиляция программы для EV3"));
+    m_builder->build(source, directory, BuildManager::Brick);
     syncWorkspaceLanguage();
 }
 
@@ -5277,13 +6767,15 @@ void MainWindow::connectDevice() {
 }
 
 void MainWindow::openRobotConnection(bool chooseConnection) {
+    const auto robot = editorRobotProfile(editor());
+    if (VexIQ::matches(robot)) { connectVex(robot.value("controller").toString()); return; }
     const auto component = InstalledComponents::forController(
         editorRobotProfile(editor()).value("controller").toString("EV3"));
     if (!InstalledComponents::available(component)) {
-        QMessageBox::information(this, "Подключение", InstalledComponents::unavailableReason(component));
+        QMessageBox::information(this, studio::Localization::text("Подключение"), InstalledComponents::unavailableReason(component));
         return;
     }
-    if (activeLanguage() == "ino") { statusBar()->showMessage("Подключение платы доступно в «Arduino — схемы».", 6000); return; }
+    if (activeLanguage() == "ino") { statusBar()->showMessage(studio::Localization::text("Подключение платы доступно в «Arduino — схемы»."), 6000); return; }
     if (activePlatform() == "zmrobo") { connectZMROBO(); return; }
     if (m_world->robotConfig(m_contextRobot)["controller"].toString()=="NXT") { const int robotId=m_contextRobot; NXTSetupDialog dialog(this); dialog.exec(); if(dialog.firmwareChecked){auto config=m_world->robotConfig(robotId);config["nxtEnhancedFirmware"]=dialog.verifiedEnhanced;m_canvas->applyRobotConfiguration(robotId,config);} return; }
     if (editingSpike()) { connectSpike(); return; }
@@ -5295,13 +6787,13 @@ void MainWindow::openRobotConnection(bool chooseConnection) {
 void MainWindow::showEv3ConnectionDialog(const QStringList *detectedUsb) {
     QDialog d(this);
     d.setObjectName("ev3ConnectionDialog");
-    d.setWindowTitle("Подключение EV3");
+    d.setWindowTitle(studio::Localization::text("Подключение EV3"));
     d.setMinimumWidth(540);
     auto *layout = new QVBoxLayout(&d);
     auto *transport = new QComboBox;
     transport->setObjectName("ev3Transport");
     transport->addItem("USB", "usb");
-    transport->addItem("Bluetooth (последовательный порт)", "bluetooth");
+    transport->addItem(studio::Localization::text("Bluetooth (последовательный порт)"), "bluetooth");
     if (m_device->transport() == EV3Connection::Transport::Bluetooth ||
         (!m_device->isConnected() && QSettings().value("ev3/transport").toString() == "bluetooth"))
         transport->setCurrentIndex(1);
@@ -5317,7 +6809,7 @@ void MainWindow::showEv3ConnectionDialog(const QStringList *detectedUsb) {
     layout->addWidget(found);
     auto *technical = new QToolButton;
     technical->setObjectName("ev3TechnicalDetailsToggle");
-    technical->setText("Технические сведения");
+    technical->setText(studio::Localization::text("Технические сведения"));
     technical->setCheckable(true);
     technical->setArrowType(Qt::RightArrow);
     technical->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
@@ -5334,9 +6826,9 @@ void MainWindow::showEv3ConnectionDialog(const QStringList *detectedUsb) {
     });
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
     auto *connectButton = buttons->button(QDialogButtonBox::Ok);
-    connectButton->setText("Подключить");
+    connectButton->setText(studio::Localization::text("Подключить"));
     connectButton->setObjectName("connectEv3Device");
-    buttons->button(QDialogButtonBox::Cancel)->setText("Отмена");
+    buttons->button(QDialogButtonBox::Cancel)->setText(studio::Localization::text("Отмена"));
     auto updateSelection = [ports, details, connectButton] {
         const auto endpoint = selectedDeviceEndpoint(ports);
         details->setPlainText(endpoint.isEmpty() ? "Устройство не выбрано." : endpoint);
@@ -5370,16 +6862,16 @@ void MainWindow::showEv3ConnectionDialog(const QStringList *detectedUsb) {
         else if (!usb && endpoints.isEmpty()) {
             ports->setCurrentIndex(-1);
             if (ports->lineEdit())
-                ports->lineEdit()->setPlaceholderText("Например, COM5");
+                ports->lineEdit()->setPlaceholderText(studio::Localization::text("Например, COM5"));
         }
         if (usb)
             found->setText(
                 endpoints.isEmpty()
-                    ? "EV3 по USB не найден. Подключи включённый кирпич кабелем и нажми «Обновить»."
+                    ? studio::Localization::text("EV3 по USB не найден. Подключи включённый кирпич кабелем и нажми «Обновить».")
                     : QString());
         else
-            found->setText("Выбери исходящий COM-порт сопряжённого EV3. Если его нет в списке, введи имя "
-                           "порта вручную.");
+            found->setText(studio::Localization::text("Выбери исходящий COM-порт сопряжённого EV3. Если его нет в списке, введи имя "
+                           "порта вручную."));
         found->setVisible(!found->text().isEmpty());
         updateSelection();
     };
@@ -5395,8 +6887,8 @@ void MainWindow::showEv3ConnectionDialog(const QStringList *detectedUsb) {
     current->setObjectName("ev3CurrentConnection");
     current->setWordWrap(true);
     auto updateConnection = [this, current] {
-        current->setText(m_device->isConnected() ? "Сейчас подключён: " + m_device->name()
-                                                 : "EV3 не подключён.");
+        current->setText(m_device->isConnected() ? studio::Localization::text("Сейчас подключён: ") + m_device->name()
+                                                 : studio::Localization::text("EV3 не подключён."));
     };
     connect(m_device, &EV3Connection::connectionChanged, &d, updateConnection);
     updateConnection();
@@ -5420,7 +6912,7 @@ void MainWindow::showEv3ConnectionDialog(const QStringList *detectedUsb) {
         if (ok) {
             QSettings().setValue("ev3/transport", mode);
             if (mode == "bluetooth") QSettings().setValue("ev3/bluetoothPort", endpoint);
-            log(QString("Подключение EV3 подтверждено за %1 мс.").arg(elapsed.elapsed()));
+            log(studio::Localization::text("Подключение EV3 подтверждено за %1 мс.").arg(elapsed.elapsed()));
             d.accept();
         } else
             QMessageBox::warning(&d, "EV3", m_device->lastError());
@@ -5471,7 +6963,7 @@ void MainWindow::showInstallationError(const QString &reason) {
     message->setObjectName("installationIncompleteDialog");
     message->setAttribute(Qt::WA_DeleteOnClose);
     message->setWindowModality(Qt::NonModal);
-    message->button(QMessageBox::Close)->setText("Закрыть");
+    message->button(QMessageBox::Close)->setText(studio::Localization::text("Закрыть"));
     m_installDialog = message;
     message->show();
 }
@@ -5479,7 +6971,7 @@ void MainWindow::showInstallationError(const QString &reason) {
 void MainWindow::showBrickToolchainSetup(const QString &reason, const QString &setupCommand) {
     if (m_lastArmSetupReason != reason) {
         m_lastArmSetupReason = reason;
-        log("Компилятор EV3: " + reason + "\nОткрыта настройка локальной сборки для EV3.");
+        log(studio::Localization::text("Компилятор EV3: ") + reason + studio::Localization::text("\nОткрыта настройка локальной сборки для EV3."));
     }
     if (m_armSetupDialog) {
         if (auto *label = m_armSetupDialog->findChild<QLabel *>("armToolchainReason"))
@@ -5494,13 +6986,12 @@ void MainWindow::showBrickToolchainSetup(const QString &reason, const QString &s
     auto *dialog = new QDialog(this);
     m_armSetupDialog = dialog;
     dialog->setObjectName("armToolchainSetupDialog");
-    dialog->setWindowTitle("Подготовить компилятор EV3");
+    dialog->setWindowTitle(studio::Localization::text("Подготовить компилятор EV3"));
     dialog->setAttribute(Qt::WA_DeleteOnClose);
     dialog->setProperty("setupScriptPath", armSetupScript());
     dialog->resize(690, 500);
     auto *layout = new QVBoxLayout(dialog);
-    auto *intro = new QLabel("Для загрузки программы C++ на EV3 нужен компилятор для его ARM-процессора. "
-                             "Он устанавливается один раз; сборка затем выполняется на этом компьютере.");
+    auto *intro = new QLabel(Localization::text("Для нативной сборки EV3 нужен ARM-компилятор. Его устанавливают на этот компьютер."));
     intro->setWordWrap(true);
     layout->addWidget(intro);
     auto *detail = new QLabel(reason);
@@ -5508,11 +6999,11 @@ void MainWindow::showBrickToolchainSetup(const QString &reason, const QString &s
     detail->setWordWrap(true);
     layout->addWidget(detail);
     auto *steps = new QLabel(
-        "На Windows используется Ubuntu в WSL. Если Ubuntu ещё не установлена, выполни "
+        studio::Localization::html("На Windows используется Ubuntu в WSL. Если Ubuntu ещё не установлена, выполни "
         "в PowerShell от имени администратора: <b>wsl --install -d Ubuntu</b>. После установки открой "
         "Ubuntu и создай пользователя "
         "Linux. "
-        "Windows может предложить перезагрузку. Затем запусти настройку компилятора кнопкой ниже.");
+        "Windows может предложить перезагрузку. Затем запусти настройку компилятора кнопкой ниже."));
     steps->setWordWrap(true);
     steps->setTextInteractionFlags(Qt::TextSelectableByMouse);
     layout->addWidget(steps);
@@ -5533,13 +7024,13 @@ void MainWindow::showBrickToolchainSetup(const QString &reason, const QString &s
 #ifdef Q_OS_WIN
     run->setEnabled(!armSetupScript().isEmpty());
     if (!run->isEnabled())
-        status->setText("Скрипт scripts/setup-ev3-wsl.ps1 не найден рядом с приложением. Открой инструкцию "
-                        "или укажи готовый компилятор в параметрах.");
+        status->setText(studio::Localization::text("Скрипт scripts/setup-ev3-wsl.ps1 не найден рядом с приложением. Открой инструкцию "
+                        "или укажи готовый компилятор в параметрах."));
 #else
     run->setEnabled(false);
     run->setToolTip(
-        "Этот сценарий предназначен для Windows. На Linux укажи готовый ARM-компилятор в параметрах.");
-    status->setText("На Linux путь к готовому ARM-компилятору задаётся в параметрах компилятора.");
+        studio::Localization::text("Этот сценарий предназначен для Windows. На Linux укажи готовый ARM-компилятор в параметрах."));
+    status->setText(studio::Localization::text("На Linux путь к готовому ARM-компилятору задаётся в параметрах компилятора."));
 #endif
     auto *copy = button("Копировать команду", actions,
                         [command] { QApplication::clipboard()->setText(command->toPlainText()); });
@@ -5547,21 +7038,21 @@ void MainWindow::showBrickToolchainSetup(const QString &reason, const QString &s
     layout->addLayout(actions);
     auto *secondary = new QHBoxLayout;
     button("Параметры компилятора…", secondary, [this, guard = QPointer<QDialog>(dialog)] {
-        settings();
+        nativeCompilerSettings();
         if (guard)
             if (auto *label = guard->findChild<QLabel *>("armToolchainSetupStatus"))
-                label->setText("После изменения настроек нажми «Проверить и загрузить».");
+                label->setText(studio::Localization::text("После изменения настроек нажми «Проверить и загрузить»."));
     })->setObjectName("openArmCompilerSettings");
     button("Инструкция", secondary, [dialog] {
         const auto path = armSetupDocumentation();
         if (!path.isEmpty())
             QDesktopServices::openUrl(QUrl::fromLocalFile(path));
         else if (auto *label = dialog->findChild<QLabel *>("armToolchainSetupStatus"))
-            label->setText("Инструкция находится в docs/EV3_TOOLCHAIN_WSL_RU.md в архиве исходников.");
+            label->setText(studio::Localization::text("Инструкция находится в docs/EV3_TOOLCHAIN_WSL_RU.md в архиве исходников."));
     })->setObjectName("openArmToolchainInstructions");
     layout->addLayout(secondary);
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close);
-    auto *retry = buttons->addButton("Проверить и загрузить", QDialogButtonBox::ActionRole);
+    auto *retry = buttons->addButton(studio::Localization::text("Проверить и загрузить"), QDialogButtonBox::ActionRole);
     retry->setObjectName("retryArmToolchainUpload");
     connect(retry, &QPushButton::clicked, dialog, [this, dialog] {
         QSettings settings;
@@ -5570,7 +7061,7 @@ void MainWindow::showBrickToolchainSetup(const QString &reason, const QString &s
         upload();
     });
     connect(buttons, &QDialogButtonBox::rejected, dialog, &QDialog::reject);
-    buttons->button(QDialogButtonBox::Close)->setText("Закрыть");
+    buttons->button(QDialogButtonBox::Close)->setText(studio::Localization::text("Закрыть"));
     layout->addWidget(buttons);
     dialog->show();
     dialog->raise();
@@ -5584,7 +7075,7 @@ void MainWindow::launchBrickToolchainSetup(QDialog *dialog) {
     if (script.isEmpty()) {
         if (status)
             status->setText(
-                "Не найден scripts/setup-ev3-wsl.ps1. Открой инструкцию или выбери готовый компилятор.");
+                studio::Localization::text("Не найден scripts/setup-ev3-wsl.ps1. Открой инструкцию или выбери готовый компилятор."));
         return;
     }
     auto executable = QStandardPaths::findExecutable("powershell.exe");
@@ -5604,29 +7095,29 @@ void MainWindow::launchBrickToolchainSetup(QDialog *dialog) {
     qint64 pid = 0;
     if (!process.startDetached(&pid)) {
         if (status)
-            status->setText("Не удалось открыть PowerShell. Скопируй команду выше и выполни её вручную.");
+            status->setText(studio::Localization::text("Не удалось открыть PowerShell. Скопируй команду выше и выполни её вручную."));
         return;
     }
     if (auto *button = dialog->findChild<QPushButton *>("launchArmToolchainSetup"))
         button->setEnabled(false);
     if (status)
-        status->setText("Настройка открыта в окне PowerShell. Дождись её завершения и нажми «Проверить и "
-                        "загрузить». Приложение проверит установленный компилятор перед сборкой.");
+        status->setText(studio::Localization::text("Настройка открыта в окне PowerShell. Дождись её завершения и нажми «Проверить и "
+                        "загрузить». Приложение проверит установленный компилятор перед сборкой."));
 #else
     if (status)
-        status->setText("На Linux укажи ARM/Linux g++ в параметрах компилятора.");
+        status->setText(studio::Localization::text("На Linux укажи ARM/Linux g++ в параметрах компилятора."));
 #endif
 }
 
 void MainWindow::settings() {
     if (activeLanguage() == "nxc") {
-        QDialog dialog(this); dialog.setWindowTitle("Средства NXC"); dialog.resize(650, 230);
-        auto *layout = new QVBoxLayout(&dialog); auto *label = new QLabel("Компилятор NBC создаёт программы .rxe для NXT. Для 2D используется среда NXC из комплекта RoboMost."); label->setWordWrap(true); layout->addWidget(label);
+        QDialog dialog(this); dialog.setWindowTitle(studio::Localization::text("Средства NXC")); dialog.resize(650, 230);
+        auto *layout = new QVBoxLayout(&dialog); auto *label = new QLabel(studio::Localization::text("Компилятор NBC создаёт программы .rxe для NXT. Для 2D используется среда NXC из комплекта RoboMost.")); label->setWordWrap(true); layout->addWidget(label);
         const int robotId = m_contextRobot;
-        auto *enhanced = new QCheckBox("Расширенная прошивка NXC (-EF)"); enhanced->setObjectName("nxtEnhancedFirmware"); enhanced->setChecked(m_world->robotConfig(robotId)["nxtEnhancedFirmware"].toBool()); enhanced->setEnabled(!m_running); layout->addWidget(enhanced);
-        auto *path = new QLineEdit(QSettings().value("tools/nbc").toString()); path->setPlaceholderText("Автоматический поиск NBC"); layout->addWidget(path);
-        auto *browse = new QPushButton("Выбрать NBC…"); layout->addWidget(browse); connect(browse, &QPushButton::clicked, &dialog, [path, &dialog] { const auto selected = QFileDialog::getOpenFileName(&dialog, "NBC", path->text()); if (!selected.isEmpty()) path->setText(selected); });
-        auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel); buttons->button(QDialogButtonBox::Ok)->setText("Сохранить"); buttons->button(QDialogButtonBox::Cancel)->setText("Отмена"); layout->addWidget(buttons); connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept); connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+        auto *enhanced = new QCheckBox(studio::Localization::text("Расширенная прошивка NXC (-EF)")); enhanced->setObjectName("nxtEnhancedFirmware"); enhanced->setChecked(m_world->robotConfig(robotId)["nxtEnhancedFirmware"].toBool()); enhanced->setEnabled(!m_running); layout->addWidget(enhanced);
+        auto *path = new QLineEdit(QSettings().value("tools/nbc").toString()); path->setPlaceholderText(studio::Localization::text("Автоматический поиск NBC")); layout->addWidget(path);
+        auto *browse = new QPushButton(studio::Localization::text("Выбрать NBC…")); layout->addWidget(browse); connect(browse, &QPushButton::clicked, &dialog, [path, &dialog] { const auto selected = QFileDialog::getOpenFileName(&dialog, "NBC", path->text()); if (!selected.isEmpty()) path->setText(selected); });
+        auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel); buttons->button(QDialogButtonBox::Ok)->setText(studio::Localization::text("Сохранить")); buttons->button(QDialogButtonBox::Cancel)->setText(studio::Localization::text("Отмена")); layout->addWidget(buttons); connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept); connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
         if (dialog.exec() == QDialog::Accepted) {
             QSettings().setValue("tools/nbc", path->text().trimmed());
             auto robot = m_world->robotConfig(robotId);
@@ -5635,33 +7126,44 @@ void MainWindow::settings() {
         return;
     }
     if (activeLanguage() == "python") {
-        QDialog dialog(this); dialog.setWindowTitle("Средства Python"); dialog.resize(650, 230);
+        QDialog dialog(this); dialog.setWindowTitle(studio::Localization::text("Средства Python")); dialog.resize(650, 230);
         auto *layout = new QVBoxLayout(&dialog);
-        auto *intro = new QLabel("Встроенный Python используется для запуска в 2D. При необходимости можно выбрать свой интерпретатор."); intro->setWordWrap(true); layout->addWidget(intro);
-        auto *path = new QLineEdit(QSettings().value("tools/python").toString()); path->setPlaceholderText("Автоматически — Python из комплекта RoboMost"); layout->addWidget(path);
-        auto *browse = new QPushButton("Выбрать Python…"); layout->addWidget(browse);
+        const bool ev3Python = ControllerProfile::ev3Python(editorRobotProfile(editor()), activeProgramPath());
+        auto *intro = new QLabel(ev3Python
+            ? Localization::text("Python на компьютере используется для разбора исходника при сборке программы EV3.")
+            : Localization::text("Встроенный Python используется для запуска в 2D. При необходимости можно выбрать свой интерпретатор.")); intro->setWordWrap(true); layout->addWidget(intro);
+        auto *path = new QLineEdit(QSettings().value("tools/python").toString()); path->setPlaceholderText(studio::Localization::text("Автоматически — Python из комплекта RoboMost")); layout->addWidget(path);
+        auto *browse = new QPushButton(studio::Localization::text("Выбрать Python…")); layout->addWidget(browse);
         connect(browse, &QPushButton::clicked, &dialog, [path, &dialog] { const auto file = QFileDialog::getOpenFileName(&dialog, "Python", path->text()); if (!file.isEmpty()) path->setText(file); });
-        auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel); buttons->button(QDialogButtonBox::Ok)->setText("Сохранить"); buttons->button(QDialogButtonBox::Cancel)->setText("Отмена"); layout->addWidget(buttons);
+        auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel); buttons->button(QDialogButtonBox::Ok)->setText(studio::Localization::text("Сохранить")); buttons->button(QDialogButtonBox::Cancel)->setText(studio::Localization::text("Отмена")); layout->addWidget(buttons);
         connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept); connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+        if (ev3Python) {
+            auto *compiler = buttons->addButton(Localization::text("Параметры компилятора…"), QDialogButtonBox::ActionRole);
+            connect(compiler, &QPushButton::clicked, this, &MainWindow::nativeCompilerSettings);
+        }
         if (dialog.exec() == QDialog::Accepted) QSettings().setValue("tools/python", path->text().trimmed());
         return;
     }
+    nativeCompilerSettings();
+}
+
+void MainWindow::nativeCompilerSettings() {
     QDialog d(this);
     d.setObjectName("compilerSettingsDialog");
-    d.setWindowTitle("Компиляторы и пути");
+    d.setWindowTitle(studio::Localization::text("Компиляторы и пути"));
     d.resize(750, 350);
     auto *l = new QVBoxLayout(&d);
     auto *f = new QFormLayout;
     QSettings s;
-    auto *explanation = new QLabel("Обычный запуск использует встроенные компиляторы из папки RoboMost.");
+    auto *explanation = new QLabel(studio::Localization::text("Обычный запуск использует встроенные компиляторы из папки RoboMost."));
     explanation->setWordWrap(true);
     l->addWidget(explanation);
-    auto *advanced = new QGroupBox("Использовать собственные средства сборки");
+    auto *advanced = new QGroupBox(studio::Localization::text("Использовать собственные средства сборки"));
     advanced->setObjectName("compilerAdvancedCustom");
     advanced->setCheckable(true);
     advanced->setChecked(s.value("compiler/advancedCustom", false).toBool());
     auto *advancedLayout = new QVBoxLayout(advanced);
-    auto *wsl = new QCheckBox("Собирать для EV3 через WSL (дополнительно)");
+    auto *wsl = new QCheckBox(studio::Localization::text("Собирать для EV3 через WSL (дополнительно)"));
     wsl->setObjectName("compilerArmUseWsl");
     wsl->setChecked(s.value("compiler/armUseWsl", false).toBool());
     advancedLayout->addWidget(wsl);
@@ -5687,8 +7189,8 @@ void MainWindow::settings() {
             auto *b = new QPushButton("…");
             rl->addWidget(b);
             connect(b, &QPushButton::clicked, &d, [this, e, key = pair.first] {
-                auto p = key == "runtime/path" ? QFileDialog::getExistingDirectory(this, "Папка runtime")
-                                               : QFileDialog::getOpenFileName(this, "Компилятор");
+                auto p = key == "runtime/path" ? QFileDialog::getExistingDirectory(this, studio::Localization::text("Папка runtime"))
+                                               : QFileDialog::getOpenFileName(this, studio::Localization::text("Компилятор"));
                 if (!p.isEmpty())
                     e->setText(p);
             });
@@ -5698,8 +7200,8 @@ void MainWindow::settings() {
     }
     advancedLayout->addLayout(f);
     auto *note = new QLabel(
-        "Компилятор EV3 должен подходить для ARM9/Linux и штатной прошивки.\nОбычный ARM Embedded для "
-        "микроконтроллеров не подходит.\nДля WSL укажи Linux-путь к g++ из проверенного комплекта.");
+        studio::Localization::text("Компилятор EV3 должен подходить для ARM9/Linux и штатной прошивки.\nОбычный ARM Embedded для "
+        "микроконтроллеров не подходит.\nДля WSL укажи Linux-путь к g++ из проверенного комплекта."));
     note->setWordWrap(true);
     advancedLayout->addWidget(note);
     l->addWidget(advanced);
@@ -5725,7 +7227,7 @@ void MainWindow::settings() {
 
 void MainWindow::showGraphs() {
     QDialog d(this);
-    d.setWindowTitle("Графики показаний и переменных");
+    d.setWindowTitle(studio::Localization::text("Графики показаний и переменных"));
     d.resize(1050, 650);
     auto *l = new QVBoxLayout(&d);
     auto *split = new QSplitter;
@@ -5753,12 +7255,12 @@ void MainWindow::showGraphs() {
     button("Сохранить CSV…", row, [this] {
         auto p = QFileDialog::getSaveFileName(this, "CSV", m_projectDir + "/plot.csv", "CSV (*.csv)");
         if (!p.isEmpty() && !m_graph->saveCsv(p))
-            QMessageBox::warning(this, "CSV", "Не удалось сохранить файл.");
+            QMessageBox::warning(this, "CSV", studio::Localization::text("Не удалось сохранить файл."));
     });
     button("Сохранить PNG…", row, [this] {
-        auto p = QFileDialog::getSaveFileName(this, "График", m_projectDir + "/plot.png", "PNG (*.png)");
+        auto p = QFileDialog::getSaveFileName(this, studio::Localization::text("График"), m_projectDir + "/plot.png", "PNG (*.png)");
         if (!p.isEmpty() && !m_graph->grab().save(p))
-            QMessageBox::warning(this, "PNG", "Не удалось сохранить изображение.");
+            QMessageBox::warning(this, "PNG", studio::Localization::text("Не удалось сохранить изображение."));
     });
     l->addLayout(row);
     d.exec();
@@ -5769,7 +7271,7 @@ void MainWindow::showHelp() {
     const auto renderHtml = [this] {
     QTextDocument document;
     auto *text = &document;
-    const auto robot = m_world->robotConfig(m_contextRobot);
+    const auto robot = editorRobotProfile(m_workspace->currentIndex() == 0 ? editor() : nullptr);
     const auto controller = robot["controller"].toString("EV3");
     if (controller != "EV3") {
         const bool zm = ZMRobotData::isZM(robot);
@@ -5778,12 +7280,16 @@ void MainWindow::showHelp() {
             introduction = "<p>Программа NXT использует NXC: точка входа <code>task main()</code>, моторы OUT_A–OUT_C, датчики IN_1–IN_4. "
                 "Кнопка проверки собирает файл .rxe встроенным NBC; запуск в 2D использует поддерживаемую часть NXC. "
                 "Подключение NXT открывает поиск USB-блоков, установку драйвера и Enhanced NXC 1.32, резервную копию и восстановление. «Проверить и загрузить» собирает RXE и открывает загрузку. После проверки прошивки 1.32 профиль компилятора переключается автоматически.</p>";
+        else if (ControllerProfile::pybricks(robot))
+            introduction = "<p>Программа использует Pybricks. Устройства создаются по портам, "
+                "движение двух моторов задаёт DriveBase, а экран и гироскоп доступны через объект хаба. "
+                "Справа в редакторе показаны команды для выбранной модели SPIKE.</p>";
         else if (controller == "SPIKE")
             introduction = "<p>Программа SPIKE использует Python и отдельные библиотеки LEGO API 3: <code>hub</code>, <code>motor</code>, <code>motor_pair</code>, "
                 "<code>color_sensor</code>, <code>distance_sensor</code>, <code>force_sensor</code>, <code>runloop</code>. "
                 "Разъёмы A–F общие для моторов и датчиков. Асинхронная программа запускается через <code>runloop.run(main())</code>. "
                 "Для SPIKE Prime доступны SPIKE App 3 и Pybricks, для SPIKE Essential — Pybricks. "
-                "Блоки создают программу SPIKE App 3 для Prime. Программы Pybricks открываются в редакторе Python. "
+                "Блоки создают программу SPIKE App 3 для Prime. Блок-схемы доступны для SPIKE App 3 и Pybricks. "
                 "Тип хаба для 2D можно выбрать в настройках робота.</p>"
                 "<pre>from pybricks.pupdevices import Motor\nfrom pybricks.parameters import Port\n\nMotor(Port.B).run_angle(360, 90)</pre>";
         else
@@ -5791,15 +7297,7 @@ void MainWindow::showHelp() {
                 "Список команд и доступные порты зависят от выбранного контроллера. Проверка выполняет синтаксический разбор; "
                 "2D воспроизводит возможности исходной модели ZMROBO. Команды, которым требуется физическое оборудование, остаются доступны для загрузки. "
                 "USB и Bluetooth настраиваются через меню программы. F6 загружает файл, запуск на устройстве выполняется отдельной командой.</p>";
-        QJsonArray catalog;
-        if (controller == "NXT") catalog = NXCCompiler::catalog();
-        else {
-            const auto group = ControllerProfile::resourceGroup(robot);
-            if (!group.isEmpty()) {
-                QFile commands(dataDirectory(group) + "/commands.json");
-                if (commands.open(QIODevice::ReadOnly)) catalog = QJsonDocument::fromJson(commands.readAll()).array();
-            }
-        }
+        const auto catalog = textCommandCatalog(robot, true);
         QString html = "<h1>" + ControllerProfile::title(robot).toHtmlEscaped() + "</h1>" + introduction +
             "<p>F5 открывает поле, Ctrl+F5 запускает программы роботов, Shift+F5 останавливает запуск. "
             "Описание, параметры и подсказки доступны у каждой команды.</p><h2>Команды контроллера</h2>";

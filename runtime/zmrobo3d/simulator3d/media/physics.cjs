@@ -7575,6 +7575,69 @@ var require_cannon_es_cjs = __commonJS({
         this.equations.length = 0;
       }
     };
+    // The two projected inertia vectors and the Jacobian are invariant inside
+    // one Gauss-Seidel solve. Pack them once without changing the order of the
+    // equations, dot products, clamp operations or impulse updates.
+    function solvePackedContacts(solver, bodies, equations, rhs, inverse, lambda, iterations, tolerance2) {
+      const count=equations.length, width=28;
+      if(count<32) return -1;
+      if(!solver.packedRows || solver.packedRows.length<count*width)
+        solver.packedRows=new Float64Array((count+32)*width);
+      if(!solver.packedVelocity || solver.packedVelocity.length<bodies.length*6)
+        solver.packedVelocity=new Float64Array((bodies.length+8)*6);
+      const a=solver.packedRows, v=solver.packedVelocity;
+      v.fill(0,0,bodies.length*6);
+      for(let i=0,k=0;i<count;i++,k+=width) {
+        const eq=equations[i], l=eq.bi, r=eq.bj;
+        if(eq.addToWlambda!==Equation2.prototype.addToWlambda ||
+           eq.computeGWlambda!==Equation2.prototype.computeGWlambda ||
+           bodies[l.index]!==l || bodies[r.index]!==r) return -1;
+        const g=eq.jacobianElementA, h=eq.jacobianElementB;
+        a[k]=l.index*6; a[k+1]=r.index*6;
+        a[k+2]=g.spatial.x; a[k+3]=g.spatial.y; a[k+4]=g.spatial.z;
+        a[k+5]=g.rotational.x; a[k+6]=g.rotational.y; a[k+7]=g.rotational.z;
+        a[k+8]=h.spatial.x; a[k+9]=h.spatial.y; a[k+10]=h.spatial.z;
+        a[k+11]=h.rotational.x; a[k+12]=h.rotational.y; a[k+13]=h.rotational.z;
+        const t=addToWlambda_temp;
+        l.invInertiaWorldSolve.vmult(g.rotational,t);
+        a[k+14]=t.x; a[k+15]=t.y; a[k+16]=t.z;
+        r.invInertiaWorldSolve.vmult(h.rotational,t);
+        a[k+17]=t.x; a[k+18]=t.y; a[k+19]=t.z;
+        a[k+20]=l.invMassSolve; a[k+21]=r.invMassSolve; a[k+22]=eq.eps;
+        a[k+23]=eq.minForce; a[k+24]=eq.maxForce; a[k+25]=inverse[i];
+        a[k+26]=rhs[i]; a[k+27]=0;
+      }
+      let iter=0;
+      for(;iter<iterations;iter++) {
+        let total=0;
+        for(let k=0;k<count*width;k+=width) {
+          const l=a[k]|0, r=a[k+1]|0;
+          const left=(v[l]*a[k+2]+v[l+1]*a[k+3]+v[l+2]*a[k+4])+
+                     (v[l+3]*a[k+5]+v[l+4]*a[k+6]+v[l+5]*a[k+7]);
+          const right=(v[r]*a[k+8]+v[r+1]*a[k+9]+v[r+2]*a[k+10])+
+                      (v[r+3]*a[k+11]+v[r+4]*a[k+12]+v[r+5]*a[k+13]);
+          const old=a[k+27];
+          let d=a[k+25]*(a[k+26]-(left+right)-a[k+22]*old);
+          if(old+d<a[k+23]) d=a[k+23]-old;
+          else if(old+d>a[k+24]) d=a[k+24]-old;
+          a[k+27]=old+d;
+          total+=Math.abs(d);
+          if(d===0)continue;
+          const dl=a[k+20]*d, dr=a[k+21]*d;
+          v[l]+=dl*a[k+2]; v[l+1]+=dl*a[k+3]; v[l+2]+=dl*a[k+4];
+          v[r]+=dr*a[k+8]; v[r+1]+=dr*a[k+9]; v[r+2]+=dr*a[k+10];
+          v[l+3]+=d*a[k+14]; v[l+4]+=d*a[k+15]; v[l+5]+=d*a[k+16];
+          v[r+3]+=d*a[k+17]; v[r+4]+=d*a[k+18]; v[r+5]+=d*a[k+19];
+        }
+        if(total*total<tolerance2)break;
+      }
+      for(let i=0;i<count;i++)lambda[i]=a[i*width+27];
+      for(let i=0,k=0;i<bodies.length;i++,k+=6) {
+        bodies[i].vlambda.set(v[k],v[k+1],v[k+2]);
+        bodies[i].wlambda.set(v[k+3],v[k+4],v[k+5]);
+      }
+      return iter;
+    }
     var GSSolver2 = class extends Solver {
       /**
        * The number of solver iterations determines quality of the constraints in the world.
@@ -7635,7 +7698,9 @@ var require_cannon_es_cjs = __commonJS({
             vlambda.set(0, 0, 0);
             wlambda.set(0, 0, 0);
           }
-          for (iter = 0; iter !== maxIter; iter++) {
+          const packed=solvePackedContacts(this,bodies,equations,Bs,invCs,lambda,maxIter,tolSquared);
+          if (packed>=0) iter=packed;
+          else for (iter = 0; iter !== maxIter; iter++) {
             deltalambdaTot = 0;
             for (let j = 0; j !== Neq; j++) {
               const c2 = equations[j];
@@ -9814,7 +9879,8 @@ var require_cannon_es_cjs = __commonJS({
             solver.addEquation(eq);
           }
         }
-        solver.solve(dt, this);
+        if (this.rmCanContacts) this.rmCanContacts(dt);
+      solver.solve(dt, this);
         if (doProfiling) {
           profile.solve = performance.now() - profilingStart;
         }
@@ -11297,6 +11363,8 @@ var hardware_default = {
     "Car.io"
   ],
   controllers: {
+    IQ1: {title:"VEX IQ 1", motorPorts:12, sensorPorts:12},
+    IQ2: {title:"VEX IQ 2", motorPorts:12, sensorPorts:12},
     NXT: { title: "LEGO Mindstorms NXT", motorPorts: 3, sensorPorts: 4, massKg: 0.25 },
     SPIKE: { title: "LEGO SPIKE Prime", motorPorts: 6, sensorPorts: 6, massKg: 0.1 },
     UNO: { title: "Arduino Uno", motorPorts: 4, sensorPorts: 6, massKg: 0.025 },
@@ -12497,6 +12565,7 @@ var CAN_MASS = 0.04;
 function blankField() {
   return { version: 1, title: "\u0421\u0432\u043E\u0431\u043E\u0434\u043D\u043E\u0435 \u043F\u043E\u043B\u0435", bounds: [-4, -3.5, 8, 7], start: [0, 0, 0], shapes: [], guides: [], objects: [], background: null };
 }
+var polygonDirt = require("../../../../resources/simulator3d/field-dirt.js");
 function validateField(input) {
   const d = clone(input);
   if (d && d.version === 1 && d.presetId) {
@@ -12505,6 +12574,7 @@ function validateField(input) {
     if (!d.surfaceLayoutVersion) upgrade65SurfaceLayout(d);
   }
   if (!d || d.version !== 1 || !Array.isArray(d.bounds) || d.bounds.length !== 4 || d.bounds.some((v) => !Number.isFinite(v)) || d.bounds[2] < 0.2 || d.bounds[3] < 0.2 || d.bounds[2] > 40 || d.bounds[3] > 40) throw Error("\u0420\u0430\u0437\u043C\u0435\u0440 \u043F\u043E\u043B\u044F: \u043E\u0442 0.2 \u0434\u043E 40 \u043C.");
+  if (Object.hasOwn(d, "fieldDirt") && (!Number.isFinite(d.fieldDirt) || d.fieldDirt < 0 || d.fieldDirt > 100)) throw Error("Загрязнение полигона должно быть от 0 до 100 %.");
   if (!Array.isArray(d.start) || d.start.length !== 3 || d.start.some((v) => !Number.isFinite(v))) throw Error("\u041D\u0435\u043A\u043E\u0440\u0440\u0435\u043A\u0442\u043D\u044B\u0439 \u0441\u0442\u0430\u0440\u0442.");
   if (!Array.isArray(d.shapes) || d.shapes.length > 4e3 || !Array.isArray(d.objects) || d.objects.length > 512) throw Error("\u041F\u043E\u043B\u0435 \u0441\u043B\u0438\u0448\u043A\u043E\u043C \u0431\u043E\u043B\u044C\u0448\u043E\u0435.");
   d.guides ??= [];
@@ -12864,6 +12934,9 @@ function fieldFrom2D(scene) {
   const start = scene.starts?.[0] || scene.robots?.[0]?.start || scene.start || [0, 0, 0], [min, max] = sourceBounds(scene), center = [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2];
   const point2 = (p) => [(p[0] - center[0]) / 100, (p[1] - center[1]) / 100];
   const d = blankField();
+  if (Object.hasOwn(scene, "fieldDirt")) d.fieldDirt = scene.fieldDirt;
+    if (typeof scene.realistic==="boolean") d.modelRealism={enabled:scene.realistic,level:scene.wear??75};
+    else if (scene.fieldProfile?.mode==="tasks" || presetId==="wide") d.modelRealism={enabled:true,level:75};
   d.title = scene.title || "\u041F\u043E\u043B\u0438\u0433\u043E\u043D \u0438\u0437 2D";
   d.bounds = [...point2(min), (max[0] - min[0]) / 100, (max[1] - min[1]) / 100];
   d.start = [...point2(start), start[2] * Math.PI / 180];
@@ -12944,6 +13017,7 @@ var FieldSurface = class {
   }) } = {}) {
     this.data = validateField(data);
     this.canvas = canvas();
+    this.createCanvas = canvas;
     this.image = image;
     this.pixels = null;
   }
@@ -12981,6 +13055,13 @@ var FieldSurface = class {
       if (s.width > 0 || !s.fill) ctx.stroke();
       ctx.restore();
     }
+    this.dirt = d.fieldDirt > 0 ? polygonDirt.build(d.bounds, d.fieldDirt, this.createCanvas) : null;
+    if (this.dirt) {
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(this.dirt.canvas, 0, 0, this.canvas.width, this.canvas.height);
+      ctx.restore();
+    }
     this.pixels = ctx.getImageData(0, 0, this.canvas.width, this.canvas.height).data;
     this.guideImages = /* @__PURE__ */ new Map();
     await Promise.all(Object.entries(d.guideTextures || {}).map(async ([name, src]) => {
@@ -12990,6 +13071,9 @@ var FieldSurface = class {
   }
   heightAt(x, z) {
     return fieldHeightAt(this.data, x, z);
+  }
+  dirtAt(x, z) {
+    return this.dirt?.at(x, z) ?? 0;
   }
   materialAt(x, z) {
     const [bx, bz, bw, bh] = this.data.bounds;
@@ -13002,7 +13086,14 @@ var FieldSurface = class {
         const dx = b[0] - a[0], dz = b[1] - a[1], length = dx * dx + dz * dz, t = ((x - a[0]) * dx + (z - a[1]) * dz) / (length || 1);
         hit = t >= 0 && t <= 1 && Math.hypot(x - a[0] - t * dx, z - a[1] - t * dz) <= s.width / 2;
       } else if (s.kind === "rectangle") hit = x >= Math.min(a[0], b[0]) && x <= Math.max(a[0], b[0]) && z >= Math.min(a[1], b[1]) && z <= Math.max(a[1], b[1]);
-      if (hit) return { reflectance: s.reflectance, metallic: s.material === "silver" };
+      if (hit) {
+        const cover = this.dirtAt(x, z);
+        if (cover === 0) return { reflectance: s.reflectance, metallic: s.material === "silver" };
+        return {
+          reflectance: s.reflectance * (1 - cover) + polygonDirt.reflectance * cover,
+          metallic: false
+        };
+      }
     }
     return null;
   }
@@ -13015,8 +13106,15 @@ var FieldSurface = class {
   sample(x, z) {
     const material = this.materialAt(x, z);
     if (material) return material.reflectance;
-    const [r, g, b] = this.rgb(x, z);
-    return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 * 100;
+    const [left,top,width,height]=this.data.bounds;
+      if(!this.pixels || x<left || z<top || x>=left+width || z>=top+height)return 100;
+      const w=this.canvas.width,h=this.canvas.height;
+      const u=Math.min(w-1,Math.max(0,(x-left)*this.scale[0]-.5));
+      const v=Math.min(h-1,Math.max(0,(z-top)*this.scale[1]-.5));
+      const x0=Math.floor(u),z0=Math.floor(v),x1=Math.min(w-1,x0+1),z1=Math.min(h-1,z0+1);
+      const luma=(i,j)=>{const k=(j*w+i)*4,p=this.pixels;return .2126*p[k]+.7152*p[k+1]+.0722*p[k+2];};
+      const row=j=>luma(x0,j)*(1-u+x0)+luma(x1,j)*(u-x0);
+      return (row(z0)*(1-v+z0)+row(z1)*(v-z0))*100/255;
   }
 };
 
@@ -15741,7 +15839,7 @@ var robot_default3 = {
       id: 22,
       center: [
         -0.06437153328683798,
-        -0.0225249925,
+        -0.0198,
         0
       ],
       radius: 0.0127,
@@ -15754,7 +15852,7 @@ var robot_default3 = {
       id: 59,
       center: [
         0.09609096671316203,
-        -0.0232124625,
+        -0.0215,
         16252500000000226e-20
       ],
       radius: 0.011,
@@ -35986,8 +36084,13 @@ var camera_e7_1743_forward_robomost = {"version":1,"title":"E7 · BE-1743 впе
 var camera_e7_1743_down_robomost = {"version":1,"title":"E7 · BE-1743 вниз","front":"+X","kind":"differential","controller":"E7","controllerMassKg":0.242,"wheelNames":["wheel-left","wheel-right"],"wheelPositions":[[-0.019927348492775845,-4.760000000061937e-08,-0.0669999935],[-0.019927358492775882,4.760000000061937e-08,0.0669999935]],"wheelWidths":[0.020000007152557397,0.02000000715255739],"wheelDiameter":70,"track":133.99998699999998,"axleX":-0.019927353492775864,"caster":[0,0,0],"casterRadius":0,"supports":[{"node":"support-0","center":[0.10007264389140992,-0.0226000484,-9.07627868695915e-09],"radius":0.012699991464614872,"mass":0.06692578890105157,"friction":0.01,"virtual":false}],"boxes":[{"center":[0,0.034369599859188846,-0.00014530483715736314],"half":[0.035050014013593825,0.019369550943374635,0.05512266269894576],"partId":0},{"center":[9.708131358421301e-05,-2.9689542446059702e-08,-0.029913650787460444],"half":[0.035013661458045804,0.015027320777769405,0.025100006098905926],"partId":1},{"center":[9.709131473450983e-05,3.053046750828292e-08,0.029913651287460326],"half":[0.03501366019248963,0.015027318596839909,0.025100003480911258],"partId":2},{"center":[-0.01991296523901076,-1.442725969543271e-05,-3.096046460870916e-09],"half":[0.005000000894069677,0.015000001192092896,0.015000001788139344],"partId":3},{"center":[0.020087026860989246,-1.4378859695431817e-05,-3.096046446993128e-09],"half":[0.0050000008940696734,0.015000001192092896,0.015000001788139341],"partId":4},{"center":[0.05007263772303834,-4.9499999998231514e-08,-0.010000005499999992],"half":[0.05500000715255737,0.005000000596046447,0.005000002384185801],"partId":5},{"center":[0.05007264512303834,2.7000000013543968e-09,0.009999999100000004],"half":[0.05500000715255737,0.005000000596046448,0.005000002384185805],"partId":6},{"center":[0.030072641507224142,0.0149999476,-0.04999999549999999],"half":[0.004160000085830692,0.010000001192092895,0.0036026665568351796],"partId":7},{"center":[0.010072644707224146,0.0149999476,-0.04999999549999999],"half":[0.004160000085830687,0.010000001192092895,0.0036026665568351796],"partId":8},{"center":[0.010072648407224133,0.0150000489,0.050000003779999996],"half":[0.004160000085830687,0.010000001192092895,0.0036026665568351752],"partId":9},{"center":[0.03007264800722414,0.0150000489,0.05000000378],"half":[0.004160000085830692,0.010000001192092895,0.0036026665568351752],"partId":10},{"center":[0.030072640911177694,-0.009999984774900817,-0.009999985114639273],"half":[0.0050000023841857925,0.015000002980232241,0.005000001192092898],"partId":11},{"center":[0.01007264091117769,-0.010000038774900816,-0.009999985114639273],"half":[0.005000002384185791,0.015000002980232241,0.005000001192092898],"partId":12},{"center":[0.010072647811177685,-0.009999986774900816,0.010000018185360726],"half":[0.005000002384185794,0.015000002980232241,0.005000001192092898],"partId":13},{"center":[0.03007264741117769,-0.009999986774900816,0.010000018185360726],"half":[0.0050000023841857925,0.015000002980232241,0.005000001192092898],"partId":14},{"center":[0.10007264448745637,-0.006151325822904969,-5.500000004043937e-09],"half":[0.014299997687339788,0.02115128219127655,0.025000002384185795],"partId":15},{"center":[0.1000726377032706,0.00999993977490082,-0.009999985114639273],"half":[0.0050000023841857925,0.015000002980232241,0.005000001192092898],"partId":16},{"center":[0.10007264210327058,0.00999993977490082,0.010000014885360717],"half":[0.0050000023841857925,0.015000002980232241,0.005000001192092898],"partId":17},{"center":[-0.019927358492775882,0.010000047600000006,0.055000000877899996],"half":[0.0036026683021645745,0.00416000008583069,0.010000001820876675],"partId":21},{"center":[-0.009927348492775864,4.760000000235409e-08,0.0550000013435],"half":[0.0036026683021645745,0.0041600000858306885,0.010000001820876675],"partId":22},{"center":[-0.019927358492775882,-0.009999952399999998,0.055000000877899996],"half":[0.0036026683021645745,0.0041600000858306885,0.010000001820876675],"partId":23},{"center":[-0.029927358492775863,4.760000000235409e-08,0.054999999015199995],"half":[0.0036026683021645745,0.0041600000858306885,0.010000001820876675],"partId":24},{"center":[-0.01992734849277586,0.009999951200000003,-0.054999998499999994],"half":[0.0036026665568351796,0.00416000008583069,0.010000001192092892],"partId":27},{"center":[-0.029927354392775857,-4.7599999998884646e-08,-0.054999998499999994],"half":[0.0036026665568351796,0.0041600000858306885,0.010000001192092892],"partId":28},{"center":[-0.01992734849277586,-0.010000047399999998,-0.054999998499999994],"half":[0.0036026665568351796,0.0041600000858306885,0.010000001192092892],"partId":29},{"center":[-0.00992734369277587,-4.7599999998884646e-08,-0.054999998499999994],"half":[0.0036026665568351796,0.0041600000858306885,0.010000001192092892],"partId":30},{"center":[0.07007264616722414,0.0599999952158142,0.019999997000000005],"half":[0.005000002384185792,0.05500000715255737,0.00500000059604646],"partId":31},{"center":[0.07007264050722414,0.0599999452158142,-0.020000009599999993],"half":[0.0050000023841857925,0.05500000715255737,0.005000000596046467],"partId":32},{"center":[0.11007264150722407,0.10999999360000026,0.030000002609341502],"half":[0.04494150000000008,0.024941500872664404,0.005000004353112871],"partId":33},{"center":[0.11007263920722407,0.10999994860000023,-0.030000008990658494],"half":[0.04494150000000008,0.02494150087266442,0.005000004353112868],"partId":34},{"center":[0.06507264709722414,0.0149000034,0.009999999100000004],"half":[0.019899999999999998,0.019899999999999998,0.004950000000000003],"partId":35},{"center":[0.06507263950722414,0.0148999512,-0.010000005499999992],"half":[0.019899999999999998,0.0199,0.0049500000000000065],"partId":36},{"center":[0.07007264650722414,0.010000003400000002,0.014999998],"half":[0.0036026683021645805,0.004160000085830687,0.010000001820876674],"partId":37},{"center":[0.07007264650722414,0.0300000029,0.014999998],"half":[0.0036026683021645805,0.004160000085830687,0.010000001820876674],"partId":38},{"center":[0.07007264011722414,0.009999951200000003,-0.015000005499999997],"half":[0.0036026683021645805,0.00416000008583069,0.010000001820876677],"partId":39},{"center":[0.07007264011722414,0.029999950800000005,-0.015000005499999997],"half":[0.0036026683021645805,0.004160000085830687,0.010000001820876677],"partId":40},{"center":[0.07007264550722414,0.10999999760000001,0.024999996000000003],"half":[0.00360266830216458,0.004160000085830694,0.010000001820876674],"partId":41},{"center":[0.07007264104722415,0.1099999456,-0.0250000155],"half":[0.0036026683021645805,0.004160000085830687,0.01000000182087668],"partId":42},{"center":[0.07007264523722415,0.0900000016,0.024999996000000003],"half":[0.0035500000000000015,0.0035499999999999976,0.009893],"partId":43},{"center":[0.07007264104722415,0.0899999496,-0.0250000155],"half":[0.0035500000000000015,0.0035499999999999976,0.009892999999999999],"partId":44},{"center":[0.13007263150722415,0.1299999936,0.025000010900000005],"half":[0.003602668302164578,0.004160000085830701,0.010000001820876677],"partId":45},{"center":[0.13007263150722415,0.1299999486,-0.02500000549999999],"half":[0.003602668302164578,0.004160000085830701,0.01000000182087668],"partId":46},{"center":[0.08007264690722414,0.010000003400000002,1.2000000021439305e-09],"half":[0.005000000000000003,0.0049415000000000014,0.0150415],"partId":47},{"center":[0.08007264690722414,0.0300000029,1.2000000021439305e-09],"half":[0.005000000000000003,0.0049415000000000014,0.0150415],"partId":48},{"center":[0.15007064150722416,0.1264999936,8.6000000176778e-09],"half":[0.02499800000000001,0.018150000000000006,0.026000000000000006],"partId":49},{"center":[0.15007263150722414,0.1299999486,-0.024999995499999997],"half":[0.0035499999999999976,0.0035499999999999976,0.009892999999999999],"partId":50},{"center":[0.15007264150722413,0.1299999936,0.025000010900000005],"half":[0.0035499999999999976,0.0035499999999999976,0.009893000000000002],"partId":51}],"ports":[1,3],"reversed":[true,false],"driveMotorIds":[1,2],"motorModels":["be-3582","be-3582"],"motorSpecs":[{"title":"BE-3582 · параметры уточняются","rpm":180,"rpmEstimated":true,"workingTorqueNm":null,"stallTorqueNm":null,"encoderCpr":null,"drive":true,"note":"Модель мотора определена по сборке RoboBuilder E7. Обороты и момент временные; паспортные характеристики и CPR не подтверждены. Настрой обороты и ограничение момента по реальному роботу."},{"title":"BE-3582 · параметры уточняются","rpm":180,"rpmEstimated":true,"workingTorqueNm":null,"stallTorqueNm":null,"encoderCpr":null,"drive":true,"note":"Модель мотора определена по сборке RoboBuilder E7. Обороты и момент временные; паспортные характеристики и CPR не подтверждены. Настрой обороты и ограничение момента по реальному роботу."}],"wheelSources":["motor:0","motor:1"],"movingParts":[],"rpm":180,"torque":0.16,"mass":0.645,"sensorForward":80,"sensorGap":40,"sensorHeight":8,"sonarPort":null,"devices":{"8":{"id":49,"title":"ИИ-камера BE-1743","kind":"camera","cameraModel":"be-1743","direction":"model","axis":[-1.1102230246251565e-16,-1,0],"up":[1,-2.220446049250313e-16,1.1102230246251565e-16],"pickBounds":[[0.12507264150722414,0.17506864150722415],[0.10834999359999999,0.1446499936],[-0.02599999139999999,0.02600000860000002]],"x":0.16207264150722414,"z":0.0005000086000000132,"height":0.14299999359999999,"angle":180,"poseEstimated":true}},"inventory":[{"id":0,"part":"be-5166.dat","role":"controller","title":"E7-RCU"},{"id":1,"part":"be-3582.dat","role":"motor","title":"Мотор BE-3582"},{"id":2,"part":"be-3582.dat","role":"motor","title":"Мотор BE-3582"},{"id":3,"part":"bp-7006.dat","role":"structure","title":"BP-7006"},{"id":4,"part":"bp-7006.dat","role":"structure","title":"BP-7006"},{"id":5,"part":"bp-7527a.dat","role":"structure","title":"BP-7527A"},{"id":6,"part":"bp-7527a.dat","role":"structure","title":"BP-7527A"},{"id":7,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":8,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":9,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":10,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":11,"part":"bp-7009.dat","role":"structure","title":"BP-7009"},{"id":12,"part":"bp-7009.dat","role":"structure","title":"BP-7009"},{"id":13,"part":"bp-7009.dat","role":"structure","title":"BP-7009"},{"id":14,"part":"bp-7009.dat","role":"structure","title":"BP-7009"},{"id":15,"part":"bp-8840.dat","role":"structure","title":"BP-8840"},{"id":16,"part":"bp-7009.dat","role":"structure","title":"BP-7009"},{"id":17,"part":"bp-7009.dat","role":"structure","title":"BP-7009"},{"id":18,"part":"bp-9126.dat","role":"support","title":"BP-9126"},{"id":19,"part":"bp-8919.dat","role":"wheel","title":"BP-8919"},{"id":20,"part":"bp-8000.dat","role":"wheel","title":"BP-8000"},{"id":21,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":22,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":23,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":24,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":25,"part":"bp-8919.dat","role":"wheel","title":"BP-8919"},{"id":26,"part":"bp-8000.dat","role":"wheel","title":"BP-8000"},{"id":27,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":28,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":29,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":30,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":31,"part":"bp-7527a.dat","role":"structure","title":"BP-7527A"},{"id":32,"part":"bp-7527a.dat","role":"structure","title":"BP-7527A"},{"id":33,"part":"bp-7073.dat","role":"structure","title":"BP-7073"},{"id":34,"part":"bp-7073.dat","role":"structure","title":"BP-7073"},{"id":35,"part":"bp-7096.dat","role":"structure","title":"BP-7096"},{"id":36,"part":"bp-7096.dat","role":"structure","title":"BP-7096"},{"id":37,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":38,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":39,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":40,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":41,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":42,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":43,"part":"bp-7013.dat","role":"structure","title":"BP-7013"},{"id":44,"part":"bp-7013.dat","role":"structure","title":"BP-7013"},{"id":45,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":46,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":47,"part":"bp-7523a.dat","role":"structure","title":"BP-7523A"},{"id":48,"part":"bp-7523a.dat","role":"structure","title":"BP-7523A"},{"id":49,"part":"be-1743.dat","role":"camera","title":"ИИ-камера BE-1743"},{"id":50,"part":"bp-7013.dat","role":"structure","title":"BP-7013"},{"id":51,"part":"bp-7013.dat","role":"structure","title":"BP-7013"}],"footprintMm":[229.99600000000004,153.99999415255738],"footprintRect":[-0.054927358492775885,-0.07699999707627869,0.22999600000000003,0.15399999415255738],"source":{"format":"RoboBuilder RBB","assemblyVersion":2,"partCount":52,"nativeForward":"+Z","referenceOrigin":[-0.06514884150722414,0.015000032399999998,-0.0549726945],"parts":"https://oss-edu.zmrobo.com/robobuilder/parts/original/","file":"CameraE7 3.rbb"},"warnings":["Геометрия взята из сборки RoboBuilder. Составные габаритные коллайдеры приближают форму деталей.","Характеристики BE-3582 пока не подтверждены: обороты 180 об/мин и предел момента 0,16 Н·м — начальные оценки для настройки. CPR не задан.","Положение камеры следует ориентации детали RoboBuilder. Оптический центр и угол обзора уточняются на реальном модуле."],"dimensionsMm":[229.99600000000004,179.95004300135804,153.99999415255738]};
 var camera_e7_1756_forward_robomost = {"version":1,"title":"E7 · BE-1756 вперёд","front":"+X","kind":"differential","controller":"E7","controllerMassKg":0.242,"wheelNames":["wheel-left","wheel-right"],"wheelPositions":[[-0.019927348492775845,-4.760000000061937e-08,-0.0669999935],[-0.019927358492775882,4.760000000061937e-08,0.0669999935]],"wheelWidths":[0.020000007152557397,0.02000000715255739],"wheelDiameter":70,"track":133.99998699999998,"axleX":-0.019927353492775864,"caster":[0,0,0],"casterRadius":0,"supports":[{"node":"support-0","center":[0.10007264389140992,-0.0226000484,-9.07627868695915e-09],"radius":0.012699991464614872,"mass":0.06692578890105157,"friction":0.01,"virtual":false}],"boxes":[{"center":[0,0.034369599859188846,-0.00014530483715736314],"half":[0.035050014013593825,0.019369550943374635,0.05512266269894576],"partId":0},{"center":[9.708131358421301e-05,-2.9689542446059702e-08,-0.029913650787460444],"half":[0.035013661458045804,0.015027320777769405,0.025100006098905926],"partId":1},{"center":[9.709131473450983e-05,3.053046750828292e-08,0.029913651287460326],"half":[0.03501366019248963,0.015027318596839909,0.025100003480911258],"partId":2},{"center":[-0.01991296523901076,-1.442725969543271e-05,-3.096046460870916e-09],"half":[0.005000000894069677,0.015000001192092896,0.015000001788139344],"partId":3},{"center":[0.020087026860989246,-1.4378859695431817e-05,-3.096046446993128e-09],"half":[0.0050000008940696734,0.015000001192092896,0.015000001788139341],"partId":4},{"center":[0.05007263772303834,-4.9499999998231514e-08,-0.010000005499999992],"half":[0.05500000715255737,0.005000000596046447,0.005000002384185801],"partId":5},{"center":[0.05007264512303834,2.7000000013543968e-09,0.009999999100000004],"half":[0.05500000715255737,0.005000000596046448,0.005000002384185805],"partId":6},{"center":[0.030072641507224142,0.0149999476,-0.04999999549999999],"half":[0.004160000085830692,0.010000001192092895,0.0036026665568351796],"partId":7},{"center":[0.010072644707224146,0.0149999476,-0.04999999549999999],"half":[0.004160000085830687,0.010000001192092895,0.0036026665568351796],"partId":8},{"center":[0.010072648407224133,0.0150000489,0.050000003779999996],"half":[0.004160000085830687,0.010000001192092895,0.0036026665568351752],"partId":9},{"center":[0.03007264800722414,0.0150000489,0.05000000378],"half":[0.004160000085830692,0.010000001192092895,0.0036026665568351752],"partId":10},{"center":[0.030072640911177694,-0.009999984774900817,-0.009999985114639273],"half":[0.0050000023841857925,0.015000002980232241,0.005000001192092898],"partId":11},{"center":[0.01007264091117769,-0.010000038774900816,-0.009999985114639273],"half":[0.005000002384185791,0.015000002980232241,0.005000001192092898],"partId":12},{"center":[0.010072647811177685,-0.009999986774900816,0.010000018185360726],"half":[0.005000002384185794,0.015000002980232241,0.005000001192092898],"partId":13},{"center":[0.03007264741117769,-0.009999986774900816,0.010000018185360726],"half":[0.0050000023841857925,0.015000002980232241,0.005000001192092898],"partId":14},{"center":[0.10007264448745637,-0.006151325822904969,-5.500000004043937e-09],"half":[0.014299997687339788,0.02115128219127655,0.025000002384185795],"partId":15},{"center":[0.1000726377032706,0.00999993977490082,-0.009999985114639273],"half":[0.0050000023841857925,0.015000002980232241,0.005000001192092898],"partId":16},{"center":[0.10007264210327058,0.00999993977490082,0.010000014885360717],"half":[0.0050000023841857925,0.015000002980232241,0.005000001192092898],"partId":17},{"center":[-0.019927358492775882,0.010000047600000006,0.055000000877899996],"half":[0.0036026683021645745,0.00416000008583069,0.010000001820876675],"partId":21},{"center":[-0.009927348492775864,4.760000000235409e-08,0.0550000013435],"half":[0.0036026683021645745,0.0041600000858306885,0.010000001820876675],"partId":22},{"center":[-0.019927358492775882,-0.009999952399999998,0.055000000877899996],"half":[0.0036026683021645745,0.0041600000858306885,0.010000001820876675],"partId":23},{"center":[-0.029927358492775863,4.760000000235409e-08,0.054999999015199995],"half":[0.0036026683021645745,0.0041600000858306885,0.010000001820876675],"partId":24},{"center":[-0.01992734849277586,0.009999951200000003,-0.054999998499999994],"half":[0.0036026665568351796,0.00416000008583069,0.010000001192092892],"partId":27},{"center":[-0.029927354392775857,-4.7599999998884646e-08,-0.054999998499999994],"half":[0.0036026665568351796,0.0041600000858306885,0.010000001192092892],"partId":28},{"center":[-0.01992734849277586,-0.010000047399999998,-0.054999998499999994],"half":[0.0036026665568351796,0.0041600000858306885,0.010000001192092892],"partId":29},{"center":[-0.00992734369277587,-4.7599999998884646e-08,-0.054999998499999994],"half":[0.0036026665568351796,0.0041600000858306885,0.010000001192092892],"partId":30},{"center":[0.10507263610722414,0.009999951200000003,-0.020000009599999993],"half":[0.010000001192092893,0.00416000008583069,0.0036026665568351796],"partId":31},{"center":[0.10507264350722414,0.009999951200000003,0.019999997000000005],"half":[0.010000001192092897,0.00416000008583069,0.0036026665568351796],"partId":32},{"center":[0.11007263870722414,0.0099999512,-5.500000004043937e-09],"half":[0.005000000000000008,0.004900000000000003,0.025],"partId":33},{"center":[0.11507263770722415,0.009999951200000003,0.009999994500000005],"half":[0.010000001192092899,0.00416000008583069,0.0036026665568351796],"partId":34},{"center":[0.11507263770722415,0.009999951200000003,-0.010000005499999992],"half":[0.010000001192092892,0.00416000008583069,0.0036026665568351796],"partId":35},{"center":[0.12168763671296108,0.035599951226822094,-5.500000010982831e-09],"half":[0.009454999987557538,0.03250000000298023,0.03482999999776483],"partId":36}],"ports":[1,3],"reversed":[true,false],"driveMotorIds":[1,2],"motorModels":["be-3582","be-3582"],"motorSpecs":[{"title":"BE-3582 · параметры уточняются","rpm":180,"rpmEstimated":true,"workingTorqueNm":null,"stallTorqueNm":null,"encoderCpr":null,"drive":true,"note":"Модель мотора определена по сборке RoboBuilder E7. Обороты и момент временные; паспортные характеристики и CPR не подтверждены. Настрой обороты и ограничение момента по реальному роботу."},{"title":"BE-3582 · параметры уточняются","rpm":180,"rpmEstimated":true,"workingTorqueNm":null,"stallTorqueNm":null,"encoderCpr":null,"drive":true,"note":"Модель мотора определена по сборке RoboBuilder E7. Обороты и момент временные; паспортные характеристики и CPR не подтверждены. Настрой обороты и ограничение момента по реальному роботу."}],"wheelSources":["motor:0","motor:1"],"movingParts":[],"rpm":180,"torque":0.16,"mass":0.645,"sensorForward":80,"sensorGap":40,"sensorHeight":8,"sonarPort":null,"devices":{"7":{"id":36,"title":"ИИ-камера BE-1756","kind":"camera","cameraModel":"be-1756","direction":"model","axis":[1,0,-2.220446049250313e-16],"up":[0,1,0],"pickBounds":[[0.11223263672540354,0.13114263670051862],[0.003099951223841862,0.06809995122980232],[-0.03483000549776484,0.034829994497764825]],"x":0.13117263670722415,"z":-5.500000006508632e-09,"height":0.0849999512,"angle":-1.2722218725854067e-14,"poseEstimated":true}},"inventory":[{"id":0,"part":"be-5166.dat","role":"controller","title":"E7-RCU"},{"id":1,"part":"be-3582.dat","role":"motor","title":"Мотор BE-3582"},{"id":2,"part":"be-3582.dat","role":"motor","title":"Мотор BE-3582"},{"id":3,"part":"bp-7006.dat","role":"structure","title":"BP-7006"},{"id":4,"part":"bp-7006.dat","role":"structure","title":"BP-7006"},{"id":5,"part":"bp-7527a.dat","role":"structure","title":"BP-7527A"},{"id":6,"part":"bp-7527a.dat","role":"structure","title":"BP-7527A"},{"id":7,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":8,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":9,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":10,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":11,"part":"bp-7009.dat","role":"structure","title":"BP-7009"},{"id":12,"part":"bp-7009.dat","role":"structure","title":"BP-7009"},{"id":13,"part":"bp-7009.dat","role":"structure","title":"BP-7009"},{"id":14,"part":"bp-7009.dat","role":"structure","title":"BP-7009"},{"id":15,"part":"bp-8840.dat","role":"structure","title":"BP-8840"},{"id":16,"part":"bp-7009.dat","role":"structure","title":"BP-7009"},{"id":17,"part":"bp-7009.dat","role":"structure","title":"BP-7009"},{"id":18,"part":"bp-9126.dat","role":"support","title":"BP-9126"},{"id":19,"part":"bp-8919.dat","role":"wheel","title":"BP-8919"},{"id":20,"part":"bp-8000.dat","role":"wheel","title":"BP-8000"},{"id":21,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":22,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":23,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":24,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":25,"part":"bp-8919.dat","role":"wheel","title":"BP-8919"},{"id":26,"part":"bp-8000.dat","role":"wheel","title":"BP-8000"},{"id":27,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":28,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":29,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":30,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":31,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":32,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":33,"part":"bp-7524a.dat","role":"structure","title":"BP-7524A"},{"id":34,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":35,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":36,"part":"be-1756.dat","role":"camera","title":"ИИ-камера BE-1756"}],"footprintMm":[186.06999519329452,153.99999415255738],"footprintRect":[-0.054927358492775885,-0.07699999707627869,0.1860699951932945,0.15399999415255738],"source":{"format":"RoboBuilder RBB","assemblyVersion":2,"partCount":37,"nativeForward":"+Z","referenceOrigin":[-0.06514884150722414,0.015000032399999998,-0.0549726945],"parts":"https://oss-edu.zmrobo.com/robobuilder/parts/original/","file":"CameraE7 2.rbb"},"warnings":["Геометрия взята из сборки RoboBuilder. Составные габаритные коллайдеры приближают форму деталей.","Характеристики BE-3582 пока не подтверждены: обороты 180 об/мин и предел момента 0,16 Н·м — начальные оценки для настройки. CPR не задан.","Положение камеры следует ориентации детали RoboBuilder. Оптический центр и угол обзора уточняются на реальном модуле."],"dimensionsMm":[186.06999519329452,103.40000063116035,153.99999415255738]};
 var camera_e7_1756_down_robomost = {"version":1,"title":"E7 · BE-1756 вниз","front":"+X","kind":"differential","controller":"E7","controllerMassKg":0.242,"wheelNames":["wheel-left","wheel-right"],"wheelPositions":[[-0.019927348492775845,-4.760000000061937e-08,-0.0669999935],[-0.019927358492775882,4.760000000061937e-08,0.0669999935]],"wheelWidths":[0.020000007152557397,0.02000000715255739],"wheelDiameter":70,"track":133.99998699999998,"axleX":-0.019927353492775864,"caster":[0,0,0],"casterRadius":0,"supports":[{"node":"support-0","center":[0.10007264389140992,-0.0226000484,-9.07627868695915e-09],"radius":0.012699991464614872,"mass":0.06692578890105157,"friction":0.01,"virtual":false}],"boxes":[{"center":[0,0.034369599859188846,-0.00014530483715736314],"half":[0.035050014013593825,0.019369550943374635,0.05512266269894576],"partId":0},{"center":[9.708131358421301e-05,-2.9689542446059702e-08,-0.029913650787460444],"half":[0.035013661458045804,0.015027320777769405,0.025100006098905926],"partId":1},{"center":[9.709131473450983e-05,3.053046750828292e-08,0.029913651287460326],"half":[0.03501366019248963,0.015027318596839909,0.025100003480911258],"partId":2},{"center":[-0.01991296523901076,-1.442725969543271e-05,-3.096046460870916e-09],"half":[0.005000000894069677,0.015000001192092896,0.015000001788139344],"partId":3},{"center":[0.020087026860989246,-1.4378859695431817e-05,-3.096046446993128e-09],"half":[0.0050000008940696734,0.015000001192092896,0.015000001788139341],"partId":4},{"center":[0.05007263772303834,-4.9499999998231514e-08,-0.010000005499999992],"half":[0.05500000715255737,0.005000000596046447,0.005000002384185801],"partId":5},{"center":[0.05007264512303834,2.7000000013543968e-09,0.009999999100000004],"half":[0.05500000715255737,0.005000000596046448,0.005000002384185805],"partId":6},{"center":[0.030072641507224142,0.0149999476,-0.04999999549999999],"half":[0.004160000085830692,0.010000001192092895,0.0036026665568351796],"partId":7},{"center":[0.010072644707224146,0.0149999476,-0.04999999549999999],"half":[0.004160000085830687,0.010000001192092895,0.0036026665568351796],"partId":8},{"center":[0.010072648407224133,0.0150000489,0.050000003779999996],"half":[0.004160000085830687,0.010000001192092895,0.0036026665568351752],"partId":9},{"center":[0.03007264800722414,0.0150000489,0.05000000378],"half":[0.004160000085830692,0.010000001192092895,0.0036026665568351752],"partId":10},{"center":[0.030072640911177694,-0.009999984774900817,-0.009999985114639273],"half":[0.0050000023841857925,0.015000002980232241,0.005000001192092898],"partId":11},{"center":[0.01007264091117769,-0.010000038774900816,-0.009999985114639273],"half":[0.005000002384185791,0.015000002980232241,0.005000001192092898],"partId":12},{"center":[0.010072647811177685,-0.009999986774900816,0.010000018185360726],"half":[0.005000002384185794,0.015000002980232241,0.005000001192092898],"partId":13},{"center":[0.03007264741117769,-0.009999986774900816,0.010000018185360726],"half":[0.0050000023841857925,0.015000002980232241,0.005000001192092898],"partId":14},{"center":[0.10007264448745637,-0.006151325822904969,-5.500000004043937e-09],"half":[0.014299997687339788,0.02115128219127655,0.025000002384185795],"partId":15},{"center":[0.1000726377032706,0.00999993977490082,-0.009999985114639273],"half":[0.0050000023841857925,0.015000002980232241,0.005000001192092898],"partId":16},{"center":[0.10007264210327058,0.00999993977490082,0.010000014885360717],"half":[0.0050000023841857925,0.015000002980232241,0.005000001192092898],"partId":17},{"center":[-0.019927358492775882,0.010000047600000006,0.055000000877899996],"half":[0.0036026683021645745,0.00416000008583069,0.010000001820876675],"partId":21},{"center":[-0.009927348492775864,4.760000000235409e-08,0.0550000013435],"half":[0.0036026683021645745,0.0041600000858306885,0.010000001820876675],"partId":22},{"center":[-0.019927358492775882,-0.009999952399999998,0.055000000877899996],"half":[0.0036026683021645745,0.0041600000858306885,0.010000001820876675],"partId":23},{"center":[-0.029927358492775863,4.760000000235409e-08,0.054999999015199995],"half":[0.0036026683021645745,0.0041600000858306885,0.010000001820876675],"partId":24},{"center":[-0.01992734849277586,0.009999951200000003,-0.054999998499999994],"half":[0.0036026665568351796,0.00416000008583069,0.010000001192092892],"partId":27},{"center":[-0.029927354392775857,-4.7599999998884646e-08,-0.054999998499999994],"half":[0.0036026665568351796,0.0041600000858306885,0.010000001192092892],"partId":28},{"center":[-0.01992734849277586,-0.010000047399999998,-0.054999998499999994],"half":[0.0036026665568351796,0.0041600000858306885,0.010000001192092892],"partId":29},{"center":[-0.00992734369277587,-4.7599999998884646e-08,-0.054999998499999994],"half":[0.0036026665568351796,0.0041600000858306885,0.010000001192092892],"partId":30},{"center":[0.07007264616722414,0.0599999952158142,0.019999997000000005],"half":[0.005000002384185792,0.05500000715255737,0.00500000059604646],"partId":31},{"center":[0.07007264050722414,0.0599999452158142,-0.020000009599999993],"half":[0.0050000023841857925,0.05500000715255737,0.005000000596046467],"partId":32},{"center":[0.11007264150722407,0.10999999360000026,0.030000002609341502],"half":[0.04494150000000008,0.024941500872664404,0.005000004353112871],"partId":33},{"center":[0.11007263920722407,0.10999994860000023,-0.030000008990658494],"half":[0.04494150000000008,0.02494150087266442,0.005000004353112868],"partId":34},{"center":[0.06507264709722414,0.0149000034,0.009999999100000004],"half":[0.019899999999999998,0.019899999999999998,0.004950000000000003],"partId":35},{"center":[0.06507263950722414,0.0148999512,-0.010000005499999992],"half":[0.019899999999999998,0.0199,0.0049500000000000065],"partId":36},{"center":[0.07007264650722414,0.010000003400000002,0.014999998],"half":[0.0036026683021645805,0.004160000085830687,0.010000001820876674],"partId":37},{"center":[0.07007264650722414,0.0300000029,0.014999998],"half":[0.0036026683021645805,0.004160000085830687,0.010000001820876674],"partId":38},{"center":[0.07007264011722414,0.009999951200000003,-0.015000005499999997],"half":[0.0036026683021645805,0.00416000008583069,0.010000001820876677],"partId":39},{"center":[0.07007264011722414,0.029999950800000005,-0.015000005499999997],"half":[0.0036026683021645805,0.004160000085830687,0.010000001820876677],"partId":40},{"center":[0.07007264550722414,0.10999999760000001,0.024999996000000003],"half":[0.00360266830216458,0.004160000085830694,0.010000001820876674],"partId":41},{"center":[0.07007264104722415,0.1099999456,-0.0250000155],"half":[0.0036026683021645805,0.004160000085830687,0.01000000182087668],"partId":42},{"center":[0.07007264523722415,0.0900000016,0.024999996000000003],"half":[0.0035500000000000015,0.0035499999999999976,0.009893],"partId":43},{"center":[0.07007264104722415,0.0899999496,-0.0250000155],"half":[0.0035500000000000015,0.0035499999999999976,0.009892999999999999],"partId":44},{"center":[0.17567263153404622,0.1483849675942631,8.600000010738906e-09],"half":[0.03250000000298024,0.009454999987557541,0.034829999997764836],"partId":45},{"center":[0.12007263670722414,0.1299999936,8.600000003800012e-09],"half":[0.03500000000000002,0.0050000000000000044,0.02500000000000001],"partId":46},{"center":[0.14007263150722415,0.1299999936,0.025000010900000005],"half":[0.0036026683021645745,0.004160000085830701,0.010000001820876677],"partId":47},{"center":[0.12007263670722414,0.1299999936,0.025000009000000007],"half":[0.0036026683021645814,0.004160000085830701,0.010000001820876677],"partId":48},{"center":[0.14007263150722415,0.1299999486,-0.024999995499999997],"half":[0.0036026683021645745,0.004160000085830701,0.01000000182087668],"partId":49},{"center":[0.12007263670722415,0.1299999486,-0.02500000549999999],"half":[0.0036026683021645814,0.004160000085830701,0.01000000182087668],"partId":50},{"center":[0.15007264150722413,0.1349999886,-0.019999985499999998],"half":[0.004160000085830687,0.010000001192092905,0.0036026665568351796],"partId":51},{"center":[0.15007263150722414,0.1349999886,0.02000001190000001],"half":[0.004160000085830687,0.010000001192092905,0.0036026665568351796],"partId":52},{"center":[0.15007263150722414,0.1399999836,8.600000010738906e-09],"half":[0.004900000000000002,0.0050000000000000044,0.025],"partId":53},{"center":[0.08007264690722414,0.010000003400000002,1.2000000021439305e-09],"half":[0.005000000000000003,0.0049415000000000014,0.0150415],"partId":54},{"center":[0.08007264690722414,0.0300000029,1.2000000021439305e-09],"half":[0.005000000000000003,0.0049415000000000014,0.0150415],"partId":55},{"center":[0.15007263150722414,0.1449999786,0.010000010300000008],"half":[0.004160000085830687,0.010000001192092905,0.0036026665568351796],"partId":56},{"center":[0.15007263150722414,0.1449999786,-0.009999989299999998],"half":[0.004160000085830687,0.010000001192092905,0.0036026665568351796],"partId":57}],"ports":[1,3],"reversed":[true,false],"driveMotorIds":[1,2],"motorModels":["be-3582","be-3582"],"motorSpecs":[{"title":"BE-3582 · параметры уточняются","rpm":180,"rpmEstimated":true,"workingTorqueNm":null,"stallTorqueNm":null,"encoderCpr":null,"drive":true,"note":"Модель мотора определена по сборке RoboBuilder E7. Обороты и момент временные; паспортные характеристики и CPR не подтверждены. Настрой обороты и ограничение момента по реальному роботу."},{"title":"BE-3582 · параметры уточняются","rpm":180,"rpmEstimated":true,"workingTorqueNm":null,"stallTorqueNm":null,"encoderCpr":null,"drive":true,"note":"Модель мотора определена по сборке RoboBuilder E7. Обороты и момент временные; паспортные характеристики и CPR не подтверждены. Настрой обороты и ограничение момента по реальному роботу."}],"wheelSources":["motor:0","motor:1"],"movingParts":[],"rpm":180,"torque":0.16,"mass":0.645,"sensorForward":80,"sensorGap":40,"sensorHeight":8,"sonarPort":null,"devices":{"7":{"id":45,"title":"ИИ-камера BE-1756","kind":"camera","cameraModel":"be-1756","direction":"model","axis":[-1.1102230246251565e-16,-1,0],"up":[1,-2.220446049250313e-16,1.1102230246251565e-16],"pickBounds":[[0.143172631531066,0.20817263153702648],[0.13892996760670553,0.15783996758182062],[-0.034829991397764826,0.03483000859776485]],"x":0.19007263150722414,"z":8.600000015179799e-09,"height":0.1738999676,"angle":180,"poseEstimated":true}},"inventory":[{"id":0,"part":"be-5166.dat","role":"controller","title":"E7-RCU"},{"id":1,"part":"be-3582.dat","role":"motor","title":"Мотор BE-3582"},{"id":2,"part":"be-3582.dat","role":"motor","title":"Мотор BE-3582"},{"id":3,"part":"bp-7006.dat","role":"structure","title":"BP-7006"},{"id":4,"part":"bp-7006.dat","role":"structure","title":"BP-7006"},{"id":5,"part":"bp-7527a.dat","role":"structure","title":"BP-7527A"},{"id":6,"part":"bp-7527a.dat","role":"structure","title":"BP-7527A"},{"id":7,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":8,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":9,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":10,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":11,"part":"bp-7009.dat","role":"structure","title":"BP-7009"},{"id":12,"part":"bp-7009.dat","role":"structure","title":"BP-7009"},{"id":13,"part":"bp-7009.dat","role":"structure","title":"BP-7009"},{"id":14,"part":"bp-7009.dat","role":"structure","title":"BP-7009"},{"id":15,"part":"bp-8840.dat","role":"structure","title":"BP-8840"},{"id":16,"part":"bp-7009.dat","role":"structure","title":"BP-7009"},{"id":17,"part":"bp-7009.dat","role":"structure","title":"BP-7009"},{"id":18,"part":"bp-9126.dat","role":"support","title":"BP-9126"},{"id":19,"part":"bp-8919.dat","role":"wheel","title":"BP-8919"},{"id":20,"part":"bp-8000.dat","role":"wheel","title":"BP-8000"},{"id":21,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":22,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":23,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":24,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":25,"part":"bp-8919.dat","role":"wheel","title":"BP-8919"},{"id":26,"part":"bp-8000.dat","role":"wheel","title":"BP-8000"},{"id":27,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":28,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":29,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":30,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":31,"part":"bp-7527a.dat","role":"structure","title":"BP-7527A"},{"id":32,"part":"bp-7527a.dat","role":"structure","title":"BP-7527A"},{"id":33,"part":"bp-7073.dat","role":"structure","title":"BP-7073"},{"id":34,"part":"bp-7073.dat","role":"structure","title":"BP-7073"},{"id":35,"part":"bp-7096.dat","role":"structure","title":"BP-7096"},{"id":36,"part":"bp-7096.dat","role":"structure","title":"BP-7096"},{"id":37,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":38,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":39,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":40,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":41,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":42,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":43,"part":"bp-7013.dat","role":"structure","title":"BP-7013"},{"id":44,"part":"bp-7013.dat","role":"structure","title":"BP-7013"},{"id":45,"part":"be-1756.dat","role":"camera","title":"ИИ-камера BE-1756"},{"id":46,"part":"bp-3976.dat","role":"structure","title":"BP-3976"},{"id":47,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":48,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":49,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":50,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":51,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":52,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":53,"part":"bp-7524a.dat","role":"structure","title":"BP-7524A"},{"id":54,"part":"bp-7523a.dat","role":"structure","title":"BP-7523A"},{"id":55,"part":"bp-7523a.dat","role":"structure","title":"BP-7523A"},{"id":56,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":57,"part":"bp-7012.dat","role":"structure","title":"BP-7012"}],"footprintMm":[263.0999900298023,153.99999415255738],"footprintRect":[-0.054927358492775885,-0.07699999707627869,0.26309999002980233,0.15399999415255738],"source":{"format":"RoboBuilder RBB","assemblyVersion":2,"partCount":58,"nativeForward":"+Z","referenceOrigin":[-0.06514884150722414,0.015000032399999998,-0.0549726945],"parts":"https://oss-edu.zmrobo.com/robobuilder/parts/original/","file":"CameraE7 4.rbb"},"warnings":["Геометрия взята из сборки RoboBuilder. Составные габаритные коллайдеры приближают форму деталей.","Характеристики BE-3582 пока не подтверждены: обороты 180 об/мин и предел момента 0,16 Н·м — начальные оценки для настройки. CPR не задан.","Положение камеры следует ориентации детали RoboBuilder. Оптический центр и угол обзора уточняются на реальном модуле."],"dimensionsMm":[263.0999900298023,193.14001698317864,153.99999415255738]};
+var travel_e6_robomost = {"version":1,"title":"E6 · Большое путешествие","front":"-Z","kind":"differential","wheelNames":["wheel-left","wheel-right"],"movingParts":[{"id":22,"name":"bp-7090.dat","kind":"shaft","teeth":0,"center":[-0.03399001032517141,9.451750000000026e-05,-0.07489485],"axis":[0.0,0.0,-1.0],"source":"motor:0","connection":"shaft"},{"id":23,"name":"bp-7090.dat","kind":"shaft","teeth":0,"center":[-0.033989955325171406,-0.0001054674999999996,0.07494015000000001],"axis":[0.0,0.0,1.0],"source":"motor:1","connection":"shaft"},{"id":52,"name":"bp-3991.dat","kind":"shaft","teeth":0,"center":[0.006010019674828591,-3.7457500000000364e-05,-0.0997949],"axis":[0.0,-1.0,0.0],"source":null,"connection":"shaft"},{"id":58,"name":"bp-3991.dat","kind":"shaft","teeth":0,"center":[0.006010089674828592,-0.0002124775000000003,0.09984025000000002],"axis":[0.0,1.0,0.0],"source":null,"connection":"shaft"},{"id":144,"name":"bp-3993.dat","kind":"shaft","teeth":0,"center":[0.03601001967482859,0.0096750225,0.0007476850000000015],"axis":[0.0,0.0,-1.0],"source":null,"connection":"shaft"},{"id":152,"name":"bp-3991.dat","kind":"shaft","teeth":0,"center":[0.05601001967482859,0.009675032499999998,0.0010326950000000012],"axis":[0.0,0.0,-1.0],"source":null,"connection":"shaft"}],"wheelSources":["motor:0","motor:1"],"supports":[],"car":null,"wheelDiameter":65.0,"track":135.7498,"axleX":-0.03398994282517141,"wheelPositions":[[-0.033989965325171415,9.999749999999885e-05,-0.0678749],[-0.03398992032517141,-9.999749999999885e-05,0.0678749]],"wheelWidths":[0.019,0.019],"boxes":[{"center":[-0.01398995532517141,-0.00022498250000000004,-0.029999860000000003],"half":[0.035,0.015,0.024850000000000004],"partId":0},{"center":[-0.013989955325171409,-0.00022499250000000085,0.03000011],"half":[0.035000024850000006,0.015,0.02485],"partId":1},{"center":[-0.023989975325171407,-0.0002249824999999994,1.3500000000006562e-07],"half":[0.0040795000000000015,0.0036,0.014885500000000001],"partId":2},{"center":[-0.04398997032517141,-0.0002249874999999985,1.2500000000099237e-07],"half":[0.004079499999999996,0.0036000000000000008,0.0148855],"partId":3},{"center":[-0.0039899703251714096,-0.010224972499999999,-0.010049869999999999],"half":[0.0049499999999999995,0.014893000000000003,0.00495],"partId":4},{"center":[0.016010029674828598,-0.010224977500000001,-0.010049869999999999],"half":[0.004950000000000001,0.014893000000000002,0.00495],"partId":5},{"center":[-0.0039899703251714096,-0.010224992999999998,0.009950120000000002],"half":[0.0049499999999999995,0.014893,0.0049499999999999995],"partId":6},{"center":[0.016010029674828598,-0.010225023,0.009950179850000001],"half":[0.004950000000000001,0.014893044679,0.00495001485],"partId":7},{"center":[-0.05398994032517141,-0.00022498749999999828,1.2500000000099237e-07],"half":[0.034999999999999996,0.004900000000000002,0.005],"partId":8},{"center":[0.036010019674828586,-0.0002249774999999992,-0.009999869999999998],"half":[0.05499999999999999,0.005,0.0049],"partId":9},{"center":[0.036010019674828586,-0.00022498250000000004,0.010000180000000001],"half":[0.05499999999999999,0.004999999999999999,0.004900000000000001],"partId":10},{"center":[-0.03398996532517141,-0.0104249725,0.0600001],"half":[0.0040795,0.003600000000000001,0.0148855],"partId":11},{"center":[-0.03398997032517141,0.0097750125,0.0600001],"half":[0.0040795,0.0035999999999999995,0.0148855],"partId":12},{"center":[-0.0339899603251714,-0.0102249825,-0.05999985000000001],"half":[0.004079499999999996,0.0036,0.0148855],"partId":13},{"center":[-0.0339899603251714,0.0099750025,-0.05999985000000001],"half":[0.004079499999999996,0.0036,0.0148855],"partId":14},{"center":[-0.03398996032517141,-2.499749999999943e-05,-0.05999984999999999],"half":[0.0049415,0.0150415,0.005000000000000001],"partId":15},{"center":[-0.03398995032517141,-0.00022499249999999825,0.06000012],"half":[0.0049415,0.015041500000000001,0.0049999999999999975],"partId":16},{"center":[-0.033989955325171406,-0.00024998749999999943,0.07989515],"half":[0.004600000000000003,0.0046,0.004950000000000003],"partId":24},{"center":[-0.03398996532517141,-4.999249999999931e-05,-0.07993485],"half":[0.004599999999999998,0.004600000000000001,0.004950000000000003],"partId":25},{"center":[-0.003990010325171406,-2.4972499999997844e-05,-0.08989485],"half":[0.07500000000000001,0.004900000000000002,0.0049999999999999975],"partId":26},{"center":[-0.003989950325171403,-0.0002249824999999996,0.08994015],"half":[0.07500000000000001,0.0049,0.0049999999999999975],"partId":27},{"center":[-0.02398995482517141,-0.00017497749999999886,0.0949402],"half":[0.003550000000000001,0.003550000000000001,0.009892999999999999],"partId":28},{"center":[-0.05398995532517141,-0.0001749824999999997,0.09494015],"half":[0.0040795,0.0036000000000000008,0.009885500000000005],"partId":29},{"center":[-0.043989955325171415,-0.0001749824999999997,0.09494015],"half":[0.004079499999999996,0.0036000000000000008,0.009885500000000005],"partId":30},{"center":[-0.003989950325171408,-0.00017497749999999886,0.09494015],"half":[0.003549999999999999,0.003550000000000001,0.009892999999999999],"partId":31},{"center":[0.016010049674828594,-0.0001749775000000006,0.09494015],"half":[0.0040795000000000015,0.0036,0.009885500000000005],"partId":32},{"center":[0.026010049674828593,-0.0001749775000000006,0.09494015],"half":[0.004079500000000003,0.0036,0.009885500000000005],"partId":33},{"center":[0.03601001967482859,-0.00017497749999999886,0.09494015],"half":[0.0035499999999999976,0.003550000000000001,0.009892999999999999],"partId":34},{"center":[0.05601006967482859,-0.00017497749999999886,0.09494015],"half":[0.0035499999999999976,0.003550000000000001,0.009892999999999999],"partId":35},{"center":[0.04596006967482859,-0.0002249725000000001,0.09994015],"half":[0.014949999999999996,0.004950000000000001,0.004950000000000003],"partId":36},{"center":[-0.014039955325171409,-0.0002249725000000001,0.0999402],"half":[0.01495,0.004950000000000001,0.004950000000000003],"partId":37},{"center":[0.016067069674828596,-0.00021247750000000058,0.09994015],"half":[0.014900000000000002,0.0049499999999999995,0.004950000000000003],"partId":38},{"center":[-0.05393295032517141,-0.00021248250000000012,0.09994015],"half":[0.014899999999999997,0.004950000000000001,0.004950000000000003],"partId":39},{"center":[-0.05399009532517141,-7.497749999999925e-05,-0.09489494999999999],"half":[0.0040795,0.0036,0.009885499999999992],"partId":40},{"center":[-0.04398999032517141,-7.496749999999952e-05,-0.0948949],"half":[0.0040795,0.0036,0.0098855098855],"partId":41},{"center":[-0.00398996032517141,-7.497249999999863e-05,-0.0948949],"half":[0.0035500000000000006,0.00355,0.009893009892999995],"partId":42},{"center":[0.016010004674828597,-7.497249999999776e-05,-0.09489495],"half":[0.0040795000000000015,0.0036,0.0098855098855],"partId":43},{"center":[0.02601000967482859,-7.498749999999897e-05,-0.09489495],"half":[0.004079500000000003,0.0036,0.0098855098855],"partId":44},{"center":[0.03601001967482859,-7.497249999999863e-05,-0.0948949],"half":[0.0035499999999999976,0.00355,0.009893009892999995],"partId":45},{"center":[0.05601001967482859,-7.497249999999863e-05,-0.09489495],"half":[0.0035499999999999976,0.00355,0.009893009892999995],"partId":46},{"center":[0.04596000967482859,-2.4967499999999608e-05,-0.09989495],"half":[0.014950000000000005,0.00495000495,0.004950009899999996],"partId":47},{"center":[-0.014039990325171411,-2.4967499999999608e-05,-0.09989495],"half":[0.01495,0.00495000495,0.004950009899999996],"partId":48},{"center":[0.01606701967482859,-3.7462499999999996e-05,-0.09989495],"half":[0.0149,0.004950000000000001,0.004950004949999989],"partId":49},{"center":[-0.05393299032517142,-3.744749999999922e-05,-0.0998949],"half":[0.0149,0.004950000000000001,0.004950004949999989],"partId":50},{"center":[-0.02398998532517141,-7.49675000000006e-05,-0.09489494999999999],"half":[0.0035499999999999976,0.0035499999999999998,0.009892999999999999],"partId":51},{"center":[0.04601001967482858,-2.49574999999988e-05,-0.0998949],"half":[0.0036000000000000025,0.014885500000000001,0.0040795],"partId":53},{"center":[-0.06398999032517141,0.004962552499999998,-0.0998449],"half":[0.003550009893,0.009893003550000001,0.0035499999999999976],"partId":54},{"center":[0.04601001967482859,0.0099750425,-0.07989489999999999],"half":[0.04494149999999999,0.005,0.024941500000000005],"partId":55},{"center":[0.04601001967482859,-0.010024962499999998,-0.07989489999999999],"half":[0.04494149999999999,0.005,0.024941500000000005],"partId":56},{"center":[-0.05398999032517141,0.0099625575,-0.07989489999999999],"half":[0.0449415,0.005,0.024941500000000005],"partId":57},{"center":[0.04601006967482858,-0.00022498250000000004,0.09994015],"half":[0.0036000000000000025,0.0148855,0.0040795],"partId":59},{"center":[-0.01398996032517141,0.004775022500000001,0.09989020000000001],"half":[0.004079500000000001,0.009885500000000002,0.003599999999999999],"partId":60},{"center":[-0.06398994532517141,0.004787521050000001,0.09999015],"half":[0.003550009893,0.0098930071,0.0035499999999999976],"partId":61},{"center":[0.046010069674828596,-0.0102249875,0.07994015],"half":[0.044941499999999995,0.005000000000000001,0.024941500000000005],"partId":62},{"center":[0.046010069674828596,0.009775007499999998,0.07994015],"half":[0.044941499999999995,0.005,0.024941500000000005],"partId":63},{"center":[-0.05398996032517141,0.0097625325,0.07994025],"half":[0.044941499999999995,0.005000000000000001,0.024941500000000005],"partId":64},{"center":[0.08601006967482859,-0.00022498749999999915,0.07994015],"half":[0.003600000000000006,0.014885500000000001,0.0040795],"partId":65},{"center":[0.08601001967482859,-2.49574999999988e-05,-0.07989494999999999],"half":[0.003599999999999992,0.014885500000000001,0.004079499999999993],"partId":66},{"center":[0.0860100696748286,-0.00022498749999999915,0.059940150000000005],"half":[0.004900000000000002,0.005,0.025],"partId":67},{"center":[0.0860100696748286,-2.4957500000001402e-05,-0.059894899999999994],"half":[0.004900000000000002,0.005,0.025],"partId":68},{"center":[0.08601006967482859,-0.00022498749999999915,0.03994015],"half":[0.003600000000000006,0.014885500000000001,0.0040795],"partId":69},{"center":[0.08601006967482859,-0.00022498749999999915,0.04994015],"half":[0.003600000000000006,0.014885500000000001,0.004079500000000003],"partId":70},{"center":[0.08601001967482859,-2.49574999999988e-05,-0.039894910000000006],"half":[0.003599999999999992,0.014885500000000001,0.004079500000000003],"partId":71},{"center":[0.08601001967482859,-2.49574999999988e-05,-0.049894900000000006],"half":[0.003599999999999992,0.014885500000000001,0.004079500000000003],"partId":72},{"center":[0.08601006967482858,0.009775002500000001,0.039997149999999995],"half":[0.004950000000000003,0.0049499999999999995,0.0149],"partId":73},{"center":[0.08601006967482858,-0.010224993000000002,0.039997149999999995],"half":[0.004950000000000003,0.00495,0.0149],"partId":74},{"center":[0.0860100196748286,0.0099750325,-0.0399519],"half":[0.004950000000000003,0.0049499999999999995,0.014900000000000002],"partId":75},{"center":[0.08601006967482858,-0.010024967499999999,-0.0399519],"half":[0.004950000000000003,0.00495,0.014900000000000002],"partId":76},{"center":[0.0810100696748286,0.009725012500000001,0.029940155000000003],"half":[0.009893003550000001,0.003549999999999999,0.003550009893],"partId":77},{"center":[0.0810100696748286,-0.010274987499999999,0.02994016],"half":[0.009892999999999999,0.0035499999999999993,0.0035500098929999984],"partId":78},{"center":[0.08101001967482858,0.0099250425,-0.02989489],"half":[0.009893003550000001,0.003549999999999999,0.0035500098929999984],"partId":79},{"center":[0.0810100696748286,-0.010074957499999999,-0.029894884999999996],"half":[0.009893003550000001,0.00355,0.0035500098929999984],"partId":80},{"center":[0.08101001967482858,-0.010224977500000001,-0.020049859999999996],"half":[0.009885500000000005,0.0040795,0.0036000000000000008],"partId":81},{"center":[0.08101001967482858,-0.010224987500000001,0.019950135],"half":[0.009885500000000005,0.004079500000000001,0.003600009885499999],"partId":82},{"center":[0.0760100196748286,0.004975042499999997,-0.02491589],"half":[0.0049999999999999975,0.019935500000000002,0.009920999999999996],"partId":83},{"center":[0.0760100696748286,0.004775007499999998,0.024961160000000003],"half":[0.0049999999999999975,0.019935500000000002,0.009921],"partId":84},{"center":[0.08601001967482859,0.009775022500000001,-0.009999859999999998],"half":[0.003599999999999992,0.0148855,0.0040795],"partId":85},{"center":[0.08601001967482859,0.009775022500000001,0.010000140000000001],"half":[0.003599999999999992,0.0148855,0.0040795],"partId":86},{"center":[0.0860100696748286,-0.0050249538999999985,-0.0699449],"half":[0.0040795,0.009885503600000001,0.003599999999999999],"partId":87},{"center":[0.0860100696748286,-0.005224983899999999,0.0699027],"half":[0.0040795,0.009885503600000001,0.003600009885500008],"partId":88},{"center":[0.0860100696748286,0.0147750061,0.06990265],"half":[0.0040795,0.0098855036,0.003600009885500008],"partId":89},{"center":[0.08601001967482858,0.0149750461,-0.0699324],"half":[0.004079499999999993,0.009885503600000001,0.003599999999999999],"partId":90},{"center":[0.0859600196748286,0.014975052500000002,-0.059894899999999994],"half":[0.0035499999999999976,0.009893003549999998,0.003550009892999993],"partId":91},{"center":[0.08596006967482861,0.0147750075,0.05994015],"half":[0.0035499999999999976,0.009893003549999998,0.003550009893],"partId":92},{"center":[0.08601011967482858,0.0197750025,0.039952655000000004],"half":[0.0049000000000000085,0.004999999999999999,0.035],"partId":93},{"center":[0.08601001967482858,0.0197750225,-0.03999986499999999],"half":[0.0049000000000000085,0.005,0.034999999999999996],"partId":94},{"center":[0.016010024674828593,0.0147750061,0.04996260500000001],"half":[0.0040795000000000015,0.0098855036,0.0036000000000000025],"partId":95},{"center":[0.016010019674828593,0.0147750261,-0.05003735000000001],"half":[0.004079500000000002,0.0098855036,0.0036000098854999975],"partId":96},{"center":[-0.01396997532517141,0.0365452725,-0.00023732500000000004],"half":[0.03505,0.02147025,0.055262500000000006],"partId":97},{"center":[-0.09398998032517142,0.004962557500000002,-0.0699323608],"half":[0.0040795040795000015,0.009885519771000002,0.0036000107999999975],"partId":98},{"center":[-0.09399008032517141,0.0049625325,-0.059844753550000004],"half":[0.003550009893,0.009892993657000002,0.0035500063430000013],"partId":99},{"center":[-0.09398998032517142,0.0047625724999999985,0.0699779572],"half":[0.0040795,0.009885519770999999,0.0036000170855],"partId":100},{"center":[-0.09398993032517142,0.004762532500000001,0.059890250000000006],"half":[0.003550009893,0.009893003550000003,0.0035500098930000036],"partId":101},{"center":[-0.09399008032517142,-3.74724999999982e-05,0.00010528500000001051],"half":[0.004900000000000002,0.005,0.075],"partId":102},{"center":[-0.04898985532517141,0.029925017499999998,0.039962664999999994],"half":[0.009885499999999998,0.0040795000000000015,0.0035999999999999956],"partId":103},{"center":[-0.04898985032517141,0.0395750225,0.039962664999999994],"half":[0.009885499999999998,0.004079500000000003,0.0035999999999999956],"partId":104},{"center":[-0.04898990032517141,0.029575042500000003,-0.04003732],"half":[0.009885499999999995,0.004079500000000005,0.003599999999999999],"partId":105},{"center":[-0.04898990032517141,0.0395750225,-0.040037325],"half":[0.009885499999999995,0.004079500000000003,0.0036000000000000025],"partId":106},{"center":[-0.05398985032517141,0.059575022500000005,0.04000017500000001],"half":[0.005000000000000001,0.035,0.004899999999999998],"partId":107},{"center":[-0.05398990032517141,0.059575022500000005,-0.03999981999999999],"half":[0.0050000000000000044,0.035,0.004899999999999998],"partId":108},{"center":[-0.04898990532517141,0.0695750225,-0.04003731],"half":[0.009885499999999998,0.004079499999999993,0.003599999999999999],"partId":109},{"center":[-0.04898991032517141,0.0895750225,-0.04003731],"half":[0.009885499999999998,0.0040795,0.003599999999999999],"partId":110},{"center":[-0.048989860325171414,0.0695750225,0.03996268],"half":[0.009885499999999995,0.004079499999999993,0.0035999999999999956],"partId":111},{"center":[-0.048989860325171414,0.0895750225,0.03996268],"half":[0.009885499999999995,0.0040795,0.0035999999999999956],"partId":112},{"center":[-0.04398990532517141,0.08357502250000001,-0.05006230499999999],"half":[0.010000000000000005,0.018999999999999996,0.014949999999999995],"partId":113},{"center":[-0.07406489032517141,0.005737527499999999,-0.04992484999999999],"half":[0.014950000000000005,0.019,0.010000000000000002],"partId":114},{"center":[0.06001001967482859,0.0197250275,3.269500000000099e-05],"half":[0.018999999999999996,0.014949999999999998,0.01],"partId":115},{"center":[0.046085019674828594,0.0057750225,0.02703769],"half":[0.014950000000000003,0.019,0.009999999999999998],"partId":116},{"center":[-0.04398986032517141,0.08537502250000001,0.05006269000000001],"half":[0.010000000000000002,0.020749999999999998,0.014950000000000005],"partId":117},{"center":[-0.0840525303251714,-3.744229999999961e-05,0.00019269500000000054],"half":[0.0040795,0.0036000252000000003,0.014885604198500001],"partId":118},{"center":[-0.06398994532517141,-0.00022499249999999998,1.2500000000099237e-07],"half":[0.0040795,0.0036000000000000008,0.0148855],"partId":119},{"center":[-0.0740735803251714,0.0199610225,0.010192780000000002],"half":[0.0149205,0.024928000000000006,0.005],"partId":120},{"center":[-0.07407353032517142,0.019961192492499995,-0.009807369999999998],"half":[0.014920500000000007,0.02492812464,0.005000024999999998],"partId":121},{"center":[-0.0840525303251714,0.0399628477,0.00019267500000000153],"half":[0.0040795,0.003600025199999999,0.014885604198500001],"partId":122},{"center":[-0.0840525303251714,0.019962682699999998,0.00019268500000000147],"half":[0.0040795,0.0036000252000000007,0.014885604198500001],"partId":123},{"center":[-0.08405253032517142,0.0299627875,0.0001926750000000011],"half":[0.0049415000000000014,0.015041605290500002,0.005000035],"partId":124},{"center":[-0.0938901303251714,0.004975012500000001,-0.019907304999999997],"half":[0.0049000000000000085,0.009875,0.004949999999999999],"partId":125},{"center":[-0.0938900803251714,0.0049625225,0.020105280000000003],"half":[0.004899999999999995,0.009875,0.00495],"partId":126},{"center":[-0.08895258032517142,0.0099375225,0.01523028],"half":[0.009875000000000009,0.0049,0.009875],"partId":127},{"center":[-0.08895263032517142,0.009950012500000001,-0.015007299999999998],"half":[0.009875000000000002,0.004900000000000001,0.009874999999999998],"partId":128},{"center":[-0.06398988532517141,0.0148375275,-0.03492486],"half":[0.00495000000000001,0.019899999999999998,0.0199],"partId":129},{"center":[-0.05398988032517141,0.0197750225,-0.039987339999999996],"half":[0.014885504079500001,0.0036000000000000025,0.004079514885499999],"partId":130},{"center":[-0.05398987532517141,0.0197750225,-0.019986804999999996],"half":[0.014885504079499998,0.0036000000000000025,0.004079514885500001],"partId":131},{"center":[-0.05398988032517141,0.0197750225,-0.029987319999999998],"half":[0.004999999999999994,0.004941499999999997,0.015041499999999998],"partId":132},{"center":[0.021010029674828595,0.009775022500000001,-0.04003736],"half":[0.0098855,0.0040795,0.003599999999999999],"partId":133},{"center":[0.021010029674828595,0.0097750325,-0.020037359999999997],"half":[0.0098855,0.0040795,0.0036000000000000008],"partId":134},{"center":[0.021009929674828592,0.0395750225,-0.04002483500000001],"half":[0.0098855,0.004079500000000003,0.0036000000000000025],"partId":135},{"center":[0.021009856074828588,0.0097750325,0.04007521],"half":[0.0098855036,0.0040795,0.003600009885500001],"partId":136},{"center":[0.021009841074828593,0.009775022500000001,0.020075210000000003],"half":[0.009885503600000001,0.0040795,0.0036000098855000027],"partId":137},{"center":[0.031009951074828596,0.0195750225,0.040075185000000006],"half":[0.0098855036,0.004079500000000001,0.003600009885500001],"partId":138},{"center":[0.02600992967482859,0.029573532500000003,-0.02999583499999999],"half":[0.004999999999999999,0.024928000000000002,0.014920499999999996],"partId":139},{"center":[0.02600995467482859,0.0295735275,0.03004618],"half":[0.004999999999999999,0.024928000000000002,0.014920499999999996],"partId":140},{"center":[0.026010029674828596,0.004775016100000002,0.009962685000000002],"half":[0.004079500000000003,0.009885503600000001,0.0036],"partId":141},{"center":[0.026010024674828592,0.004775021099999999,-0.010037364999999998],"half":[0.004079500000000003,0.0098855036,0.0036000000000000003],"partId":142},{"center":[0.030910029674828594,0.009775017499999998,7.190500000001272e-06],"half":[0.009899999999999999,0.0049499999999999995,0.014950000000000001],"partId":143},{"center":[0.046085019674828594,0.0057750124999999975,-0.02554231],"half":[0.014950000000000003,0.018999999999999996,0.010000000000000002],"partId":145},{"center":[0.0760100196748286,0.0047750260999999995,0.009962690000000001],"half":[0.004079499999999993,0.0098855036,0.0036000098855000005],"partId":146},{"center":[0.06601001967482859,0.004775021099999999,0.009962690000000001],"half":[0.004079499999999993,0.0098855036,0.0036000098855000005],"partId":147},{"center":[0.06601001967482859,0.0047750260999999995,-0.010037359999999997],"half":[0.004079499999999993,0.0098855036,0.003600009885499999],"partId":148},{"center":[0.0760100196748286,0.004775021099999999,-0.010037359999999997],"half":[0.004079499999999993,0.0098855036,0.003600009885499999],"partId":149},{"center":[0.06606701967482859,0.009775022500000001,-0.009987349999999999],"half":[0.014899999999999997,0.0049499999999999995,0.0049499999999999995],"partId":150},{"center":[0.06606701967482859,0.0097750325,0.010012700000000003],"half":[0.014899999999999997,0.0049499999999999995,0.00495],"partId":151},{"center":[0.02600995467482859,0.0395750225,0.04002518],"half":[0.014885500000000001,0.0036000000000000025,0.0040795],"partId":153},{"center":[0.03600995967482859,0.0295960125,0.0600237],"half":[0.005000000000000001,0.0149205,0.024928000000000002],"partId":154},{"center":[0.04100996607482858,0.0395750225,0.050075190000000006],"half":[0.009885503599999994,0.004079500000000003,0.003600009885500001],"partId":155},{"center":[0.04100996607482858,0.0395750225,0.0700752],"half":[0.009885503599999994,0.004079500000000003,0.003600009885500001],"partId":156},{"center":[0.046009969674828594,0.0296250225,0.0640377],"half":[0.009999999999999998,0.01495,0.01900000000000001],"partId":157},{"center":[0.09101001967482858,-0.00022496750000000013,-0.020037359999999997],"half":[0.009885500000000012,0.0040795,0.003600009885499999],"partId":158},{"center":[0.09101001967482858,-0.00022497249999999967,0.019962645],"half":[0.009885500000000012,0.0040795000000000015,0.003600009885499999],"partId":159},{"center":[0.09101001967482858,-0.00022496750000000013,-3.7354999999998466e-05],"half":[0.009885500000000012,0.0040795,0.0036000098855],"partId":160},{"center":[0.09101021967482859,0.0097750425,-0.020037355],"half":[0.009885500000000012,0.0040795,0.003599999999999999],"partId":161},{"center":[0.09101001967482858,0.0097750325,0.019962645],"half":[0.009885500000000012,0.0040795,0.003599999999999999],"partId":162},{"center":[0.09101001967482858,0.0097750325,-3.735999999999887e-05],"half":[0.009885500000000012,0.0040795,0.0036000000000000003],"partId":163},{"center":[0.09601001967482858,0.009775037500000002,1.2645000000005568e-05],"half":[0.0050000000000000044,0.004900000000000002,0.075],"partId":164},{"center":[0.09601001967482858,-0.00022496749999999927,1.2650500000009612e-05],"half":[0.0050000000000000044,0.004900000000000002,0.07500000000000001],"partId":165}],"caster":[0.0860538696748286,-0.018349999999999995,1.4000000000180535e-07],"casterRadius":0.014150000000000006,"devices":{"1":{"id":115,"title":"Передний лазер","pickBounds":[[0.04101001967482859,0.07901001967482858],[0.004775027500000002,0.0346750275],[-0.009967305,0.010032695000000001]],"kind":"laser","x":0.07901001967482858,"z":3.269500000000125e-05,"height":0.05222502750000001,"angle":0.0,"direction":"forward","axis":[1.0,0.0,0.0],"poseEstimated":true},"2":{"id":157,"title":"Правый лазер","pickBounds":[[0.03600996967482859,0.05600996967482859],[0.014675022499999999,0.0445750225],[0.0450377,0.08303770000000002]],"kind":"laser","x":0.046009969674828594,"z":0.08303770000000002,"height":0.062125022499999995,"angle":90.0,"direction":"forward","axis":[0.0,0.0,1.0],"poseEstimated":true},"4":{"id":117,"title":"Датчик нажатия","pickBounds":[[-0.05398986032517141,-0.03398986032517141],[0.0646250225,0.1061250225],[0.03511269,0.06501269000000001]],"kind":"touch","x":-0.04398986032517141,"z":0.05006269000000001,"height":0.1386250225,"angle":0.0,"direction":"model","axis":[0.0,1.0,0.0],"poseEstimated":true},"5":{"id":116,"title":"Правый датчик света","pickBounds":[[0.031135019674828592,0.0610350196748286],[-0.0132249775,0.0247750225],[0.01703769,0.03703769]],"kind":"light","x":0.046135019674828595,"z":0.027037690000000003,"height":0.019275022500000003,"angle":0.0,"direction":"down","axis":[0.0,-1.0,0.0],"poseEstimated":false},"6":{"id":114,"title":"Датчик цвета","pickBounds":[[-0.08901489032517142,-0.05911489032517141],[-0.0132624725,0.0247375275],[-0.059924849999999995,-0.03992484999999999]],"kind":"color","x":-0.07406489032517141,"z":-0.04992484999999999,"height":0.0192375275,"angle":0.0,"direction":"down","axis":[0.0,-1.0,0.0],"poseEstimated":true},"7":{"id":145,"title":"Левый датчик света","pickBounds":[[0.031135019674828592,0.0610350196748286],[-0.0132249875,0.024775012499999995],[-0.03554231,-0.015542309999999997]],"kind":"light","x":0.046135019674828595,"z":-0.02554231,"height":0.0192750125,"angle":0.0,"direction":"down","axis":[0.0,-1.0,0.0],"poseEstimated":false},"8":{"id":113,"title":"Лампа","pickBounds":[[-0.053989905325171415,-0.033989905325171405],[0.06457502250000001,0.1025750225],[-0.06501230499999998,-0.03511230499999999]],"kind":"led","x":-0.043989905325171406,"z":-0.050062304999999994,"height":0.1350750225,"angle":0.0,"direction":"model","axis":[0.0,1.0,0.0],"poseEstimated":true}},"sensorForward":46.1350196748286,"sensorGap":52.58,"sensorHeight":19.275012500000003,"sonarPort":null,"controller":"E6","controllerMassKg":0.251,"mass":0.842,"motorModels":["be-9523","be-9523"],"motorSpecs":[{"title":"Соревновательный BE-9523","rpm":190,"ratedRpm":200,"stallTorqueNm":0.2,"workingTorqueNm":null,"encoderCpr":2048,"voltage":[4.8,8.4],"ratedVoltage":8.4,"sizeMm":[70,50,30],"drive":true},{"title":"Соревновательный BE-9523","rpm":190,"ratedRpm":200,"stallTorqueNm":0.2,"workingTorqueNm":null,"encoderCpr":2048,"voltage":[4.8,8.4],"ratedVoltage":8.4,"sizeMm":[70,50,30],"drive":true}],"driveMotorIds":[0,1],"wheelPartIds":[17,19],"hubAssignments":{"18":0,"20":1},"rpm":190.0,"torque":0.2,"inventory":[{"id":0,"part":"be-9523.dat","role":"motor","title":"Соревновательный BE-9523"},{"id":1,"part":"be-9523.dat","role":"motor","title":"Соревновательный BE-9523"},{"id":2,"part":"bp-7011.dat","role":"structure","title":"bp-7011.dat"},{"id":3,"part":"bp-7011.dat","role":"structure","title":"bp-7011.dat"},{"id":4,"part":"bp-7009.dat","role":"structure","title":"bp-7009.dat"},{"id":5,"part":"bp-7009.dat","role":"structure","title":"bp-7009.dat"},{"id":6,"part":"bp-7009.dat","role":"structure","title":"bp-7009.dat"},{"id":7,"part":"bp-7009.dat","role":"structure","title":"bp-7009.dat"},{"id":8,"part":"bp-7525a.dat","role":"structure","title":"bp-7525a.dat"},{"id":9,"part":"bp-7527a.dat","role":"structure","title":"bp-7527a.dat"},{"id":10,"part":"bp-7527a.dat","role":"structure","title":"bp-7527a.dat"},{"id":11,"part":"bp-7011.dat","role":"structure","title":"bp-7011.dat"},{"id":12,"part":"bp-7011.dat","role":"structure","title":"bp-7011.dat"},{"id":13,"part":"bp-7011.dat","role":"structure","title":"bp-7011.dat"},{"id":14,"part":"bp-7011.dat","role":"structure","title":"bp-7011.dat"},{"id":15,"part":"bp-7523a(09).dat","role":"structure","title":"bp-7523a(09).dat"},{"id":16,"part":"bp-7523a(09).dat","role":"structure","title":"bp-7523a(09).dat"},{"id":17,"part":"bp-7097.dat","role":"wheel","title":"Tyre 65mm"},{"id":18,"part":"bp-7085.dat","role":"hub","title":"Hub 65mm"},{"id":19,"part":"bp-7097.dat","role":"wheel","title":"Tyre 65mm"},{"id":20,"part":"bp-7085.dat","role":"hub","title":"Hub 65mm"},{"id":21,"part":"bp-8840(06)+bp-9126.dat","role":"caster","title":"Шаровая опора"},{"id":22,"part":"bp-7090.dat","role":"shaft","title":"bp-7090.dat"},{"id":23,"part":"bp-7090.dat","role":"shaft","title":"bp-7090.dat"},{"id":24,"part":"bp-7023.dat","role":"structure","title":"bp-7023.dat"},{"id":25,"part":"bp-7023.dat","role":"structure","title":"bp-7023.dat"},{"id":26,"part":"bp-7528m.dat","role":"structure","title":"bp-7528m.dat"},{"id":27,"part":"bp-7528m.dat","role":"structure","title":"bp-7528m.dat"},{"id":28,"part":"bp-7013.dat","role":"structure","title":"bp-7013.dat"},{"id":29,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":30,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":31,"part":"bp-7013.dat","role":"structure","title":"bp-7013.dat"},{"id":32,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":33,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":34,"part":"bp-7013.dat","role":"structure","title":"bp-7013.dat"},{"id":35,"part":"bp-7013.dat","role":"structure","title":"bp-7013.dat"},{"id":36,"part":"bp-7001.dat","role":"structure","title":"bp-7001.dat"},{"id":37,"part":"bp-7001.dat","role":"structure","title":"bp-7001.dat"},{"id":38,"part":"bp-7002.dat","role":"structure","title":"bp-7002.dat"},{"id":39,"part":"bp-7002.dat","role":"structure","title":"bp-7002.dat"},{"id":40,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":41,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":42,"part":"bp-7013.dat","role":"structure","title":"bp-7013.dat"},{"id":43,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":44,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":45,"part":"bp-7013.dat","role":"structure","title":"bp-7013.dat"},{"id":46,"part":"bp-7013.dat","role":"structure","title":"bp-7013.dat"},{"id":47,"part":"bp-7001.dat","role":"structure","title":"bp-7001.dat"},{"id":48,"part":"bp-7001.dat","role":"structure","title":"bp-7001.dat"},{"id":49,"part":"bp-7002.dat","role":"structure","title":"bp-7002.dat"},{"id":50,"part":"bp-7002.dat","role":"structure","title":"bp-7002.dat"},{"id":51,"part":"bp-7013.dat","role":"structure","title":"bp-7013.dat"},{"id":52,"part":"bp-3991.dat","role":"shaft","title":"bp-3991.dat"},{"id":53,"part":"bp-7011.dat","role":"structure","title":"bp-7011.dat"},{"id":54,"part":"bp-7013.dat","role":"structure","title":"bp-7013.dat"},{"id":55,"part":"bp-7073m.dat","role":"structure","title":"bp-7073m.dat"},{"id":56,"part":"bp-7073m.dat","role":"structure","title":"bp-7073m.dat"},{"id":57,"part":"bp-7073m.dat","role":"structure","title":"bp-7073m.dat"},{"id":58,"part":"bp-3991.dat","role":"shaft","title":"bp-3991.dat"},{"id":59,"part":"bp-7011.dat","role":"structure","title":"bp-7011.dat"},{"id":60,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":61,"part":"bp-7013.dat","role":"structure","title":"bp-7013.dat"},{"id":62,"part":"bp-7073m.dat","role":"structure","title":"bp-7073m.dat"},{"id":63,"part":"bp-7073m.dat","role":"structure","title":"bp-7073m.dat"},{"id":64,"part":"bp-7073m.dat","role":"structure","title":"bp-7073m.dat"},{"id":65,"part":"bp-7011.dat","role":"structure","title":"bp-7011.dat"},{"id":66,"part":"bp-7011.dat","role":"structure","title":"bp-7011.dat"},{"id":67,"part":"bp-7524a.dat","role":"structure","title":"bp-7524a.dat"},{"id":68,"part":"bp-7524a.dat","role":"structure","title":"bp-7524a.dat"},{"id":69,"part":"bp-7011.dat","role":"structure","title":"bp-7011.dat"},{"id":70,"part":"bp-7011.dat","role":"structure","title":"bp-7011.dat"},{"id":71,"part":"bp-7011.dat","role":"structure","title":"bp-7011.dat"},{"id":72,"part":"bp-7011.dat","role":"structure","title":"bp-7011.dat"},{"id":73,"part":"bp-7002.dat","role":"structure","title":"bp-7002.dat"},{"id":74,"part":"bp-7002.dat","role":"structure","title":"bp-7002.dat"},{"id":75,"part":"bp-7002.dat","role":"structure","title":"bp-7002.dat"},{"id":76,"part":"bp-7002.dat","role":"structure","title":"bp-7002.dat"},{"id":77,"part":"bp-7013.dat","role":"structure","title":"bp-7013.dat"},{"id":78,"part":"bp-7013.dat","role":"structure","title":"bp-7013.dat"},{"id":79,"part":"bp-7013.dat","role":"structure","title":"bp-7013.dat"},{"id":80,"part":"bp-7013.dat","role":"structure","title":"bp-7013.dat"},{"id":81,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":82,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":83,"part":"bp-7079.dat","role":"structure","title":"bp-7079.dat"},{"id":84,"part":"bp-7079.dat","role":"structure","title":"bp-7079.dat"},{"id":85,"part":"bp-7011.dat","role":"structure","title":"bp-7011.dat"},{"id":86,"part":"bp-7011.dat","role":"structure","title":"bp-7011.dat"},{"id":87,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":88,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":89,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":90,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":91,"part":"bp-7013.dat","role":"structure","title":"bp-7013.dat"},{"id":92,"part":"bp-7013.dat","role":"structure","title":"bp-7013.dat"},{"id":93,"part":"bp-7525a.dat","role":"structure","title":"bp-7525a.dat"},{"id":94,"part":"bp-7525a.dat","role":"structure","title":"bp-7525a.dat"},{"id":95,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":96,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":97,"part":"be-5148.dat","role":"controller","title":"E6 RCU"},{"id":98,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":99,"part":"bp-7013.dat","role":"structure","title":"bp-7013.dat"},{"id":100,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":101,"part":"bp-7013.dat","role":"structure","title":"bp-7013.dat"},{"id":102,"part":"bp-7528m.dat","role":"structure","title":"bp-7528m.dat"},{"id":103,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":104,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":105,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":106,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":107,"part":"bp-7525a.dat","role":"structure","title":"bp-7525a.dat"},{"id":108,"part":"bp-7525a.dat","role":"structure","title":"bp-7525a.dat"},{"id":109,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":110,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":111,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":112,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":113,"part":"be-1536.dat","role":"led","title":"Color Light"},{"id":114,"part":"be-1147.dat","role":"color","title":"Color Sensor"},{"id":115,"part":"be-6205.dat","role":"laser","title":"Laser Sensor"},{"id":116,"part":"be-1146.dat","role":"light","title":"Датчик света"},{"id":117,"part":"be-1621.dat","role":"touch","title":"Touch Sensor"},{"id":118,"part":"bp-7011.dat","role":"structure","title":"bp-7011.dat"},{"id":119,"part":"bp-7011.dat","role":"structure","title":"bp-7011.dat"},{"id":120,"part":"bp-7078(06).dat","role":"structure","title":"bp-7078(06).dat"},{"id":121,"part":"bp-7078(06).dat","role":"structure","title":"bp-7078(06).dat"},{"id":122,"part":"bp-7011.dat","role":"structure","title":"bp-7011.dat"},{"id":123,"part":"bp-7011.dat","role":"structure","title":"bp-7011.dat"},{"id":124,"part":"bp-7523a(09).dat","role":"structure","title":"bp-7523a(09).dat"},{"id":125,"part":"bp-7547b.dat","role":"structure","title":"bp-7547b.dat"},{"id":126,"part":"bp-7547b.dat","role":"structure","title":"bp-7547b.dat"},{"id":127,"part":"bp-7548b.dat","role":"structure","title":"bp-7548b.dat"},{"id":128,"part":"bp-7548b.dat","role":"structure","title":"bp-7548b.dat"},{"id":129,"part":"bp-7096.dat","role":"structure","title":"bp-7096.dat"},{"id":130,"part":"bp-7011.dat","role":"structure","title":"bp-7011.dat"},{"id":131,"part":"bp-7011.dat","role":"structure","title":"bp-7011.dat"},{"id":132,"part":"bp-7523a(09).dat","role":"structure","title":"bp-7523a(09).dat"},{"id":133,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":134,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":135,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":136,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":137,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":138,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":139,"part":"bp-7078.dat","role":"structure","title":"bp-7078.dat"},{"id":140,"part":"bp-7078.dat","role":"structure","title":"bp-7078.dat"},{"id":141,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":142,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":143,"part":"bp-7004.dat","role":"structure","title":"bp-7004.dat"},{"id":144,"part":"bp-3993.dat","role":"shaft","title":"bp-3993.dat"},{"id":145,"part":"be-1146.dat","role":"light","title":"Датчик света"},{"id":146,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":147,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":148,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":149,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":150,"part":"bp-7002.dat","role":"structure","title":"bp-7002.dat"},{"id":151,"part":"bp-7002.dat","role":"structure","title":"bp-7002.dat"},{"id":152,"part":"bp-3991.dat","role":"shaft","title":"bp-3991.dat"},{"id":153,"part":"bp-7011.dat","role":"structure","title":"bp-7011.dat"},{"id":154,"part":"bp-7078.dat","role":"structure","title":"bp-7078.dat"},{"id":155,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":156,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":157,"part":"be-6205.dat","role":"laser","title":"Laser Sensor"},{"id":158,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":159,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":160,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":161,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":162,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":163,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":164,"part":"bp-7528m.dat","role":"structure","title":"bp-7528m.dat"},{"id":165,"part":"bp-7528m.dat","role":"structure","title":"bp-7528m.dat"}],"warnings":["Измерительные точки датчиков, распределение массы и трение оценены по сборке."],"cadFrame":{"origin":[10.000300000000003,-30.449955,-37.97996065034282],"rotation":[0,0,-1,0,-1,0,-1,0,0],"scale":0.0005},"footprintMm":[199.94151,209.73515989999999],"dimensionsMm":[199.94151,141.475375,209.73515989999999],"ports":[3,1],"reversed":[false,false],"sensorPorts":[7,5],"source":{"format":"Studio IO","sha256":"f1ada818a3b67fd9acadcc0518196acac93956e13da5b722c751e206f10cb9b8","partCount":166}};
 // END RoboMost custom robot descriptors
+var e6_buttons_robomost = {"version":1,"title":"E6 · робот с кнопками","front":"-Z","kind":"differential","wheelNames":["wheel-left","wheel-right"],"movingParts":[{"id":24,"name":"bp-3990.dat","kind":"shaft","teeth":0,"center":[0.05573187393940621,0.0197750125,-0.019400025],"axis":[-1.0,0.0,0.0],"source":null,"connection":"shaft"},{"id":25,"name":"bp-3990.dat","kind":"shaft","teeth":0,"center":[0.05528187393940621,0.0197750125,0.020599980000000004],"axis":[-1.0,0.0,0.0],"source":null,"connection":"shaft"}],"wheelSources":["motor:0","motor:1"],"supports":[{"id":19,"center":[0.07078187393940621,-0.020538987499999998,0.0005999750000000006],"radius":0.011,"virtual":false,"friction":0.15,"node":"support-19","group":3}],"car":null,"wheelDiameter":65.0,"track":114.55005,"axleX":-0.049243118560593796,"wheelPositions":[[-0.0492681360605938,7.500000000604246e-09,-0.057275025],[-0.049218101060593794,-7.500000000604246e-09,0.057275025]],"wheelWidths":[0.019,0.019],"boxes":[{"center":[-0.004182876060593799,0.012423012500000002,0.030599975],"half":[0.05990475000000001,0.027434,0.019999999999999997],"partId":0},{"center":[0.0307318839394062,-0.00012499249999999972,0.0005999749999999991],"half":[0.024999999999999994,0.005,0.035],"partId":1},{"center":[0.06071937393940621,0.0110300025,0.0005999650000000009],"half":[0.01497,0.005000000000000001,0.014988],"partId":2},{"center":[-0.049268116060593795,-0.00012498749999999888,-0.049400025],"half":[0.004941499999999998,0.0150415,0.0049999999999999975],"partId":3},{"center":[0.060731873939406204,0.034887512499999995,-0.014421025],"half":[0.0049999999999999975,0.019935500000000002,0.009921],"partId":4},{"center":[-0.029289266060593795,0.0498735125,-0.039399905],"half":[0.014920499999999998,0.024928,0.005000000000000001],"partId":5},{"center":[0.05573187393940621,-7.499250000000046e-05,-0.019400025],"half":[0.009885500000000002,0.0036,0.004079500000000001],"partId":6},{"center":[-0.029268131060593797,0.029875022500000008,0.030599975],"half":[0.0040795,0.0036000000000000008,0.014885500000000001],"partId":7},{"center":[0.040731878939406205,-0.0001749925000000003,0.040599974999999996],"half":[0.004950000000000003,0.0049499999999999995,0.014893],"partId":8},{"center":[-0.019268126060593797,0.029925022500000002,0.035599975000000006],"half":[0.003550000000000001,0.0035499999999999993,0.009893000000000002],"partId":9},{"center":[0.0009818739394062068,0.0666452625,0.0006198599999999999],"half":[0.055262500000000006,0.021470249999999996,0.03505],"partId":10},{"center":[0.020731873939406203,-0.0001749925000000003,0.040599974999999996],"half":[0.0049499999999999995,0.0049499999999999995,0.014893],"partId":11},{"center":[0.040731893939406204,-0.0001749925000000003,-0.039400025],"half":[0.004950000000000003,0.0049499999999999995,0.014893000000000002],"partId":12},{"center":[0.020731893939406203,-0.0001749925000000003,-0.03940003],"half":[0.0049499999999999995,0.0049499999999999995,0.014893000000000003],"partId":13},{"center":[-0.004182866060593801,0.0124230075,-0.029400025],"half":[0.05990475000000001,0.027434,0.02],"partId":14},{"center":[0.05573187393940621,-7.499250000000046e-05,0.020599980000000004],"half":[0.009885500000000002,0.0036,0.0040795],"partId":15},{"center":[0.060731873939406204,-0.00011249749999999977,0.0005999750000000009],"half":[0.0049999999999999975,0.0049,0.025],"partId":16},{"center":[0.06573187393940622,-6.24974999999992e-05,-0.009400025],"half":[0.009885499999999995,0.0036,0.0040795],"partId":17},{"center":[0.06573187393940622,-6.24974999999992e-05,0.010599980000000002],"half":[0.009885499999999995,0.0036,0.004079500000000001],"partId":18},{"center":[0.07075242393940621,-0.010099998,0.0005999750000000009],"half":[0.014270500000000005,0.014975,0.01495],"partId":20},{"center":[0.07076942393940622,0.004900007499999999,0.0005999700000000009],"half":[0.003599999999999999,0.0098855,0.004079500000000001],"partId":21},{"center":[0.05076937393940621,0.004875012500000003,0.010599975000000001],"half":[0.0036000000000000025,0.0098855,0.0040795],"partId":22},{"center":[0.05076937393940621,0.004875012500000003,-0.00940003],"half":[0.0036000000000000025,0.0098855,0.004079500000000001],"partId":23},{"center":[0.05573187393940621,0.029925012500000004,-0.019400025],"half":[0.009885500000000002,0.0036000000000000025,0.004079500000000001],"partId":26},{"center":[0.05573187393940621,0.029925022500000006,0.020599980000000004],"half":[0.009885500000000002,0.0036000000000000025,0.0040795],"partId":27},{"center":[0.060731873939406204,0.0348875275,0.015620985],"half":[0.0049999999999999975,0.019935500000000002,0.009921],"partId":28},{"center":[0.05573192393940622,0.0499250125,-0.019400019999999997],"half":[0.009885500000000009,0.003599999999999999,0.004079499999999999],"partId":29},{"center":[0.05573187393940621,0.0499250125,-0.009400025],"half":[0.009885500000000002,0.003599999999999999,0.0040795],"partId":30},{"center":[0.05573187393940621,0.0499250125,0.010599975000000001],"half":[0.009885500000000002,0.003599999999999999,0.0040795],"partId":31},{"center":[0.05573187393940621,0.0499250125,0.020599975],"half":[0.009885500000000002,0.003599999999999999,0.0040795],"partId":32},{"center":[-0.009268126060593795,0.029825012500000005,0.030599975],"half":[0.00495,0.004949999999999998,0.014893000000000002],"partId":33},{"center":[-0.0292682660605938,0.0298750025,-0.029399895000000002],"half":[0.004079500000000003,0.0036000000000000025,0.014885500000000003],"partId":34},{"center":[-0.0192681110605938,0.029825017500000005,-0.034400025],"half":[0.0035499999999999993,0.003550000000000001,0.009893],"partId":35},{"center":[-0.009268141060593798,0.02992501750000001,-0.029400025],"half":[0.00495,0.0049499999999999995,0.014893],"partId":36},{"center":[-0.029289136060593798,0.0498735125,0.040599965],"half":[0.0149205,0.024928,0.005000000000000001],"partId":37},{"center":[-0.04926812606059379,0.0098750125,-0.049400025],"half":[0.004079500000000003,0.0035999999999999995,0.014885500000000006],"partId":38},{"center":[-0.04926812606059379,-0.0101249875,-0.049400025],"half":[0.004079500000000003,0.0036000000000000003,0.014885500000000006],"partId":39},{"center":[-0.049218126060593795,-0.00012499249999999885,0.049399825],"half":[0.004941499999999998,0.0150415,0.0049999999999999975],"partId":42},{"center":[-0.049218126060593795,0.0098750125,0.049399984999999993],"half":[0.004079500000000003,0.0035999999999999995,0.014885499999999992],"partId":43},{"center":[-0.049218126060593795,-0.010124992499999999,0.049399975],"half":[0.004079500000000003,0.0036,0.0148855],"partId":44},{"center":[-0.03926826606059379,0.0698750125,-0.039399909999999996],"half":[0.004079500000000003,0.003599999999999999,0.014885500000000001],"partId":47},{"center":[-0.0392681360605938,0.0698750125,0.040599965],"half":[0.004079500000000003,0.003599999999999999,0.0148855],"partId":48},{"center":[-0.0392681360605938,0.0499250125,0.046334965000000006],"half":[0.004079500000000003,0.003599999999999999,0.009885499999999998],"partId":49},{"center":[-0.03926826606059379,0.049912512500000006,-0.04439991],"half":[0.004079500000000003,0.003599999999999999,0.009885500000000002],"partId":50},{"center":[-0.04931827086985894,0.06392501249999999,-0.049399925],"half":[0.01494999980926514,0.019000000000000003,0.010000000000000002],"partId":51},{"center":[-0.04931813586985894,0.06392501249999999,0.050599960000000006],"half":[0.01494999980926514,0.019000000000000003,0.010000000000000002],"partId":52}],"caster":[0,0,0],"casterRadius":0,"devices":{"1":{"id":51,"title":"Датчик касания BE-1621","pickBounds":[[-0.06426827106059381,-0.0343682710605938],[0.0449250125,0.0864250125],[-0.059399925,-0.039399924999999995]],"kind":"touch","x":-0.0493182710605938,"z":-0.049399925,"height":0.1189250125,"angle":0.0,"direction":"model","axis":[0.0,1.0,0.0],"poseEstimated":true,"actuation":{"node":"touch-cap-51","pickBounds":[[-0.06323377,-0.04530277],[0.06242501,0.08642501],[-0.05664992,-0.04214992]],"travel":[0,-0.003,0]}},"2":{"id":52,"title":"Датчик касания BE-1621","pickBounds":[[-0.06426813606059381,-0.0343681360605938],[0.0449250125,0.0864250125],[0.040599960000000004,0.06059996]],"kind":"touch","x":-0.04931813606059379,"z":0.050599960000000006,"height":0.1189250125,"angle":0.0,"direction":"model","axis":[0.0,1.0,0.0],"poseEstimated":true,"actuation":{"node":"touch-cap-52","pickBounds":[[-0.06323364,-0.04530264],[0.06242501,0.08642501],[0.04334996,0.05784996]],"travel":[0,-0.003,0]}}},"sensorForward":80,"sensorGap":40,"sensorHeight":8,"sonarPort":null,"controller":"E6","controllerMassKg":0.251,"mass":0.568,"motorModels":["be-3570","be-3570"],"motorSpecs":[{"title":"Большой BE-3570A","rpm":180,"rpmRange":[170,190],"workingTorqueNm":0.21,"stallTorqueNm":null,"encoderCpr":360,"voltage":[4.8,8.4],"sizeMm":[120,55,40],"drive":true},{"title":"Большой BE-3570A","rpm":180,"rpmRange":[170,190],"workingTorqueNm":0.21,"stallTorqueNm":null,"encoderCpr":360,"voltage":[4.8,8.4],"sizeMm":[120,55,40],"drive":true}],"driveMotorIds":[14,0],"wheelPartIds":[40,45],"hubAssignments":{"41":0,"46":1},"rpm":180.0,"torque":0.21,"inventory":[{"id":0,"part":"be-3570.dat","role":"motor","title":"Большой BE-3570A"},{"id":1,"part":"bp-3976.dat","role":"structure","title":"bp-3976.dat"},{"id":2,"part":"bp-7077.dat","role":"structure","title":"bp-7077.dat"},{"id":3,"part":"bp-7523a(09).dat","role":"structure","title":"bp-7523a(09).dat"},{"id":4,"part":"bp-7079.dat","role":"structure","title":"bp-7079.dat"},{"id":5,"part":"bp-7078(06).dat","role":"structure","title":"bp-7078(06).dat"},{"id":6,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":7,"part":"bp-7011.dat","role":"structure","title":"bp-7011.dat"},{"id":8,"part":"bp-7009.dat","role":"structure","title":"bp-7009.dat"},{"id":9,"part":"bp-7013.dat","role":"structure","title":"bp-7013.dat"},{"id":10,"part":"be-5148.dat","role":"controller","title":"E6 RCU"},{"id":11,"part":"bp-7009.dat","role":"structure","title":"bp-7009.dat"},{"id":12,"part":"bp-7009.dat","role":"structure","title":"bp-7009.dat"},{"id":13,"part":"bp-7009.dat","role":"structure","title":"bp-7009.dat"},{"id":14,"part":"be-3570.dat","role":"motor","title":"Большой BE-3570A"},{"id":15,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":16,"part":"bp-7524a.dat","role":"structure","title":"bp-7524a.dat"},{"id":17,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":18,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":19,"part":"bm-3045.dat","role":"supportBall","title":"Steel Ball"},{"id":20,"part":"bp-7621.dat","role":"casterMount","title":"Ball Beaning"},{"id":21,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":22,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":23,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":24,"part":"bp-3990.dat","role":"shaft","title":"bp-3990.dat"},{"id":25,"part":"bp-3990.dat","role":"shaft","title":"bp-3990.dat"},{"id":26,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":27,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":28,"part":"bp-7079.dat","role":"structure","title":"bp-7079.dat"},{"id":29,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":30,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":31,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":32,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":33,"part":"bp-7009.dat","role":"structure","title":"bp-7009.dat"},{"id":34,"part":"bp-7011.dat","role":"structure","title":"bp-7011.dat"},{"id":35,"part":"bp-7013.dat","role":"structure","title":"bp-7013.dat"},{"id":36,"part":"bp-7009.dat","role":"structure","title":"bp-7009.dat"},{"id":37,"part":"bp-7078(06).dat","role":"structure","title":"bp-7078(06).dat"},{"id":38,"part":"bp-7011.dat","role":"structure","title":"bp-7011.dat"},{"id":39,"part":"bp-7011.dat","role":"structure","title":"bp-7011.dat"},{"id":40,"part":"bp-7097.dat","role":"wheel","title":"Tyre 65mm"},{"id":41,"part":"bp-7085.dat","role":"hub","title":"Hub 65mm"},{"id":42,"part":"bp-7523a(09).dat","role":"structure","title":"bp-7523a(09).dat"},{"id":43,"part":"bp-7011.dat","role":"structure","title":"bp-7011.dat"},{"id":44,"part":"bp-7011.dat","role":"structure","title":"bp-7011.dat"},{"id":45,"part":"bp-7097.dat","role":"wheel","title":"Tyre 65mm"},{"id":46,"part":"bp-7085.dat","role":"hub","title":"Hub 65mm"},{"id":47,"part":"bp-7011.dat","role":"structure","title":"bp-7011.dat"},{"id":48,"part":"bp-7011.dat","role":"structure","title":"bp-7011.dat"},{"id":49,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":50,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":51,"part":"be-1621.dat","role":"touch","title":"Touch Sensor"},{"id":52,"part":"be-1621.dat","role":"touch","title":"Touch Sensor"}],"warnings":["Порты моторов и датчиков назначены в модели. Подключение на реальном роботе проверь отдельно.","Масса и составные коллайдеры рассчитаны по сборке."],"cadFrame":{"origin":[5.199950000000001,-30.077975,-18.436252121187593],"rotation":[0,0,-1,0,-1,0,-1,0,0],"scale":0.0005},"footprintMm":[166.79106000000002,136.55],"dimensionsMm":[166.79106000000002,120.61552,136.55],"controllerButtons":{"left":{"node":"controller-button-left","pickBounds":[[0.03431238,0.03981238],[0.08193451,0.08811551],[0.00816986,0.01866986]],"travel":[0,-0.0015,0]},"center":{"node":"controller-button-center","pickBounds":[[0.03172637,0.04239787],[0.07943451,0.08811551],[-0.00650164,0.00816986]],"travel":[0,-0.0015,0]},"right":{"node":"controller-button-right","pickBounds":[[0.03431238,0.03981238],[0.08193451,0.08811551],[-0.01700164,-0.00650164]],"travel":[0,-0.0015,0]}},"ports":[1,3],"reversed":[false,false],"source":{"format":"Studio IO","sha256":"e850fcb24cb3dab9a545a6f00efecd8183cba7e6107cfe6c62acd25f38da9fc5","partCount":53}};
+const vexPhysics = require("../../../../resources/simulator3d/vex-iq-support.js");
 var PROFILES = {
+    ...Object.fromEntries(Object.entries(require("../../../../resources/simulator3d/vex-iq-profiles.js")).map(([id, geometry]) => [id, {...geometry, geometry}])),
+  "e6-buttons": { ...e6_buttons_robomost, group: "Датчики и кнопки", geometry: e6_buttons_robomost, bodySize: e6_buttons_robomost.footprintMm[0], asset: "e6-buttons/robot.glb" },
   // BEGIN RoboMost custom robot registry
   "klann-e6": { ...klann_e6_robomost, group: "Шагающие", geometry: klann_e6_robomost, bodySize: klann_e6_robomost.footprintMm[0], asset: "klann-e6/robot.glb" },
   "mecanum-camera": { ...mecanum_camera_robomost, group: "Меканум", geometry: mecanum_camera_robomost, bodySize: mecanum_camera_robomost.footprintMm[0], asset: "mecanum-camera/robot.glb" },
@@ -35999,6 +36102,7 @@ var PROFILES = {
   "camera-e7-1743-down": { ...camera_e7_1743_down_robomost, group: "С камерой", geometry: camera_e7_1743_down_robomost, bodySize: camera_e7_1743_down_robomost.footprintMm[0], asset: "camera-e7-1743-down/robot.glb" },
   "camera-e7-1756-forward": { ...camera_e7_1756_forward_robomost, group: "С камерой", geometry: camera_e7_1756_forward_robomost, bodySize: camera_e7_1756_forward_robomost.footprintMm[0], asset: "camera-e7-1756-forward/robot.glb" },
   "camera-e7-1756-down": { ...camera_e7_1756_down_robomost, group: "С камерой", geometry: camera_e7_1756_down_robomost, bodySize: camera_e7_1756_down_robomost.footprintMm[0], asset: "camera-e7-1756-down/robot.glb" },
+  "travel-e6": { ...travel_e6_robomost, group: "Большое путешествие", geometry: travel_e6_robomost, bodySize: travel_e6_robomost.footprintMm[0], asset: "travel-e6/robot.glb" },
   // END RoboMost custom robot registry
   ...Object.fromEntries(Object.entries(WATER_ROBOT_PROFILES).map(([id, profile]) => [id, {
     ...profile,
@@ -36170,8 +36274,14 @@ function validateArticulation(value, { controller = "E6", wheelPorts = [], inven
   if (value.contactFriction != null && value.contactFriction !== "coulomb") fail("\u043D\u0435\u0438\u0437\u0432\u0435\u0441\u0442\u043D\u0430\u044F \u043C\u043E\u0434\u0435\u043B\u044C \u0442\u0440\u0435\u043D\u0438\u044F \u043A\u043E\u043D\u0442\u0430\u043A\u0442\u043E\u0432.");
   if (value.contactFriction === "coulomb" && !value.closedLoops) fail("\u043C\u043E\u0434\u0435\u043B\u0438 \u0442\u0440\u0435\u043D\u0438\u044F \u043A\u043E\u043D\u0442\u0430\u043A\u0442\u043E\u0432 \u0442\u0440\u0435\u0431\u0443\u0435\u0442\u0441\u044F \u0440\u0435\u0448\u0430\u0442\u0435\u043B\u044C closedLoops.");
   if (value.closedLoops != null && typeof value.closedLoops !== "boolean") fail("closedLoops \u0434\u043E\u043B\u0436\u0435\u043D \u0431\u044B\u0442\u044C \u043B\u043E\u0433\u0438\u0447\u0435\u0441\u043A\u0438\u043C \u0437\u043D\u0430\u0447\u0435\u043D\u0438\u0435\u043C.");
-  if (!["E6", "E7", "M6", "UNO"].includes(controller)) fail("\u043D\u0435\u0438\u0437\u0432\u0435\u0441\u0442\u043D\u044B\u0439 \u043A\u043E\u043D\u0442\u0440\u043E\u043B\u043B\u0435\u0440.");
-  const count = controller === "E7" ? 8 : 4, bodies = /* @__PURE__ */ new Map(), partIds = /* @__PURE__ */ new Set(), known = inventoryIds ? new Set(inventoryIds) : null;
+  if (!["E6", "E7", "M6", "UNO", "IQ1", "IQ2"].includes(controller)) fail("\u043D\u0435\u0438\u0437\u0432\u0435\u0441\u0442\u043D\u044B\u0439 \u043A\u043E\u043D\u0442\u0440\u043E\u043B\u043B\u0435\u0440.");
+  const count = /^IQ[12]$/.test(controller) ? 12 : controller === "E7" ? 8 : 4, bodies = /* @__PURE__ */ new Map(), partIds = /* @__PURE__ */ new Set(), known = inventoryIds ? new Set(inventoryIds) : null;
+  if (value.rubberBands != null && (!/^IQ[12]$/.test(controller) ||
+      !Array.isArray(value.rubberBands) || value.rubberBands.length > 4 ||
+      value.rubberBands.some(band => !band || !vector(band.anchorA) || !vector(band.anchorB) ||
+          (band.bodyA != null && !value.bodies.some(body => body?.id === band.bodyA)) ||
+        !number(band.restLength, 0.001, 1) || !number(band.stiffness, 0, 200) || !number(band.damping, 0, 2) ||
+        !value.joints.some(joint => joint?.type === "hinge" && joint.id === band.joint)))) fail("Проверь параметры резинок VEX IQ.");
   let shapes = 0, mass = 0;
   if (!Array.isArray(wheelPorts) || wheelPorts.some((p) => !Number.isInteger(p) || p < 1 || p > count)) fail("\u043D\u0435\u0432\u0435\u0440\u043D\u043E \u0437\u0430\u0434\u0430\u043D\u044B \u043F\u043E\u0440\u0442\u044B \u043A\u043E\u043B\u0451\u0441.");
   for (const body of value.bodies) {
@@ -36299,7 +36409,7 @@ function scaledArticulation(value, scale) {
 function validateMechanics(d, { wheelPorts } = {}) {
   const vec2 = (v, n = 3) => Array.isArray(v) && v.length === n && v.every((x) => Number.isFinite(x) && Math.abs(x) < 2);
   const articulated = d?.kind === "articulated";
-  if (d?.version !== 1 || !["E6", "E7", "M6", "EV3", "NXT", "SPIKE", "UNO"].includes(d.controller) || !articulated && (!Number.isFinite(d.wheelDiameter) || d.wheelDiameter < 30 || d.wheelDiameter > 200 || !Number.isFinite(d.track) || d.track < 50 || d.track > 600) || !Array.isArray(d.wheelPositions) || d.wheelPositions.length !== (articulated ? 0 : ["car", "mecanum"].includes(d.kind) ? 4 : 2) || !d.wheelPositions.every((p) => vec2(p)) || !Array.isArray(d.wheelWidths) || d.wheelWidths.length !== d.wheelPositions.length || d.wheelWidths.some((v) => !Number.isFinite(v) || v < 1e-3 || v > 0.1) || !vec2(d.caster) || !Number.isFinite(d.casterRadius) || d.casterRadius < 0 || d.casterRadius > 0.1 || !Array.isArray(d.boxes) || d.boxes.length < 1 || d.boxes.length > 2e3 || d.boxes.some((b) => !vec2(b.center) || !vec2(b.half) || b.half.some((x) => x <= 0)) || !Array.isArray(d.inventory) || d.inventory.length > 2e3 || d.inventory.some((p) => !Number.isInteger(p.id) || typeof p.part !== "string" || p.part.length > 256 || typeof p.title !== "string" || p.title.length > 256 || typeof p.role !== "string") || typeof d.title !== "string" || !["+X", "-X", "+Z", "-Z"].includes(d.front) || !Array.isArray(d.warnings) || d.warnings.length > 20 || d.warnings.some((t) => typeof t !== "string" || t.length > 2e3)) throw Error("\u041D\u0435\u043A\u043E\u0440\u0440\u0435\u043A\u0442\u043D\u0430\u044F \u0444\u0438\u0437\u0438\u0447\u0435\u0441\u043A\u0430\u044F \u043A\u043E\u043D\u0444\u0438\u0433\u0443\u0440\u0430\u0446\u0438\u044F Studio.");
+  if (d?.version !== 1 || !["E6", "E7", "M6", "EV3", "NXT", "SPIKE", "UNO", "IQ1", "IQ2"].includes(d.controller) || !articulated && (!Number.isFinite(d.wheelDiameter) || d.wheelDiameter < 30 || d.wheelDiameter > 200 || !Number.isFinite(d.track) || d.track < 50 || d.track > 600) || !Array.isArray(d.wheelPositions) || d.wheelPositions.length !== (articulated ? 0 : ["car", "mecanum"].includes(d.kind) ? 4 : 2) || !d.wheelPositions.every((p) => vec2(p)) || !Array.isArray(d.wheelWidths) || d.wheelWidths.length !== d.wheelPositions.length || d.wheelWidths.some((v) => !Number.isFinite(v) || v < 1e-3 || v > 0.1) || !vec2(d.caster) || !Number.isFinite(d.casterRadius) || d.casterRadius < 0 || d.casterRadius > 0.1 || !Array.isArray(d.boxes) || d.boxes.length < 1 || d.boxes.length > 2e3 || d.boxes.some((b) => !vec2(b.center) || !vec2(b.half) || b.half.some((x) => x <= 0)) || !Array.isArray(d.inventory) || d.inventory.length > 2e3 || d.inventory.some((p) => !Number.isInteger(p.id) || typeof p.part !== "string" || p.part.length > 256 || typeof p.title !== "string" || p.title.length > 256 || typeof p.role !== "string") || typeof d.title !== "string" || !["+X", "-X", "+Z", "-Z"].includes(d.front) || !Array.isArray(d.warnings) || d.warnings.length > 20 || d.warnings.some((t) => typeof t !== "string" || t.length > 2e3)) throw Error("\u041D\u0435\u043A\u043E\u0440\u0440\u0435\u043A\u0442\u043D\u0430\u044F \u0444\u0438\u0437\u0438\u0447\u0435\u0441\u043A\u0430\u044F \u043A\u043E\u043D\u0444\u0438\u0433\u0443\u0440\u0430\u0446\u0438\u044F Studio.");
   if (d.kind != null && !["differential", "car", "mecanum", "articulated"].includes(d.kind)) throw Error("\u041D\u0435\u0438\u0437\u0432\u0435\u0441\u0442\u043D\u0430\u044F \u043C\u0435\u0445\u0430\u043D\u0438\u043A\u0430 Studio.");
   if (articulated && (!d.articulation || !Number.isFinite(d.baseHeight) || d.baseHeight < 0.01 || d.baseHeight > 1)) throw Error("\u0428\u0430\u0433\u0430\u044E\u0449\u0435\u043C\u0443 \u0440\u043E\u0431\u043E\u0442\u0443 \u043D\u0443\u0436\u043D\u044B \u043C\u0435\u0445\u0430\u043D\u0438\u0437\u043C \u0438 \u0432\u044B\u0441\u043E\u0442\u0430 \u043A\u043E\u0440\u043F\u0443\u0441\u0430 \u043D\u0430\u0434 \u043F\u043E\u043B\u043E\u043C (0,01\u20131 \u043C).");
   if (articulated && (d.wheelDiameter != null && (!Number.isFinite(d.wheelDiameter) || d.wheelDiameter < 30 || d.wheelDiameter > 200) || d.track != null && (!Number.isFinite(d.track) || d.track < 50 || d.track > 600))) throw Error("\u041D\u0435\u043A\u043E\u0440\u0440\u0435\u043A\u0442\u043D\u044B\u0435 \u0441\u043E\u0445\u0440\u0430\u043D\u0451\u043D\u043D\u044B\u0435 \u0440\u0430\u0437\u043C\u0435\u0440\u044B \u0448\u0430\u0433\u0430\u044E\u0449\u0435\u0433\u043E \u0440\u043E\u0431\u043E\u0442\u0430.");
@@ -36310,7 +36420,7 @@ function validateMechanics(d, { wheelPorts } = {}) {
     assertMecanumGeometry(d.wheelPositions, geometry.rollerAngles);
     for (const key of ["motorModels", "driveMotorIds"]) if (!Array.isArray(d[key]) || d[key].length !== 4) throw Error("\u041C\u0435\u043A\u0430\u043D\u0443\u043C: \u043D\u0443\u0436\u043D\u044B \u0447\u0435\u0442\u044B\u0440\u0435 \u043D\u0435\u0437\u0430\u0432\u0438\u0441\u0438\u043C\u044B\u0445 \u043F\u0440\u0438\u0432\u043E\u0434\u0430.");
     if (new Set(d.driveMotorIds).size !== 4 || d.driveMotorIds.some((id) => !Number.isInteger(id))) throw Error("\u041C\u0435\u043A\u0430\u043D\u0443\u043C: \u043F\u0440\u043E\u0432\u0435\u0440\u044C \u0447\u0435\u0442\u044B\u0440\u0435 \u043F\u0440\u0438\u0432\u043E\u0434\u043D\u044B\u0445 \u043C\u043E\u0442\u043E\u0440\u0430.");
-    if (d.ports && (!Array.isArray(d.ports) || d.ports.length !== 4 || new Set(d.ports).size !== 4 || d.ports.some((p) => !Number.isInteger(p) || p < 1 || p > (d.controller === "E7" ? 8 : 4)))) throw Error("\u041C\u0435\u043A\u0430\u043D\u0443\u043C: \u0432\u044B\u0431\u0435\u0440\u0438 \u0447\u0435\u0442\u044B\u0440\u0435 \u0440\u0430\u0437\u043D\u044B\u0445 \u043C\u043E\u0442\u043E\u0440\u043D\u044B\u0445 \u043F\u043E\u0440\u0442\u0430.");
+    if (d.ports && (!Array.isArray(d.ports) || d.ports.length !== 4 || new Set(d.ports.filter(Boolean)).size !== d.ports.filter(Boolean).length || d.ports.some((p) => !Number.isInteger(p) || p < 0 || p > (d.controller === "E7" ? 8 : 4)))) throw Error("\u041C\u0435\u043A\u0430\u043D\u0443\u043C: \u0432\u044B\u0431\u0435\u0440\u0438 \u0447\u0435\u0442\u044B\u0440\u0435 \u0440\u0430\u0437\u043D\u044B\u0445 \u043C\u043E\u0442\u043E\u0440\u043D\u044B\u0445 \u043F\u043E\u0440\u0442\u0430.");
     if (d.reversed && (!Array.isArray(d.reversed) || d.reversed.length !== 4 || d.reversed.some((v) => typeof v !== "boolean"))) throw Error("\u041C\u0435\u043A\u0430\u043D\u0443\u043C: \u043F\u0440\u043E\u0432\u0435\u0440\u044C \u0440\u0435\u0432\u0435\u0440\u0441 \u043A\u0430\u0436\u0434\u043E\u0433\u043E \u043F\u0440\u0438\u0432\u043E\u0434\u0430.");
     if (d.drive != null && d.drive !== "mecanum") throw Error("\u041C\u0435\u043A\u0430\u043D\u0443\u043C: \u043D\u0435\u043A\u043E\u0440\u0440\u0435\u043A\u0442\u043D\u044B\u0439 \u0442\u0438\u043F \u043F\u0440\u0438\u0432\u043E\u0434\u0430.");
   }
@@ -36332,10 +36442,13 @@ function validateStudio(value, options) {
 // src/model-bindings.js
 function boundMechanics(source, options = {}) {
   if (!source?.articulation || !options.jointPorts) return source;
-  const d = structuredClone(source), limit = d.controller === "E7" ? 8 : 4;
+  const d = structuredClone(source), limit = /^IQ[12]$/.test(d.controller) ? 12 : d.controller === "E7" ? 8 : 4;
+  const gripIds = ["left-jaw", "right-jaw"];
+  const gripPort = /^IQ[12]$/.test(d.controller) && gripIds.every(id => d.articulation.joints.some(joint => joint.id === id && joint.motor))
+    ? options.jointPorts["left-jaw"] ?? options.jointPorts["right-jaw"] : undefined;
   for (const joint of d.articulation.joints) {
     if (!joint.motor) continue;
-    const port = options.jointPorts[joint.id];
+    const port = gripPort != null && gripIds.includes(joint.id) ? gripPort : options.jointPorts[joint.id];
     if (port == null) continue;
     if (!Number.isInteger(port) || port < 1 || port > limit) throw Error("\u041F\u0440\u043E\u0432\u0435\u0440\u044C \u043F\u043E\u0440\u0442 \u043C\u0435\u0445\u0430\u043D\u0438\u0437\u043C\u0430.");
     joint.motor.port = port;
@@ -36394,7 +36507,7 @@ var CameraFeatures = (() => {
     visionCommand: () => visionCommand
   });
 
-  // tools/camera-simulator/src/vision-optics.js
+  // full-source/tools/camera-simulator/src/vision-optics.js
   var import_cannon_es = __require("cannon-es");
   var VISION_MODELS = {
     "be-1743": { name: "BE-1743", width: 240, height: 240, horizontalFov: 80, interval: 0.08 },
@@ -36580,7 +36693,7 @@ var CameraFeatures = (() => {
     return targets.sort((a, b) => a.x - b.x);
   }
 
-  // tools/camera-simulator/src/vision.js
+  // full-source/tools/camera-simulator/src/vision.js
   var LEGACY_MODES = {
     1: "\u0412\u044B\u043A\u043B\u044E\u0447\u0435\u043D\u043E",
     2: "\u041E\u0441\u043D\u043E\u0432\u043D\u044B\u0435 \u0446\u0432\u0435\u0442\u0430",
@@ -36839,12 +36952,11 @@ var CameraFeatures = (() => {
         return;
       }
       const expected = { 3: "qrcode", 4: "ball", 6: "face", 7: "image", 8: "tag", 10: "face", 11: "gesture", 13: "sign" }[this.mode];
-      frame.targets = list.filter((t) => this.mode === 12 ? ["object", "can", "cube", "ball", "image"].includes(t.kind) : t.kind === expected).map((t) => ({ ...t, id: kind ? this.findLearned(kind, t) : Number(t.value) })).filter((t) => this.mode === 3 ? /^\d+$/.test(t.value) && t.id <= 237 : this.mode === 4 ? this.parameter === 0 || colorSlot(t) + 1 === this.parameter : this.mode === 6 || this.mode === 10 || this.mode === 12 || integer(t.id, 1, { 7: 3, 8: 10, 11: 3, 13: 5 }[this.mode] || 255));
+      frame.targets = list.filter((t) => this.mode === 12 ? ["object", "can", "cube", "ball", "image"].includes(t.kind) : t.kind === expected).map((t) => ({ ...t, id: kind ? this.findLearned(kind, t) : Number(t.value) })).filter((t) => this.mode === 3 ? /^\d+$/.test(t.value) && t.id <= 237 : this.mode === 4 ? colorSlot(t) === this.parameter : this.mode === 6 || this.mode === 10 || this.mode === 12 || integer(t.id, 1, { 7: 3, 8: 10, 11: 3, 13: 5 }[this.mode] || 255));
       const target = frame.targets.sort((a, b) => b.width * b.height - a.width * a.height)[0];
       if (!target) return;
       const [x, y, , , size] = this.numeric(target);
-      if (this.mode === 4) frame.data = [x, y];
-      else if (this.mode === 6) frame.data = [x, y, size];
+      if (this.mode === 4 || this.mode === 6) frame.data = [x, y, size];
       else if (this.mode === 7) frame.data = [target.id];
       else if (this.mode === 12) frame.data = [target.id != null ? target.id - 1 : 0];
       else frame.data = [target.id ?? 0, x, y, this.mode === 8 ? Math.round(target.width * 240) : size];
@@ -36945,7 +37057,7 @@ var CameraFeatures = (() => {
     }
   }
 
-  // tools/camera-simulator/src/mounts.js
+  // full-source/tools/camera-simulator/src/mounts.js
   function isUnit(vector) {
     return Array.isArray(vector) && vector.length === 3 && vector.every(Number.isFinite) && Math.abs(Math.hypot(...vector) - 1) < 0.01;
   }
@@ -37000,6 +37112,18 @@ function defaultRobotDevices(o) {
   if (o.sonarPort) defs[o.sonarPort] = { kind: "sonar", x: o.sonarX ?? 0.1, z: o.sonarZ ?? 0, height: o.sonarHeight ?? 0.06, angle: 0, direction: "forward" };
   return defs;
 }
+function modelActuators(geometry, devices = geometry?.devices) {
+  const records = [];
+  for (const [name, actuator] of Object.entries(geometry?.controllerButtons || {})) {
+    if (["left", "center", "right"].includes(name) && actuator)
+      records.push({ ...actuator, key: "controller:" + name });
+  }
+  for (const [port, device] of Object.entries(devices || {})) {
+    if (device.kind === "touch" && device.actuation)
+      records.push({ ...device.actuation, key: "sensor:" + port });
+  }
+  return records;
+}
 function installDevices(Physics2, C6) {
   const originalSetStart = Physics2.prototype.setStart;
   Object.assign(Physics2.prototype, {
@@ -37021,6 +37145,9 @@ function installDevices(Physics2, C6) {
       this.sound = {};
       this.volume = 20;
       this.controllerButtons = { left: false, center: false, right: false };
+      this.controllerScreenButtons = new Set();
+      this.mouseActuators = new Set();
+      this.wallActuators = new Set();
       this.controllerTouch = { pressed: false, x: 0, y: 0 };
       this.controllerSequence = 0;
       this.controllerEdges = { left: { true: 0, false: 0 }, center: { true: 0, false: 0 }, right: { true: 0, false: 0 } };
@@ -37042,8 +37169,48 @@ function installDevices(Physics2, C6) {
         this.eyeColors[p] = Array(8).fill(0);
         this.eyeTx[p] = 0;
       }
+      this.modelActuators = modelActuators(this.imported, this.devices);
+      this.actuatorShapes = new Map();
+      for (const { key, pickBounds } of this.modelActuators) {
+        const center = pickBounds.map(([lo, hi]) => (lo + hi) / 2);
+        const half = pickBounds.map(([lo, hi]) => (hi - lo) / 2);
+        const shape = new C6.Box(new C6.Vec3(...half));
+        this.chassis.addShape(shape, new C6.Vec3(...center));
+        this.actuatorShapes.set(shape, key);
+      }
       roboMostVision.mountCameras(this);
       this.options.devices = structuredClone(this.devices);
+    },
+    syncControllerButtons() {
+      for (const key of Object.keys(this.controllerButtons)) {
+        const pressed = this.controllerScreenButtons.has(key) || this.mouseActuators.has("controller:" + key) || this.wallActuators.has("controller:" + key);
+        if (this.controllerButtons[key] !== pressed) this.controllerEdges[key][pressed] = ++this.controllerSequence;
+        this.controllerButtons[key] = pressed;
+      }
+    },
+    setMouseActuator(key, pressed) {
+      if (pressed) this.mouseActuators.add(key);
+      else this.mouseActuators.delete(key);
+      if (key.startsWith("controller:")) this.syncControllerButtons();
+    },
+    actuatorPressed(key) {
+      return key.startsWith("controller:") ? this.controllerButtons[key.slice(11)] :
+        this.mouseActuators.has(key) || this.wallActuators.has(key);
+    },
+    updateWallActuators() {
+      if (!this.modelActuators.length) return;
+      this.wallActuators.clear();
+      if (this.world.stepnumber > (this.touchResetStep ?? -1)) {
+        for (const contact of this.world.contacts) {
+          const first = contact.bi === this.chassis;
+          if (!first && contact.bj !== this.chassis) continue;
+          const other = first ? contact.bj : contact.bi;
+          if (!(other.collisionFilterGroup & 4)) continue;
+          const key = this.actuatorShapes.get(first ? contact.si : contact.sj);
+          if (key) this.wallActuators.add(key);
+        }
+      }
+      this.syncControllerButtons();
     },
     deviceAxis(d) {
       return d.direction === "model" && d.axis ? new C6.Vec3(...d.axis) : d.direction === "down" ? new C6.Vec3(0, -1, 0) : new C6.Vec3(Math.cos(d.angle * Math.PI / 180), 0, Math.sin(d.angle * Math.PI / 180));
@@ -37188,7 +37355,10 @@ function installDevices(Physics2, C6) {
         return Math.round(this.distanceSensor(p, kind, limit) * (kind === "laser" ? 1e3 : 100));
       }
       if (kind === "touch") {
-        const d = this.devices[p], pos = this.devicePosition(p), dir = this.chassis.vectorToWorldFrame(this.deviceAxis(d));
+        const d = this.devices[p], key = "sensor:" + p;
+        if (this.actuatorPressed(key)) return 1;
+        if (d.actuation) return 0;
+        const pos = this.devicePosition(p), dir = this.chassis.vectorToWorldFrame(this.deviceAxis(d));
         return d.contactZone ? this.bumperContact(d.contactZone) : this.castRay(pos, dir, 0.015) < 0.015 ? 1 : 0;
       }
       if (kind === "gyro") return this.device("gyro", p, 3, 0);
@@ -37252,17 +37422,16 @@ function installDevices(Physics2, C6) {
       const [p, a, b] = args;
       if (op === "controller_input") {
         if (p === "release") {
-          for (const key of Object.keys(this.controllerButtons)) {
-            if (this.controllerButtons[key]) this.controllerEdges[key].false = ++this.controllerSequence;
-            this.controllerButtons[key] = false;
-          }
+          this.controllerScreenButtons.clear();
+          this.syncControllerButtons();
           this.controllerTouch = { pressed: false, x: 0, y: 0 };
           return null;
         }
         if (p === "button") {
           if (!Object.hasOwn(this.controllerButtons, a) || typeof b !== "boolean") throw Error("\u041F\u0440\u043E\u0432\u0435\u0440\u044C \u043A\u043D\u043E\u043F\u043A\u0443 \u043A\u043E\u043D\u0442\u0440\u043E\u043B\u043B\u0435\u0440\u0430 \u0438 \u0441\u043E\u0441\u0442\u043E\u044F\u043D\u0438\u0435 \u043D\u0430\u0436\u0430\u0442\u0438\u044F.");
-          if (this.controllerButtons[a] !== b) this.controllerEdges[a][b] = ++this.controllerSequence;
-          this.controllerButtons[a] = b;
+          if (b) this.controllerScreenButtons.add(a);
+          else this.controllerScreenButtons.delete(a);
+          this.syncControllerButtons();
           return null;
         }
         if (p === "touch") {
@@ -37383,6 +37552,9 @@ function installDevices(Physics2, C6) {
   });
   if (typeof originalSetStart === "function") Physics2.prototype.setStart = function(...args) {
     this.resetSonarEchoes();
+    this.mouseActuators.clear();
+    this.wallActuators.clear();
+    this.syncControllerButtons();
     for (const device of Object.values(this.vision || {})) device.invalidate();
     return originalSetStart.apply(this, args);
   };
@@ -37423,6 +37595,10 @@ function modelScale(value = 1) {
 }
 var scalarKeys = ["wheelDiameter", "track", "sensorForward", "sensorGap", "sensorHeight", "axleX", "casterX", "casterY", "casterRadius", "sonarX", "sonarZ", "sonarHeight", "bodySize", "baseHeight"];
 var vector2 = (v, scale) => v.map((n) => n * scale);
+function scaleActuator(actuator, scale) {
+  actuator.pickBounds = actuator.pickBounds.map((pair) => vector2(pair, scale));
+  actuator.travel = vector2(actuator.travel, scale);
+}
 function scaleGeometry(source, scale) {
   const d = structuredClone(source);
   for (const key of scalarKeys) if (Number.isFinite(d[key])) d[key] *= scale;
@@ -37441,9 +37617,11 @@ function scaleGeometry(source, scale) {
     if (s.width) s.width *= scale;
   }
   for (const p of d.movingParts || []) p.center = vector2(p.center, scale);
+  for (const actuator of Object.values(d.controllerButtons || {})) scaleActuator(actuator, scale);
   for (const device of Object.values(d.devices || {})) {
     for (const key of ["x", "z", "height"]) device[key] *= scale;
     if (device.pickBounds) device.pickBounds = device.pickBounds.map((pair) => vector2(pair, scale));
+    if (device.actuation) scaleActuator(device.actuation, scale);
     if (device.contactZone) {
       device.contactZone.center = vector2(device.contactZone.center, scale);
       device.contactZone.half = vector2(device.contactZone.half, scale);
@@ -37554,6 +37732,7 @@ function createWheelDirt(robot, C6) {
   let settings = wheelDirtSettings(robot.options.wheelDirt), bound;
   robot.options.wheelDirt = { ...settings };
   const levels = robot.wheels.map(() => 0), distances = levels.slice(), before = robot.wheels.map((w) => w.position.clone());
+  const hasFieldDirt = () => robot.surface?.data?.fieldDirt > 0;
   const weight = robot.world.gravity.length() * (robot.chassis.mass + robot.wheels.reduce((sum, wheel) => sum + wheel.mass, 0) + (robot.supports || []).reduce((sum, support) => sum + support.mass, 0)), nominal = weight / Math.max(1, robot.wheels.length), normalLoads = levels.map(() => nominal);
   const passive = [robot.chassis, ...robot.supports || []], passiveNominal = weight / Math.max(1, robot.wheels.length + passive.length), passiveLoads = new Map(passive.map((body) => [body, passiveNominal]));
   const state = {
@@ -37562,7 +37741,7 @@ function createWheelDirt(robot, C6) {
     normalLoads,
     passiveLoads,
     get active() {
-      return settings.enabled && robot.options.realistic === true && robot.wheels.length > 0;
+      return robot.options.realistic === true && robot.wheels.length > 0 && (settings.enabled || hasFieldDirt());
     },
     configure(input = {}) {
       if (input != null && (typeof input !== "object" || Array.isArray(input))) throw Error("\u041F\u0440\u043E\u0432\u0435\u0440\u044C \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u0437\u0430\u0433\u0440\u044F\u0437\u043D\u0435\u043D\u0438\u044F \u043A\u043E\u043B\u0451\u0441.");
@@ -37579,18 +37758,20 @@ function createWheelDirt(robot, C6) {
       robot.wheels.forEach((w, i) => before[i].copy(w.position));
     },
     prepare() {
-      if (!this.active) return;
-      const next = registry(robot.world, C6);
+      if (!robot.wheels.length || (!bound && !this.active && !hasFieldDirt())) return;
+      const next = this.active ? registry(robot.world, C6) : null;
       if (bound !== next) {
         if (bound) for (const body of [...robot.wheels, ...passive]) bound.records.delete(body);
-        for (const [index, wheel] of robot.wheels.entries()) next.records.set(wheel, { state: this, index, robot });
-        for (const body of passive) next.records.set(body, { state: this, robot, passive: true, body });
+        if (next) {
+          for (const [index, wheel] of robot.wheels.entries()) next.records.set(wheel, { state: this, index, robot });
+          for (const body of passive) next.records.set(body, { state: this, robot, passive: true, body });
+        }
         bound = next;
       }
       robot.wheels.forEach((w, i) => before[i].copy(w.position));
     },
     afterStep(dt) {
-      if (!this.active) return;
+      if (!robot.wheels.length || (!this.active && !hasFieldDirt())) return;
       const grounded = /* @__PURE__ */ new Map();
       for (const contact of robot.world.contacts) {
         if (Math.abs(contact.ni.y) < 0.35) continue;
@@ -37607,11 +37788,14 @@ function createWheelDirt(robot, C6) {
         const distance = Math.hypot(wheel.position.x - before[i].x, wheel.position.z - before[i].z);
         if (!Number.isFinite(distance) || distance <= dt * 1e-3) continue;
         distances[i] += distance;
-        levels[i] += (1 - levels[i]) * dirtLevel(distance, settings.rate);
+        const x = (before[i].x + wheel.position.x) / 2, z = (before[i].z + wheel.position.z) / 2;
+        const surfaceRate = 100 * (robot.surface?.dirtAt?.(x, z) ?? 0);
+        const rate = (settings.enabled && robot.options.realistic === true ? settings.rate : 0) + surfaceRate;
+        levels[i] += (1 - levels[i]) * dirtLevel(distance, rate);
       }
     },
     snapshot() {
-      return { ...settings, active: this.active, levels: levels.slice(), distance: distances.slice(), traction: levels.map((_, i) => this.factor(i)) };
+      return { ...settings, active: this.active, fieldDirt: hasFieldDirt(), levels: levels.slice(), distance: distances.slice(), traction: levels.map((_, i) => this.factor(i)) };
     }
   };
   return state;
@@ -37654,11 +37838,14 @@ var ClosedLoopSolver = class extends C3.GSSolver {
       const contact = world.contacts.find((c) => c.bi === eq.bi && c.bj === eq.bj && c.ri.distanceSquared(eq.ri) < 1e-14 && c.rj.distanceSquared(eq.rj) < 1e-14);
       if (!contact || !indices.has(contact)) continue;
       const a = contact.si.material || contact.bi.material, b = contact.sj.material || contact.bj.material, mu = (a?.friction >= 0 ? a.friction : 0.6) * (b?.friction >= 0 ? b.friction : 0.6);
-      coulomb.set(i, { normal: indices.get(contact), mu });
+      const pad = contact.si.gripPad || contact.sj.gripPad;
+      const can = contact.bi.userData?.spec?.kind === "can" || contact.bj.userData?.spec?.kind === "can";
+      const drift = pad && can ? (this.padFriction ??= vexPhysics.createPadFriction())(contact, eq.t, world.stepnumber, dt) : 0;
+      coulomb.set(i, { normal: indices.get(contact), mu, drift });
     }
     for (let i = 0; i < count; i++) {
       const equation = equations[i], previous = equation[WARM] && this.cache.get(equation);
-      bs[i] = equation.computeB(dt);
+      bs[i] = equation.computeB(dt) - (coulomb.get(i)?.drift ?? 0);
       inverse[i] = 1 / equation.computeC();
       lambda[i] = previous ? clamp5(previous.impulse * 0.85 * dt / previous.dt, equation.minForce, equation.maxForce) : 0;
     }
@@ -37806,6 +37993,7 @@ function addShape(body, spec) {
   else if (spec.type === "cylinder") shape = new C3.Cylinder(spec.radius, spec.radius, spec.height, spec.segments ?? 16);
   else throw Error("\u041D\u0435\u0438\u0437\u0432\u0435\u0441\u0442\u043D\u0430\u044F \u0444\u043E\u0440\u043C\u0430 \u0434\u0435\u0442\u0430\u043B\u0438 \u043C\u0435\u0445\u0430\u043D\u0438\u0437\u043C\u0430.");
   if (spec.friction != null) shape.material = new C3.Material({ friction: spec.friction, restitution: 0 });
+  if (spec.gripPad === true) shape.gripPad = true;
   body.addShape(shape, vec(spec.position || [0, 0, 0]), quat(spec.quaternion));
 }
 function createArticulatedMechanisms(robot, descriptor = robot.imported?.articulation) {
@@ -37867,6 +38055,19 @@ function createArticulatedMechanisms(robot, descriptor = robot.imported?.articul
     joints.set(spec.id, state);
     robot.world.addConstraint(state.constraint);
   }
+  const springs = (descriptor.rubberBands || []).map(band => {
+    const joint = joints.get(band.joint);
+    const spring = new C5.Spring(band.bodyA ? bodies.get(band.bodyA) : joint.parent, joint.body, {
+      localAnchorA: vec(band.anchorA), localAnchorB: vec(band.anchorB),
+      restLength: band.restLength, stiffness: band.stiffness, damping: band.damping
+    });
+    const a = vec([0, 0, 0]), b = vec([0, 0, 0]);
+    return () => {
+      spring.getWorldAnchorA(a);
+      spring.getWorldAnchorB(b);
+      if (a.distanceTo(b) > spring.restLength) spring.applyForce();
+    };
+  });
   const consumers = /* @__PURE__ */ new Map();
   for (const state of joints.values()) if (state.spec.motor) {
     const port = state.spec.motor.port;
@@ -37927,6 +38128,7 @@ function createArticulatedMechanisms(robot, descriptor = robot.imported?.articul
     beforeStep(dt) {
       attachWorld();
       conditionEquations(dt);
+      for (const stretch of springs) stretch();
       for (const { spec, constraint } of couplings.values()) {
         const impulse = (spec.maxTorque ?? 5) * dt;
         constraint.equation.minForce = -impulse;
@@ -37940,11 +38142,15 @@ function createArticulatedMechanisms(robot, descriptor = robot.imported?.articul
         const motor = state.spec.motor;
         if (!motor) continue;
         const gain = (motor.gain ?? 1) * (motor.reverse ? -1 : 1), rpm = motor.rpm ?? robot.options.rpm ?? 150, torque = motor.torque ?? robot.options.torque ?? 0.16;
-        const target = robot.servoTargets?.[motor.port];
+        const stopped = robot.commands[motor.port] === 0 ? robot.vexMotorStops?.[motor.port] : undefined;
+        if (stopped?.mode === "hold") {
+          if (state.vexHold?.stop !== stopped) state.vexHold = { stop: stopped, angle: state.angle };
+        } else state.vexHold = undefined;
+        const target = robot.servoTargets?.[motor.port] ?? state.vexHold?.angle;
         const cap = rpm * Math.PI / 30;
         const velocity = Number.isFinite(target) ? Math.max(-cap, Math.min(cap, (target - state.angle) * 22)) : commands.get(motor.port) / 100 * cap * gain;
         state.constraint.setMotorSpeed(-velocity);
-        state.constraint.setMotorMaxForce(torque * dt / Math.abs(gain) / consumers.get(motor.port));
+        state.constraint.setMotorMaxForce(stopped?.mode === "coast" ? 0 : torque * dt / Math.abs(gain) / consumers.get(motor.port));
       }
     },
     afterStep() {
@@ -37965,6 +38171,7 @@ function createArticulatedMechanisms(robot, descriptor = robot.imported?.articul
       placeBodies();
       for (const state of joints.values()) {
         state.angle = state.previousAngle = state.raw = 0;
+        state.vexHold = undefined;
         state.constraint.setMotorSpeed?.(0);
       }
       for (const state of couplings.values()) state.constraint.equation.multiplier = 0;
@@ -38057,6 +38264,7 @@ function sharePhysicsWorld(robots) {
       return first.addObject(spec);
     },
     step(dt) {
+      if (this.startConflict) return;
       if (!Number.isFinite(dt) || dt < 0) throw Error("\u041D\u0435\u043A\u043E\u0440\u0440\u0435\u043A\u0442\u043D\u043E\u0435 \u0432\u0440\u0435\u043C\u044F \u043E\u0431\u0449\u0435\u0439 \u0441\u0446\u0435\u043D\u044B.");
       this.remainder += Math.min(3600, dt);
       while (this.remainder >= STEP2 - 1e-12) {
@@ -38069,10 +38277,53 @@ function sharePhysicsWorld(robots) {
     stop() {
       robots.forEach((r) => r.stop());
     },
-    settle() {
+    settle({ validateStart = false } = {}) {
       this.stop();
-      for (let i = 0; i < 120; i++) world.step(STEP2);
+      this.startConflict = false;
+      // The solver can eject a chassis that starts inside a wall. Inspect
+      // the very first contacts, before letting that impulse move the scene.
+      world.step(STEP2);
+      let beforeContact;
+      if (validateStart && obstacles.length) {
+        const solid = new Set(obstacles.filter(b => !b.userData?.surface));
+        const parts = new Set(robots.flatMap(r => [r.chassis, ...r.wheels, ...r.supports,
+          ...r.articulation?.bodies.values() || []]));
+        let touchingProp = false;
+        this.startConflict = world.contacts.some(c => {
+          const obstacle = solid.has(c.bi) && parts.has(c.bj) ? c.bi :
+            solid.has(c.bj) && parts.has(c.bi) ? c.bj : null;
+          if (!obstacle) return false;
+          const a = c.bi.previousPosition.vadd(c.ri), b = c.bj.previousPosition.vadd(c.rj);
+          if (c.ni.dot(b.vsub(a)) >= -0.002) return false;
+          // A movable can may already be between the gripper jaws.
+          if (obstacle.mass > 0) { touchingProp = true; return false; }
+          return true;
+        });
+        if (this.startConflict || touchingProp)
+          beforeContact = new Map(world.bodies.map(body => [body, {
+            position: body.previousPosition.clone(), quaternion: body.previousQuaternion.clone()
+          }]));
+      }
+      if (!this.startConflict) for (let i = 1; i < 120; i++) world.step(STEP2);
+      if (beforeContact) {
+        // Reject a prop wedged deeply enough to eject a robot before the first command.
+        this.startConflict ||= robots.some(({ chassis }) => {
+          const p = beforeContact.get(chassis).position;
+          return Math.hypot(p.x - chassis.position.x, p.z - chassis.position.z) > .02;
+        });
+        if (this.startConflict) {
+          for (const [body, old] of beforeContact) {
+            body.position.copy(old.position);
+            body.quaternion.copy(old.quaternion);
+            body.velocity.setZero();
+            body.angularVelocity.setZero();
+            body.aabbNeedsUpdate = true;
+          }
+          world.broadphase.dirty = true;
+        }
+      }
       for (const r of robots) {
+        r.updateWallActuators();
         for (const b of [r.chassis, ...r.wheels, ...r.supports, ...r.articulation?.bodies.values() || []]) {
           b.velocity.setZero();
           b.angularVelocity.setZero();
@@ -38222,10 +38473,41 @@ var PhysicsField = class {
     }
     this.world.addBody(b);
     this.obstacles.push(b);
-    return b;
+      if (movableCan) installCanContact(this.world, this.ground, b, radius, height);
+      return b;
+    }
+  };
+  // Thin-walled cylinder. Cannon otherwise estimates inertia from an enclosing box.
+  function installCanContact(world, ground, can, radius, height) {
+    const axial=can.mass * radius * radius, radial=axial/2+can.mass*height*height/12;
+    can.inertia.set(radial,axial,radial);
+    can.invInertia.set(1/radial,1/axial,1/radial);
+    can.updateInertiaWorld(true);
+    if (world.rmCanContacts) return;
+    const floorContacts=new Map();
+    world.rmCanContacts = dt => {
+      floorContacts.clear();
+      for (const eq of world.frictionEquations) {
+        const body=eq.bi===ground?eq.bj:eq.bj===ground?eq.bi:null;
+        if(!body?.mass || body.userData?.spec?.kind!=="can" || !eq.enabled)continue;
+        if(!floorContacts.has(body))floorContacts.set(body,[]);
+        floorContacts.get(body).push(eq);
+      }
+      for(const [body,eqs] of floorContacts){
+        // Two tangent equations per point. Cannon's limits are impulses, not N.
+        const limit=0.22*body.mass*Math.abs(world.gravity.y)*dt*2/eqs.length;
+        for(const eq of eqs){eq.maxForce=limit;eq.minForce=-limit;}
+        // Rolling resistance acts only about the cylinder axis while on its side.
+        // No ground torque on free, carried, upright or airborne cans.
+        const axis=body.quaternion.vmult(body.position.constructor.UNIT_Y);
+        if(Math.abs(axis.y)>0.08)continue;
+        const spin=body.angularVelocity.dot(axis);
+        const change=Math.min(Math.abs(spin),0.035*Math.abs(world.gravity.y)*dt/body.userData.spec.radius);
+        body.angularVelocity.addScaledVector(-Math.sign(spin)*change,axis,body.angularVelocity);
+      }
+    };
   }
-};
-var Physics = class extends PhysicsField {
+  var Physics = class extends PhysicsField {
   constructor(options = {}) {
     super();
     const requestedMecanum = options.drive === "mecanum" || options.studio?.descriptor?.kind === "mecanum";
@@ -38252,7 +38534,7 @@ var Physics = class extends PhysicsField {
       o.track = this.mecanum.track * 10;
     }
     for (const [key, lo, hi] of [["mass", 0.2, 5], ["wheelDiameter", 30, 200], ["track", 50, 600], ["sensorForward", 20, 200], ["sensorGap", 10, 120], ["sensorHeight", 1, 50], ["lineWidth", 5, 60], ["friction", 0.05, 2], ["torque", 0.01, 1], ["rpm", 30, 500]]) o[key] = clamp6(finite(Number(o[key]), key), lo, hi);
-    for (const key of ["ports", "sensorPorts"]) if (!Array.isArray(o[key]) || o[key].length !== (key === "ports" ? this.driveCount : 2) || o[key].some((p) => !Number.isInteger(p) || p < 1 || p > hardware_default.controllers[o.controller][key === "ports" ? "motorPorts" : "sensorPorts"]) || new Set(o[key]).size !== o[key].length) throw Error(this.isMecanum ? "\u041C\u0435\u043A\u0430\u043D\u0443\u043C: \u0432\u044B\u0431\u0435\u0440\u0438 \u0447\u0435\u0442\u044B\u0440\u0435 \u0440\u0430\u0437\u043D\u044B\u0445 \u043C\u043E\u0442\u043E\u0440\u043D\u044B\u0445 \u043F\u043E\u0440\u0442\u0430 \u0438 \u0434\u0432\u0430 \u0440\u0430\u0437\u043D\u044B\u0445 \u043F\u043E\u0440\u0442\u0430 \u0434\u0430\u0442\u0447\u0438\u043A\u043E\u0432." : "\u0412\u044B\u0431\u0435\u0440\u0438 \u0434\u0432\u0430 \u0440\u0430\u0437\u043D\u044B\u0445 \u043F\u043E\u0440\u0442\u0430: \u0434\u0430\u0442\u0447\u0438\u043A\u0438 S1\u2013S8, \u043C\u043E\u0442\u043E\u0440\u044B \u0441\u043E\u0433\u043B\u0430\u0441\u043D\u043E \u043A\u043E\u043D\u0442\u0440\u043E\u043B\u043B\u0435\u0440\u0443.");
+    for (const key of ["ports", "sensorPorts"]) if (!Array.isArray(o[key]) || o[key].length !== (key === "ports" ? this.driveCount : 2) || o[key].some((p) => !Number.isInteger(p) || p < (key === "ports" ? 0 : 1) || p > hardware_default.controllers[o.controller][key === "ports" ? "motorPorts" : "sensorPorts"]) || new Set(o[key].filter(Boolean)).size !== o[key].filter(Boolean).length) throw Error(this.isMecanum ? "\u041C\u0435\u043A\u0430\u043D\u0443\u043C: \u0432\u044B\u0431\u0435\u0440\u0438 \u0447\u0435\u0442\u044B\u0440\u0435 \u0440\u0430\u0437\u043D\u044B\u0445 \u043C\u043E\u0442\u043E\u0440\u043D\u044B\u0445 \u043F\u043E\u0440\u0442\u0430 \u0438 \u0434\u0432\u0430 \u0440\u0430\u0437\u043D\u044B\u0445 \u043F\u043E\u0440\u0442\u0430 \u0434\u0430\u0442\u0447\u0438\u043A\u043E\u0432." : "\u0412\u044B\u0431\u0435\u0440\u0438 \u0434\u0432\u0430 \u0440\u0430\u0437\u043D\u044B\u0445 \u043F\u043E\u0440\u0442\u0430: \u0434\u0430\u0442\u0447\u0438\u043A\u0438 S1\u2013S8, \u043C\u043E\u0442\u043E\u0440\u044B \u0441\u043E\u0433\u043B\u0430\u0441\u043D\u043E \u043A\u043E\u043D\u0442\u0440\u043E\u043B\u043B\u0435\u0440\u0443.");
     if (!Array.isArray(o.reversed) || o.reversed.length !== this.driveCount || o.reversed.some((v) => typeof v !== "boolean")) throw Error("\u041F\u0440\u043E\u0432\u0435\u0440\u044C \u0440\u0435\u0432\u0435\u0440\u0441 \u043A\u0430\u0436\u0434\u043E\u0433\u043E \u043F\u0440\u0438\u0432\u043E\u0434\u043D\u043E\u0433\u043E \u043C\u043E\u0442\u043E\u0440\u0430.");
     this.modelScale = modelScale(o.modelScale ?? 1);
     Object.assign(o, scaledModelOptions(o, this.modelScale));
@@ -38277,11 +38559,11 @@ var Physics = class extends PhysicsField {
       seed = Math.imul(seed, 1664525) + 1013904223 >>> 0;
       return seed / 4294967296;
     };
-    this.motorGain = Array.from({ length: 9 }, () => 1 + (random() * 2 - 1) * (0.01 + 0.11 * this.wear));
-    this.motorPhase = Array.from({ length: 9 }, () => random() * Math.PI * 2);
-    this.sensorBias = Array.from({ length: 9 }, () => random() * 2 - 1);
-    this.sensorPhase = Array.from({ length: 9 }, () => random() * Math.PI * 2);
-    this.motorActual = Array(9).fill(0);
+    this.motorGain = Array.from({ length: Math.max(9, this.count + 1) }, () => 1 + (random() * 2 - 1) * (0.01 + 0.11 * this.wear));
+    this.motorPhase = Array.from({ length: Math.max(9, this.count + 1) }, () => random() * Math.PI * 2);
+    this.sensorBias = Array.from({ length: Math.max(9, this.count + 1) }, () => random() * 2 - 1);
+    this.sensorPhase = Array.from({ length: Math.max(9, this.count + 1) }, () => random() * Math.PI * 2);
+    this.motorActual = Array(this.count + 1).fill(0);
     this.points = trackPoints(o.course);
     this.time = 0;
     this.remainder = 0;
@@ -38382,6 +38664,7 @@ var Physics = class extends PhysicsField {
   }
   settle() {
     for (let i = 0; i < 120; i++) this.world.step(STEP3);
+    this.updateWallActuators();
     for (const b of [this.chassis, ...this.wheels, ...this.supports, ...this.articulation?.bodies.values() || []]) {
       b.velocity.setZero();
       b.angularVelocity.setZero();
@@ -38398,6 +38681,13 @@ var Physics = class extends PhysicsField {
     this.motorActual.fill(0);
     this.yawContinuous = heading * 180 / Math.PI;
     this.previousYaw = this.yawContinuous;
+    if (["IQ1", "IQ2"].includes(this.options.controller)) {
+      this.vexStartHeading = this.yawContinuous;
+      this.vexRange = {};
+      this.vexCameraFrames = {};
+      this.vexMotorStops = {};
+      this.vexNeedsStep = false;
+    }
     for (const p of Object.keys(this.gyroZero || {})) this.gyroZero[p] = this.yawContinuous;
     const q = new C5.Quaternion();
     q.setFromEuler(0, -heading, 0);
@@ -38434,6 +38724,7 @@ var Physics = class extends PhysicsField {
     this.lineFollow = null;
     this.commands[p] = power;
     delete this.targets[p];
+    delete this.vexMotorStops?.[p];
     return null;
   }
   step(dt) {
@@ -38453,11 +38744,12 @@ var Physics = class extends PhysicsField {
   // drive preparation and encoder integration separate avoids simulating the
   // same physical time twice when two Python interpreters are running.
   fixedStepBefore({ updateObjects = true } = {}) {
+    if (this.vexNeedsStep) this.vexNeedsStep = false;
     this.wheelDirt.prepare();
     this.time += STEP3;
     if (updateObjects) this.advanceObjects(STEP3);
     this.devicesBeforeStep();
-    if (this.isCar) {
+    if (this.isCar && this.options.ports[0]) {
       const p = this.options.ports[0], cmd = this.commands[p] * (this.options.reversed[0] ? -1 : 1), ratio = this.imported.car.steeringRatio, limit = this.imported.car.steeringLimit * Math.PI / 180, next = clamp6(this.steering + cmd / 100 * this.options.rpm * (this.driveSpecs ? this.driveSpecs[0].rpm / this.meanRpm : 1) * Math.PI / 30 * STEP3 / ratio, -limit, limit);
       this.encoderRaw[p] += (next - this.steering) * ratio * 180 / Math.PI * (this.options.reversed[0] ? -1 : 1);
       this.steering = next;
@@ -38470,6 +38762,7 @@ var Physics = class extends PhysicsField {
     const smoothEv3Motors = this.ev3DifferentialDrive && !this.options.realistic;
     if (smoothEv3Motors) {
       for (const p of this.options.ports) {
+        if (!p) continue;
         const target = this.commands[p];
         // Zero hands control to the existing brake or coast behavior.
         this.motorActual[p] = target === 0 ? 0 : this.motorActual[p] + (target - this.motorActual[p]) * EV3_MOTOR_RESPONSE;
@@ -38481,6 +38774,7 @@ var Physics = class extends PhysicsField {
     for (let i = 0; i < this.wheels.length; i++) {
       if (this.isCar && !this.imported.car.drive.includes(i)) continue;
       const path = this.transmission.wheels[i], mi = path.motor, p = this.options.ports[mi];
+      if (!p) { this.hinges[i].setMotorMaxForce(0); continue; }
       let cmd = smoothEv3Motors ? this.motorActual[p] : this.commands[p];
       if (this.options.realistic) {
         this.motorActual[p] += (cmd - this.motorActual[p]) * -Math.expm1(-STEP3 / (0.025 + 0.15 * this.wear));
@@ -38490,12 +38784,14 @@ var Physics = class extends PhysicsField {
       const desired = cmd / 100 * this.options.rpm * (this.driveSpecs ? this.driveSpecs[mi].rpm / this.meanRpm : 1) * Math.PI / 30 * reverse * path.gain;
       this.hinges[i].setMotorSpeed(desired + (differential ? clamp6(wheelSpeed(i) - axleMean, -Math.abs(desired), Math.abs(desired)) : 0));
       const split = this.transmission.wheels.filter((path2, j) => path2?.motor === mi && (!this.isCar || this.imported.car.drive.includes(j))).length || 1;
-      this.hinges[i].setMotorMaxForce(Math.min(this.options.torque, this.driveSpecs?.[mi]?.stallTorqueNm ?? this.driveSpecs?.[mi]?.workingTorqueNm ?? this.options.torque) / Math.abs(path.gain) / split * (this.isMecanum ? STEP3 : 1));
+      const coasting = !this.commands[p] && this.vexMotorStops?.[p]?.mode === "coast";
+      this.hinges[i].setMotorMaxForce(coasting ? 0 : Math.min(this.options.torque, this.driveSpecs?.[mi]?.stallTorqueNm ?? this.driveSpecs?.[mi]?.workingTorqueNm ?? this.options.torque) / Math.abs(path.gain) / split * (this.isMecanum ? STEP3 : 1));
     }
     this.articulation?.beforeStep(STEP3);
     this._previousVelocity = this.chassis.velocity.clone();
   }
   fixedStepAfter() {
+    this.updateWallActuators();
     this.wheelDirt.afterStep(STEP3);
     const forward = this.chassis.vectorToWorldFrame(new C5.Vec3(1, 0, 0)), rawYaw = Math.atan2(forward.z, forward.x) * 180 / Math.PI;
     this.yawContinuous += (rawYaw - this.previousYaw + 540) % 360 - 180;
@@ -38508,11 +38804,11 @@ var Physics = class extends PhysicsField {
       deltas[path.motor].push(-relative.dot(this.chassis.vectorToWorldFrame(this.hinges[i].axisA)) * STEP3 * 180 / Math.PI / path.gain * (this.options.reversed[path.motor] ? -1 : 1));
     }
     deltas.forEach((values, i) => {
-      if (values.length) this.encoderRaw[this.options.ports[i]] += values.reduce((a, b) => a + b, 0) / values.length;
+      if (values.length && this.options.ports[i]) this.encoderRaw[this.options.ports[i]] += values.reduce((a, b) => a + b, 0) / values.length;
     });
     for (let i = 0; i < this.driveCount; i++) if (!deltas[i].length && !(this.isCar && i === 0)) {
       const p = this.options.ports[i];
-      this.encoderRaw[p] += this.commands[p] / 100 * this.options.rpm * (this.driveSpecs ? this.driveSpecs[i].rpm / this.meanRpm : 1) * 6 * STEP3;
+      if (p) this.encoderRaw[p] += this.commands[p] / 100 * this.options.rpm * (this.driveSpecs ? this.driveSpecs[i].rpm / this.meanRpm : 1) * 6 * STEP3;
     }
     for (let p = 1; p <= this.count; p++) if (!this.options.ports.includes(p) && !this.articulation?.motorPorts.has(p)) this.encoderRaw[p] += this.commands[p] / 100 * this.options.rpm * 6 * STEP3;
     if (this.articulation) for (const [p, delta] of Object.entries(this.articulation.afterStep(STEP3))) this.encoderRaw[p] += delta;
@@ -38525,6 +38821,7 @@ var Physics = class extends PhysicsField {
     }
   }
   hasEncoder(p) {
+    if (this.options.nativeMotorTypes?.[String.fromCharCode(64 + p)] === "none") return false;
     const i = this.options.ports.indexOf(p);
     return i < 0 || this.driveSpecs?.[i]?.encoderPresent !== false;
   }
@@ -38590,9 +38887,10 @@ var Physics = class extends PhysicsField {
       } catch {
         return [p, { kind: d.kind, value: null }];
       }
-    })), cells: { ...this.cells }, soundActive: Object.values(this.sound).some((channel) => channel.until > this.time), motors: Array.from({ length: this.count }, (_, i) => ({ port: i + 1, power: this.commands[i + 1], encoder: this.encoder(i + 1), hasEncoder: this.hasEncoder(i + 1) })), encoders: this.options.ports.map((p) => this.encoder(p)), power: this.options.ports.map((p) => this.commands[p]), tilt: Math.acos(clamp6(b.vectorToWorldFrame(new C5.Vec3(0, 1, 0)).y, -1, 1)) * 180 / Math.PI };
+    })), cells: { ...this.cells }, soundActive: Object.values(this.sound).some((channel) => channel.until > this.time), motors: Array.from({ length: this.count }, (_, i) => ({ port: i + 1, power: this.commands[i + 1], encoder: this.encoder(i + 1), hasEncoder: this.hasEncoder(i + 1) })), encoders: this.options.ports.map((p) => p ? this.encoder(p) : 0), power: this.options.ports.map((p) => this.commands[p] ?? 0), tilt: Math.acos(clamp6(b.vectorToWorldFrame(new C5.Vec3(0, 1, 0)).y, -1, 1)) * 180 / Math.PI };
   }
   call(op, args = []) {
+    if (/^IQ[12]$/.test(this.options.controller) && op.startsWith("vex_")) return vexPhysics.call(this, op, args);
     const [a, b, c] = args;
     switch (op) {
       case "advance":
@@ -38603,7 +38901,7 @@ var Physics = class extends PhysicsField {
       case "read":
         return this.read(a, b, c);
       case "system_time":
-        return this.time;
+        return this.time + Math.max(0, this.sharedGroup?.remainder ?? this.remainder);
       case "light_threshold":
         return this.lightThreshold(a);
       case "set_lamp":
@@ -38621,6 +38919,8 @@ var Physics = class extends PhysicsField {
         return null;
       case "get_bluetooth":
         return this.bluetoothReceived ?? 0;
+      case "initial_cells":
+        return { ...this.cells };
       case "contains":
         if (a === "encoders") return Number.isInteger(b) && b >= 1 && b <= this.count && this.hasEncoder(b);
         return Object.hasOwn(this[a] ?? {}, b);
@@ -38647,7 +38947,12 @@ var Physics = class extends PhysicsField {
     }
   }
   stop() {
-    for (let p = 1; p <= this.count; p++) this.motor(p, 0);
+    for (let p = 1; p <= this.count; p++) {
+      const stop = this.vexMotorStops?.[p] ?? (this.vexMotorStops && this.commands[p] ? { mode: "coast" } : undefined);
+      this.motor(p, 0);
+      if (stop) this.vexMotorStops[p] = stop;
+      if (stop?.mode === "coast") this.vexNeedsStep = true;
+    }
   }
 };
 installDevices(Physics, C5);

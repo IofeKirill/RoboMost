@@ -2,13 +2,13 @@
 const {spawn}=require('node:child_process'),{createInterface}=require('node:readline'),path=require('node:path');
 // One interpreter per participant. The scene coordinates their waits; worker
 // completion and failure stop that participant without cancelling its peer.
-function workerPool({specs,python,emit,nextCallId,spawnProcess=spawn}){
+function workerPool({specs,python,workingDirectory,emit,nextCallId,spawnProcess=spawn}){
  const processes=new Map(),pending=new Map();let sequence=0,stopped=false;
  const output=(id,m)=>{if(!stopped)emit({...m,...(id?{robotId:id}:{})});};
  function finish(id,proc,code,stderr){if(processes.get(id)!==proc)return;processes.delete(id);for(const [key,p]of pending)if(p.proc===proc){clearTimeout(p.timer);pending.delete(key);}if(stderr)output(id,{kind:'error',text:stderr});else if(code&&code!==1)output(id,{kind:'error',text:'Python завершился с кодом '+code});output(id,{kind:'robotFinished'});if(!processes.size)output(null,{kind:'finished'});}
  output(null,{kind:'started',robotIds:specs.map(s=>s.id)});
  for(const spec of specs){
-  const [exe,args]=python(),proc=spawnProcess(exe,args,{cwd:path.dirname(spec.program.filename),windowsHide:true,shell:false,stdio:'pipe'});processes.set(spec.id,proc);let stderr='';const lines=createInterface({input:proc.stdout});
+  const [exe,args]=python(),proc=spawnProcess(exe,args,{cwd:workingDirectory||path.dirname(spec.program.filename),windowsHide:true,shell:false,stdio:'pipe'});processes.set(spec.id,proc);let stderr='';const lines=createInterface({input:proc.stdout});
   lines.on('line',line=>{if(stopped||processes.get(spec.id)!==proc||line.length>500000)return;let m;try{m=JSON.parse(line);}catch{return;}
    if(m.kind==='call'){
     if([...pending.values()].some(p=>p.proc===proc)){output(spec.id,{kind:'error',text:'Ошибка обмена с Python.'});proc.kill();return;}

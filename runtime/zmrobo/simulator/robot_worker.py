@@ -22,15 +22,54 @@ def send(kind, **data):
         out.write(json.dumps(dict(kind=kind,**data))+'\n')
         out.flush()
 
+# The native side advertises a fresh scan only during synchronized simulation.
+# Every other mode uses the original synchronous request protocol.
+sampled_lights = set()
+next_lights = {}
+known_motors = set()
+write_budget = 0
+
 def call(op,*args):
+    global write_budget
     with protocol_lock:
-        send('call',op=op,args=args)
+        single = threading.active_count() == 1
+        if not single:
+            next_lights.clear()
+            write_budget = 0
+        if op == 'read' and len(args) >= 2 and args[1] == 'light' and type(args[0]) is int:
+            p = args[0]
+            sampled_lights.add(p)
+            if str(p) in next_lights:
+                return next_lights.pop(str(p))
+        elif op == 'motor' and len(args) == 2:
+            p, speed = args
+            if (write_budget and type(p) is int and p in known_motors
+                    and type(speed) in (float,int) and -1e300 <= speed <= 1e300):
+                # The pipe preserves ordering before the next request. Limit the
+                # window so a busy motor loop cannot flood the native reader.
+                send('drive', args=args)
+                write_budget -= 1
+                return None
+        elif op not in ('system_time','contains','get','get_default'):
+            next_lights.clear()
+        if op == 'advance' and sampled_lights and single:
+            send('call',op=op,args=args,lights=sorted(sampled_lights))
+        else:
+            send('call',op=op,args=args)
+        if op == 'advance':
+            sampled_lights.clear()
+            write_budget = 0
         line = inp.readline()
     if not line:
         raise SystemExit()
     reply = json.loads(line)
     if 'error' in reply:
         raise ValueError(reply['error'])
+    if op == 'advance' and single and reply.get('lights'):
+        next_lights.update(reply['lights'])
+        write_budget = 2
+    elif op == 'motor' and len(args) == 2 and type(args[0]) is int and args[1]:
+        known_motors.add(args[0])
     return reply.get('result')
 
 class Slots:
@@ -53,6 +92,9 @@ class Robot:
         self.sensors = {int(k):v for k,v in self.sensors.items()}
         for name in ('cells','encoders','targets'):
             setattr(self,name,Slots(name))
+    def initial_cells(self):
+        return call('initial_cells')
+
     def system_time(self):
         return call('system_time')
 
@@ -81,6 +123,12 @@ if __name__ == '__main__':
     success=True
     try:
         request = json.loads(inp.readline())
+        # The 3D environment can also be installed without ZMROBO.
+        if request.get('robot',{}).get('model') in ('E6','E7','M6'):
+            helper=Path(__file__).resolve().parents[2]/'zmrobo'/'simulator'/'control_scan.py'
+            if helper.is_file():
+                import runpy
+                request['_scan']=(runpy.run_path(str(helper))['prepare'],call)
         run(request,send,Robot(request['robot']),lambda d: call('advance',d))
     except SystemExit as exc:
         if exc.code not in (None,0):
@@ -88,6 +136,9 @@ if __name__ == '__main__':
             send('error',text=str(exc.code))
     except Exception as exc:
         success=False
-        send('error',text=traceback.format_exc(limit=8),details=explain(exc,(request or {}).get('program',{}).get('filename')))
+        if type(exc).__name__ == 'ModelError' and type(exc).__module__ == 'simulator':
+            send('error', text='C/C++', native=exc.report)
+        else:
+            send('error',text=traceback.format_exc(limit=8),details=explain(exc,(request or {}).get('program',{}).get('filename')))
     send('done',success=success)
     sys.exit(0 if success else 1)

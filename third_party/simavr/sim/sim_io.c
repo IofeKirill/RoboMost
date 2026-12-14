@@ -93,6 +93,16 @@ _avr_io_mux_write(
 }
 
 void
+avr_register_io_write_one_mask(
+		avr_t *avr,
+		avr_io_addr_t addr,
+		uint8_t mask)
+{
+	if (addr >= 0x20 && addr < 0x40)
+		avr->io_write_one_mask[AVR_DATA_TO_IO(addr)] |= mask;
+}
+
+void
 avr_register_io_write(
 		avr_t *avr,
 		avr_io_addr_t addr,

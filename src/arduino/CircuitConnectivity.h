@@ -16,6 +16,7 @@ public:
     static QList<Link> physicalContacts(const CircuitDocument &document, double tolerance = .75);
     static QList<Link> conductiveLinks(const CircuitDocument &document, bool includePhysical = true);
     static QSet<QString> connectedPins(const CircuitDocument &document, const PinRef &pin);
+    static QSet<QString> groundedPins(const CircuitDocument &document);
     static QPointF snapPlacement(const CircuitDocument &document, const QString &componentId,
                                 const QPointF &proposedPosition, double maximumDistance = 7.25);
 };

@@ -1,3 +1,4 @@
+#include "../app/Localization.h"
 #include "../app/ApplicationPaths.h"
 #include "BrickWidget.h"
 
@@ -127,7 +128,7 @@ class ScreenZoomView final : public QWidget {
   public:
     explicit ScreenZoomView(QWidget *parent = nullptr) : QWidget(parent) {
         setObjectName("ev3ScreenZoomView");
-        setAccessibleName("Увеличенный экран EV3");
+        setAccessibleName(studio::Localization::text("Увеличенный экран EV3"));
         setMinimumSize(178 * 2 + 32, 128 * 2 + 32);
         setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     }
@@ -190,10 +191,10 @@ BrickWidget::BrickWidget(QWidget *parent) : QWidget(parent) {
     setMouseTracking(true);
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     setMinimumSize(minimumSizeHint());
-    setAccessibleName("Кирпич EV3");
+    setAccessibleName(studio::Localization::text("Кирпич EV3"));
     setAccessibleDescription(
-        "Экран 178 на 128 точек и шесть кнопок. Стрелки, Enter и Esc управляют кирпичом. "
-        "Двойной щелчок по экрану открывает увеличенный просмотр.");
+        studio::Localization::text("Экран 178 на 128 точек и шесть кнопок. Стрелки, Enter и Esc управляют кирпичом. "
+        "Двойной щелчок по экрану открывает увеличенный просмотр."));
     setToolTip(buttonName(0));
     QStringList paths{
         ":/images/ev3_brick.png", ":/studio/images/ev3_brick.png",
@@ -267,7 +268,7 @@ void BrickWidget::showScreenZoom() {
     }
     auto *dialog = new QDialog(this, Qt::Window);
     dialog->setObjectName("ev3ScreenZoom");
-    dialog->setWindowTitle("Экран EV3 · 178 × 128");
+    dialog->setWindowTitle(studio::Localization::text("Экран EV3 · 178 × 128"));
     dialog->setAttribute(Qt::WA_DeleteOnClose);
     dialog->setWindowModality(Qt::NonModal);
     auto *layout = new QVBoxLayout(dialog);
@@ -275,11 +276,11 @@ void BrickWidget::showScreenZoom() {
     view->setPixels(screenPixels());
     layout->addWidget(view, 1);
     auto *hint = new QLabel(
-        "Изображение обновляется во время программы. Кнопки кирпича доступны в основном окне.", dialog);
+        studio::Localization::text("Изображение обновляется во время программы. Кнопки кирпича доступны в основном окне."), dialog);
     hint->setWordWrap(true);
     layout->addWidget(hint);
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, dialog);
-    buttons->button(QDialogButtonBox::Close)->setText("Закрыть");
+    buttons->button(QDialogButtonBox::Close)->setText(studio::Localization::text("Закрыть"));
     layout->addWidget(buttons);
     connect(buttons, &QDialogButtonBox::rejected, dialog, &QDialog::reject);
     connect(dialog, &QDialog::finished, this, [this] { releaseButtons(); });
@@ -439,7 +440,7 @@ void BrickWidget::mouseMoveEvent(QMouseEvent *event) {
     const int bit = buttonAt(mousePosition(event));
     const bool screen = screenAt(mousePosition(event));
     setCursor(bit || screen ? Qt::PointingHandCursor : Qt::ArrowCursor);
-    setToolTip(screen ? "Двойной щелчок — увеличить экран" : buttonName(bit));
+    setToolTip(screen ? studio::Localization::text("Двойной щелчок — увеличить экран") : buttonName(bit));
     if (m_mouseButton && bit != m_mouseButton) {
         const int previous = m_mouseButton | m_keyButtons;
         m_mouseButton = 0;
