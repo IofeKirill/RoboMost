@@ -1,5 +1,9 @@
 #include "../ui/KeyboardShortcuts.h"
+#if (defined(__APPLE__) || defined(__linux__)) && !defined(ROBOMOST_BUILD_UPDATE_TESTS)
+#include "../update/UnixClient.h"
+#else
 #include "../update/Client.h"
+#endif
 #include "NativeCheck.h"
 #include "ApplicationPaths.h"
 #include <QPainter>
@@ -1724,7 +1728,7 @@ QWidget *MainWindow::welcomePage() {
         dialog.exec();
     });
     actions->addWidget(changes, 0, Qt::AlignTop);
-#if defined(Q_OS_WIN) || defined(ROBOMOST_BUILD_UPDATE_TESTS)
+#if defined(Q_OS_WIN) || defined(Q_OS_LINUX) || defined(Q_OS_MACOS) || defined(ROBOMOST_BUILD_UPDATE_TESTS)
     if (auto *action = studio::updates::versionAction(this)) {
         auto *updates = new QPushButton(Localization::text("Проверить обновления"));
         updates->setObjectName("homeCheckUpdates");
@@ -3701,7 +3705,7 @@ void MainWindow::createMenus() {
     });
     help->addAction(tr("Сообщить об ошибке или предложить улучшение…"), this, &MainWindow::reportFeedback)
         ->setObjectName("reportFeedbackAction");
-#if defined(Q_OS_WIN) || defined(ROBOMOST_BUILD_UPDATE_TESTS)
+#if defined(Q_OS_WIN) || defined(Q_OS_LINUX) || defined(Q_OS_MACOS) || defined(ROBOMOST_BUILD_UPDATE_TESTS)
     studio::updates::addVersionAction(help, this);
 #endif
     help->addAction(studio::Localization::text("О программе"), this, [this] {

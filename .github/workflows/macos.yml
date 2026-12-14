@@ -53,6 +53,7 @@ jobs:
 
       - name: Load artwork and verify simulator inputs
         run: |
+          node tests/test_manual_update.cjs
           python3 scripts/restore-resources.py
           python3 -B tests/test_zmrobo_transport.py
           python3 -B tests/test_e6_c.py E6C.test_workers_execute_compiled_c E6C.test_workers_execute_compiled_cpp
@@ -101,14 +102,299 @@ jobs:
 
       - name: Encrypt the verified DMG for private delivery
         run: |
-          export OPENSSL="$(brew --prefix openssl@3)/bin/openssl"
+          for bin in /opt/homebrew/opt/openssl@3/bin/openssl /usr/local/opt/openssl@3/bin/openssl /usr/local/opt/openssl/bin/openssl /usr/local/opt/openssl@4/bin/openssl; do
+            if test -x "$bin"; then export OPENSSL="$bin"; break; fi
+          done
+          if test -z "${OPENSSL:-}"; then export OPENSSL="$(brew --prefix openssl@3)/bin/openssl"; fi
           bash scripts/ci/seal-macos.sh
 
-      - name: Upload encrypted DMG
+
+      - name: Prepare encrypted delivery
+        id: parts
+        run: |
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          import hashlib, os
+          src,=Path('sealed').glob('*.dmg.cms')
+          dest=Path('sealed-parts')
+          dest.mkdir()
+          with src.open('rb') as f:
+              n=0
+              while data:=f.read(48*1024*1024):
+                  print('SHA256',n,hashlib.sha256(data).hexdigest())
+                  (dest/f'{n}.cms.part').write_bytes(data)
+                  n+=1
+          assert 10<=n<=27
+          print('TOTAL',src.stat().st_size)
+          with open(os.environ['GITHUB_OUTPUT'],'a') as out: print('count='+str(n),file=out)
+          PYTHON
+
+      - name: Deliver encrypted part 0
+        if: steps.parts.outputs.count > 0
         uses: actions/upload-artifact@v4
         with:
-          name: RoboMost-1.0.0-macOS-${{ matrix.arch }}-encrypted
-          path: sealed/*.dmg.cms
+          name: RoboMost-${{ matrix.arch }}-M-0
+          path: sealed-parts/0.cms.part
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+      - name: Deliver encrypted part 1
+        if: steps.parts.outputs.count > 1
+        uses: actions/upload-artifact@v4
+        with:
+          name: RoboMost-${{ matrix.arch }}-M-1
+          path: sealed-parts/1.cms.part
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+      - name: Deliver encrypted part 2
+        if: steps.parts.outputs.count > 2
+        uses: actions/upload-artifact@v4
+        with:
+          name: RoboMost-${{ matrix.arch }}-M-2
+          path: sealed-parts/2.cms.part
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+      - name: Deliver encrypted part 3
+        if: steps.parts.outputs.count > 3
+        uses: actions/upload-artifact@v4
+        with:
+          name: RoboMost-${{ matrix.arch }}-M-3
+          path: sealed-parts/3.cms.part
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+      - name: Deliver encrypted part 4
+        if: steps.parts.outputs.count > 4
+        uses: actions/upload-artifact@v4
+        with:
+          name: RoboMost-${{ matrix.arch }}-M-4
+          path: sealed-parts/4.cms.part
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+      - name: Deliver encrypted part 5
+        if: steps.parts.outputs.count > 5
+        uses: actions/upload-artifact@v4
+        with:
+          name: RoboMost-${{ matrix.arch }}-M-5
+          path: sealed-parts/5.cms.part
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+      - name: Deliver encrypted part 6
+        if: steps.parts.outputs.count > 6
+        uses: actions/upload-artifact@v4
+        with:
+          name: RoboMost-${{ matrix.arch }}-M-6
+          path: sealed-parts/6.cms.part
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+      - name: Deliver encrypted part 7
+        if: steps.parts.outputs.count > 7
+        uses: actions/upload-artifact@v4
+        with:
+          name: RoboMost-${{ matrix.arch }}-M-7
+          path: sealed-parts/7.cms.part
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+      - name: Deliver encrypted part 8
+        if: steps.parts.outputs.count > 8
+        uses: actions/upload-artifact@v4
+        with:
+          name: RoboMost-${{ matrix.arch }}-M-8
+          path: sealed-parts/8.cms.part
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+      - name: Deliver encrypted part 9
+        if: steps.parts.outputs.count > 9
+        uses: actions/upload-artifact@v4
+        with:
+          name: RoboMost-${{ matrix.arch }}-M-9
+          path: sealed-parts/9.cms.part
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+      - name: Deliver encrypted part 10
+        if: steps.parts.outputs.count > 10
+        uses: actions/upload-artifact@v4
+        with:
+          name: RoboMost-${{ matrix.arch }}-M-10
+          path: sealed-parts/10.cms.part
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+      - name: Deliver encrypted part 11
+        if: steps.parts.outputs.count > 11
+        uses: actions/upload-artifact@v4
+        with:
+          name: RoboMost-${{ matrix.arch }}-M-11
+          path: sealed-parts/11.cms.part
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+      - name: Deliver encrypted part 12
+        if: steps.parts.outputs.count > 12
+        uses: actions/upload-artifact@v4
+        with:
+          name: RoboMost-${{ matrix.arch }}-M-12
+          path: sealed-parts/12.cms.part
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+      - name: Deliver encrypted part 13
+        if: steps.parts.outputs.count > 13
+        uses: actions/upload-artifact@v4
+        with:
+          name: RoboMost-${{ matrix.arch }}-M-13
+          path: sealed-parts/13.cms.part
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+      - name: Deliver encrypted part 14
+        if: steps.parts.outputs.count > 14
+        uses: actions/upload-artifact@v4
+        with:
+          name: RoboMost-${{ matrix.arch }}-M-14
+          path: sealed-parts/14.cms.part
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+      - name: Deliver encrypted part 15
+        if: steps.parts.outputs.count > 15
+        uses: actions/upload-artifact@v4
+        with:
+          name: RoboMost-${{ matrix.arch }}-M-15
+          path: sealed-parts/15.cms.part
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+      - name: Deliver encrypted part 16
+        if: steps.parts.outputs.count > 16
+        uses: actions/upload-artifact@v4
+        with:
+          name: RoboMost-${{ matrix.arch }}-M-16
+          path: sealed-parts/16.cms.part
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+      - name: Deliver encrypted part 17
+        if: steps.parts.outputs.count > 17
+        uses: actions/upload-artifact@v4
+        with:
+          name: RoboMost-${{ matrix.arch }}-M-17
+          path: sealed-parts/17.cms.part
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+      - name: Deliver encrypted part 18
+        if: steps.parts.outputs.count > 18
+        uses: actions/upload-artifact@v4
+        with:
+          name: RoboMost-${{ matrix.arch }}-M-18
+          path: sealed-parts/18.cms.part
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+      - name: Deliver encrypted part 19
+        if: steps.parts.outputs.count > 19
+        uses: actions/upload-artifact@v4
+        with:
+          name: RoboMost-${{ matrix.arch }}-M-19
+          path: sealed-parts/19.cms.part
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+      - name: Deliver encrypted part 20
+        if: steps.parts.outputs.count > 20
+        uses: actions/upload-artifact@v4
+        with:
+          name: RoboMost-${{ matrix.arch }}-M-20
+          path: sealed-parts/20.cms.part
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+      - name: Deliver encrypted part 21
+        if: steps.parts.outputs.count > 21
+        uses: actions/upload-artifact@v4
+        with:
+          name: RoboMost-${{ matrix.arch }}-M-21
+          path: sealed-parts/21.cms.part
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+      - name: Deliver encrypted part 22
+        if: steps.parts.outputs.count > 22
+        uses: actions/upload-artifact@v4
+        with:
+          name: RoboMost-${{ matrix.arch }}-M-22
+          path: sealed-parts/22.cms.part
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+      - name: Deliver encrypted part 23
+        if: steps.parts.outputs.count > 23
+        uses: actions/upload-artifact@v4
+        with:
+          name: RoboMost-${{ matrix.arch }}-M-23
+          path: sealed-parts/23.cms.part
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+      - name: Deliver encrypted part 24
+        if: steps.parts.outputs.count > 24
+        uses: actions/upload-artifact@v4
+        with:
+          name: RoboMost-${{ matrix.arch }}-M-24
+          path: sealed-parts/24.cms.part
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+      - name: Deliver encrypted part 25
+        if: steps.parts.outputs.count > 25
+        uses: actions/upload-artifact@v4
+        with:
+          name: RoboMost-${{ matrix.arch }}-M-25
+          path: sealed-parts/25.cms.part
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+      - name: Deliver encrypted part 26
+        if: steps.parts.outputs.count > 26
+        uses: actions/upload-artifact@v4
+        with:
+          name: RoboMost-${{ matrix.arch }}-M-26
+          path: sealed-parts/26.cms.part
           if-no-files-found: error
           retention-days: 1
           compression-level: 0
