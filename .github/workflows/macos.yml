@@ -1,8 +1,8 @@
-name: RoboMost 1.0.0 macOS (encrypted)
+name: RoboMost 1.0.0 macOS Intel (encrypted)
 
 on:
   push:
-    branches: [build/1.0.0-macos]
+    branches: [build/1.0.0-macos-intel]
   workflow_dispatch:
 
 permissions:
@@ -21,8 +21,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - arch: arm64
-            runner: macos-15
           - arch: x86_64
             runner: macos-15-intel
     env:
@@ -89,19 +87,15 @@ jobs:
           path: .ccache
           key: ${{ steps.compile-cache.outputs.cache-primary-key }}
 
-      - name: Enable the Arduino AVR and EV3 toolchains on Apple Silicon
-        if: matrix.arch == 'arm64'
-        run: |
-          if ! /usr/bin/arch -x86_64 /usr/bin/true; then
-            sudo /usr/sbin/softwareupdate --install-rosetta --agree-to-license
-          fi
-
       - name: Create and verify the DMG
         run: bash scripts/ci/package-macos-ci.sh
 
       - name: Encrypt the verified DMG for private delivery
         run: |
-          export OPENSSL="$(brew --prefix openssl@3)/bin/openssl"
+          for bin in /usr/local/opt/openssl@3/bin/openssl /usr/local/opt/openssl/bin/openssl /usr/local/opt/openssl@4/bin/openssl; do
+            if test -x "$bin"; then export OPENSSL="$bin"; break; fi
+          done
+          test -n "$OPENSSL"
           bash scripts/ci/seal-macos.sh
 
       - name: Upload encrypted DMG

@@ -54,6 +54,7 @@ printf 'Qt %s sources: https://download.qt.io/archive/qt/6.8/%s/submodules/\n' \
     "$QT_VERSION" "$QT_VERSION" > "$qt_licenses/SOURCES.txt"
 
 python3 scripts/ci/prepare-macos-arduino.py --arch "$TARGET_ARCH" --target "$dependencies/arduino-sdk" --check-compile
+echo "Preparing NXT with a pinned ARM cross compiler"
 bash scripts/ci/build-macos-nxt.sh "$dependencies/toolchains"
 bash scripts/ci/build-macos-desktop.sh "$dependencies/toolchains"
 bash scripts/ci/stage-macos-ev3.sh "$dependencies/toolchains"

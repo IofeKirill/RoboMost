@@ -93,7 +93,17 @@ download "https://deb.debian.org/debian/pool/main/libn/libnxt/$libnxt_archive" \
     8a3e7aea0ffe1ae2ca3b9bfd0dd31fe7d2c19623fca0f20a27df62344bd11598 "$work/$libnxt_archive"
 tar -xJf "$work/$libnxt_archive" -C "$work"
 if ! command -v arm-none-eabi-gcc >/dev/null; then
-    HOMEBREW_NO_AUTO_UPDATE=1 brew install arm-none-eabi-gcc
+    if [[ "$host_arch" == x86_64 ]]; then
+        # Only used to build libnxt's target helper. The cross compiler is not bundled.
+        download "https://github.com/xpack-dev-tools/arm-none-eabi-gcc-xpack/releases/download/v15.2.1-1.1/xpack-arm-none-eabi-gcc-15.2.1-1.1-darwin-x64.tar.gz" \
+            5be906a5194c3173e145a58048e5607ffff947773237802b93e55e23c415f1b6 "$work/gcc.tar.gz"
+        mkdir "$work/gcc"
+        tar -xzf "$work/gcc.tar.gz" -C "$work/gcc" --strip-components=1
+        export PATH="$work/gcc/bin:$PATH"
+        arm-none-eabi-gcc -dumpmachine | grep -x arm-none-eabi
+    else
+        HOMEBREW_NO_AUTO_UPDATE=1 brew install arm-none-eabi-gcc
+    fi
 fi
 (
     cd "$work/libnxt-0.5.2"
