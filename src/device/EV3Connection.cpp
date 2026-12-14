@@ -743,7 +743,8 @@ QByteArray EV3Connection::readPacket(const QDeadlineTimer &deadline) {
         FD_ZERO(&fds);
         FD_SET(native_->handle, &fds);
         const auto waitMs = std::clamp<qint64>(deadline.remainingTime(), 1, 100);
-        timeval tv{0, long(waitMs * 1000)};
+        timeval tv{};
+        tv.tv_usec = static_cast<decltype(tv.tv_usec)>(waitMs * 1000);
         int ready = select(native_->handle + 1, &fds, nullptr, nullptr, &tv);
         if (ready < 0 && errno != EINTR) {
             fail(QStringLiteral("Ошибка ожидания EV3: ") + QString::fromLocal8Bit(strerror(errno)));

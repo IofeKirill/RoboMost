@@ -57,10 +57,12 @@ jobs:
           python3 -B tests/test_zmrobo_transport.py
           python3 -B tests/test_e6_c.py E6C.test_workers_execute_compiled_c E6C.test_workers_execute_compiled_cpp
 
-      - name: Install ccache
-        run: command -v ccache || brew install ccache
+      - name: Detect compiler cache
+        run: |
+          echo "CACHE_TOOL=$(command -v ccache || true)" >> "$GITHUB_ENV"
 
       - name: Restore C++ compilation cache
+        if: env.CACHE_TOOL != ''
         id: compile-cache
         uses: actions/cache/restore@v4
         with:
@@ -73,15 +75,15 @@ jobs:
           test "$(uname -m)" = "$TARGET_ARCH"
           cmake -S . -B build-macos -G Ninja \
             -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR" \
-            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -DCMAKE_C_COMPILER_LAUNCHER="$CACHE_TOOL" -DCMAKE_CXX_COMPILER_LAUNCHER="$CACHE_TOOL" \
             -DBUILD_TESTING=OFF \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_OSX_ARCHITECTURES="$TARGET_ARCH" \
             -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0
-          cmake --build build-macos --parallel 2 --target EV3Studio
+          cmake --build build-macos --parallel 3 --target EV3Studio -- -k 0
 
       - name: Save C++ compilation cache
-        if: steps.compile-cache.outputs.cache-hit != 'true'
+        if: always() && env.CACHE_TOOL != '' && steps.compile-cache.outputs.cache-primary-key != '' && steps.compile-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
           path: .ccache
