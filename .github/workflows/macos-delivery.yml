@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   transfer:
-    name: Verify and split encrypted arm64 image
+    name: Verify and split encrypted x64 image
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -16,16 +16,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh api repos/IofeKirill/RoboMost/actions/artifacts/16818170018/zip > encrypted.zip
-          echo '3d7bfa723499458310e6ea8126d23da07a542882018a8ff9b2a727dae2b44659  encrypted.zip' | sha256sum --check
+          gh api repos/IofeKirill/RoboMost/actions/artifacts/16818324220/zip > encrypted.zip
+          echo '8ffd50effb9a3cf422993e2b2a1439af7f56ba5f7210e2058070daf2f6551875  encrypted.zip' | sha256sum --check
           mkdir parts
           python3 - <<'PY'
           import hashlib, zipfile
           with zipfile.ZipFile("encrypted.zip") as z:
-              assert len(z.namelist()) == 1 and z.namelist()[0].split("/")[-1] == "RoboMost-1.0.0-macOS-arm64.dmg.cms"
+              assert len(z.namelist()) == 1 and z.namelist()[0].split("/")[-1] == "RoboMost-1.0.0-macOS-x64.dmg.cms"
               print("TOTAL",z.infolist()[0].file_size)
               with z.open(z.namelist()[0]) as data:
-                  for index, (offset, size) in enumerate([[67108864,50331648],[117440512,50331648],[167772160,50331648],[218103808,50331648],[268435456,50331648],[318767104,50331648],[369098752,50331648],[419430400,50331648],[469762048,50331648],[520093696,50331648],[570425344,50331648],[620756992,50331648],[671088640,50331648],[721420288,50331648],[771751936,50331648],[822083584,50331648],[872415232,50331648],[922746880,50331648],[973078528,50331648],[1023410176,50331648],[1073741824,50331648],[1124073472,31614225]]):
+                  for index, offset in enumerate(range(0,z.infolist()[0].file_size,50331648)):
+                      size=min(50331648,z.infolist()[0].file_size-offset)
                       data.seek(offset)
                       chunk = data.read(size)
                       assert len(chunk)==size
@@ -36,7 +37,7 @@ jobs:
       - name: Retain encrypted part 0
         uses: actions/upload-artifact@v4
         with:
-          name: RoboMost-arm64-B-0
+          name: RoboMost-x64-I-0
           path: parts/0.cms.part
           if-no-files-found: error
           retention-days: 1
@@ -44,7 +45,7 @@ jobs:
       - name: Retain encrypted part 1
         uses: actions/upload-artifact@v4
         with:
-          name: RoboMost-arm64-B-1
+          name: RoboMost-x64-I-1
           path: parts/1.cms.part
           if-no-files-found: error
           retention-days: 1
@@ -52,7 +53,7 @@ jobs:
       - name: Retain encrypted part 2
         uses: actions/upload-artifact@v4
         with:
-          name: RoboMost-arm64-B-2
+          name: RoboMost-x64-I-2
           path: parts/2.cms.part
           if-no-files-found: error
           retention-days: 1
@@ -60,7 +61,7 @@ jobs:
       - name: Retain encrypted part 3
         uses: actions/upload-artifact@v4
         with:
-          name: RoboMost-arm64-B-3
+          name: RoboMost-x64-I-3
           path: parts/3.cms.part
           if-no-files-found: error
           retention-days: 1
@@ -68,7 +69,7 @@ jobs:
       - name: Retain encrypted part 4
         uses: actions/upload-artifact@v4
         with:
-          name: RoboMost-arm64-B-4
+          name: RoboMost-x64-I-4
           path: parts/4.cms.part
           if-no-files-found: error
           retention-days: 1
@@ -76,7 +77,7 @@ jobs:
       - name: Retain encrypted part 5
         uses: actions/upload-artifact@v4
         with:
-          name: RoboMost-arm64-B-5
+          name: RoboMost-x64-I-5
           path: parts/5.cms.part
           if-no-files-found: error
           retention-days: 1
@@ -84,7 +85,7 @@ jobs:
       - name: Retain encrypted part 6
         uses: actions/upload-artifact@v4
         with:
-          name: RoboMost-arm64-B-6
+          name: RoboMost-x64-I-6
           path: parts/6.cms.part
           if-no-files-found: error
           retention-days: 1
@@ -92,7 +93,7 @@ jobs:
       - name: Retain encrypted part 7
         uses: actions/upload-artifact@v4
         with:
-          name: RoboMost-arm64-B-7
+          name: RoboMost-x64-I-7
           path: parts/7.cms.part
           if-no-files-found: error
           retention-days: 1
@@ -100,7 +101,7 @@ jobs:
       - name: Retain encrypted part 8
         uses: actions/upload-artifact@v4
         with:
-          name: RoboMost-arm64-B-8
+          name: RoboMost-x64-I-8
           path: parts/8.cms.part
           if-no-files-found: error
           retention-days: 1
@@ -108,7 +109,7 @@ jobs:
       - name: Retain encrypted part 9
         uses: actions/upload-artifact@v4
         with:
-          name: RoboMost-arm64-B-9
+          name: RoboMost-x64-I-9
           path: parts/9.cms.part
           if-no-files-found: error
           retention-days: 1
@@ -116,7 +117,7 @@ jobs:
       - name: Retain encrypted part 10
         uses: actions/upload-artifact@v4
         with:
-          name: RoboMost-arm64-B-10
+          name: RoboMost-x64-I-10
           path: parts/10.cms.part
           if-no-files-found: error
           retention-days: 1
@@ -124,7 +125,7 @@ jobs:
       - name: Retain encrypted part 11
         uses: actions/upload-artifact@v4
         with:
-          name: RoboMost-arm64-B-11
+          name: RoboMost-x64-I-11
           path: parts/11.cms.part
           if-no-files-found: error
           retention-days: 1
@@ -132,7 +133,7 @@ jobs:
       - name: Retain encrypted part 12
         uses: actions/upload-artifact@v4
         with:
-          name: RoboMost-arm64-B-12
+          name: RoboMost-x64-I-12
           path: parts/12.cms.part
           if-no-files-found: error
           retention-days: 1
@@ -140,7 +141,7 @@ jobs:
       - name: Retain encrypted part 13
         uses: actions/upload-artifact@v4
         with:
-          name: RoboMost-arm64-B-13
+          name: RoboMost-x64-I-13
           path: parts/13.cms.part
           if-no-files-found: error
           retention-days: 1
@@ -148,7 +149,7 @@ jobs:
       - name: Retain encrypted part 14
         uses: actions/upload-artifact@v4
         with:
-          name: RoboMost-arm64-B-14
+          name: RoboMost-x64-I-14
           path: parts/14.cms.part
           if-no-files-found: error
           retention-days: 1
@@ -156,7 +157,7 @@ jobs:
       - name: Retain encrypted part 15
         uses: actions/upload-artifact@v4
         with:
-          name: RoboMost-arm64-B-15
+          name: RoboMost-x64-I-15
           path: parts/15.cms.part
           if-no-files-found: error
           retention-days: 1
@@ -164,7 +165,7 @@ jobs:
       - name: Retain encrypted part 16
         uses: actions/upload-artifact@v4
         with:
-          name: RoboMost-arm64-B-16
+          name: RoboMost-x64-I-16
           path: parts/16.cms.part
           if-no-files-found: error
           retention-days: 1
@@ -172,7 +173,7 @@ jobs:
       - name: Retain encrypted part 17
         uses: actions/upload-artifact@v4
         with:
-          name: RoboMost-arm64-B-17
+          name: RoboMost-x64-I-17
           path: parts/17.cms.part
           if-no-files-found: error
           retention-days: 1
@@ -180,7 +181,7 @@ jobs:
       - name: Retain encrypted part 18
         uses: actions/upload-artifact@v4
         with:
-          name: RoboMost-arm64-B-18
+          name: RoboMost-x64-I-18
           path: parts/18.cms.part
           if-no-files-found: error
           retention-days: 1
@@ -188,7 +189,7 @@ jobs:
       - name: Retain encrypted part 19
         uses: actions/upload-artifact@v4
         with:
-          name: RoboMost-arm64-B-19
+          name: RoboMost-x64-I-19
           path: parts/19.cms.part
           if-no-files-found: error
           retention-days: 1
@@ -196,7 +197,7 @@ jobs:
       - name: Retain encrypted part 20
         uses: actions/upload-artifact@v4
         with:
-          name: RoboMost-arm64-B-20
+          name: RoboMost-x64-I-20
           path: parts/20.cms.part
           if-no-files-found: error
           retention-days: 1
@@ -204,7 +205,7 @@ jobs:
       - name: Retain encrypted part 21
         uses: actions/upload-artifact@v4
         with:
-          name: RoboMost-arm64-B-21
+          name: RoboMost-x64-I-21
           path: parts/21.cms.part
           if-no-files-found: error
           retention-days: 1
