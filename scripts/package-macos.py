@@ -129,6 +129,7 @@ def stage(args, application, arch):
     for directory in ("resources", "runtime", "docs", "licenses", "third_party/simavr"):
         shutil.copytree(SOURCE / directory, resources / directory, ignore=shared_assets)
     copy_file(SOURCE / "THIRD_PARTY_NOTICES.md", resources / "THIRD_PARTY_NOTICES.md")
+    copy_file(SOURCE / "RoboMost-LICENSE.txt", resources / "RoboMost-LICENSE.txt")
     shutil.copytree(args.qt_licenses, resources / "licenses/qt")
     copy_file(args.node / "LICENSE", resources / "licenses/node/LICENSE.txt")
     copy_file(args.node / "bin/node", contents / "Helpers/node")
@@ -157,6 +158,16 @@ def stage(args, application, arch):
     minimum = max(version_minimum(binary, arch) for binary in executables)
     with (contents / "Info.plist").open("rb") as stream:
         info = plistlib.load(stream)
+    iconset = application.parent.parent / "RoboMost.iconset"
+    iconset.mkdir()
+    for points in (16, 32, 128, 256, 512):
+        for factor in (1, 2):
+            pixels = str(points * factor)
+            suffix = "@2x" if factor == 2 else ""
+            out = iconset / f"icon_{points}x{points}{suffix}.png"
+            command("sips", "-z", pixels, pixels, SOURCE / "resources/icons/robomost.png", "--out", out)
+    command("iconutil", "-c", "icns", iconset, "-o", resources / "RoboMost.icns")
+    info["CFBundleIconFile"] = "RoboMost.icns"
     if info["CFBundleExecutable"] != main.name:
         raise ValueError("Unexpected CMake application bundle")
     info["LSMinimumSystemVersion"] = ".".join(map(str, minimum))
@@ -206,8 +217,10 @@ def sign_and_verify(args, application, binaries, manifest, work):
     result = command(main, "--version", env=env)
     with (application / "Contents/Info.plist").open("rb") as stream:
         version = plistlib.load(stream)["CFBundleShortVersionString"]
-    if f"RoboMostAlpha {version}-alpha" != result:
-        raise ValueError("The macOS app must use the same alpha build as the published installer")
+    if f"RoboMost {version}" != result:
+        raise ValueError(f"Expected RoboMost {version}, got {result!r}")
+    command(main, "--check-installation", env=env)
+    print(f"Verified {result}, {platform.machine()}", flush=True)
     command(node, "--version")
     packages = resources / "runtime/zmrobo/python/site-packages"
     command(python, "-I", "-B", "-c",

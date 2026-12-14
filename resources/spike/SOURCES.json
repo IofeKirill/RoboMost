@@ -1,10 +1,28 @@
 {
   "api": "LEGO SPIKE Python 3",
   "sources": [
+    "https://spike.legoeducation.com/prime/help/lls-help-python",
+    "https://tuftsceeo.github.io/SPIKEPythonDocs/SPIKE3.html",
+    "https://jvolkening.github.io/lego-spike-python-v3-docs/",
     "https://education.lego.com/en-us/lessons/get-moving-with-motors/making-moves-with-motors/",
     "https://education.lego.com/en-us/lessons/spike-python-u3-sensor-control/spike-python-u3l3/",
     "https://lego.github.io/spike-prime-docs/enums.html",
     "https://lego.github.io/spike-prime-docs/messages.html"
   ],
-  "notes": "Descriptions are original Russian paraphrases. The simulator uses the official module names, ports and asynchronous program form."
+  "notes": "Descriptions are original Russian paraphrases. The simulator uses the official module names, ports and asynchronous program form.",
+  "pybricks": {
+    "api": "Pybricks for SPIKE Prime and SPIKE Essential",
+    "validatedFirmwareSource": "v3.6.1",
+    "sources": [
+      "https://github.com/pybricks/pybricks-micropython/tree/v3.6.1/pybricks",
+      "https://docs.pybricks.com/en/v3.6.1/hubs/primehub.html",
+      "https://docs.pybricks.com/en/v3.6.1/hubs/essentialhub.html",
+      "https://docs.pybricks.com/en/v3.6.1/robotics.html",
+      "https://docs.pybricks.com/en/v3.6.1/pupdevices/",
+      "https://docs.pybricks.com/en/v3.6.1/parameters/",
+      "https://docs.pybricks.com/en/v3.6.1/tools/",
+      "https://docs.pybricks.com/en/stable/"
+    ],
+    "notes": "Generated synchronous calls use the documented Pybricks API. DriveBase.arc and reset with explicit distance and angle require Pybricks 3.6 or newer. An explicit Motor setup block before the first use of the port selects the positive direction for its physical mounting."
+  }
 }

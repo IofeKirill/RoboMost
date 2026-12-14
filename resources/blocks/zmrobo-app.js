@@ -18,6 +18,11 @@ const layout=RoboLayout(workspace,Blockly,null);
 let navigation=null, editingProcedure=null, loading=false, loadError=false, timer, lastResult={code:'',errors:[],warnings:[]}, robot={}, metadata={};
 let initialized=!bridge.embedded, busy=false, revision='0';
 let controller='E6'; const actionButtons=['compile','upload'];
+const e6Preview=RoboMostE6CodeLanguage($('e6CodeLanguage'),$('code'),message=>bridge.send(message),language=>{
+    metadata.codeLanguage=language;
+    publish();
+});
+$('uploadLanguage').onclick=()=>bridge.send({type:'e6-upload-menu',revision});
 $('controller').disabled=bridge.embedded;
 if(!scene3D) $('controller').title=bridge.embedded?'Контроллер выбранного робота настраивается рядом с 2D-моделью':'';
 const status=(text,error=false)=>{$('status').textContent=text;$('status').classList.toggle('error',error);};
@@ -32,7 +37,12 @@ function diagnosticText(value){return typeof value==='string'?value:value?.messa
 function render(){
     try{lastResult=compile();}
     catch(error){lastResult={code:'',errors:[{message:error.message,blockId:error.blockId}],warnings:[]};}
-    RoboPythonHighlight.render($('code'),lastResult.code);
+    const e6 = bridge.embedded && ['E6','M6','E7'].includes(controller);
+    $('plainLanguage').hidden = e6;
+    $('uploadLanguage').hidden = !e6 || scene3D;
+    if (!e6Preview.display(lastResult.code, revision, e6, !$('codePane').hidden, !!lastResult.errors.length))
+        RoboPythonHighlight.render($('code'),lastResult.code);
+    $('toggleCode').textContent = e6Preview.language() === 'cpp' ? 'C++' : e6Preview.language() === 'c' ? 'C' : 'Python';
     const errors=lastResult.errors.map(diagnosticText),warnings=lastResult.warnings.map(diagnosticText);
     $('compatibility').textContent=[...errors,...warnings].join('\n');
     $('compatibility').classList.toggle('error',!!errors.length);
@@ -64,7 +74,7 @@ function load(p,initial=false){
     const previous=project(),saved=metadata;
     clearTimeout(timer); loading=true;Blockly.Events.disable();
     try{
-        workspace.clear();metadata={...p};delete metadata.workspace;
+        workspace.clear();metadata={...p};delete metadata.workspace;e6Preview.select(p.codeLanguage);
         controller=p.controller;$('controller').value=controller;
         workspace.updateToolbox(RoboBlocks.toolbox(controller));
         RoboBlocks.loadXml(Blockly.Xml.textToDom(p.workspace.xml),workspace);
@@ -174,7 +184,7 @@ function action(kind){
 for(const kind of ['new','open','save','saveAs','compile','upload','stop','connect'])$(kind).onclick=()=>action(kind);
 $('simulate').onclick=()=>action('open2d');$('export').onclick=()=>action('exportPython');
 $('copyCode').onclick=()=>{
-    if(bridge.embedded){publish();bridge.send({type:'copy-code'});status('Код скопирован');}
+    if(bridge.embedded){publish();bridge.send({type:'copy-code',language:e6Preview.language()});status('Код скопирован');}
     else if(navigator.clipboard)navigator.clipboard.writeText(lastResult.code).then(()=>status('Код скопирован')).catch(()=>status('Выдели и скопируй текст Python.'));
 };
 document.addEventListener('keydown',event=>{
@@ -212,6 +222,7 @@ function incoming(message){
             requestAnimationFrame(()=>{layout.apply();workspace.startDragMetrics=workspace.getMetrics();workspace.scroll(0,0);navigation.update();});
         }
         else if(message.type==='action')action(message.action);
+        else if(message.type==='e6-preview')e6Preview.receive(message);
         else if(message.type==='flush'){
             clearTimeout(timer);workspace.cancelCurrentGesture?.();publish('state',{requestId:String(message.requestId)});
         }else if(message.type==='connection'){

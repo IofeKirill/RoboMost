@@ -185,7 +185,11 @@
                             ctx.globals.add(target);
                         return p + target + (n.type === 'set' ? ' = ' : ' += ') + expr(n.value, ctx) + '\n';
                     }
-                    case 'command': return p + call(n, ctx) + '\n';
+                    case 'command': {
+                        const code = call(n, ctx);
+                        const wait = program.controller === 'E7' && commands.get(n.id).e7ButtonWait;
+                        return wait ? p + 'while ' + wait + ':\n' + p + '    rcu.SetWaitForTime(0.01)\n' : p + code + '\n';
+                    }
                     case 'procedure': return p + expr(n, ctx) + '\n';
                     case 'print': return p + 'print(' + expr(n.value, ctx) + ')\n';
                     case 'if': return p + 'if ' + expr(n.condition, ctx) + ':\n' + body(n.then, depth + 1, ctx) + (n.else !== undefined ? p + 'else:\n' + body(n.else, depth + 1, ctx) : '');
@@ -278,7 +282,8 @@
         const source = [...imports].sort().map(n => 'import ' + n + '\n').join('') + '\n' + (assignments ? assignments + '\n' : '') + (helpers.has('index') ? 'def _zm_index(value):\n    value = int(value)\n    if value < 1:\n        raise IndexError("Нумерация элементов начинается с 1")\n    return value - 1\n\n' : '') + range + helperSource + init + '\n' + definitions + main;
         const unsupported = [...used].filter(id => {
             const command = commands.get(id);
-            return !command?.sim && !(scene3D && command?.sim3d);
+            return !command?.sim && !(scene3D && command?.sim3d) &&
+                !(program.controller === 'E7' && command?.e7ButtonWait);
         });
         return { source: source.trim() + '\n', commands: [...used], unsupported, raw: JSON.stringify(program).includes('"type":"raw"') };
     }

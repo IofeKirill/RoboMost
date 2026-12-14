@@ -766,7 +766,11 @@
         "M3",
         "M4"
       ],
-      "output": null
+      "output": null,
+      "controllers": [
+        "E6",
+        "M6"
+      ]
     },
     {
       "separator": true,
@@ -1084,7 +1088,11 @@
         "V",
         "B"
       ],
-      "output": null
+      "output": null,
+      "controllers": [
+        "E6",
+        "M6"
+      ]
     },
     {
       "id": "rc_uart_receive",
@@ -1123,7 +1131,11 @@
       "order": [
         "B"
       ],
-      "output": "number"
+      "output": "number",
+      "controllers": [
+        "E6",
+        "M6"
+      ]
     },
     {
       "id": "rc_battery",
@@ -2222,7 +2234,11 @@
         "F",
         "T"
       ],
-      "output": null
+      "output": null,
+      "controllers": [
+        "E6",
+        "M6"
+      ]
     },
     {
       "id": "rc_tone_hz",
@@ -2245,7 +2261,11 @@
         "F",
         "T"
       ],
-      "output": null
+      "output": null,
+      "controllers": [
+        "E6",
+        "M6"
+      ]
     },
     {
       "id": "rc_tone_preset",
@@ -2386,7 +2406,11 @@
         },
         "F"
       ],
-      "output": null
+      "output": null,
+      "controllers": [
+        "E6",
+        "M6"
+      ]
     },
     {
       "id": "rc_mp3_timed",
@@ -2415,7 +2439,11 @@
         "F",
         "T"
       ],
-      "output": null
+      "output": null,
+      "controllers": [
+        "E6",
+        "M6"
+      ]
     },
     {
       "id": "rc_mp3",
@@ -2438,7 +2466,11 @@
         "DIR",
         "F"
       ],
-      "output": null
+      "output": null,
+      "controllers": [
+        "E6",
+        "M6"
+      ]
     },
     {
       "id": "rc_mp3_stop",
@@ -4016,15 +4048,31 @@
           "kind": "dropdown",
           "options": [
             [
-              "стандартный",
+              "0 · до 1200 мм",
+              0
+            ],
+            [
+              "1 · до 2000 мм",
               1
             ],
             [
-              "большая дальность",
+              "2 · старый режим симулятора",
               2
             ]
           ],
-          "value": 1
+          "value": 0,
+          "controllerOptions": {
+            "M6": [
+              [
+                "1 · до 2000 мм",
+                1
+              ],
+              [
+                "2 · до 4000 мм",
+                2
+              ]
+            ]
+          }
         }
       ],
       "call": "sensor.GetLaserDist",
@@ -4032,7 +4080,11 @@
         "P",
         "MODE"
       ],
-      "output": "number"
+      "output": "number",
+      "controllers": [
+        "E6",
+        "M6"
+      ]
     },
     {
       "id": "rc_ir",
@@ -4753,7 +4805,7 @@
       ],
       "call": "sensor.GetScanCamera",
       "order": [],
-      "output": "number"
+      "output": "string"
     },
     {
       "separator": true,
@@ -9770,6 +9822,660 @@
         "T"
       ],
       "output": "string"
+    },
+    {
+      "id": "rc_uart_send_e7",
+      "group": "rcu",
+      "text": "Отправить {V} по UART {P} со скоростью {B} бод",
+      "args": [
+        {
+          "name": "P",
+          "kind": "dropdown",
+          "value": 7,
+          "options": [
+            [
+              "P7",
+              7
+            ],
+            [
+              "P8",
+              8
+            ]
+          ]
+        },
+        {
+          "name": "V",
+          "kind": "number",
+          "value": 255
+        },
+        {
+          "name": "B",
+          "kind": "dropdown",
+          "value": 9600,
+          "options": [
+            [
+              "9600",
+              9600
+            ],
+            [
+              "14400",
+              14400
+            ],
+            [
+              "19200",
+              19200
+            ],
+            [
+              "38400",
+              38400
+            ],
+            [
+              "57600",
+              57600
+            ],
+            [
+              "76800",
+              76800
+            ],
+            [
+              "115200",
+              115200
+            ],
+            [
+              "128000",
+              128000
+            ],
+            [
+              "256000",
+              256000
+            ],
+            [
+              "512000",
+              512000
+            ],
+            [
+              "921600",
+              921600
+            ]
+          ]
+        }
+      ],
+      "call": "rcu.SetUartDataE7",
+      "order": [
+        "P",
+        "V",
+        "B"
+      ],
+      "output": null,
+      "controllers": [
+        "E7"
+      ]
+    },
+    {
+      "id": "rc_uart_receive_e7",
+      "group": "rcu",
+      "text": "Получить данные по UART {P} со скоростью {B} бод",
+      "args": [
+        {
+          "name": "P",
+          "kind": "dropdown",
+          "value": 7,
+          "options": [
+            [
+              "P7",
+              7
+            ],
+            [
+              "P8",
+              8
+            ]
+          ]
+        },
+        {
+          "name": "B",
+          "kind": "dropdown",
+          "value": 9600,
+          "options": [
+            [
+              "9600",
+              9600
+            ],
+            [
+              "14400",
+              14400
+            ],
+            [
+              "19200",
+              19200
+            ],
+            [
+              "38400",
+              38400
+            ],
+            [
+              "57600",
+              57600
+            ],
+            [
+              "76800",
+              76800
+            ],
+            [
+              "115200",
+              115200
+            ],
+            [
+              "128000",
+              128000
+            ],
+            [
+              "256000",
+              256000
+            ],
+            [
+              "512000",
+              512000
+            ],
+            [
+              "921600",
+              921600
+            ]
+          ]
+        }
+      ],
+      "call": "rcu.GetUartDataE7",
+      "order": [
+        "P",
+        "B"
+      ],
+      "output": "number",
+      "controllers": [
+        "E7"
+      ]
+    },
+    {
+      "id": "rc_motor_power_limits_e7",
+      "group": "drive",
+      "text": "Предел мощности M1 {M1} M2 {M2} M3 {M3} M4 {M4} M5 {M5} M6 {M6} M7 {M7} M8 {M8}",
+      "args": [
+        {
+          "name": "M1",
+          "kind": "number",
+          "value": 100
+        },
+        {
+          "name": "M2",
+          "kind": "number",
+          "value": 100
+        },
+        {
+          "name": "M3",
+          "kind": "number",
+          "value": 100
+        },
+        {
+          "name": "M4",
+          "kind": "number",
+          "value": 100
+        },
+        {
+          "name": "M5",
+          "kind": "number",
+          "value": 100
+        },
+        {
+          "name": "M6",
+          "kind": "number",
+          "value": 100
+        },
+        {
+          "name": "M7",
+          "kind": "number",
+          "value": 100
+        },
+        {
+          "name": "M8",
+          "kind": "number",
+          "value": 100
+        }
+      ],
+      "call": "move.SetMotorPowerE7",
+      "order": [
+        "M1",
+        "M2",
+        "M3",
+        "M4",
+        "M5",
+        "M6",
+        "M7",
+        "M8"
+      ],
+      "output": null,
+      "controllers": [
+        "E7"
+      ]
+    },
+    {
+      "id": "rc_play_mp3_e7",
+      "group": "sound",
+      "text": "Воспроизвести файл MP3 {F}",
+      "args": [
+        {
+          "name": "F",
+          "kind": "text",
+          "value": "start.mp3"
+        }
+      ],
+      "call": "rcu.SetMp3PlayE7",
+      "order": [
+        "F"
+      ],
+      "output": null,
+      "controllers": [
+        "E7"
+      ]
+    },
+    {
+      "id": "rc_light_set_threshold_e7",
+      "group": "sensors",
+      "text": "Установить порог {T} датчика света {P}",
+      "args": [
+        {
+          "name": "P",
+          "kind": "dropdown",
+          "value": 1,
+          "options": [
+            [
+              "P1",
+              1
+            ],
+            [
+              "P2",
+              2
+            ],
+            [
+              "P3",
+              3
+            ],
+            [
+              "P4",
+              4
+            ],
+            [
+              "P5",
+              5
+            ],
+            [
+              "P6",
+              6
+            ],
+            [
+              "P7",
+              7
+            ],
+            [
+              "P8",
+              8
+            ]
+          ]
+        },
+        {
+          "name": "T",
+          "kind": "number",
+          "value": 1000
+        }
+      ],
+      "call": "sensor.SetLightSensorThreshold",
+      "order": [
+        "P",
+        "T"
+      ],
+      "output": null,
+      "controllers": [
+        "E7"
+      ]
+    },
+    {
+      "id": "rc_light_get_threshold_e7",
+      "group": "sensors",
+      "text": "Порог датчика света {P}",
+      "args": [
+        {
+          "name": "P",
+          "kind": "dropdown",
+          "value": 1,
+          "options": [
+            [
+              "P1",
+              1
+            ],
+            [
+              "P2",
+              2
+            ],
+            [
+              "P3",
+              3
+            ],
+            [
+              "P4",
+              4
+            ],
+            [
+              "P5",
+              5
+            ],
+            [
+              "P6",
+              6
+            ],
+            [
+              "P7",
+              7
+            ],
+            [
+              "P8",
+              8
+            ]
+          ]
+        }
+      ],
+      "call": "sensor.GetLightSensorThreshold",
+      "order": [
+        "P"
+      ],
+      "output": "number",
+      "controllers": [
+        "E7"
+      ]
+    },
+    {
+      "id": "rc_motor_speed_pid_e7",
+      "group": "motor",
+      "text": "Настроить скорость мотора {M}: энкодер {C}, P {P}, I {I}, D {D}",
+      "args": [
+        {
+          "name": "M",
+          "kind": "dropdown",
+          "value": 1,
+          "options": [
+            [
+              "1",
+              1
+            ],
+            [
+              "2",
+              2
+            ],
+            [
+              "3",
+              3
+            ],
+            [
+              "4",
+              4
+            ]
+          ]
+        },
+        {
+          "name": "C",
+          "kind": "dropdown",
+          "value": 360,
+          "options": [
+            [
+              "360",
+              360
+            ],
+            [
+              "780",
+              780
+            ],
+            [
+              "2048",
+              2048
+            ]
+          ]
+        },
+        {
+          "name": "P",
+          "kind": "number",
+          "value": 1.5
+        },
+        {
+          "name": "I",
+          "kind": "number",
+          "value": 1
+        },
+        {
+          "name": "D",
+          "kind": "number",
+          "value": 0.001
+        }
+      ],
+      "call": "motor.SetMotorConstSpeedValue",
+      "order": [
+        "M",
+        "C",
+        "P",
+        "I",
+        "D"
+      ],
+      "output": null,
+      "controllers": [
+        "E7"
+      ]
+    },
+    {
+      "id": "rc_tone_e7",
+      "group": "sound",
+      "text": "Воспроизвести тон {F} Гц на {T} мс",
+      "args": [
+        {
+          "name": "F",
+          "kind": "number",
+          "value": 1047
+        },
+        {
+          "name": "T",
+          "kind": "number",
+          "value": 500
+        }
+      ],
+      "call": "rcu.SetInSoundE7",
+      "order": [
+        "F",
+        "T"
+      ],
+      "output": null,
+      "controllers": [
+        "E7"
+      ]
+    },
+    {
+      "id": "rc_laser_e7",
+      "group": "extra",
+      "text": "Расстояние лазерного дальномера {P} в режиме {MODE}, мм",
+      "args": [
+        {
+          "name": "P",
+          "kind": "dropdown",
+          "value": 1,
+          "options": [
+            [
+              "P1",
+              1
+            ],
+            [
+              "P2",
+              2
+            ],
+            [
+              "P3",
+              3
+            ],
+            [
+              "P4",
+              4
+            ],
+            [
+              "P5",
+              5
+            ],
+            [
+              "P6",
+              6
+            ],
+            [
+              "P7",
+              7
+            ],
+            [
+              "P8",
+              8
+            ]
+          ]
+        },
+        {
+          "name": "MODE",
+          "kind": "dropdown",
+          "value": 0,
+          "options": [
+            [
+              "Обычный",
+              0
+            ],
+            [
+              "Увеличенная дальность",
+              1
+            ]
+          ]
+        }
+      ],
+      "call": "sensor.GetLaserDistE7",
+      "order": [
+        "P",
+        "MODE"
+      ],
+      "output": "number",
+      "controllers": [
+        "E7"
+      ]
+    },
+    {
+      "id": "rc_line_set_threshold_e7",
+      "group": "line",
+      "text": "Установить порог {T} канала {C} на модуле линии {P}",
+      "args": [
+        {
+          "name": "P",
+          "kind": "dropdown",
+          "value": 1,
+          "options": [
+            [
+              "P1",
+              1
+            ],
+            [
+              "P2",
+              2
+            ],
+            [
+              "P3",
+              3
+            ],
+            [
+              "P4",
+              4
+            ],
+            [
+              "P5",
+              5
+            ],
+            [
+              "P6",
+              6
+            ],
+            [
+              "P7",
+              7
+            ],
+            [
+              "P8",
+              8
+            ]
+          ]
+        },
+        {
+          "name": "C",
+          "kind": "dropdown",
+          "value": 1,
+          "options": [
+            [
+              "Канал 1",
+              1
+            ],
+            [
+              "Канал 2",
+              2
+            ],
+            [
+              "Канал 3",
+              3
+            ],
+            [
+              "Канал 4",
+              4
+            ],
+            [
+              "Канал 5",
+              5
+            ],
+            [
+              "Канал 6",
+              6
+            ],
+            [
+              "Канал 7",
+              7
+            ]
+          ]
+        },
+        {
+          "name": "T",
+          "kind": "number",
+          "value": 100
+        }
+      ],
+      "call": "trace.SetTraceV2Threshold",
+      "order": [
+        "P",
+        "C",
+        "T"
+      ],
+      "output": null,
+      "controllers": [
+        "E7"
+      ]
+    },
+    {
+      "id": "rc_scan_compare_e7",
+      "group": "extra",
+      "text": "QR-код сканера совпадает с {V}?",
+      "args": [
+        {
+          "name": "V",
+          "kind": "text",
+          "value": "start"
+        }
+      ],
+      "call": "sensor.GetComStrCompare",
+      "order": [
+        "V"
+      ],
+      "output": "boolean",
+      "controllers": [
+        "E7"
+      ]
     }
   ]
 }

@@ -3,6 +3,11 @@
 const $ = id => document.getElementById(id), bridge = globalThis.RoboMostNative;
 const profile=globalThis.ControllerProfile,generator=globalThis.ControllerGenerator;
 const controller=profile.controller;
+const vex=globalThis.RoboMostVexCode?.isVex(controller) === true;
+const vexLanguage=$('vexCodeLanguage');
+let vexShowAll=false;
+let metadata={};
+const language=()=>vex?RoboMostVexCode.languageFor(controller,metadata.codeLanguage):profile.language;
 globalThis.RoboMostBlocks=NativePlatformBlocks(profile);
 const startReference = {groups:[{id:'brick',name:controller,color:'#855cd6',icon:'controller'}],blocks:[{
     id:'rc_start',group:'brick',text:'задача {TASK}',output:'hat',args:[{name:'TASK',kind:'dropdown',value:1,options:Array.from({length:16},(_,i)=>[String(i+1),i+1])}]
@@ -11,31 +16,34 @@ RoboBlocks.register(Blockly, startReference, {commands:[]});
 RoboMostBlocks.register(Blockly,{icon:RoboBlocks.icon});
 const escape = RoboBlocks.escape;
 function category(id,name,colour,contents,custom='') {
-    return '<category id="'+id+'" name="'+escape(name)+'" colour="'+colour+'" secondaryColour="'+colour+'"'+RoboMostIcons.attribute(id,colour)+(custom?' custom="'+custom+'"':'')+'>'+contents+'</category>';
+    return '<category id="'+id+'" name="'+escape(name)+'" colour="'+colour+'" secondaryColour="'+colour+'"'+RoboMostIcons.attribute(vex&&id==='drive'?'route':id,colour)+(custom?' custom="'+custom+'"':'')+'>'+contents+'</category>';
 }
 function toolbox(){
  const start='<block type="rc_start" gap="36"><field name="TASK">1</field></block>';
- const hardware=profile.categories.map((c,i)=>category(c.id,c.name,c.colour,(i===0?start:'')+RoboMostBlocks.categoryXml(c.id))).join('');
+ const hardware=profile.categories.map((c,i)=>{
+  const content=(i===0?start:'')+RoboMostBlocks.categoryXml(c.id,command=>!vex||(command[language()]&&(vexShowAll||command.basic)));
+  return content||!vex ? category(c.id,c.name,c.colour,content) : '';
+ }).join('');
  const enums=Object.keys(profile.enums||{}).map(type=>'<block type="platform_'+type+'"></block>').join('');
  return '<xml>'+hardware+category('ports','Порты и значения','#855cd6',enums+'<block type="platform_boolean"></block><block type="platform_list"></block><block type="platform_print"></block>')+
- category('control','Управление','#ffab19',RoboBlocks.builtin.control())+category('math','Математика','#59c059',RoboBlocks.builtin.operators())+
+ category('control','Управление','#ffab19',RoboBlocks.builtin.control())+category('math','Математика','#59c059',RoboBlocks.builtin.operators()+(controller==='NXT'?RoboMostBlocks.categoryXml('math'):''))+
  category('variables','Переменные','#ff8c1a','','RC_VARIABLES')+category('procedures','Мои блоки','#ff6680','','RC_PROCEDURES')+(controller==='NXT'?category('tasks','Задачи','#855cd6',RoboBlocks.taskPalette()):'')+'</xml>';
 }
 const media=new URL('vendor/robocode-media/',document.querySelector('link[rel=stylesheet]').href).href;
 const workspace=Blockly.inject('workspace',{toolbox:toolbox(),media,trashcan:false,scrollbars:true,sounds:false,
     grid:{spacing:40,length:40,colour:'#393d51',snap:false},zoom:{controls:false,wheel:true,startScale:.8,maxScale:1.6,minScale:.2,scaleSpeed:1.1}});
 const layout=RoboLayout(workspace,Blockly,null);
-let navigation=null, editingProcedure=null, loading=false, loadError=false, timer, lastResult={code:'',errors:[],warnings:[]}, robot={}, metadata={};
+let navigation=null, editingProcedure=null, loading=false, loadError=false, timer, lastResult={code:'',errors:[],warnings:[]}, robot={};
 let initialized=!bridge.embedded, busy=false, revision='0',physicalAvailable=false,physicalConnected=false;
 const actionButtons=['compile','upload'];
 const status=(text,error=false)=>{$('status').textContent=text;$('status').classList.toggle('error',error);};
 function enhancedFirmware(){return Object.prototype.hasOwnProperty.call(robot,'nxtEnhancedFirmware')?robot.nxtEnhancedFirmware===true:metadata.nxtEnhancedFirmware===true;}
-function project(){return {...metadata,...(controller==='NXT'?{nxtEnhancedFirmware:enhancedFirmware()}:{}),format:'robomost-blocks',version:1,platform:'ev3',language:profile.language,controller,workspace:{xml:Blockly.Xml.domToText(Blockly.Xml.workspaceToDom(workspace))}};}
+function project(){return {...metadata,...(controller==='NXT'?{nxtEnhancedFirmware:enhancedFirmware()}:{}),format:'robomost-blocks',version:1,platform:vex?'vex':'ev3',language:profile.language,controller,workspace:{xml:Blockly.Xml.domToText(Blockly.Xml.workspaceToDom(workspace))}};}
 function generatorOptions(){
  const aliases={},motorAliases={},sensorAliases={};
  for(const [port,name]of Object.entries(robot.motorNames||{}))if(name){const value=controller==='SPIKE'?'port.'+port:'OUT_'+port;aliases[name]=value;motorAliases[name]=value;}
  for(const [port,name]of Object.entries(robot.sensorNames||{}))if(name){const value=controller==='SPIKE'?'port.'+String.fromCharCode(64+Number(port)):'IN_'+port;aliases[name]=value;sensorAliases[name]=value;}
- return {aliases,motorAliases,sensorAliases,controller,programPorts:!!robot.programPortNames,enhancedFirmware:controller==='NXT'&&enhancedFirmware()};
+ return {aliases,motorAliases,sensorAliases,controller,robot,codeLanguage:language(),programPorts:!!robot.programPortNames,enhancedFirmware:controller==='NXT'&&enhancedFirmware()};
 }
 function compile(){
     const ast=RoboBlocks.workspaceToProgram(workspace,controller);
@@ -46,7 +54,13 @@ function diagnosticText(value){return typeof value==='string'?value:value?.messa
 function render(){
     try{lastResult=compile();}
     catch(error){lastResult={code:'',errors:[{message:error.message,blockId:error.blockId}],warnings:[]};}
-    if(profile.language==='python')RoboPythonHighlight.render($('code'),lastResult.code);else $('code').innerHTML=RoboMostNxcHighlight(lastResult.code);
+    if(language()==='python')RoboPythonHighlight.render($('code'),lastResult.code);
+    else $('code').innerHTML=vex?RoboMostCppHighlight(lastResult.code):RoboMostNxcHighlight(lastResult.code);
+    if(vex) {
+        vexLanguage.value=language();
+        $('export').textContent=language()==='python'?'Экспорт Python…':'Экспорт C++…';
+        $('toggleCode').textContent=language()==='python'?'Python':'C++';
+    }
     const errors=lastResult.errors.map(diagnosticText),warnings=lastResult.warnings.map(diagnosticText);
     $('compatibility').textContent=[...errors,...warnings].join('\n');
     $('compatibility').classList.toggle('error',!!errors.length);
@@ -64,10 +78,14 @@ function publish(type='change',extra={}){
 }
 function changed(){
     if(loading||loadError)return;
-    render();
+    if(!workspace.isDragging())render();
     clearTimeout(timer);
-    timer=setTimeout(()=>{
+    timer=setTimeout(function publishChange(){
         if(!initialized)return;
+        if(workspace.isDragging()){
+            timer=setTimeout(publishChange,60);
+            return;
+        }
         publish();
         if(!bridge.embedded)try{localStorage.setItem('robomost-'+controller+'-blocks-project',JSON.stringify(project()));}catch{}
     },60);
@@ -95,8 +113,25 @@ function load(p,initial=false){
     loadError=false;render();
     if(initial&&bridge.embedded)publish('change',{initial:true});
 }
-function promptDialog(message, value, callback, confirm = false) { const d = $('prompt'); $('promptLabel').textContent = message; $('promptValue').value = value || ''; $('promptValue').hidden = confirm; d.onclose = () => callback(confirm ? d.returnValue === 'ok' : d.returnValue === 'ok' ? $('promptValue').value : null); d.returnValue = 'cancel'; d.showModal(); if (!confirm)
-    $('promptValue').focus(); }
+const promptModal = $('prompt'), promptInput = $('promptValue');
+promptInput.addEventListener('keydown', event => {
+    if (event.key === 'Enter' && !event.isComposing) {
+        event.preventDefault();
+        promptModal.close('ok');
+    }
+});
+function promptDialog(message, value, callback, confirm = false) {
+    $('promptLabel').textContent = message;
+    promptInput.value = value || '';
+    promptInput.hidden = confirm;
+    promptModal.onclose = () => {
+        const accepted = promptModal.returnValue === 'ok';
+        callback(confirm ? accepted : accepted ? promptInput.value : null);
+    };
+    promptModal.returnValue = 'cancel';
+    promptModal.showModal();
+    if (!confirm) promptInput.focus();
+}
 Blockly.prompt = (message, value, callback) => promptDialog(message, value, callback);
 Blockly.confirm = (message, callback) => promptDialog(message, '', callback, true);
 Blockly.alert = (message, callback) => promptDialog(message, '', () => callback?.(), true);
@@ -156,7 +191,21 @@ navigation=RoboMostNavigation(workspace,Blockly,layout);
 $('controller').disabled=true;
 $('fileMenuButton').onclick=()=>{const open=$('fileMenu').hidden;$('fileMenu').hidden=!open;$('fileMenuButton').setAttribute('aria-expanded',String(open));};
 document.addEventListener('click',event=>{if(!event.target.closest('.fileMenu')){$('fileMenu').hidden=true;$('fileMenuButton').setAttribute('aria-expanded','false');}});
+if(vex) {
+    const all=document.createElement('button');
+    all.id='vexAll';
+    all.textContent='Показать все команды';
+    all.onclick=()=>{
+        vexShowAll=!vexShowAll;
+        all.textContent=vexShowAll?'Только основные команды':'Показать все команды';
+        workspace.updateToolbox(toolbox());
+    };
+    document.querySelector('header').append(all);
+    if (controller==='IQ1') vexLanguage.querySelector('option[value="python"]').remove();
+    vexLanguage.onchange=()=>{metadata.codeLanguage=vexLanguage.value;workspace.updateToolbox(toolbox());publish();};
+}
 function action(kind){
+    if (vex && kind==='exportCpp' && language()==='python') kind='exportPython';
     $('fileMenu').hidden=true;
     if(kind==='connect'){if(!physicalAvailable){status('Подключение настоящего '+controller+' пока недоступно.',true);return;}bridge.send({type:'connect'});return;}
     if(kind==='stop'){bridge.send({type:'stop'});return;}
@@ -180,16 +229,16 @@ function action(kind){
         const input=document.createElement('input');input.type='file';input.accept='.json';
         input.onchange=async()=>{try{load(JSON.parse(await input.files[0].text()));changed();}catch(error){status(error.message,true);}};input.click();return;
     }
-    if(['save','saveAs','exportPython','exportNXC'].includes(kind)){
+    if(['save','saveAs','exportPython','exportNXC','exportCpp'].includes(kind)){
         const generated=render(),data=kind.startsWith('export')?generated.code:JSON.stringify(project(),null,2);
         const link=document.createElement('a'),url=URL.createObjectURL(new Blob([data],{type:'text/plain;charset=utf-8'}));
-        link.href=url;link.download=kind.startsWith('export')?(profile.language==='python'?'program.py':'program.nxc'):'program.blocks.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),0);
+        link.href=url;link.download=kind.startsWith('export')?(language()==='python'?'program.py':vex?'program.cpp':'program.nxc'):'program.blocks.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),0);
         status('Файл подготовлен');
     }
 }
 for(const kind of ['new','open','save','saveAs','compile','upload','stop','connect'])$(kind).onclick=()=>action(kind);
 for(const kind of ['spikePlay','spikeStop'])if($(kind))$(kind).onclick=()=>action(kind);
-$('simulate').onclick=()=>action('open2d');$('export').onclick=()=>action(profile.language==='python'?'exportPython':'exportNXC');
+$('simulate').onclick=()=>action('open2d');$('export').onclick=()=>action(language()==='python'?'exportPython':vex?'exportCpp':'exportNXC');
 $('copyCode').onclick=()=>{
     if(bridge.embedded){publish();bridge.send({type:'copy-code'});status('Код скопирован');}
     else if(navigator.clipboard)navigator.clipboard.writeText(lastResult.code).then(()=>status('Код скопирован')).catch(()=>status('Выдели и скопируй текст программы.'));
@@ -239,7 +288,7 @@ function incoming(message){
     }catch(error){loadError=true;status(error.message,true);bridge.send({type:'error',message:error.message});}
 }
 bridge.onMessage(incoming);
-load(RoboBlocks.defaultProject(controller));
+load(vex ? {...RoboBlocks.defaultProject(controller),controller,platform:'vex',language:'cpp'} : RoboBlocks.defaultProject(controller));
 if(!bridge.embedded){try{const data=localStorage.getItem('robomost-'+controller+'-blocks-project');if(data)load(JSON.parse(data));}catch(error){status(error.message,true);}}
 globalThis.RoboEditor=globalThis.RoboMostEditor={workspace,layout,navigation,project,compile,load,action,createProcedure,editProcedure:createProcedure,incoming};
 bridge.send({type:'ready'});

@@ -376,12 +376,12 @@
       "id": "motor.get_duty_cycle",
       "name": "motor.get_duty_cycle",
       "type": "spike_motor_get_duty_cycle",
-      "title": "Мощность мотора, %",
-      "label": "Мощность мотора, %",
+      "title": "ШИМ мотора",
+      "label": "ШИМ мотора",
       "signature": "motor.get_duty_cycle(port)",
       "snippet": "motor.get_duty_cycle(port.A)",
       "example": "motor.get_duty_cycle(port.A)",
-      "description": "Возвращает коэффициент заполнения ШИМ мотора в процентах со знаком направления. Это мощность управления, а не измеренная скорость.",
+      "description": "Возвращает числовое значение широтно-импульсной модуляции мотора.",
       "category": "motors",
       "controllers": [
         "SPIKE"
@@ -799,9 +799,9 @@
       "type": "spike_motor_pair_move_tank_for_time",
       "title": "Вращать два мотора заданное время",
       "label": "Вращать два мотора заданное время",
-      "signature": "await motor_pair.move_tank_for_time(pair, duration, left_velocity, right_velocity)",
-      "snippet": "await motor_pair.move_tank_for_time(motor_pair.PAIR_1, 1000, 360, 360)",
-      "example": "await motor_pair.move_tank_for_time(motor_pair.PAIR_1, 1000, 360, 360)",
+      "signature": "await motor_pair.move_tank_for_time(pair, left_velocity, right_velocity, duration)",
+      "snippet": "await motor_pair.move_tank_for_time(motor_pair.PAIR_1, 360, 360, 1000)",
+      "example": "await motor_pair.move_tank_for_time(motor_pair.PAIR_1, 360, 360, 1000)",
       "description": "Вращает моторы пары с независимыми скоростями в течение заданного времени в миллисекундах. await ждёт завершения движения.",
       "category": "drive",
       "controllers": [
@@ -818,14 +818,6 @@
           "value": "motor_pair.PAIR_1"
         },
         {
-          "name": "duration",
-          "key": "DURATION",
-          "label": "время, мс",
-          "type": "Number",
-          "default": 1000,
-          "value": 1000
-        },
-        {
           "name": "left_velocity",
           "key": "LEFT_VELOCITY",
           "label": "скорость слева, град/с",
@@ -840,6 +832,14 @@
           "type": "Number",
           "default": 360,
           "value": 360
+        },
+        {
+          "name": "duration",
+          "key": "DURATION",
+          "label": "время, мс",
+          "type": "Number",
+          "default": 1000,
+          "value": 1000
         }
       ],
       "output": false,
@@ -995,12 +995,12 @@
       "id": "force_sensor.force",
       "name": "force_sensor.force",
       "type": "spike_force_sensor_force",
-      "title": "Усилие датчика, 0–100",
-      "label": "Усилие датчика, 0–100",
+      "title": "Усилие датчика, дН",
+      "label": "Усилие датчика, дН",
       "signature": "force_sensor.force(port)",
       "snippet": "force_sensor.force(port.E)",
       "example": "force_sensor.force(port.E)",
-      "description": "Возвращает показание усилия датчика в диапазоне 0–100.",
+      "description": "Возвращает усилие в дециньютонах от 0 до 100. Значение 10 соответствует одному ньютону.",
       "category": "sensors",
       "controllers": [
         "SPIKE"
@@ -1411,9 +1411,9 @@
       "type": "spike_sound_beep",
       "title": "Воспроизвести тон",
       "label": "Воспроизвести тон",
-      "signature": "await sound.beep(frequency, duration, volume=100)",
-      "snippet": "await sound.beep(440, 500, volume=100)",
-      "example": "await sound.beep(440, 500, volume=100)",
+      "signature": "await sound.beep(freq, duration, volume=100)",
+      "snippet": "await sound.beep(440, 500, 100)",
+      "example": "await sound.beep(440, 500, 100)",
       "description": "Воспроизводит тон: частота в герцах, длительность в миллисекундах, громкость от 0 до 100 %. await ждёт окончания звука.",
       "category": "sound",
       "controllers": [
@@ -1422,7 +1422,7 @@
       "async": true,
       "args": [
         {
-          "name": "frequency",
+          "name": "freq",
           "key": "FREQUENCY",
           "label": "частота, Гц",
           "type": "Number",
@@ -1443,8 +1443,7 @@
           "label": "громкость, %",
           "type": "Number",
           "default": 100,
-          "value": 100,
-          "keyword": true
+          "value": 100
         }
       ],
       "output": false,

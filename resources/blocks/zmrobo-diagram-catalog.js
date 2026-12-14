@@ -63,18 +63,20 @@
         const type = kind === 'motor' ? 'MotorPort' : kind === 'sensor' ? 'SensorPort' :
             (typeof argument.value === 'string' ? 'String' : typeof argument.value === 'boolean' ? 'Boolean' : 'Number');
         const unit = command.id === wait ? 'seconds' : undefined;
-        const options = metadata?.options?.filter(([,value])=>!kind || value <= portLimit(controller,kind))
+        const controllerOptions = metadata?.controllerOptions?.[controller];
+        const options = (controllerOptions ?? metadata?.options)?.filter(([,value])=>!kind || value <= portLimit(controller,kind))
             .map(([label,value])=>[String(typeof value === 'string' && !kind ? JSON.stringify(value) : value),label]);
         return { name:unit ? 'milliseconds' : (typeof referenceName === 'string' ? referenceName : 'arg'+(index+1)),
-            label:argument.label, default:argument.value, type, unit,
-            ...(options?.length ? {options, restrictPorts:!!kind && module === 'aicam'} : {}) };
+            label:argument.label, default:controllerOptions?.[0]?.[1] ?? argument.value, type, unit,
+            ...(options?.length ? {options, restrictPorts:!!portMatch && kind === 'sensor' &&
+                options.length < portLimit(controller, kind)} : {}) };
     }
 
     function forController(controller) {
         if (catalogues.has(controller)) return catalogues.get(controller);
         const commands = [];
         for (const command of raw.filter(command=>command.sets[controller])) {
-            const signatures = reference.blocks.filter(block => block.call === command.name &&
+            const signatures = reference.blocks.filter(block => block.call === command.id &&
                 !block.requiresOriginalCode && (!block.controllers || block.controllers.includes(controller)) &&
                 block.order?.length === command.args.length);
             const signature = signatures.find(block=>block.order.every(argument=>typeof argument==='string')) || signatures[0];
@@ -83,9 +85,12 @@
             const type = signature?.compare ? null : signature?.output;
             const returnType = {number:'Number', string:'String', boolean:'Boolean'}[type] ||
                 (command.output ? 'Any' : 'Void');
+            const buttonWait = controller === 'E7' && command.e7ButtonWait;
             commands.push({ id:command.id, title:command.label, function:command.name, group, category,
-                description:command.description, args:command.args.map((argument,index)=>normaliseArgument(command,argument,index,signature,controller)),
-                returnType, sim:command.sim, sim3d:command.sim3d, basic:basics.has(command.id),
+                description:buttonWait ? command.label : command.description,
+                args:command.args.map((argument,index)=>normaliseArgument(command,argument,index,signature,controller)),
+                returnType, sim:command.sim || Boolean(buttonWait), sim3d:command.sim3d, basic:basics.has(command.id),
+                ...(buttonWait ? {buttonWait} : {}),
                 icon:primaryIcons[command.id] || groupIcons[category] });
         }
         for (const [id,title,returnType] of [

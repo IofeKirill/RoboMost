@@ -7,6 +7,8 @@
   <link rel="stylesheet" href="ev3-diagram.css">
   <link rel="stylesheet" href="ev3-diagram-canvas.css">
   <link rel="stylesheet" href="ev3-diagram-splitters.css">
+<script defer src="../i18n/web-catalog.js"></script>
+<script defer src="../i18n/web.js"></script>
 </head>
 <body class="dark">
   <header class="toolbar" id="diagramToolbar">
@@ -79,6 +81,10 @@
       <section id="codePanel" hidden>
         <div class="panel-heading">
           <strong id="codeLanguage">C++</strong>
+          <select id="e6CodeLanguage" aria-label="Язык кода" hidden><option value="python">Python</option><option value="c">C</option><option value="cpp">C++</option></select>
+          <select id="vexCodeLanguage" aria-label="Язык кода" hidden><option value="cpp">C++</option><option value="python">Python</option></select><select id="ev3CodeLanguage" aria-label="Язык кода" hidden>
+            <option value="cpp">C++</option><option value="python">Python</option><option value="basic">BASIC</option>
+          </select>
           <div class="code-panel-actions">
             <button id="copyCode">Копировать код</button>
             <button id="closeCode" type="button" aria-label="Закрыть код" title="Закрыть код">×</button>
@@ -92,6 +98,8 @@
   <footer id="status" role="status">Перетащи команду на поле. Соедини значки правой кнопкой или потяни маркер левой.</footer>
   <div id="paletteCommandMenu" class="popup" role="menu" aria-label="Действия с командой" hidden>
     <button id="paletteCommandInfo" type="button" role="menuitem">Информация о команде</button>
+    <button id="diagramDefinitionProperties" type="button" role="menuitem" hidden>Свойства</button>
+    <button id="paletteDeleteDefinition" type="button" role="menuitem" hidden>Удалить подпрограмму</button>
   </div>
   <dialog id="reference" aria-labelledby="referenceTitle">
     <div class="panel-heading">
@@ -121,6 +129,17 @@
       </div>
     </form>
   </dialog>
+  <dialog id="subprogramExport">
+    <form id="subprogramExportForm">
+      <h2>Сохранить подпрограмму</h2>
+      <label>Подпрограмма <select id="subprogramToSave" required></select></label>
+      <div class="dialog-actions">
+        <button type="button" id="cancelSubprogramExport">Отмена</button>
+        <button type="submit" class="primary">Сохранить</button>
+      </div>
+    </form>
+  </dialog>
+
   <script src="native-bridge.js"></script>
   <script src="settings-wheel.js"></script>
   <script src="cpp-highlight.js"></script>
@@ -131,13 +150,21 @@
   <script src="ev3-diagram-expressions.js"></script>
   <script src="zmrobo-catalog.js"></script>
   <script src="zmrobo-diagram-catalog.js"></script>
+  <script src="spike-catalog.js"></script>
+  <script src="spike-diagram-catalog.js"></script>
   <script src="zmrobo-generator.js"></script>
   <script src="ev3-diagram-generator.js"></script>
   <script src="zmrobo-diagram-generator.js"></script>
   <script src="ev3-diagram-icons.js"></script>
   <script src="ev3-diagram-reference.js"></script>
   <script src="ev3-diagram-canvas.js"></script>
-  <script src="ev3-diagram.js"></script>
+  <script src="ev3-diagram-subprograms.js"></script>
+  <script src="ev3-code-language.js"></script>
+  <script src="e6-code-language.js"></script>
+  <script src="./vex-catalog.js"></script>
+    <script src="vex-code.js"></script>
+    <script src="vex-diagram.js"></script>
+    <script src="ev3-diagram.js"></script>
   <script src="ev3-diagram-splitters.js"></script>
 </body>
 </html>

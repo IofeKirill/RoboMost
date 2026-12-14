@@ -56,3 +56,7 @@ aside [hidden] { display: none !important; }
 .vision-screen {margin:0; max-width:none; overflow:auto}
 .vision-menu span {color:#e6edf4}
 #cameraCardProperties input[type=text] {display:block;width:100%;padding:7px;margin-top:6px;border:1px solid var(--line);border-radius:4px;background:var(--bg)}
+#cameraSignPicker{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:6px 0}
+#cameraSignPicker button{display:grid;justify-items:center;gap:2px;min-width:0;padding:4px 2px;font-size:12px;line-height:1.2;overflow-wrap:anywhere}
+#cameraSignPicker canvas{width:30px;height:30px}
+#cameraSignPicker button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}

@@ -68,6 +68,11 @@ else
             { type: 'rc_saved_expression', message0: 'выражение %1', args0: [{ type: 'field_input', name: 'LABEL', text: 'из предыдущего проекта' }], extensions: ['colours_operators', 'output_number'] },
             { type: 'rc_saved_statement', message0: 'команда %1', args0: [{ type: 'field_input', name: 'LABEL', text: 'из предыдущего проекта' }], extensions: ['colours_control', 'shape_statement'] }
         ]);
+        const variableInit = B.Blocks.data_variable.init;
+        B.Blocks.data_variable.init = function () {
+            variableInit.call(this);
+            this.outputConnection.setCheck(['String', 'Number']);
+        };
         const mathInit = B.Blocks.operator_mathop.init;
         B.Blocks.operator_mathop.init = function () {
             mathInit.call(this);

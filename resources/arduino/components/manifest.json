@@ -97,13 +97,13 @@
     "capacitor": {
       "file": "capacitor.png",
       "source": {
-        "input": "image(20261118-183555).png",
-        "sha256": "80df905fa43e4a1cadd7d5b3b86aae215fa4f86442da701ca1fe0312999171b0",
+        "input": "image(20261210-084849).png",
+        "sha256": "05a811533a164db32eaa2ae4e9647357d443d680400e07c0e3992da4fbcc2248",
         "crop": [
-          7,
-          15,
-          49,
-          68
+          61,
+          47,
+          126,
+          141
         ],
         "processing": "border-connected canvas removal with edge alpha recovery; original artwork and electrical coordinates retained",
         "terminalGeometry": "Uniform scale 0.625 scene units per source pixel, lead centres (12.5,50.5)/(28.5,50.5) fitted to unchanged (0,0)/(10,0); exposed metal ends follow the pictured legs."
@@ -232,13 +232,13 @@
     "zener": {
       "file": "zener.png",
       "source": {
-        "input": "image(20261118-183732).png",
-        "sha256": "4515b2202580b33c960abbbe604f0f54ca39e7b521e8f5404126d5978a36a4d8",
+        "input": "image(20261210-084845).png",
+        "sha256": "9496f40dac48216091dcffc2d65587cf030682de7689f48cc4bc7ce5dbb674d0",
         "crop": [
-          13,
-          7,
-          33,
-          63
+          52,
+          41,
+          85,
+          184
         ],
         "processing": "border-connected canvas removal with edge alpha recovery; original artwork and electrical coordinates retained",
         "terminalGeometry": "Short exposed grey metal sections cover the existing axial lead ends; original 50-unit electrical contact spacing is preserved."
@@ -329,13 +329,13 @@
     "photoresistor": {
       "file": "photoresistor.png",
       "source": {
-        "input": "image(20261118-183736).png",
-        "sha256": "027c891ff14818f27f1826432a2e58f40423572cccb39155640710f807553dd0",
+        "input": "image(20261210-084856).png",
+        "sha256": "39b0872c763ba2651826be93440f06b5177615a1649f0f0b8b98534f0db1aa96",
         "crop": [
-          14,
-          15,
+          33,
           50,
-          55
+          112,
+          145
         ],
         "processing": "border-connected canvas removal with edge alpha recovery; original artwork and electrical coordinates retained"
       },
@@ -443,13 +443,13 @@
     "multimeter": {
       "file": "multimeter.png",
       "source": {
-        "input": "image(20261118-183812).png",
-        "sha256": "614c106460cedc4a8e54b164dba1b6e61485e2c685f44160556be0f3e5c863fe",
+        "input": "image(20261210-084935).png",
+        "sha256": "cf9ba0531399a2cff15464acfb4dc4c21b4f9c8785f25e7ea43613ae7b830514",
         "crop": [
-          1,
-          10,
-          133,
-          65
+          84,
+          44,
+          399,
+          166
         ],
         "processing": "border-connected canvas removal with edge alpha recovery; original artwork and electrical coordinates retained",
         "terminalGeometry": "Short exposed grey terminal surfaces cover the two existing blue probe lugs; endpoints remain exactly (8,0)/(0,0)."
@@ -508,15 +508,16 @@
     "ammeter": {
       "file": "multimeter.png",
       "source": {
-        "input": "image(20261118-183812).png",
-        "sha256": "614c106460cedc4a8e54b164dba1b6e61485e2c685f44160556be0f3e5c863fe",
+        "input": "image(20261210-084935).png",
+        "sha256": "cf9ba0531399a2cff15464acfb4dc4c21b4f9c8785f25e7ea43613ae7b830514",
         "crop": [
-          1,
-          10,
-          133,
-          65
+          84,
+          44,
+          399,
+          166
         ],
-        "processing": "border-connected canvas removal with edge alpha recovery; original artwork and electrical coordinates retained"
+        "processing": "border-connected canvas removal with edge alpha recovery; original artwork and electrical coordinates retained",
+        "terminalGeometry": "Short exposed grey terminal surfaces cover the two existing blue probe lugs; endpoints remain exactly (8,0)/(0,0)."
       },
       "rect": [
         -48.8,
@@ -12547,6 +12548,22 @@
           ]
         },
         {
+          "id": "AREF",
+          "label": "AREF",
+          "position": [
+            -20.0,
+            0.0
+          ]
+        },
+        {
+          "id": "RESET",
+          "label": "RESET",
+          "position": [
+            15.80645,
+            191.29032
+          ]
+        },
+        {
           "id": "SDA",
           "label": "SDA / A4",
           "position": [
@@ -12807,6 +12824,22 @@
           "label": "5V",
           "position": [
             110.0,
+            60.0
+          ]
+        },
+        {
+          "id": "RESET",
+          "label": "RESET",
+          "position": [
+            120.0,
+            60.0
+          ]
+        },
+        {
+          "id": "AREF",
+          "label": "AREF",
+          "position": [
+            20.0,
             60.0
           ]
         },
@@ -13563,13 +13596,13 @@
     "slide-switch": {
       "file": "slide-switch.png",
       "source": {
-        "input": "image(20261118-183606).png",
-        "sha256": "51a3a70205038ea06b97fc8599855af84fa6ffc54c8de2599f02be11445c93c1",
+        "input": "image(20261210-084804).png",
+        "sha256": "3a0e719debccb3dd8520b3532eaf29a575824707e7f4aaf690f387147ed615c6",
         "crop": [
-          11,
-          13,
-          69,
-          47
+          50,
+          26,
+          145,
+          81
         ],
         "processing": "border-connected canvas removal with edge alpha recovery; original artwork and electrical coordinates retained"
       },
@@ -13582,17 +13615,17 @@
       "pins": []
     },
     "micro-servo": {
-      "file": "technical/micro-servo.png",
+      "file": "micro-servo.png",
       "source": {
-        "input": "image(20261118-183651).png",
-        "sha256": "5f90e9ee316c4e1a76befb3717cefc6f1bf717bdf45b7d33feceff693188f9a5",
+        "input": "image(20261210-084926).png",
+        "sha256": "bd1893bd4b89fad4d62bfbc8ab8ccb11898fb412613a70128d0ba2801190ff98",
         "crop": [
-          32,
-          20,
-          105,
-          245
+          127,
+          57,
+          253,
+          456
         ],
-        "processing": "border-connected canvas removal with edge alpha recovery; original artwork and electrical coordinates retained",
+        "processing": "border-connected canvas removal with edge alpha recovery; original artwork and electrical coordinates retained; static artwork for the palette; the circuit uses the separated moving and stationary layers",
         "technicalRedraw": "Clean technical SVG housing, continuous cable and connector, independent perforated horn; replaces pixel-separation artifacts."
       },
       "rect": [
@@ -13638,13 +13671,13 @@
     "led-rgb": {
       "file": "led-rgb.png",
       "source": {
-        "input": "image(20261118-183658).png",
-        "sha256": "b6116dd97c570e5a87f4da6ad776e40e267ac5f217728cd79ef6da0d6d0b669f",
+        "input": "image(20261210-084929).png",
+        "sha256": "de846ad1c3dd4d18eef0fad29f562124defa6a0681a50e3b500c6134218f8510",
         "crop": [
-          8,
-          8,
-          52,
-          55
+          70,
+          36,
+          141,
+          113
         ],
         "processing": "border-connected canvas removal with edge alpha recovery; original artwork and electrical coordinates retained",
         "terminalGeometry": "Uniform scale 5/6, preserving aspect ratio; four source lead centres x=3.5/15.5/27.5/39.5 at y=44 align with unchanged 10-unit insertion pitch. Short exposed metal sections cover the existing lead ends."
@@ -13731,15 +13764,15 @@
     "vibration-motor": {
       "file": "vibration-motor.png",
       "source": {
-        "input": "image(20261118-183703).png",
-        "sha256": "5522419b8e76cb7d8447413271ffe57d4bbd2045386eaaf1e7f0c3d8ea9ddb10",
+        "input": "image(20261210-084900).png",
+        "sha256": "a97d91038944baeb570c217c7e36f96b4d6ede04066d247b0cd7a1a0b3fb3551",
         "crop": [
-          6,
-          6,
-          48,
-          122
+          52,
+          29,
+          151,
+          334
         ],
-        "processing": "border-connected canvas removal with edge alpha recovery; original artwork and electrical coordinates retained",
+        "processing": "border-connected canvas removal with edge alpha recovery; original artwork and electrical coordinates retained; horizontally oriented to preserve terminal polarity",
         "terminalGeometry": "Both contacts are on the real wire tips at raw (14.5,111.5)/(26.5,111.5), with short visible exposed metal ends; no contacts below the cable."
       },
       "rect": [
@@ -13791,15 +13824,15 @@
     "dc-motor": {
       "file": "dc-motor.png",
       "source": {
-        "input": "image(20261118-183708).png",
-        "sha256": "ad295e47d49777bb1b9f693027196cd0eb269300f7721b746322d17217263350",
+        "input": "image(20261210-084940).png",
+        "sha256": "da880daac5ba341299b0cee030c85bc262a5d066336d750f5552690e931cfcf6",
         "crop": [
-          26,
-          18,
-          150,
-          124
+          92,
+          87,
+          303,
+          269
         ],
-        "processing": "border-connected canvas removal with edge alpha recovery; original artwork and electrical coordinates retained",
+        "processing": "border-connected canvas removal with edge alpha recovery; original artwork and electrical coordinates retained; horizontally oriented to preserve terminal polarity",
         "terminalGeometry": "Two short exposed metal pads lie on the two pictured blue terminal lugs; endpoints (50.5,83.625)/(68.5,83.625), raw (50,99.5)/(74,99.5)."
       },
       "rect": [
@@ -13980,13 +14013,13 @@
     "pir": {
       "file": "pir.png",
       "source": {
-        "input": "image(20261118-183756).png",
-        "sha256": "9d4161aca90af54cfa8ef40fe4be2c064e54f0755279cd47045bc964a5f6d0b7",
+        "input": "image(20261210-084922).png",
+        "sha256": "9ca555cc04bde81427ab3c390f08dbd395b275353de10aab0f606f34630a0300",
         "crop": [
-          19,
-          18,
-          149,
-          130
+          138,
+          52,
+          449,
+          319
         ],
         "processing": "border-connected canvas removal with edge alpha recovery; original artwork and electrical coordinates retained"
       },
@@ -14076,13 +14109,13 @@
     "temperature-tmp36": {
       "file": "temperature-tmp36.png",
       "source": {
-        "input": "image(20261118-183805).png",
-        "sha256": "5419fd2bf8c58670b3e498c07774829e098bce2e4925c583e89f37cac70c2207",
+        "input": "image(20261210-084853).png",
+        "sha256": "677d43e6a5b400ccb03122b7e76d6085317caadbcdf6ab75656138dd9ea4c1a7",
         "crop": [
-          8,
-          7,
-          36,
-          47
+          64,
+          53,
+          144,
+          185
         ],
         "processing": "border-connected canvas removal with edge alpha recovery; original artwork and electrical coordinates retained"
       },

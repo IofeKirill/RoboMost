@@ -1,10 +1,11 @@
-# Сборка RoboMost Alpha для macOS
+# Сборка RoboMost 1.0.0 для macOS
 
 Собирай из тех же исходников, что и Windows и Linux. Для каждой архитектуры нужен macOS с Xcode Command Line Tools, CMake, Qt 6.8 с WebEngine Widgets и WebChannel и Python 3.12 или новее для упаковки. На Apple Silicon сборка идёт с `arm64`, на Intel — с `x86_64`. Минимальная версия macOS зависит от собранного приложения и вложенных инструментов. Упаковщик переносит максимальное значение из их заголовков в `Info.plist`.
 
 ```sh
+python3 scripts/restore-resources.py
 cmake -S . -B build-macos -DCMAKE_PREFIX_PATH="$qt" \
-  -DROBOMOST_ALPHA=ON -DBUILD_TESTING=OFF -DCMAKE_BUILD_TYPE=Release \
+  -DBUILD_TESTING=OFF -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_OSX_ARCHITECTURES="$(uname -m)" -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0
 cmake --build build-macos --config Release --target EV3Studio
 ```

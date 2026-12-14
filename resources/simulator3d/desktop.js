@@ -87,6 +87,9 @@
             state = message.state;
             lastState = JSON.stringify(state);
             try {
+                await loadScript('field-dirt.js');
+                await loadScript('vex-iq-profiles.js');
+                await loadScript('vex-iq-support.js');
                 await loadScript('app.js');
                 ready = true;
                 for (const event of incoming.splice(0)) deliver(event);

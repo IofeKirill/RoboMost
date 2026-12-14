@@ -177,7 +177,11 @@
                             ctx.globals.add(target);
                         return p + target + (n.type === 'set' ? ' = ' : ' += ') + expr(n.value, ctx) + '\n';
                     }
-                    case 'command': return p + call(n, ctx) + '\n';
+                    case 'command': {
+                        const code = call(n, ctx);
+                        const wait = program.controller === 'E7' && commands.get(n.id).e7ButtonWait;
+                        return wait ? p + 'while ' + wait + ':\n' + p + '    rcu.SetWaitForTime(0.01)\n' : p + code + '\n';
+                    }
                     case 'procedure': return p + expr(n, ctx) + '\n';
                     case 'print': return p + 'print(' + expr(n.value, ctx) + ')\n';
                     case 'if': return p + 'if ' + expr(n.condition, ctx) + ':\n' + body(n.then, depth + 1, ctx) + (n.else !== undefined ? p + 'else:\n' + body(n.else, depth + 1, ctx) : '');

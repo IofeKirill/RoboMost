@@ -7,4 +7,62 @@
     <file alias="fonts/JetBrainsMonoNL-Regular.ttf">blocks/fonts/JetBrainsMonoNL-Regular.ttf</file>
     <file alias="translations/qtbase_ru.qm">translations/qtbase_ru.qm</file>
   </qresource>
+  <qresource prefix="/">
+    <file>home/logo.png</file>
+    <file>home/changelog.json</file>
+    <file>home/card-layers-2x/lego-ev3.png</file>
+    <file>home/card-layers-2x/zmrobo-mecanum.png</file>
+    <file>home/card-layers-2x/vex-sprint.png</file>
+    <file>home/card-layers-2x/arduino-uno.png</file>
+    <file>home/card-layers-2x/model-2d-dark.png</file>
+    <file>home/card-layers-2x/model-2d-light.png</file>
+    <file>home/card-layers-2x/model-3d-big-journey.png</file>
+    <file>home/card-layers-2x/aqua-pool.png</file>
+    <file>home/card-layers-2x/schematic-editor.png</file>
+    <file>home/card-guides/lego-ev3-dark.svg</file>
+    <file>home/card-guides/robot-light.svg</file>
+    <file>home/card-guides/zmrobo-mecanum-dark.svg</file>
+    <file>home/side-pattern/left-dark.svg</file>
+    <file>home/side-pattern/left-light.svg</file>
+    <file>home/side-pattern/right-dark.svg</file>
+    <file>home/side-pattern/right-light.svg</file>
+    <file>home/project-icons/ev3.png</file>
+    <file>home/project-icons/nxt.png</file>
+    <file>home/project-icons/spike.png</file>
+    <file>home/project-icons/iq1.png</file>
+    <file>home/project-icons/iq2.png</file>
+    <file>home/project-icons/e6.png</file>
+    <file>home/project-icons/m6.png</file>
+    <file>home/project-icons/e7.png</file>
+    <file>home/project-icons/arduino.png</file>
+    <file>home/project-icons/schematic.png</file>
+    <file>home/project-icons/water.png</file>
+  </qresource>
+  <qresource prefix="/images">
+    <file alias="vex-sprint.png">vex/sprint-top.png</file>
+  </qresource>
+  <qresource prefix="/vex/field">
+    <file alias="artwork.json">vex/field/artwork.json</file>
+    <file alias="vex-sprint-top.png">vex/field/vex-sprint-top.png</file>
+    <file alias="vex-sprint-iq1-top.png">vex/field/vex-sprint-iq1-top.png</file>
+    <file alias="optical-down.png">vex/field/optical-down.png</file>
+    <file alias="optical-forward.png">vex/field/optical-forward.png</file>
+    <file alias="color-down.png">vex/field/color-down.png</file>
+    <file alias="color-forward.png">vex/field/color-forward.png</file>
+    <file alias="sonar-forward.png">vex/field/sonar-forward.png</file>
+    <file alias="distance-forward.png">vex/field/distance-forward.png</file>
+  </qresource>
+  <qresource prefix="/vex/device">
+    <file alias="motor.png">vex/devices/motor.png</file>
+    <file alias="sonar.png">vex/devices/sonar.png</file>
+    <file alias="distance.png">vex/devices/distance.png</file>
+    <file alias="optical.png">vex/devices/optical.png</file>
+    <file alias="color.png">vex/devices/color.png</file>
+    <file alias="bumper.png">vex/devices/bumper.png</file>
+    <file alias="touchled.png">vex/devices/touchled.png</file>
+    <file alias="gyro.png">vex/devices/gyro.png</file>
+    <file alias="vision.png">vex/devices/vision.png</file>
+    <file alias="aivision.png">vex/devices/aivision.png</file>
+    <file alias="pneumatic.png">vex/devices/pneumatic.png</file>
+  </qresource>
 </RCC>

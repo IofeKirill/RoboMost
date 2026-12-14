@@ -23,10 +23,22 @@
         line:'<path d="M3 6h18v12H3zM7 10v4m5-4v4m5-4v4"/>',
         devices:'<path d="M9 3v6m6-6v6M6 9h12v3a6 6 0 0 1-12 0zM12 18v4"/>',
         servo:'<rect x="3" y="7" width="13" height="11" rx="2"/><path d="M8 3h9m-4.5 0v7M16 11h5v4h-5"/>',
-        buttons:'<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 12h6m-3-3v6"/><circle cx="17" cy="9" r="1"/><circle cx="17" cy="15" r="1"/>'
+        buttons:'<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 12h6m-3-3v6"/><circle cx="17" cy="9" r="1"/><circle cx="17" cy="15" r="1"/>',
+        route:'<path d="M5 19v-8a4 4 0 0 1 4-4h10m-3-3 3 3-3 3"/><circle cx="5" cy="20" r="1.5"/>',
+        remote:'<path d="M6 7h12c2 0 2.5 2 3.2 4.5l.8 6c.4 2-1.6 2.5-2.7 1.1L16 15H8l-3.3 3.6C3.6 20 1.6 19.5 2 17.5l.8-6C3.5 9 4 7 6 7zM6 11h4m-2-2v4"/><circle cx="16" cy="11" r="1"/><circle cx="19" cy="12" r="1"/>',
+        pneumatic:'<path d="M3 8h12v8H3zM9 8v8m0-4h12m-5-7v3m-10 8v3m12-10 3 3-3 3"/>',
+        sonar:'<rect x="3" y="6" width="18" height="12" rx="3"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="12" r="2"/>',
+        distance:'<rect x="3.5" y="7" width="10" height="10" rx="2"/><path d="M9 12h11m-2-2 2 2-2 2"/>',
+        optical:'<path d="M3 12c5-7 13-7 18 0-5 7-13 7-18 0z"/><circle cx="12" cy="12" r="2.4"/>',
+        color:'<circle cx="12" cy="7" r="3.2"/><circle cx="8" cy="14" r="3.2"/><circle cx="16" cy="14" r="3.2"/>',
+        bumper:'<path d="M4 13h16v6H4zM7 13V9h10v4m-5-9v4m-2-2 2 2 2-2"/>',
+        touchled:'<rect x="5" y="6" width="14" height="14" rx="3"/><path d="M12 9v8m-4-4h8m-7-3 6 6m0-6-6 6"/>',
+        gyro:'<circle cx="12" cy="12" r="8"/><path d="M5 14c2-7 8-7 13-2m-5-1 5 1-2 4"/><circle cx="12" cy="12" r="1.4"/>',
+        aivision:'<path d="M3 9V5h4m10 0h4v4m0 6v4h-4m-10 0H3v-4"/><circle cx="12" cy="12" r="3"/><path d="M12 7v2m0 6v2m-5-5h2m6 0h2"/>',
+        motorGroup:'<circle cx="7" cy="12" r="4"/><circle cx="17" cy="12" r="4"/><path d="M11 12h2M7 9v6m-3-3h6m7-3v6m-3-3h6"/>'
     };
-    const aliases={motors:'motor',drive:'motor',wheel:'motor',screen:'screen',display:'screen',eye:'screen',
-        sensors:'sensor',extra:'sensor',communication:'wireless',bluetooth:'wireless',radio:'wireless',wifi:'wireless',
+    const aliases={motors:'motor',motion:'motor',drive:'motor',wheel:'motor',screen:'screen',display:'screen',eye:'screen',
+        sensors:'sensor',input:'sensor',extra:'sensor',communication:'wireless',bluetooth:'wireless',radio:'wireless',wifi:'wireless',vision:'camera',
         brick:'controller',rcu:'controller',hub:'controller',ports:'controller',operators:'math',operatorsMath:'math',
         data:'variables',blocks:'procedures',ai:'camera',cameraE7:'camera',gear:'servo',bolt:'devices',play:'sound'};
     function svg(id,colour){

@@ -29,11 +29,23 @@ function tokenize(source){
  }
  return result;
 }
+function newlineIndent(source,offset){
+ const before=source.slice(0,offset),lineStart=before.lastIndexOf('\n')+1,line=before.slice(lineStart);
+ const indent=line.match(/^[\t ]*/)[0];
+ if(!/:[\t ]*(?:#.*)?$/.test(line))return indent;
+ let last,depth=0,end=0;
+ for(const token of tokenize(before)){
+  end+=token.text.length;
+  if(token.kind.startsWith('bracket-'))depth=Math.max(0,depth+('([{'.includes(token.text)?1:-1));
+  if(end>lineStart&&token.kind&&token.kind!=='comment')last=token;
+ }
+ return depth===0&&last?.kind==='punctuation'&&last.text===':'?indent+'    ':indent;
+}
 const cache=new WeakMap();
 function render(element,source){source=String(source??'');if(cache.get(element)===source&&element.textContent===source)return;
  const fragment=element.ownerDocument.createDocumentFragment();
  for(const token of tokenize(source)){if(!token.kind){fragment.appendChild(element.ownerDocument.createTextNode(token.text));continue;}const span=element.ownerDocument.createElement('span');span.className='py-'+token.kind;span.textContent=token.text;fragment.appendChild(span);}
  element.replaceChildren(fragment);cache.set(element,source);
 }
-return {tokenize,render};
+return {tokenize,render,newlineIndent};
 });

@@ -330,12 +330,12 @@
           maxSize: 30,
           strictSize: true,
           runningMaxSize: 50,
-          source: "\u042D\u0441\u0442\u0430\u0444\u0435\u0442\u0430, \u0432\u0435\u0440\u0441\u0438\u044F 5.1 \u043E\u0442 06.02.2026, \u043F\u043F. 2\u20137",
+          source: "Эстафета, версия 5.3 от 23.11.2026, пп. 1–7",
           goal: "\u041F\u043E\u043E\u0447\u0435\u0440\u0451\u0434\u043D\u043E \u043F\u0440\u043E\u0445\u043E\u0434\u0438\u0442\u0435 \u043F\u043E\u043B\u043D\u044B\u0435 \u043A\u0440\u0443\u0433\u0438 \u0441 \u043F\u0430\u043B\u043E\u0447\u043A\u043E\u0439 \u0438 \u043F\u0435\u0440\u0435\u0434\u0430\u0432\u0430\u0439\u0442\u0435 \u0435\u0451 \u0432 \u0437\u043E\u043D\u0435 \u043F\u0435\u0440\u0435\u0434\u0430\u0447\u0438. \u041F\u043E\u0441\u0442\u0430\u0440\u0430\u0439\u0442\u0435\u0441\u044C \u0432\u044B\u043F\u043E\u043B\u043D\u0438\u0442\u044C \u0431\u043E\u043B\u044C\u0448\u0435 \u043F\u0435\u0440\u0435\u0434\u0430\u0447 \u0437\u0430 3 \u043C\u0438\u043D\u0443\u0442\u044B.",
-          start: "\u0414\u0432\u0430 \u0440\u043E\u0431\u043E\u0442\u0430 \u0446\u0435\u043B\u0438\u043A\u043E\u043C \u0432\u043D\u0443\u0442\u0440\u0438 \u0437\u043E\u043D\u044B \u043F\u0435\u0440\u0435\u0434\u0430\u0447\u0438, \u0432\u0434\u043E\u043B\u044C \u043B\u0438\u043D\u0438\u0438, \u043F\u043E \u0443\u043C\u043E\u043B\u0447\u0430\u043D\u0438\u044E \u043B\u0438\u0446\u043E\u043C \u0434\u0440\u0443\u0433 \u043A \u0434\u0440\u0443\u0433\u0443. \u041F\u0430\u043B\u043E\u0447\u043A\u0430 \u0441\u0442\u043E\u0438\u0442 \u043D\u0430 \u043F\u0435\u0440\u0435\u0441\u0435\u0447\u0435\u043D\u0438\u0438 \u0442\u0440\u0430\u0441\u0441\u044B \u0438 \u043F\u0435\u0440\u0435\u0434\u043D\u0435\u0439 \u0433\u0440\u0430\u043D\u0438\u0446\u044B \u0437\u043E\u043D\u044B; \u043F\u0440\u043E\u0441\u0432\u0435\u0442 \u043C\u0435\u0436\u0434\u0443 \u0433\u0440\u0430\u043D\u0438\u0446\u0430\u043C\u0438 \u2014 60 \u0441\u043C.",
-          restrictions: "\u041D\u0430 \u0441\u0442\u0430\u0440\u0442\u0435 \u0433\u0430\u0431\u0430\u0440\u0438\u0442 \u043A\u0430\u0436\u0434\u043E\u0433\u043E \u043C\u0435\u043D\u0435\u0435 30 \xD7 30 \u0441\u043C, \u043F\u043E\u0441\u043B\u0435 \u0441\u0442\u0430\u0440\u0442\u0430 \u2014 \u043D\u0435 \u0431\u043E\u043B\u0435\u0435 50 \xD7 50 \u0441\u043C. \u041F\u0435\u0440\u0435\u0434\u0430\u0447\u0430: \u043F\u043E\u0441\u0442\u0430\u0432\u0438\u0442\u044C \u043F\u0430\u043B\u043E\u0447\u043A\u0443 \u043D\u0430 \u043F\u043E\u043B \u0432 \u0437\u043E\u043D\u0435 \u0438 \u043E\u0442\u043F\u0443\u0441\u0442\u0438\u0442\u044C, \u0437\u0430\u0442\u0435\u043C \u0434\u0440\u0443\u0433\u043E\u0439 \u0440\u043E\u0431\u043E\u0442 \u0437\u0430\u0445\u0432\u0430\u0442\u044B\u0432\u0430\u0435\u0442 \u0435\u0451 \u0438 \u043F\u043E\u043B\u043D\u043E\u0441\u0442\u044C\u044E \u0432\u044B\u0435\u0437\u0436\u0430\u0435\u0442 \u0441 \u043D\u0435\u0439 \u043D\u0430 \u0442\u0440\u0430\u0441\u0441\u0443.",
-          result: "\u041E\u0434\u043D\u0430 \u043F\u043E\u0434\u0442\u0432\u0435\u0440\u0436\u0434\u0451\u043D\u043D\u0430\u044F \u043F\u0435\u0440\u0435\u0434\u0430\u0447\u0430 \u2014 1 \u0431\u0430\u043B\u043B. \u041F\u043E\u0442\u0435\u0440\u044F \u043F\u0430\u043B\u043E\u0447\u043A\u0438 \u0432\u043D\u0435 \u0437\u043E\u043D\u044B \u0438\u043B\u0438 \u0441\u0445\u043E\u0434 \u0441 \u043B\u0438\u043D\u0438\u0438 \u2014 \u043C\u0438\u043D\u0443\u0441 1 \u0431\u0430\u043B\u043B. \u041F\u0440\u0438 \u0440\u0430\u0432\u0435\u043D\u0441\u0442\u0432\u0435 \u043F\u0435\u0440\u0435\u0434\u0430\u0447 \u0441\u0440\u0430\u0432\u043D\u0438\u0432\u0430\u0435\u0442\u0441\u044F \u0432\u0440\u0435\u043C\u044F \u043F\u0435\u0440\u0432\u043E\u0439 \u043F\u0435\u0440\u0435\u0434\u0430\u0447\u0438.",
-          adaptation: "\u0413\u043E\u0440\u043A\u0438 \u0438 \u0431\u043E\u0440\u0434\u044E\u0440\u044B \u043D\u0435 \u0438\u043C\u0435\u044E\u0442 \u0432\u044B\u0441\u043E\u0442\u044B \u0432 \u043C\u043E\u0434\u0435\u043B\u0438. \u041F\u043E\u0441\u043B\u0435 \u0441\u0445\u043E\u0434\u0430 \u0442\u0435\u043A\u0443\u0449\u0438\u0439 \u0437\u0430\u0435\u0437\u0434 \u0437\u0430\u0432\u0435\u0440\u0448\u0430\u0435\u0442\u0441\u044F \u0441 \u0441\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u0438\u0435\u043C \u0448\u0442\u0440\u0430\u0444\u0430; \u0440\u0443\u0447\u043D\u043E\u0439 \u043F\u0435\u0440\u0435\u0437\u0430\u043F\u0443\u0441\u043A \u043D\u0430\u0447\u0438\u043D\u0430\u0435\u0442 \u043D\u043E\u0432\u044B\u0439 \u0437\u0430\u0435\u0437\u0434."
+          start: "Оба робота стоят целиком внутри зоны передачи, вдоль линии один за другим. Поставь палочку вертикально на одну из двух круглых отметок. Направление движения выбирает команда. Отсчёт 180 секунд начинается с первого пересечения проекцией робота линии зоны. К этому моменту должны быть запущены оба робота.",
+          restrictions: "Стартовый габарит меньше 30 × 30 см, после старта до 50 × 50 см. Горка и бордюры расположены на прямых не менее чем за 15 см до закругления. В команде до двух участников в возрасте 12–15 лет.",
+          result: "Число подтверждённых передач минус число сходов. При равенстве сравнивается время первой передачи. После схода роботы перезапускаются со старта, отсчёт продолжается. Досрочная остановка добавляет один сход и фиксирует время попытки 180 секунд.",
+          adaptation: "В 3D горка и бордюры имеют регламентную высоту. Результат заезда определяет судья."
         },
         rescue: {
           limit: 480,
@@ -1085,6 +1085,8 @@
             data.rules.limit = 180;
             data.rules.maxSize = 30;
             data.rules.relay = true;
+            data.rules.relayVersion = "5.3";
+            data.rules.relayBoundaryWidth = 3;
             data.rules.line = true;
             data.starts = structuredClone(approved.relay.starts);
             data.rules.transfer = zone("\u041F\u0435\u0440\u0435\u0434\u0430\u0447\u0430", 307.5, 235, 83, 30);
@@ -1096,7 +1098,19 @@
             }
             data.rules.transfer.rect = [left - 1.5, y - 15, 66, 30];
             data.starts = [[left + 15, y, 0], [right - 15, y, 180]];
-            data.rules.baton = prop(left, y, "can", { color: "#da7b2c", role: "baton" });
+            for (const x of [left, right]) {
+              shape("ellipse", [[x - 2.9, y - 2.9], [x + 2.9, y + 2.9]], 0.5, "#7a8a91", null, true);
+              data.shapes.at(-1).marker = "relay-baton-start";
+            }
+            const curbAngle = Math.atan2(21, 47.5);
+            data.rules.terrain = {
+              hill: { point: [291.75, 259.5], heading: Math.atan2(-141, 62.5) * 180 / Math.PI, length: 30, height: 4, width: 30 },
+              curbs: [-2.5, 2.5].map((offset) => ({
+                point: [398.75 + offset * Math.cos(curbAngle), 177 + offset * Math.sin(curbAngle)],
+                heading: curbAngle * 180 / Math.PI, length: 0.75, height: 0.75, width: 30
+              }))
+            };
+            data.rules.baton = prop(left, y, "can", { color: "#959aa0", role: "baton", appearance: "relay-baton" });
             const lapRoute = (reverse) => {
               const dense = resample(reverse ? points.slice().reverse() : points, 5), exit = reverse ? right : left, arrival = reverse ? left - 12 : right + 12;
               let begin = 0;
@@ -1487,15 +1501,29 @@
     }
     return pins;
   }
+  function waterUnoPins(values = {}) {
+    const pins = unoPins({ ...values, line3: "", line4: "", grip: values.grip || "", lift: values.lift || "" });
+    const used = new Set(Object.values(pins).filter(Boolean));
+    for (const [id, preferred] of [["grip", "D9"], ["lift", "D10"]]) {
+      if (pins[id]) continue;
+      const available = [preferred, "D3", "D13", ...digital, ...analog].find((pin) => !used.has(pin));
+      pins[id] = available;
+      used.add(available);
+    }
+    return pins;
+  }
   function unoPinGroups(water = false) {
     if (!water) return groups;
-    const omitted = /* @__PURE__ */ new Set(["grip", "lift", "line3", "line4"]);
+    const omitted = /* @__PURE__ */ new Set(["line3", "line4"]);
     const labels = { line0: "\u041A\u0440\u0430\u0441\u043D\u044B\u0439", line1: "\u0417\u0435\u043B\u0451\u043D\u044B\u0439", line2: "\u0421\u0438\u043D\u0438\u0439" };
     return groups.map(([id, title, rows]) => [
       id,
-      rows.some(([key]) => key === "line0") ? "\u0414\u0430\u0442\u0447\u0438\u043A \u0446\u0432\u0435\u0442\u0430 RGB" : title,
+      rows.some(([key]) => key === "line0") ? "\u0414\u0430\u0442\u0447\u0438\u043A \u0446\u0432\u0435\u0442\u0430 RGB" : id === "joint:lift" ? "Сервопривод выдвижения манипулятора" : title,
       rows.filter(([key]) => !omitted.has(key)).map(([key, label, ...rest]) => [key, labels[key] || label, ...rest])
     ]).filter(([, , rows]) => rows.length);
+  }
+  function unoOptionalPin(signal, water) {
+    return !water || (signal !== "grip" && signal !== "lift");
   }
   function createArduinoPins(card, onChange, water = false) {
     const controls2 = /* @__PURE__ */ new Map(), hiddenPins = {};
@@ -1511,7 +1539,7 @@
         const label = document.createElement("label"), select = document.createElement("select");
         label.textContent = caption;
         select.dataset.signal = key2;
-        select.replaceChildren(new Option("\u041D\u0435 \u043F\u043E\u0434\u043A\u043B\u044E\u0447\u0451\u043D", ""), ...choices.map((pin) => new Option(pin, pin)));
+        select.replaceChildren(...(unoOptionalPin(key2, water) ? [new Option("Не подключён", "")] : []), ...choices.map((pin) => new Option(pin, pin)));
         label.append(select);
         group.append(label);
         controls2.set(key2, select);
@@ -1523,8 +1551,8 @@
     }
     return {
       load(values) {
-        const pins = unoPins(values);
-        if (water) for (const key of ["grip", "lift", "line3", "line4"]) hiddenPins[key] = "";
+        const pins = water ? waterUnoPins(values) : unoPins(values);
+        if (water) for (const key of ["line3", "line4"]) hiddenPins[key] = "";
         for (const [id, select] of controls2) select.value = pins[id];
         refreshChoices();
       },
@@ -1545,6 +1573,8 @@
       "Car.io"
     ],
     controllers: {
+    IQ1: {title:"VEX IQ 1", motorPorts:12, sensorPorts:12},
+    IQ2: {title:"VEX IQ 2", motorPorts:12, sensorPorts:12},
       NXT: { title: "LEGO Mindstorms NXT", motorPorts: 3, sensorPorts: 4, massKg: 0.25 },
       SPIKE: { title: "LEGO SPIKE Prime", motorPorts: 6, sensorPorts: 6, massKg: 0.1 },
       UNO: { title: "Arduino Uno", motorPorts: 4, sensorPorts: 6, massKg: 0.025 },
@@ -1648,6 +1678,7 @@
       "nxt-servo": { title: "\u0421\u0435\u0440\u0432\u043E\u043C\u043E\u0442\u043E\u0440 NXT", drive: true, rpm: 160, workingTorqueNm: 0.17, stallTorqueNm: 0.4, encoderPresent: true, encoderCpr: 360 },
       "spike-medium": { title: "\u0421\u0440\u0435\u0434\u043D\u0438\u0439 \u0443\u0433\u043B\u043E\u0432\u043E\u0439 \u043C\u043E\u0442\u043E\u0440 SPIKE", drive: true, rpm: 185, workingTorqueNm: 0.035, stallTorqueNm: 0.18, encoderPresent: true, encoderCpr: 360 },
       "ev3-large": { title: "\u0411\u043E\u043B\u044C\u0448\u043E\u0439 \u043C\u043E\u0442\u043E\u0440 EV3", drive: true, rpm: 165, workingTorqueNm: 0.2, stallTorqueNm: 0.4, encoderPresent: true, encoderCpr: 360 },
+      "ev3-medium": { title: "Средний мотор EV3", drive: true, rpm: 250, workingTorqueNm: 0.08, stallTorqueNm: 0.12, encoderPresent: true, encoderCpr: 360 },
       "jga25-371": { title: "JGA25-371", rpm: 150, workingTorqueNm: 0.12, drive: true, encoderPresent: false },
       "be-3570": {
         title: "\u0411\u043E\u043B\u044C\u0448\u043E\u0439 BE-3570A",
@@ -2625,6 +2656,18 @@
     if (o.sonarPort) defs[o.sonarPort] = { kind: "sonar", x: o.sonarX ?? 0.1, z: o.sonarZ ?? 0, height: o.sonarHeight ?? 0.06, angle: 0, direction: "forward" };
     return defs;
   }
+  function modelActuators(geometry, devices = geometry?.devices) {
+    const records = [];
+    for (const [name, actuator] of Object.entries(geometry?.controllerButtons || {})) {
+      if (["left", "center", "right"].includes(name) && actuator)
+        records.push({ ...actuator, key: "controller:" + name });
+    }
+    for (const [port, device] of Object.entries(devices || {})) {
+      if (device.kind === "touch" && device.actuation)
+        records.push({ ...device.actuation, key: "sensor:" + port });
+    }
+    return records;
+  }
   function installDevices(Physics2, C) {
     const originalSetStart = Physics2.prototype.setStart;
     Object.assign(Physics2.prototype, {
@@ -2646,12 +2689,18 @@
         this.sound = {};
         this.volume = 20;
         this.controllerButtons = { left: false, center: false, right: false };
+        this.controllerScreenButtons = new Set();
+        this.mouseActuators = new Set();
+        this.wallActuators = new Set();
         this.controllerTouch = { pressed: false, x: 0, y: 0 };
         this.controllerSequence = 0;
         this.controllerEdges = { left: { true: 0, false: 0 }, center: { true: 0, false: 0 }, right: { true: 0, false: 0 } };
         for (const [key, d] of Object.entries(o.devices ?? defaultRobotDevices(o))) {
           const p = Number(key);
-          if (!Number.isInteger(p) || p < 1 || p > hardware_default.controllers[o.controller].sensorPorts || !DEVICE_NAMES[d.kind]) throw Error("\u041F\u0440\u043E\u0432\u0435\u0440\u044C \u0442\u0438\u043F \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0430 \u043D\u0430 S" + key);
+          const vex = /^IQ[12]$/.test(o.controller);
+          if (!Number.isInteger(p) || p < 1 || p > hardware_default.controllers[o.controller].sensorPorts ||
+              (!DEVICE_NAMES[d.kind] && !(vex && d.kind === "vex_pneumatic")))
+            throw Error("Проверь тип устройства на порту " + (vex ? "" : "S") + key);
           for (const k of ["x", "z", "height", "angle"]) if (!Number.isFinite(d[k])) throw Error("\u041F\u0440\u043E\u0432\u0435\u0440\u044C \u043F\u043E\u043B\u043E\u0436\u0435\u043D\u0438\u0435 S" + p);
           const scale = this.modelScale ?? 1;
           if (Math.abs(d.x) / scale > 0.5 || Math.abs(d.z) / scale > 0.5 || d.height / scale < 1e-3 || d.height / scale > 0.5 || Math.abs(d.angle) > 360) throw Error("\u041F\u043E\u043B\u043E\u0436\u0435\u043D\u0438\u0435 \u0434\u0430\u0442\u0447\u0438\u043A\u0430 \u0432\u043D\u0435 \u0434\u043E\u043F\u0443\u0441\u0442\u0438\u043C\u043E\u0433\u043E \u0434\u0438\u0430\u043F\u0430\u0437\u043E\u043D\u0430.");
@@ -2667,8 +2716,48 @@
           this.eyeColors[p] = Array(8).fill(0);
           this.eyeTx[p] = 0;
         }
+        this.modelActuators = modelActuators(this.imported, this.devices);
+        this.actuatorShapes = new Map();
+        for (const { key, pickBounds } of this.modelActuators) {
+          const center = pickBounds.map(([lo, hi]) => (lo + hi) / 2);
+          const half = pickBounds.map(([lo, hi]) => (hi - lo) / 2);
+          const shape = new C.Box(new C.Vec3(...half));
+          this.chassis.addShape(shape, new C.Vec3(...center));
+          this.actuatorShapes.set(shape, key);
+        }
         roboMostVision.mountCameras(this);
         this.options.devices = structuredClone(this.devices);
+      },
+      syncControllerButtons() {
+        for (const key of Object.keys(this.controllerButtons)) {
+          const pressed = this.controllerScreenButtons.has(key) || this.mouseActuators.has("controller:" + key) || this.wallActuators.has("controller:" + key);
+          if (this.controllerButtons[key] !== pressed) this.controllerEdges[key][pressed] = ++this.controllerSequence;
+          this.controllerButtons[key] = pressed;
+        }
+      },
+      setMouseActuator(key, pressed) {
+        if (pressed) this.mouseActuators.add(key);
+        else this.mouseActuators.delete(key);
+        if (key.startsWith("controller:")) this.syncControllerButtons();
+      },
+      actuatorPressed(key) {
+        return key.startsWith("controller:") ? this.controllerButtons[key.slice(11)] :
+          this.mouseActuators.has(key) || this.wallActuators.has(key);
+      },
+      updateWallActuators() {
+        if (!this.modelActuators.length) return;
+        this.wallActuators.clear();
+        if (this.world.stepnumber > (this.touchResetStep ?? -1)) {
+          for (const contact of this.world.contacts) {
+            const first = contact.bi === this.chassis;
+            if (!first && contact.bj !== this.chassis) continue;
+            const other = first ? contact.bj : contact.bi;
+            if (!(other.collisionFilterGroup & 4)) continue;
+            const key = this.actuatorShapes.get(first ? contact.si : contact.sj);
+            if (key) this.wallActuators.add(key);
+          }
+        }
+        this.syncControllerButtons();
       },
       deviceAxis(d) {
         return d.direction === "model" && d.axis ? new C.Vec3(...d.axis) : d.direction === "down" ? new C.Vec3(0, -1, 0) : new C.Vec3(Math.cos(d.angle * Math.PI / 180), 0, Math.sin(d.angle * Math.PI / 180));
@@ -2803,7 +2892,13 @@
         if (kind === "light") {
           if (!this.leds[p]) return 0;
           const d = this.devices[p], cm = Math.min(5, Math.max(1, Math.round(d.height * 100))), max = 4e3 - (cm - 1) * 800;
-          let raw = this.reflectAt(p) / 100 * max;
+          let projection = this.scanOptics?.[p];
+          if (!projection || projection.time !== this.time) {
+            const reflectance=this.reflectAt(p);
+            projection={time:this.time,reflectance,metallic:this.lastOpticalMetallic};
+            if (this.scanOptics) this.scanOptics[p]=projection;
+          } else this.lastOpticalMetallic=projection.metallic;
+          let raw = projection.reflectance / 100 * max;
           if (this.options.realistic && !this.lastOpticalMetallic) raw += max * (8e-3 + 0.085 * this.wear) * this.sensorError(p);
           return Math.round(clamp(raw, 0, max));
         }
@@ -2813,7 +2908,10 @@
           return Math.round(this.distanceSensor(p, kind, limit) * (kind === "laser" ? 1e3 : 100));
         }
         if (kind === "touch") {
-          const d = this.devices[p], pos = this.devicePosition(p), dir = this.chassis.vectorToWorldFrame(this.deviceAxis(d));
+          const d = this.devices[p], key = "sensor:" + p;
+          if (this.actuatorPressed(key)) return 1;
+          if (d.actuation) return 0;
+          const pos = this.devicePosition(p), dir = this.chassis.vectorToWorldFrame(this.deviceAxis(d));
           return d.contactZone ? this.bumperContact(d.contactZone) : this.castRay(pos, dir, 0.015) < 0.015 ? 1 : 0;
         }
         if (kind === "gyro") return this.device("gyro", p, 3, 0);
@@ -2877,17 +2975,16 @@
         const [p, a2, b2] = args;
         if (op === "controller_input") {
           if (p === "release") {
-            for (const key of Object.keys(this.controllerButtons)) {
-              if (this.controllerButtons[key]) this.controllerEdges[key].false = ++this.controllerSequence;
-              this.controllerButtons[key] = false;
-            }
+            this.controllerScreenButtons.clear();
+            this.syncControllerButtons();
             this.controllerTouch = { pressed: false, x: 0, y: 0 };
             return null;
           }
           if (p === "button") {
             if (!Object.hasOwn(this.controllerButtons, a2) || typeof b2 !== "boolean") throw Error("\u041F\u0440\u043E\u0432\u0435\u0440\u044C \u043A\u043D\u043E\u043F\u043A\u0443 \u043A\u043E\u043D\u0442\u0440\u043E\u043B\u043B\u0435\u0440\u0430 \u0438 \u0441\u043E\u0441\u0442\u043E\u044F\u043D\u0438\u0435 \u043D\u0430\u0436\u0430\u0442\u0438\u044F.");
-            if (this.controllerButtons[a2] !== b2) this.controllerEdges[a2][b2] = ++this.controllerSequence;
-            this.controllerButtons[a2] = b2;
+            if (b2) this.controllerScreenButtons.add(a2);
+            else this.controllerScreenButtons.delete(a2);
+            this.syncControllerButtons();
             return null;
           }
           if (p === "touch") {
@@ -3008,6 +3105,9 @@
     });
     if (typeof originalSetStart === "function") Physics2.prototype.setStart = function(...args) {
       this.resetSonarEchoes();
+      this.mouseActuators.clear();
+      this.wallActuators.clear();
+      this.syncControllerButtons();
       for (const device of Object.values(this.vision || {})) device.invalidate();
       return originalSetStart.apply(this, args);
     };
@@ -3022,29 +3122,224 @@
     if (typeof water === "boolean" && water !== aquaMode2) return -1;
     const key = programPath(path);
     if (!key) return -1;
-    const matches = slots2.map((slot, index) => programPath(slot.program?.reference?.path) === key && (!controller || robots2[index]?.options.controller === controller) ? index : -1).filter((index) => index >= 0);
+    const matches = slots2.map((slot, index) => slot.program?.assigned === true && programPath(slot.program.reference?.path) === key &&
+      (!controller || robots2[index]?.options.controller === controller) ? index : -1).filter((index) => index >= 0);
     if (robotId) return matches.find((index) => slots2[index].id === robotId) ?? -1;
     return matches.length === 1 ? matches[0] : -1;
+  }
+  const vexDeviceNames = { sonar:"Ультразвуковой дальномер", distance:"Лазерный дальномер",
+    optical:"Оптический датчик", color:"Датчик цвета", bumper:"Датчик касания", touchled:"Сенсорная кнопка с подсветкой",
+    gyro:"Внешний гироскоп", vision:"Камера Vision", aivision:"Камера AI Vision", pneumatic:"Пневматический клапан" };
+  function updateVexMount(profile, devices) {
+    if (!profile.vexCadMount) return devices;
+    const updated = { ...devices };
+    for (const [port, mounted] of Object.entries(profile.devices)) {
+      const previous = updated[port];
+      if (previous?.vexDevice !== mounted.vexDevice || previous.direction !== mounted.direction || (previous.angle ?? 0) !== 0) continue;
+      // Upgrade the original factory positions in saved projects. Keep user positions intact.
+      const placements = [port === "5" ? [0.136, 0, 0.049] : [0.1, port === "2" ? -0.0381 : 0.0381, 0.01]];
+      const history = profile.previousMounts?.[port];
+      if (history?.length) placements.push(...(Array.isArray(history[0]) ? history : [history]));
+      if (placements.some((old) => [previous.x, previous.z, previous.height].every((value, i) => Math.abs(value - old[i]) < 0.00015))) {
+        updated[port] = { ...previous, x: mounted.x, z: mounted.z, height: mounted.height, axis: mounted.axis };
+      }
+    }
+    return updated;
+  }
+  function mechanismRows(descriptor, jointPorts = {}, controller = descriptor.controller) {
+    const vex = /^IQ[12]$/.test(controller);
+    const joints = (descriptor.articulation?.joints || []).filter(joint => joint.motor);
+    const shared = vex && joints.some(joint => joint.id === "left-jaw") && joints.some(joint => joint.id === "right-jaw");
+    return joints.filter(joint => !(shared && joint.id === "right-jaw")).map(joint => {
+      const grip = shared && joint.id === "left-jaw";
+      const ids = grip ? [joint.id, "right-jaw"] : [joint.id];
+      const label = grip ? "Захват" : vex && joint.id === "lift" ? "Подъём стрелы" : joint.motor.title || joint.id;
+      const port = jointPorts[joint.id] ?? (grip ? jointPorts["right-jaw"] : undefined) ?? joint.motor.port;
+      return { key: "joint:" + joint.id, joint, ids, label, port };
+    });
+  }
+  // A program describes wiring. Its default 2D coordinates (100, 0) do not
+  // move the optical windows on a rigid 3D assembly.
+  function mountedLightPair(options, sensors) {
+    const def = PROFILES[options.profile];
+    if (!options.nativePortSetup || !options.devices || def?.controller !== "E6" ||
+        options.controller !== def.controller || options.robotLibraryId) return options;
+    const lights = (devices) => Object.entries(devices || {})
+      .filter(([, d]) => d?.kind === "light" && d.direction === "down");
+    const physical = lights(def.devices).sort((a, b) => a[1].z - b[1].z);
+    const pair = lights(options.devices);
+    if (physical.length !== 2 || pair.length !== 2 || physical.some(([, d]) => d.id == null)) return options;
+    const [a, b] = pair.map(([, d]) => d);
+    const coincident = Math.hypot(a.x - b.x, a.z - b.z) < 0.0001;
+    const inputs = sensors && pair.map(([p]) => sensors.find(s => s.port === +p));
+    // Keep distinct manually positioned devices from the scene editor, including
+    // old saved scenes. Repair collapsed pairs on load, before rebuilding physics.
+    if (!coincident && (!inputs || inputs.some(s => s?.scenePort != null))) return options;
+    const left = physical[0][1], right = physical[1][1];
+    let reverse;
+    if (inputs?.every(s => Number.isFinite(s?.y)) && inputs[0].y !== inputs[1].y)
+      reverse = inputs[0].y > inputs[1].y;
+    else if (a.id === right.id || b.id === left.id) reverse = true;
+    else if (a.id === left.id || b.id === right.id) reverse = false;
+    else if (physical.some(([p]) => pair.some(([q]) => p === q)))
+      reverse = pair[0][0] === physical[1][0] || pair[1][0] === physical[0][0];
+    else {
+      // Reuse a matching catalogue wiring (e.g. Travel E6, left S7 and right S5).
+      const wiring = Object.values(PROFILES).find(d => d.controller === def.controller &&
+        d.sensorPorts?.length === 2 && pair.every(([p]) => d.sensorPorts.includes(+p) &&
+          d.devices?.[p]?.kind === "light"));
+      reverse = wiring && +pair[0][0] !== wiring.sensorPorts[0];
+    }
+    if (reverse) pair.reverse();
+    const devices = { ...options.devices };
+    pair.forEach(([p, previous], i) => {
+      const mount = structuredClone(physical[i][1]);
+      for (const key of ["mode", "settings", "threshold", "lineColors"])
+        if (previous[key] !== undefined) mount[key] = previous[key];
+      devices[p] = mount;
+    });
+    return { ...options, devices, sensorPorts: pair.map(([p]) => +p) };
+  }
+  // A port number is a wire, not a sensor pose. Repair pairs whose identical
+  // 2D defaults replaced two separate mounts, also in previously saved scenes.
+  function mountedSonarPair(options, sensors) {
+    const def = PROFILES[options.profile];
+    if (!options.nativePortSetup || !options.devices || !def || def.water ||
+        options.controller !== def.controller || options.robotLibraryId) return options;
+    const sonars = devices => Object.entries(devices || {}).filter(([, d]) => d?.kind === "sonar");
+    const slots = sonars(def.devices), pair = sonars(options.devices);
+    if (slots.length !== 2 || pair.length !== 2 || slots.some(([, d]) => d.id == null)) return options;
+    const [a, b] = pair.map(([, d]) => d);
+    const inputs = pair.map(([p]) => sensors?.find(s => s.port === +p));
+    // PortsDialog can also space its placeholders at 45 mm intervals. Their
+    // coordinates belong to the 2D editor, not to the factory assembly.
+    const wiringOnly = inputs.every(s => s && s.scenePort == null &&
+      (s.angle ?? 0) === 0 && (s.direction ?? "forward") === "forward");
+    const collapsed = Math.hypot(a.x - b.x, a.z - b.z) < 0.0001 &&
+      Math.abs((a.angle ?? 0) - (b.angle ?? 0)) < 0.001 && a.direction === b.direction;
+    const defaults = pair.every(([p, d]) => Math.abs(d.z - (+p - (def.controller === "EV3" ? 2.5 : 4.5)) * .045) < 1e-6 &&
+      Math.abs(d.angle ?? 0) < .001) && Math.abs(a.x - b.x) < 1e-6;
+    if (!wiringOnly && !collapsed && !defaults) return options;
+    // Keep an explicit swap. A single ID may be a coincidental match with an
+    // old port (e.g. original S2/S4 transferred to S1/S2), so require both.
+    const previousIds = [a.id, b.id];
+    const swapped = inputs.every((s, i) => s?.scenePort === +slots[1-i][0]) ||
+      previousIds.every((id, i) => id === slots[1-i][1].id);
+    if (swapped) slots.reverse();
+    const devices = { ...options.devices };
+    pair.forEach(([p, previous], i) => {
+      const mount = structuredClone(slots[i][1]);
+      for (const key of ["mode", "settings"])
+        if (previous[key] !== undefined) mount[key] = previous[key];
+      devices[p] = mount;
+    });
+    return { ...options, devices };
+  }
+  function mountedSensorPairs(options, sensors) {
+    return mountedSonarPair(mountedLightPair(options, sensors), sensors);
+  }
+  function nativeScenePortOptions(options2, configuration, water) {
+    if (!configuration?.controller) return options2;
+    const { controller } = options2;
+    const vex=/^IQ[12]$/.test(controller);
+    if (configuration.controller !== controller || controller === UNO)
+      throw Error("Настройки портов предназначены для другого контроллера.");
+    const limits = hardware_default.controllers[controller];
+    const drivePorts = configuration.driveMotorPorts;
+    const driveReversals = configuration.driveMotorReverse;
+    const port = (letter) => typeof letter === "string" && (vex?/^[A-L]$/:/^[A-H]$/).test(letter) ? letter.charCodeAt(0) - 64 : 0;
+    const oldPorts = options2.ports || [];
+    if (vex && configuration.vexLeftPorts &&
+        (configuration.vexLeftPorts.length > 1 || configuration.vexRightPorts?.length > 1))
+      throw Error("У этой 3D-сборки по одному приводному мотору с каждой стороны.");
+    const ports = oldPorts.map((previous, i) => {
+      if (i >= 2) return drivePorts?.[i] ?? previous;
+      const side = i === 0 ? "leftPort" : "rightPort";
+      if (!Object.hasOwn(configuration, side)) return previous;
+      return configuration[side] === "" ? 0 : port(configuration[side]) || -1;
+    });
+    const assigned = ports.filter(p => p > 0);
+    if (new Set(assigned).size !== assigned.length || ports.some((p) => !Number.isInteger(p) || p < 0 || p > limits.motorPorts))
+      throw Error("Выбери разные доступные порты для моторов.");
+    const reversed = ports.map((p, i) => vex ? configuration.vexMotorReverse?.[p] ?? !!options2.reversed?.[i] : i < 2 ? configuration[i === 0 ? "reverseLeft" : "reverseRight"] ?? !!options2.reversed?.[i]
+      : driveReversals?.[i] ?? !!options2.reversed?.[i]);
+    const motorModels = ports.map((p, index) => {
+      const type = configuration.motorTypes?.[String.fromCharCode(64 + p)];
+      if (p && type === "none") throw Error("Мотор привода должен быть подключён.");
+      if (controller === "EV3" && type) return type === "medium" ? "ev3-medium" : "ev3-large";
+      return options2.motorModels?.[index];
+    });
+    const current = options2.devices ?? defaultRobotDevices(options2);
+    const devices = {};
+    const kinds = { ultrasonic: "sonar", nxt_ultrasonic: "sonar", nxt_light: "light",
+      nxt_touch:"touch", nxt_color:"color", irseeker:"irSeeker", ai_camera:"camera",
+      vex_vision:"camera", vex_pneumatic:"vex_pneumatic" };
+    for (const sensor of configuration.sensors ?? []) {
+      const { port: p, type } = sensor;
+      const kind = vex && sensor.vexDevice==="distance" ? "laser" : kinds[type] ?? type;
+      if (!Number.isInteger(p) || p < 1 || p > limits.sensorPorts || devices[p] ||
+          (vex && (ports.includes(p) || configuration.motorTypes?.[String.fromCharCode(64+p)] === "large")) ||
+          !(Object.hasOwn(DEVICE_NAMES,kind) || (vex && kind==="vex_pneumatic")))
+        throw Error("Этот датчик или порт недоступен в 3D-модели: " + type + ".");
+      if (water && !["sonar", "gyro", "color"].includes(kind))
+        throw Error("Датчик " + DEVICE_NAMES[kind] + " недоступен в водной модели.");
+      const existing = current[sensor.scenePort ?? p]?.kind === kind ? current[sensor.scenePort ?? p] : undefined;
+      const height = Number.isFinite(sensor.height) ? sensor.height / 1000 : existing?.height ?? (options2.sensorHeight || 10) / 1000;
+      const direction = sensor.direction ?? existing?.direction ?? (["light", "color", "line"].includes(kind) ? "down" : "forward");
+      const degree = (angle) => Number.isFinite(angle) ? Math.min(360, Math.max(-360, angle)) : 0;
+      const meters = (value, fallback) => Number.isFinite(value) ? Math.min(0.5, Math.max(-0.5, value / 1000)) : fallback;
+      const device = { ...existing, kind, x: meters(sensor.x, existing?.x ?? 0.1),
+        z: meters(sensor.y, existing?.z ?? (p - 2.5) * 0.025), height: Math.min(0.5, Math.max(0.001, height)),
+        angle: degree(sensor.angle ?? existing?.angle), direction,
+        mode: sensor.mode ?? existing?.mode, settings: sensor.settings ?? existing?.settings };
+      if (!existing) device.nativeMounted = true;
+      if (vex) {
+        device.vexDevice=sensor.vexDevice;
+        device.title=vexDeviceNames[sensor.vexDevice];
+      }
+      if (existing?.axis && existing.direction === "model" && direction === "forward") device.direction = "model";
+      if (kind === "camera") {
+        device.cameraModel = sensor.cameraModel ?? existing?.cameraModel ?? "be-1743";
+        if (!vex && !roboMostVision.cameraPorts(controller, device.cameraModel).includes(p))
+          throw Error("Камера не поддерживает порт P" + p + ".");
+        device.axis ??= direction === "down" ? [0, -1, 0] : [1, 0, 0];
+        device.up ??= direction === "down" ? [1, 0, 0] : [0, 1, 0];
+      }
+      devices[p] = device;
+    }
+    const jointPorts = { ...options2.jointPorts };
+    if (vex) {
+      const assigned = configuration.vexMechanismPorts || {};
+      if (assigned.grip) jointPorts["left-jaw"] = jointPorts["right-jaw"] = assigned.grip;
+      if (assigned.lift) jointPorts.lift = assigned.lift;
+    }
+    return mountedSensorPairs({ ...options2, ports, reversed, motorModels, jointPorts, devices: updateVexMount(PROFILES[options2.profile] || {}, devices), nativePortSetup: true,
+      ...(vex ? {vexMotorGroups:configuration.vexMotorGroups, vexMotorReverse:configuration.vexMotorReverse, motorNames:configuration.motorNames,
+        sensorNames:configuration.sensorNames,vexInertialDirection:configuration.vexInertialDirection} : {}),
+      sonarPort: Number(Object.keys(devices).find((p) => devices[p].kind === "sonar")) || null,
+      nativeMotorTypes: configuration.motorTypes || {}, nativeMotorReverse: configuration.motorReverse || {} }, configuration.sensors);
   }
   function scenePortRows(options2, devices, water) {
     const { controller } = options2;
     if (controller === UNO) {
-      const pins = unoPins(options2.arduinoPins);
+      const pins = water ? waterUnoPins(options2.arduinoPins) : unoPins(options2.arduinoPins);
       return unoPinGroups(water).flatMap(([, title, signals]) => signals.map(([id, label, choices2]) => ({
         key: id,
         label: title + " \xB7 " + label,
         value: pins[id],
-        choices: [{ id: "", label: "\u041D\u0435 \u043F\u043E\u0434\u043A\u043B\u044E\u0447\u0451\u043D" }, ...choices2.map((id2) => ({ id: id2, label: id2 }))]
+        choices: [...(unoOptionalPin(id, water) ? [{ id: "", label: "Не подключён" }] : []), ...choices2.map((id2) => ({ id: id2, label: id2 }))]
       })));
     }
-    const motorName = (value) => ["EV3", "NXT", "SPIKE"].includes(controller) ? String.fromCharCode(64 + Number(value)) : "M" + value;
+    const vex=/^IQ[12]$/.test(controller);
+    const motorName = (value) => Number(value) === 0 ? "Не назначен" : vex ? String(value) : ["EV3", "NXT", "SPIKE"].includes(controller) ? String.fromCharCode(64 + Number(value)) : "M" + value;
     const choices = (count, format) => Array.from({ length: count }, (_, i) => ({
       id: String(i + 1),
       label: format(i + 1)
     }));
     const limits = hardware_default.controllers[controller] || {};
     const motorChoices = choices(limits.motorPorts || 4, motorName);
-    const sensorChoices = choices(limits.sensorPorts || 4, (value) => "S" + value);
+    const sensorPrefix = vex ? "" : robotFamily(controller) === "ZMROBO" ? "P" : "S";
+    const sensorChoices = choices(limits.sensorPorts || 4, (value) => sensorPrefix + value);
     const rows = [];
     const descriptor = options2.geometry || options2.studio?.descriptor || options2;
     const driveNames = water ? ["\u041B\u0435\u0432\u043E\u0435 \u0433\u0440\u0435\u0431\u043D\u043E\u0435 \u043A\u043E\u043B\u0435\u0441\u043E", "\u041F\u0440\u0430\u0432\u043E\u0435 \u0433\u0440\u0435\u0431\u043D\u043E\u0435 \u043A\u043E\u043B\u0435\u0441\u043E"] : options2.drive === "mecanum" ? ["\u041F\u0435\u0440\u0435\u0434\u043D\u0438\u0439 \u043B\u0435\u0432\u044B\u0439 \u043C\u043E\u0442\u043E\u0440", "\u041F\u0435\u0440\u0435\u0434\u043D\u0438\u0439 \u043F\u0440\u0430\u0432\u044B\u0439 \u043C\u043E\u0442\u043E\u0440", "\u0417\u0430\u0434\u043D\u0438\u0439 \u043B\u0435\u0432\u044B\u0439 \u043C\u043E\u0442\u043E\u0440", "\u0417\u0430\u0434\u043D\u0438\u0439 \u043F\u0440\u0430\u0432\u044B\u0439 \u043C\u043E\u0442\u043E\u0440"] : descriptor.kind === "car" ? ["\u0420\u0443\u043B\u0435\u0432\u043E\u0439 \u043C\u043E\u0442\u043E\u0440", "\u0422\u044F\u0433\u043E\u0432\u044B\u0439 \u043C\u043E\u0442\u043E\u0440"] : ["\u041B\u0435\u0432\u044B\u0439 \u043C\u043E\u0442\u043E\u0440", "\u041F\u0440\u0430\u0432\u044B\u0439 \u043C\u043E\u0442\u043E\u0440"];
@@ -3056,25 +3351,47 @@
       ...water ? {} : { choices: options3 }
     });
     for (const [index, port] of (options2.ports || []).entries()) {
-      rows.push(row("drive:" + index, driveNames[index] || "\u041C\u043E\u0442\u043E\u0440 " + (index + 1), port, motorName, motorChoices));
+      rows.push(row("drive:" + index, driveNames[index] || "\u041C\u043E\u0442\u043E\u0440 " + (index + 1), port, motorName,
+        [{id:"0",label:motorName(0)}, ...motorChoices]));
+      const direction = (reversed) => reversed ? "Обратное" : "Обычное";
+      rows.push(row("reverse:" + index, (driveNames[index] || "Мотор " + (index + 1)) + " · направление",
+        options2.reversed?.[index] === true, direction,
+        [false, true].map((reversed) => ({ id: String(reversed), label: direction(reversed) }))));
     }
-    for (const joint of descriptor.articulation?.joints || []) {
-      if (joint.motor) rows.push(row(
-        "joint:" + joint.id,
-        joint.motor.title || joint.id,
-        options2.jointPorts?.[joint.id] ?? joint.motor.port,
-        motorName,
-        motorChoices
-      ));
+    if (water) {
+      const ports = waterManipulatorPorts(options2.ports, WATER_ROBOT_PROFILES[options2.profile]?.ports);
+      rows.push(row("joint:extension", "Мотор выдвижения манипулятора", ports.extension, motorName, motorChoices));
+      rows.push(row("joint:grip", "Мотор захвата", ports.grip, motorName, motorChoices));
     }
+    for (const mechanism of mechanismRows(descriptor, options2.jointPorts, controller))
+      rows.push({ ...row(mechanism.key, mechanism.label, mechanism.port, motorName, motorChoices), jointIds: mechanism.ids });
     for (const [port, device] of Object.entries(devices || {})) {
+      const camera = device.kind === "camera";
+      const portLabel = (value) => (camera && !vex ? "P" : sensorPrefix) + value;
+      const validPorts = camera && !vex
+        ? roboMostVision.cameraPorts(controller, device.cameraModel).map((value) => ({ id: String(value), label: portLabel(value) }))
+        : sensorChoices;
+      const title = device.title || (vex ? vexDeviceNames[device.vexDevice] : "") || DEVICE_NAMES[device.kind] || device.kind;
       rows.push(row(
         "sensor:" + port,
-        device.title || DEVICE_NAMES[device.kind] || device.kind,
+        title,
         port,
-        (value) => "S" + value,
-        sensorChoices
+        portLabel,
+        validPorts
       ));
+      const geometry = [];
+      if (Number.isFinite(device.height)) {
+        const heightCm = (device.height * (options2.modelScale ?? 1) * 100).toLocaleString("ru", { maximumFractionDigits: 1 });
+        geometry.push("Высота " + heightCm + " см");
+      }
+      if (device.direction) {
+        const direction = { down: "вниз", forward: "вперёд", model: "по конструкции" }[device.direction];
+        if (direction) geometry.push("Направление " + direction);
+      }
+      if (geometry.length) {
+        const display = geometry.join(" · ");
+        rows.push({ key: "geometry:" + port, label: title + " · " + portLabel(port), value: display, display });
+      }
     }
     return rows;
   }
@@ -3088,7 +3405,10 @@
       if (row.choices ? !row.choices.some((choice) => choice.id === value) : value !== row.value)
         throw Error("\u041D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u043D\u043E\u0435 \u043F\u043E\u0434\u043A\u043B\u044E\u0447\u0435\u043D\u0438\u0435 \u0434\u043B\u044F \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0430 \xAB" + row.label + "\xBB.");
       picked[row.key] = value;
-      const family = options2.controller === UNO ? "pin" : row.key.startsWith("sensor:") ? "sensor" : "motor";
+      if (!row.choices || row.key.startsWith("reverse:")) continue;
+      if (row.key.startsWith("drive:") && value === "0") continue;
+      const family = options2.controller === UNO ? "pin" : /^IQ[12]$/.test(options2.controller) ? "smart" :
+        row.key.startsWith("sensor:") ? "sensor" : "motor";
       const key = family + ":" + value;
       const unchanged = row.value === value;
       if (value && used.has(key) && !(unchanged && used.get(key)))
@@ -3099,7 +3419,9 @@
     if (water) return {};
     return {
       ports: (options2.ports || []).map((_, index) => Number(picked["drive:" + index])),
-      jointPorts: Object.fromEntries(rows.filter((row) => row.key.startsWith("joint:")).map((row) => [row.key.slice(6), Number(picked[row.key])])),
+      reversed: (options2.ports || []).map((_, index) => picked["reverse:" + index] === "true"),
+      jointPorts: Object.fromEntries(rows.filter(row => row.jointIds)
+        .flatMap(row => row.jointIds.map(id => [id, Number(picked[row.key])]))),
       devices: Object.fromEntries(Object.entries(devices || {}).map(([port, device]) => [picked["sensor:" + port], device])),
       sensorPorts: options2.sensorPorts?.map((port) => Number(picked["sensor:" + port] ?? port)),
       sonarPort: options2.sonarPort ? Number(picked["sensor:" + options2.sonarPort] ?? options2.sonarPort) : null
@@ -35240,11 +35562,11 @@ void main() {
   // src/model-bindings.js
   function boundMechanics(source, options2 = {}) {
     if (!source?.articulation || !options2.jointPorts) return source;
-    const d = structuredClone(source), limit = d.controller === "E7" ? 8 : 4;
+    const d = structuredClone(source), limit = /^IQ[12]$/.test(d.controller) ? 12 : d.controller === "E7" ? 8 : 4;
+    const ports = new Map(mechanismRows(d, options2.jointPorts).flatMap(row => row.ids.map(id => [id, row.port])));
     for (const joint of d.articulation.joints) {
       if (!joint.motor) continue;
-      const port = options2.jointPorts[joint.id];
-      if (port == null) continue;
+      const port = ports.get(joint.id);
       if (!Number.isInteger(port) || port < 1 || port > limit) throw Error("\u041F\u0440\u043E\u0432\u0435\u0440\u044C \u043F\u043E\u0440\u0442 \u043C\u0435\u0445\u0430\u043D\u0438\u0437\u043C\u0430.");
       joint.motor.port = port;
     }
@@ -46532,6 +46854,69 @@ void main() {
       this.equations.length = 0;
     }
   };
+  // The two projected inertia vectors and the Jacobian are invariant inside
+  // one Gauss-Seidel solve. Pack them once without changing the order of the
+  // equations, dot products, clamp operations or impulse updates.
+  function solvePackedContacts(solver, bodies, equations, rhs, inverse, lambda, iterations, tolerance2) {
+    const count=equations.length, width=28;
+    if(count<32) return -1;
+    if(!solver.packedRows || solver.packedRows.length<count*width)
+      solver.packedRows=new Float64Array((count+32)*width);
+    if(!solver.packedVelocity || solver.packedVelocity.length<bodies.length*6)
+      solver.packedVelocity=new Float64Array((bodies.length+8)*6);
+    const a=solver.packedRows, v=solver.packedVelocity;
+    v.fill(0,0,bodies.length*6);
+    for(let i=0,k=0;i<count;i++,k+=width) {
+      const eq=equations[i], l=eq.bi, r=eq.bj;
+      if(eq.addToWlambda!==Equation.prototype.addToWlambda ||
+         eq.computeGWlambda!==Equation.prototype.computeGWlambda ||
+         bodies[l.index]!==l || bodies[r.index]!==r) return -1;
+      const g=eq.jacobianElementA, h=eq.jacobianElementB;
+      a[k]=l.index*6; a[k+1]=r.index*6;
+      a[k+2]=g.spatial.x; a[k+3]=g.spatial.y; a[k+4]=g.spatial.z;
+      a[k+5]=g.rotational.x; a[k+6]=g.rotational.y; a[k+7]=g.rotational.z;
+      a[k+8]=h.spatial.x; a[k+9]=h.spatial.y; a[k+10]=h.spatial.z;
+      a[k+11]=h.rotational.x; a[k+12]=h.rotational.y; a[k+13]=h.rotational.z;
+      const t=addToWlambda_temp;
+      l.invInertiaWorldSolve.vmult(g.rotational,t);
+      a[k+14]=t.x; a[k+15]=t.y; a[k+16]=t.z;
+      r.invInertiaWorldSolve.vmult(h.rotational,t);
+      a[k+17]=t.x; a[k+18]=t.y; a[k+19]=t.z;
+      a[k+20]=l.invMassSolve; a[k+21]=r.invMassSolve; a[k+22]=eq.eps;
+      a[k+23]=eq.minForce; a[k+24]=eq.maxForce; a[k+25]=inverse[i];
+      a[k+26]=rhs[i]; a[k+27]=0;
+    }
+    let iter=0;
+    for(;iter<iterations;iter++) {
+      let total=0;
+      for(let k=0;k<count*width;k+=width) {
+        const l=a[k]|0, r=a[k+1]|0;
+        const left=(v[l]*a[k+2]+v[l+1]*a[k+3]+v[l+2]*a[k+4])+
+                   (v[l+3]*a[k+5]+v[l+4]*a[k+6]+v[l+5]*a[k+7]);
+        const right=(v[r]*a[k+8]+v[r+1]*a[k+9]+v[r+2]*a[k+10])+
+                    (v[r+3]*a[k+11]+v[r+4]*a[k+12]+v[r+5]*a[k+13]);
+        const old=a[k+27];
+        let d=a[k+25]*(a[k+26]-(left+right)-a[k+22]*old);
+        if(old+d<a[k+23]) d=a[k+23]-old;
+        else if(old+d>a[k+24]) d=a[k+24]-old;
+        a[k+27]=old+d;
+        total+=Math.abs(d);
+        if(d===0)continue;
+        const dl=a[k+20]*d, dr=a[k+21]*d;
+        v[l]+=dl*a[k+2]; v[l+1]+=dl*a[k+3]; v[l+2]+=dl*a[k+4];
+        v[r]+=dr*a[k+8]; v[r+1]+=dr*a[k+9]; v[r+2]+=dr*a[k+10];
+        v[l+3]+=d*a[k+14]; v[l+4]+=d*a[k+15]; v[l+5]+=d*a[k+16];
+        v[r+3]+=d*a[k+17]; v[r+4]+=d*a[k+18]; v[r+5]+=d*a[k+19];
+      }
+      if(total*total<tolerance2)break;
+    }
+    for(let i=0;i<count;i++)lambda[i]=a[i*width+27];
+    for(let i=0,k=0;i<bodies.length;i++,k+=6) {
+      bodies[i].vlambda.set(v[k],v[k+1],v[k+2]);
+      bodies[i].wlambda.set(v[k+3],v[k+4],v[k+5]);
+    }
+    return iter;
+  }
   var GSSolver = class extends Solver {
     /**
      * The number of solver iterations determines quality of the constraints in the world.
@@ -46592,7 +46977,9 @@ void main() {
           vlambda.set(0, 0, 0);
           wlambda.set(0, 0, 0);
         }
-        for (iter = 0; iter !== maxIter; iter++) {
+        const packed=solvePackedContacts(this,bodies,equations,Bs,invCs,lambda,maxIter,tolSquared);
+        if (packed>=0) iter=packed;
+        else for (iter = 0; iter !== maxIter; iter++) {
           deltalambdaTot = 0;
           for (let j = 0; j !== Neq; j++) {
             const c2 = equations[j];
@@ -48771,6 +49158,7 @@ void main() {
           solver.addEquation(eq);
         }
       }
+      if (this.rmCanContacts) this.rmCanContacts(dt);
       solver.solve(dt, this);
       if (doProfiling) {
         profile.solve = performance2.now() - profilingStart;
@@ -49083,8 +49471,14 @@ void main() {
     if (value.contactFriction != null && value.contactFriction !== "coulomb") fail("\u043D\u0435\u0438\u0437\u0432\u0435\u0441\u0442\u043D\u0430\u044F \u043C\u043E\u0434\u0435\u043B\u044C \u0442\u0440\u0435\u043D\u0438\u044F \u043A\u043E\u043D\u0442\u0430\u043A\u0442\u043E\u0432.");
     if (value.contactFriction === "coulomb" && !value.closedLoops) fail("\u043C\u043E\u0434\u0435\u043B\u0438 \u0442\u0440\u0435\u043D\u0438\u044F \u043A\u043E\u043D\u0442\u0430\u043A\u0442\u043E\u0432 \u0442\u0440\u0435\u0431\u0443\u0435\u0442\u0441\u044F \u0440\u0435\u0448\u0430\u0442\u0435\u043B\u044C closedLoops.");
     if (value.closedLoops != null && typeof value.closedLoops !== "boolean") fail("closedLoops \u0434\u043E\u043B\u0436\u0435\u043D \u0431\u044B\u0442\u044C \u043B\u043E\u0433\u0438\u0447\u0435\u0441\u043A\u0438\u043C \u0437\u043D\u0430\u0447\u0435\u043D\u0438\u0435\u043C.");
-    if (!["E6", "E7", "M6", "UNO"].includes(controller)) fail("\u043D\u0435\u0438\u0437\u0432\u0435\u0441\u0442\u043D\u044B\u0439 \u043A\u043E\u043D\u0442\u0440\u043E\u043B\u043B\u0435\u0440.");
-    const count = controller === "E7" ? 8 : 4, bodies = /* @__PURE__ */ new Map(), partIds = /* @__PURE__ */ new Set(), known = inventoryIds ? new Set(inventoryIds) : null;
+    if (!["E6", "E7", "M6", "UNO", "IQ1", "IQ2"].includes(controller)) fail("\u043D\u0435\u0438\u0437\u0432\u0435\u0441\u0442\u043D\u044B\u0439 \u043A\u043E\u043D\u0442\u0440\u043E\u043B\u043B\u0435\u0440.");
+    const count = /^IQ[12]$/.test(controller) ? 12 : controller === "E7" ? 8 : 4, bodies = /* @__PURE__ */ new Map(), partIds = /* @__PURE__ */ new Set(), known = inventoryIds ? new Set(inventoryIds) : null;
+    if (value.rubberBands != null && (!/^IQ[12]$/.test(controller) ||
+        !Array.isArray(value.rubberBands) || value.rubberBands.length > 4 ||
+        value.rubberBands.some(band => !band || !vector(band.anchorA) || !vector(band.anchorB) ||
+          (band.bodyA != null && !value.bodies.some(body => body?.id === band.bodyA)) ||
+          !number(band.restLength, 0.001, 1) || !number(band.stiffness, 0, 200) || !number(band.damping, 0, 2) ||
+          !value.joints.some(joint => joint?.type === "hinge" && joint.id === band.joint)))) fail("Проверь параметры резинок VEX IQ.");
     let shapes = 0, mass = 0;
     if (!Array.isArray(wheelPorts) || wheelPorts.some((p) => !Number.isInteger(p) || p < 1 || p > count)) fail("\u043D\u0435\u0432\u0435\u0440\u043D\u043E \u0437\u0430\u0434\u0430\u043D\u044B \u043F\u043E\u0440\u0442\u044B \u043A\u043E\u043B\u0451\u0441.");
     for (const body of value.bodies) {
@@ -49227,7 +49621,7 @@ void main() {
   function validateMechanics(d, { wheelPorts } = {}) {
     const vec2 = (v, n = 3) => Array.isArray(v) && v.length === n && v.every((x) => Number.isFinite(x) && Math.abs(x) < 2);
     const articulated = d?.kind === "articulated";
-    if (d?.version !== 1 || !["E6", "E7", "M6", "EV3", "NXT", "SPIKE", "UNO"].includes(d.controller) || !articulated && (!Number.isFinite(d.wheelDiameter) || d.wheelDiameter < 30 || d.wheelDiameter > 200 || !Number.isFinite(d.track) || d.track < 50 || d.track > 600) || !Array.isArray(d.wheelPositions) || d.wheelPositions.length !== (articulated ? 0 : ["car", "mecanum"].includes(d.kind) ? 4 : 2) || !d.wheelPositions.every((p) => vec2(p)) || !Array.isArray(d.wheelWidths) || d.wheelWidths.length !== d.wheelPositions.length || d.wheelWidths.some((v) => !Number.isFinite(v) || v < 1e-3 || v > 0.1) || !vec2(d.caster) || !Number.isFinite(d.casterRadius) || d.casterRadius < 0 || d.casterRadius > 0.1 || !Array.isArray(d.boxes) || d.boxes.length < 1 || d.boxes.length > 2e3 || d.boxes.some((b2) => !vec2(b2.center) || !vec2(b2.half) || b2.half.some((x) => x <= 0)) || !Array.isArray(d.inventory) || d.inventory.length > 2e3 || d.inventory.some((p) => !Number.isInteger(p.id) || typeof p.part !== "string" || p.part.length > 256 || typeof p.title !== "string" || p.title.length > 256 || typeof p.role !== "string") || typeof d.title !== "string" || !["+X", "-X", "+Z", "-Z"].includes(d.front) || !Array.isArray(d.warnings) || d.warnings.length > 20 || d.warnings.some((t) => typeof t !== "string" || t.length > 2e3)) throw Error("\u041D\u0435\u043A\u043E\u0440\u0440\u0435\u043A\u0442\u043D\u0430\u044F \u0444\u0438\u0437\u0438\u0447\u0435\u0441\u043A\u0430\u044F \u043A\u043E\u043D\u0444\u0438\u0433\u0443\u0440\u0430\u0446\u0438\u044F Studio.");
+    if (d?.version !== 1 || !["E6", "E7", "M6", "EV3", "NXT", "SPIKE", "UNO", "IQ1", "IQ2"].includes(d.controller) || !articulated && (!Number.isFinite(d.wheelDiameter) || d.wheelDiameter < 30 || d.wheelDiameter > 200 || !Number.isFinite(d.track) || d.track < 50 || d.track > 600) || !Array.isArray(d.wheelPositions) || d.wheelPositions.length !== (articulated ? 0 : ["car", "mecanum"].includes(d.kind) ? 4 : 2) || !d.wheelPositions.every((p) => vec2(p)) || !Array.isArray(d.wheelWidths) || d.wheelWidths.length !== d.wheelPositions.length || d.wheelWidths.some((v) => !Number.isFinite(v) || v < 1e-3 || v > 0.1) || !vec2(d.caster) || !Number.isFinite(d.casterRadius) || d.casterRadius < 0 || d.casterRadius > 0.1 || !Array.isArray(d.boxes) || d.boxes.length < 1 || d.boxes.length > 2e3 || d.boxes.some((b2) => !vec2(b2.center) || !vec2(b2.half) || b2.half.some((x) => x <= 0)) || !Array.isArray(d.inventory) || d.inventory.length > 2e3 || d.inventory.some((p) => !Number.isInteger(p.id) || typeof p.part !== "string" || p.part.length > 256 || typeof p.title !== "string" || p.title.length > 256 || typeof p.role !== "string") || typeof d.title !== "string" || !["+X", "-X", "+Z", "-Z"].includes(d.front) || !Array.isArray(d.warnings) || d.warnings.length > 20 || d.warnings.some((t) => typeof t !== "string" || t.length > 2e3)) throw Error("\u041D\u0435\u043A\u043E\u0440\u0440\u0435\u043A\u0442\u043D\u0430\u044F \u0444\u0438\u0437\u0438\u0447\u0435\u0441\u043A\u0430\u044F \u043A\u043E\u043D\u0444\u0438\u0433\u0443\u0440\u0430\u0446\u0438\u044F Studio.");
     if (d.kind != null && !["differential", "car", "mecanum", "articulated"].includes(d.kind)) throw Error("\u041D\u0435\u0438\u0437\u0432\u0435\u0441\u0442\u043D\u0430\u044F \u043C\u0435\u0445\u0430\u043D\u0438\u043A\u0430 Studio.");
     if (articulated && (!d.articulation || !Number.isFinite(d.baseHeight) || d.baseHeight < 0.01 || d.baseHeight > 1)) throw Error("\u0428\u0430\u0433\u0430\u044E\u0449\u0435\u043C\u0443 \u0440\u043E\u0431\u043E\u0442\u0443 \u043D\u0443\u0436\u043D\u044B \u043C\u0435\u0445\u0430\u043D\u0438\u0437\u043C \u0438 \u0432\u044B\u0441\u043E\u0442\u0430 \u043A\u043E\u0440\u043F\u0443\u0441\u0430 \u043D\u0430\u0434 \u043F\u043E\u043B\u043E\u043C (0,01\u20131 \u043C).");
     if (articulated && (d.wheelDiameter != null && (!Number.isFinite(d.wheelDiameter) || d.wheelDiameter < 30 || d.wheelDiameter > 200) || d.track != null && (!Number.isFinite(d.track) || d.track < 50 || d.track > 600))) throw Error("\u041D\u0435\u043A\u043E\u0440\u0440\u0435\u043A\u0442\u043D\u044B\u0435 \u0441\u043E\u0445\u0440\u0430\u043D\u0451\u043D\u043D\u044B\u0435 \u0440\u0430\u0437\u043C\u0435\u0440\u044B \u0448\u0430\u0433\u0430\u044E\u0449\u0435\u0433\u043E \u0440\u043E\u0431\u043E\u0442\u0430.");
@@ -49238,7 +49632,7 @@ void main() {
       assertMecanumGeometry(d.wheelPositions, geometry.rollerAngles);
       for (const key of ["motorModels", "driveMotorIds"]) if (!Array.isArray(d[key]) || d[key].length !== 4) throw Error("\u041C\u0435\u043A\u0430\u043D\u0443\u043C: \u043D\u0443\u0436\u043D\u044B \u0447\u0435\u0442\u044B\u0440\u0435 \u043D\u0435\u0437\u0430\u0432\u0438\u0441\u0438\u043C\u044B\u0445 \u043F\u0440\u0438\u0432\u043E\u0434\u0430.");
       if (new Set(d.driveMotorIds).size !== 4 || d.driveMotorIds.some((id) => !Number.isInteger(id))) throw Error("\u041C\u0435\u043A\u0430\u043D\u0443\u043C: \u043F\u0440\u043E\u0432\u0435\u0440\u044C \u0447\u0435\u0442\u044B\u0440\u0435 \u043F\u0440\u0438\u0432\u043E\u0434\u043D\u044B\u0445 \u043C\u043E\u0442\u043E\u0440\u0430.");
-      if (d.ports && (!Array.isArray(d.ports) || d.ports.length !== 4 || new Set(d.ports).size !== 4 || d.ports.some((p) => !Number.isInteger(p) || p < 1 || p > (d.controller === "E7" ? 8 : 4)))) throw Error("\u041C\u0435\u043A\u0430\u043D\u0443\u043C: \u0432\u044B\u0431\u0435\u0440\u0438 \u0447\u0435\u0442\u044B\u0440\u0435 \u0440\u0430\u0437\u043D\u044B\u0445 \u043C\u043E\u0442\u043E\u0440\u043D\u044B\u0445 \u043F\u043E\u0440\u0442\u0430.");
+      if (d.ports && (!Array.isArray(d.ports) || d.ports.length !== 4 || new Set(d.ports.filter(Boolean)).size !== d.ports.filter(Boolean).length || d.ports.some((p) => !Number.isInteger(p) || p < 0 || p > (d.controller === "E7" ? 8 : 4)))) throw Error("\u041C\u0435\u043A\u0430\u043D\u0443\u043C: \u0432\u044B\u0431\u0435\u0440\u0438 \u0447\u0435\u0442\u044B\u0440\u0435 \u0440\u0430\u0437\u043D\u044B\u0445 \u043C\u043E\u0442\u043E\u0440\u043D\u044B\u0445 \u043F\u043E\u0440\u0442\u0430.");
       if (d.reversed && (!Array.isArray(d.reversed) || d.reversed.length !== 4 || d.reversed.some((v) => typeof v !== "boolean"))) throw Error("\u041C\u0435\u043A\u0430\u043D\u0443\u043C: \u043F\u0440\u043E\u0432\u0435\u0440\u044C \u0440\u0435\u0432\u0435\u0440\u0441 \u043A\u0430\u0436\u0434\u043E\u0433\u043E \u043F\u0440\u0438\u0432\u043E\u0434\u0430.");
       if (d.drive != null && d.drive !== "mecanum") throw Error("\u041C\u0435\u043A\u0430\u043D\u0443\u043C: \u043D\u0435\u043A\u043E\u0440\u0440\u0435\u043A\u0442\u043D\u044B\u0439 \u0442\u0438\u043F \u043F\u0440\u0438\u0432\u043E\u0434\u0430.");
     }
@@ -49402,52 +49796,47 @@ void main() {
   }
 
   // src/cursor-orbit.js
-  function cursorOrbit({ camera: camera2, controls: controls2, element, getSurfaces = () => [], onStart = () => {
+  function cursorOrbit({ camera: camera2, controls: controls2, element, getSurfaces = () => [], onChange = () => {
   } }) {
-    const raycaster = new Raycaster(), mouse = new Vector2(), plane2 = new Plane(new Vector3(0, 1, 0), 0), up = new Vector3(), right = new Vector3(), yaw = new Quaternion(), pitch = new Quaternion(), rotation = new Quaternion();
-    let drag = null, lastPivot = null;
-    function pick(event) {
-      const rect = element.getBoundingClientRect();
-      if (!rect.width || !rect.height) return null;
+    const raycaster = new Raycaster(), mouse = new Vector2(), up = new Vector3(), right = new Vector3(), yaw = new Quaternion(), pitch = new Quaternion(), rotation = new Quaternion();
+    const forward = new Vector3(), anchor = new Vector3();
+    let drag = null;
+    function aimRay(event, rect) {
       mouse.set((event.clientX - rect.left) / rect.width * 2 - 1, -(event.clientY - rect.top) / rect.height * 2 + 1);
       camera2.updateMatrixWorld(true);
       raycaster.setFromCamera(mouse, camera2);
+      camera2.getWorldDirection(forward);
+    }
+    function pick(event, rect) {
+      aimRay(event, rect);
+      const depth = camera2.position.distanceTo(controls2.target);
+      // The visible floor can extend to the horizon. Ignore hits beyond the working area.
+      raycaster.far = Math.min(controls2.maxDistance * 2, depth * 2);
       const surfaces = getSurfaces().filter((o) => o && o.visible !== false);
       for (const o of surfaces) o.updateWorldMatrix(true, true);
       const hit = raycaster.intersectObjects(surfaces, true).find((h) => h.object.visible !== false);
-      if (hit) return hit.point.clone();
-      const point2 = new Vector3(), ground = raycaster.ray.intersectPlane(plane2, point2);
-      if (ground && camera2.position.distanceTo(point2) < camera2.far) return point2;
-      return raycaster.ray.at(Math.max(camera2.near * 2, raycaster.ray.direction.dot(controls2.target.clone().sub(raycaster.ray.origin))), point2);
-    }
-    function flushDamping() {
-      const position = camera2.position.clone(), orientation = camera2.quaternion.clone(), target = controls2.target.clone(), damping = controls2.enableDamping, auto = controls2.autoRotate;
-      controls2.enableDamping = false;
-      controls2.autoRotate = false;
-      controls2.update();
-      camera2.position.copy(position);
-      camera2.quaternion.copy(orientation);
-      controls2.target.copy(target);
-      camera2.updateMatrixWorld(true);
-      controls2.enableDamping = damping;
-      controls2.autoRotate = auto;
+      return hit?.point || raycaster.ray.at(depth / raycaster.ray.direction.dot(forward), new Vector3());
     }
     function down(event) {
       if (event.button !== 1 || event.pointerType === "touch" || event.ctrlKey || event.metaKey || event.shiftKey || !controls2.enabled || !controls2.enableRotate || drag) return;
-      const pivot = pick(event);
-      if (!pivot) return;
+      const rect = element.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const pivot = pick(event, rect);
       event.preventDefault();
       event.stopImmediatePropagation();
-      flushDamping();
-      drag = { id: event.pointerId, x: event.clientX, y: event.clientY, pivot, enabled: controls2.enabled, cursor: element.style.cursor };
-      lastPivot = pivot.clone();
-      controls2.enabled = false;
+      const depth = forward.dot(anchor.copy(pivot).sub(camera2.position));
+      controls2.target.copy(camera2.position).addScaledVector(forward, MathUtils.clamp(depth, controls2.minDistance, controls2.maxDistance));
+      drag = { id: event.pointerId, x: event.clientX, y: event.clientY, pivot, cursor: element.style.cursor };
       element.style.cursor = "grabbing";
       element.setPointerCapture?.(event.pointerId);
-      onStart(pivot.clone());
+      onChange();
     }
     function move(event) {
       if (!drag || event.pointerId !== drag.id) return;
+      if (!(event.buttons & 4)) {
+        finish(event);
+        return;
+      }
       event.preventDefault();
       event.stopImmediatePropagation();
       const height = element.getBoundingClientRect().height || 1, speed = 2 * Math.PI * (controls2.rotateSpeed ?? 1) / height, dx = event.clientX - drag.x, dy = event.clientY - drag.y;
@@ -49463,6 +49852,7 @@ void main() {
       controls2.target.sub(drag.pivot).applyQuaternion(rotation).add(drag.pivot);
       camera2.quaternion.premultiply(rotation);
       camera2.updateMatrixWorld(true);
+      onChange();
     }
     function finish(event) {
       if (!drag || event?.pointerId != null && event.pointerId !== drag.id) return;
@@ -49470,38 +49860,34 @@ void main() {
       event?.stopImmediatePropagation();
       const ended = drag;
       drag = null;
-      controls2.enabled = ended.enabled;
       element.style.cursor = ended.cursor;
       if (element.hasPointerCapture?.(ended.id)) element.releasePointerCapture(ended.id);
     }
     function wheel(event) {
-      if (drag || !controls2.enabled || !controls2.enableZoom || event.deltaY === 0) return;
-      const pivot = pick(event);
-      if (!pivot) return;
+      if (!controls2.enabled || !controls2.enableZoom || !Number.isFinite(event.deltaY) || event.deltaY === 0) return;
+      const rect = element.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
       event.preventDefault();
       event.stopImmediatePropagation();
-      flushDamping();
-      const rect = element.getBoundingClientRect(), pixels = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? rect.height : 1);
-      const requested = Math.exp(Math.max(-2, Math.min(2, pixels * 5e-3 * (controls2.zoomSpeed ?? 1))));
-      const distance2 = camera2.position.distanceTo(controls2.target), pivotDistance = camera2.position.distanceTo(pivot), minimum = controls2.minDistance || 0.012, maximum = controls2.maxDistance || Infinity;
-      const lower = Math.max(minimum / Math.max(distance2, 1e-9), minimum / Math.max(pivotDistance, 1e-9));
-      const upper = Math.max(lower, maximum / Math.max(distance2, 1e-9)), factor = Math.max(lower, Math.min(upper, requested));
-      if (Math.abs(factor - 1) < 1e-10) return;
-      camera2.position.sub(pivot).multiplyScalar(factor).add(pivot);
-      controls2.target.sub(pivot).multiplyScalar(factor).add(pivot);
+      if (drag && !(event.buttons & 4)) finish();
+      const pixels = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 120 : 1);
+      const factor = Math.exp(MathUtils.clamp(pixels * .00125, -.18, .18));
+      const depth = camera2.position.distanceTo(controls2.target);
+      const next = MathUtils.clamp(depth * factor, controls2.minDistance, controls2.maxDistance);
+      if (Math.abs(next - depth) < 1e-9) return;
+      // Anchor the zoom in the target plane. Its depth does not depend on the mesh under the cursor.
+      aimRay(event, rect);
+      anchor.copy(raycaster.ray.direction).multiplyScalar((depth - next) / raycaster.ray.direction.dot(forward));
+      camera2.position.add(anchor);
+      controls2.target.copy(camera2.position).addScaledVector(forward, next);
       camera2.updateMatrixWorld(true);
-      lastPivot = pivot.clone();
-      onStart(pivot.clone());
+      onChange();
     }
     for (const [name, fn] of [["pointerdown", down], ["pointermove", move], ["pointerup", finish], ["pointercancel", finish], ["lostpointercapture", finish]]) element.addEventListener(name, fn, true);
     element.addEventListener("wheel", wheel, { capture: true, passive: false });
     const owner = element.ownerDocument?.defaultView;
     owner?.addEventListener("blur", finish);
-    return { get active() {
-      return !!drag;
-    }, get pivot() {
-      return lastPivot?.clone() || null;
-    }, dispose() {
+    return { dispose() {
       finish();
       for (const [name, fn] of [["pointerdown", down], ["pointermove", move], ["pointerup", finish], ["pointercancel", finish], ["lostpointercapture", finish]]) element.removeEventListener(name, fn, true);
       element.removeEventListener("wheel", wheel, true);
@@ -52361,7 +52747,7 @@ void main() {
         id: 22,
         center: [
           -0.06437153328683798,
-          -0.0225249925,
+          -0.0198,
           0
         ],
         radius: 0.0127,
@@ -52374,7 +52760,7 @@ void main() {
         id: 59,
         center: [
           0.09609096671316203,
-          -0.0232124625,
+          -0.0215,
           16252500000000226e-20
         ],
         radius: 0.011,
@@ -72305,6 +72691,12 @@ void main() {
   };
 
   // src/aqua-robot-profiles.js
+  function waterManipulatorPorts(drivePorts, defaultDrivePorts = drivePorts) {
+    const all = [1, 2, 3, 4];
+    const preferred = all.filter((port) => !defaultDrivePorts.includes(port));
+    const [extension, grip] = [...new Set([...preferred, ...all])].filter((port) => !drivePorts.includes(port));
+    return { extension, grip };
+  }
   var BELT_REDUCTION = 2;
   var BELT_EFFICIENCY = 0.85;
   var COLOR_DOWN_ANGLE = 8 * Math.PI / 180;
@@ -72502,7 +72894,7 @@ void main() {
       box([-0.023, 0.063, 0], [0.194, 0.067, 0.132])
     ],
     paddles: { x: -0.055, y: 0.031, z: 0.148, radius: 0.068, bladeWidth: 0.039, bladeDepth: 0.022, bladeCount: 5 },
-    drag: [0.41, 1.01, 1.11],
+    drag: [0.29, 1.01, 1.11],
     ingress: [vent([0.102, 0.033, -0.087], 23e-5, 0), vent([0.102, 0.033, 0.087], 23e-5, 1)],
     electronics: [
       electronics("controller", "Arduino Uno Rev3", [-0.022, 0.054, -0.031], 0.61, 2),
@@ -72514,7 +72906,7 @@ void main() {
       1: sonar("HC-SR04 \xB7 \u043F\u0440\u044F\u043C\u043E", 0.144, 0.079),
       4: color("\u0410\u043D\u0430\u043B\u043E\u0433\u043E\u0432\u044B\u0439 \u0434\u0430\u0442\u0447\u0438\u043A RGB", 0.181, 0.035)
     },
-    arduinoPins: unoPins({ line3: "", line4: "", grip: "", lift: "" }),
+    arduinoPins: waterUnoPins(),
     analogChannels: { red: "line0", green: "line1", blue: "line2" }
   });
   var WATER_ROBOT_PROFILES = Object.freeze(Object.fromEntries([ev3, zmrobo, uno].map((profile) => [profile.id, profile])));
@@ -72531,8 +72923,13 @@ void main() {
   var camera_e7_1743_down_robomost = {"version":1,"title":"E7 · BE-1743 вниз","front":"+X","kind":"differential","controller":"E7","controllerMassKg":0.242,"wheelNames":["wheel-left","wheel-right"],"wheelPositions":[[-0.019927348492775845,-4.760000000061937e-08,-0.0669999935],[-0.019927358492775882,4.760000000061937e-08,0.0669999935]],"wheelWidths":[0.020000007152557397,0.02000000715255739],"wheelDiameter":70,"track":133.99998699999998,"axleX":-0.019927353492775864,"caster":[0,0,0],"casterRadius":0,"supports":[{"node":"support-0","center":[0.10007264389140992,-0.0226000484,-9.07627868695915e-09],"radius":0.012699991464614872,"mass":0.06692578890105157,"friction":0.01,"virtual":false}],"boxes":[{"center":[0,0.034369599859188846,-0.00014530483715736314],"half":[0.035050014013593825,0.019369550943374635,0.05512266269894576],"partId":0},{"center":[9.708131358421301e-05,-2.9689542446059702e-08,-0.029913650787460444],"half":[0.035013661458045804,0.015027320777769405,0.025100006098905926],"partId":1},{"center":[9.709131473450983e-05,3.053046750828292e-08,0.029913651287460326],"half":[0.03501366019248963,0.015027318596839909,0.025100003480911258],"partId":2},{"center":[-0.01991296523901076,-1.442725969543271e-05,-3.096046460870916e-09],"half":[0.005000000894069677,0.015000001192092896,0.015000001788139344],"partId":3},{"center":[0.020087026860989246,-1.4378859695431817e-05,-3.096046446993128e-09],"half":[0.0050000008940696734,0.015000001192092896,0.015000001788139341],"partId":4},{"center":[0.05007263772303834,-4.9499999998231514e-08,-0.010000005499999992],"half":[0.05500000715255737,0.005000000596046447,0.005000002384185801],"partId":5},{"center":[0.05007264512303834,2.7000000013543968e-09,0.009999999100000004],"half":[0.05500000715255737,0.005000000596046448,0.005000002384185805],"partId":6},{"center":[0.030072641507224142,0.0149999476,-0.04999999549999999],"half":[0.004160000085830692,0.010000001192092895,0.0036026665568351796],"partId":7},{"center":[0.010072644707224146,0.0149999476,-0.04999999549999999],"half":[0.004160000085830687,0.010000001192092895,0.0036026665568351796],"partId":8},{"center":[0.010072648407224133,0.0150000489,0.050000003779999996],"half":[0.004160000085830687,0.010000001192092895,0.0036026665568351752],"partId":9},{"center":[0.03007264800722414,0.0150000489,0.05000000378],"half":[0.004160000085830692,0.010000001192092895,0.0036026665568351752],"partId":10},{"center":[0.030072640911177694,-0.009999984774900817,-0.009999985114639273],"half":[0.0050000023841857925,0.015000002980232241,0.005000001192092898],"partId":11},{"center":[0.01007264091117769,-0.010000038774900816,-0.009999985114639273],"half":[0.005000002384185791,0.015000002980232241,0.005000001192092898],"partId":12},{"center":[0.010072647811177685,-0.009999986774900816,0.010000018185360726],"half":[0.005000002384185794,0.015000002980232241,0.005000001192092898],"partId":13},{"center":[0.03007264741117769,-0.009999986774900816,0.010000018185360726],"half":[0.0050000023841857925,0.015000002980232241,0.005000001192092898],"partId":14},{"center":[0.10007264448745637,-0.006151325822904969,-5.500000004043937e-09],"half":[0.014299997687339788,0.02115128219127655,0.025000002384185795],"partId":15},{"center":[0.1000726377032706,0.00999993977490082,-0.009999985114639273],"half":[0.0050000023841857925,0.015000002980232241,0.005000001192092898],"partId":16},{"center":[0.10007264210327058,0.00999993977490082,0.010000014885360717],"half":[0.0050000023841857925,0.015000002980232241,0.005000001192092898],"partId":17},{"center":[-0.019927358492775882,0.010000047600000006,0.055000000877899996],"half":[0.0036026683021645745,0.00416000008583069,0.010000001820876675],"partId":21},{"center":[-0.009927348492775864,4.760000000235409e-08,0.0550000013435],"half":[0.0036026683021645745,0.0041600000858306885,0.010000001820876675],"partId":22},{"center":[-0.019927358492775882,-0.009999952399999998,0.055000000877899996],"half":[0.0036026683021645745,0.0041600000858306885,0.010000001820876675],"partId":23},{"center":[-0.029927358492775863,4.760000000235409e-08,0.054999999015199995],"half":[0.0036026683021645745,0.0041600000858306885,0.010000001820876675],"partId":24},{"center":[-0.01992734849277586,0.009999951200000003,-0.054999998499999994],"half":[0.0036026665568351796,0.00416000008583069,0.010000001192092892],"partId":27},{"center":[-0.029927354392775857,-4.7599999998884646e-08,-0.054999998499999994],"half":[0.0036026665568351796,0.0041600000858306885,0.010000001192092892],"partId":28},{"center":[-0.01992734849277586,-0.010000047399999998,-0.054999998499999994],"half":[0.0036026665568351796,0.0041600000858306885,0.010000001192092892],"partId":29},{"center":[-0.00992734369277587,-4.7599999998884646e-08,-0.054999998499999994],"half":[0.0036026665568351796,0.0041600000858306885,0.010000001192092892],"partId":30},{"center":[0.07007264616722414,0.0599999952158142,0.019999997000000005],"half":[0.005000002384185792,0.05500000715255737,0.00500000059604646],"partId":31},{"center":[0.07007264050722414,0.0599999452158142,-0.020000009599999993],"half":[0.0050000023841857925,0.05500000715255737,0.005000000596046467],"partId":32},{"center":[0.11007264150722407,0.10999999360000026,0.030000002609341502],"half":[0.04494150000000008,0.024941500872664404,0.005000004353112871],"partId":33},{"center":[0.11007263920722407,0.10999994860000023,-0.030000008990658494],"half":[0.04494150000000008,0.02494150087266442,0.005000004353112868],"partId":34},{"center":[0.06507264709722414,0.0149000034,0.009999999100000004],"half":[0.019899999999999998,0.019899999999999998,0.004950000000000003],"partId":35},{"center":[0.06507263950722414,0.0148999512,-0.010000005499999992],"half":[0.019899999999999998,0.0199,0.0049500000000000065],"partId":36},{"center":[0.07007264650722414,0.010000003400000002,0.014999998],"half":[0.0036026683021645805,0.004160000085830687,0.010000001820876674],"partId":37},{"center":[0.07007264650722414,0.0300000029,0.014999998],"half":[0.0036026683021645805,0.004160000085830687,0.010000001820876674],"partId":38},{"center":[0.07007264011722414,0.009999951200000003,-0.015000005499999997],"half":[0.0036026683021645805,0.00416000008583069,0.010000001820876677],"partId":39},{"center":[0.07007264011722414,0.029999950800000005,-0.015000005499999997],"half":[0.0036026683021645805,0.004160000085830687,0.010000001820876677],"partId":40},{"center":[0.07007264550722414,0.10999999760000001,0.024999996000000003],"half":[0.00360266830216458,0.004160000085830694,0.010000001820876674],"partId":41},{"center":[0.07007264104722415,0.1099999456,-0.0250000155],"half":[0.0036026683021645805,0.004160000085830687,0.01000000182087668],"partId":42},{"center":[0.07007264523722415,0.0900000016,0.024999996000000003],"half":[0.0035500000000000015,0.0035499999999999976,0.009893],"partId":43},{"center":[0.07007264104722415,0.0899999496,-0.0250000155],"half":[0.0035500000000000015,0.0035499999999999976,0.009892999999999999],"partId":44},{"center":[0.13007263150722415,0.1299999936,0.025000010900000005],"half":[0.003602668302164578,0.004160000085830701,0.010000001820876677],"partId":45},{"center":[0.13007263150722415,0.1299999486,-0.02500000549999999],"half":[0.003602668302164578,0.004160000085830701,0.01000000182087668],"partId":46},{"center":[0.08007264690722414,0.010000003400000002,1.2000000021439305e-09],"half":[0.005000000000000003,0.0049415000000000014,0.0150415],"partId":47},{"center":[0.08007264690722414,0.0300000029,1.2000000021439305e-09],"half":[0.005000000000000003,0.0049415000000000014,0.0150415],"partId":48},{"center":[0.15007064150722416,0.1264999936,8.6000000176778e-09],"half":[0.02499800000000001,0.018150000000000006,0.026000000000000006],"partId":49},{"center":[0.15007263150722414,0.1299999486,-0.024999995499999997],"half":[0.0035499999999999976,0.0035499999999999976,0.009892999999999999],"partId":50},{"center":[0.15007264150722413,0.1299999936,0.025000010900000005],"half":[0.0035499999999999976,0.0035499999999999976,0.009893000000000002],"partId":51}],"ports":[1,3],"reversed":[true,false],"driveMotorIds":[1,2],"motorModels":["be-3582","be-3582"],"motorSpecs":[{"title":"BE-3582 · параметры уточняются","rpm":180,"rpmEstimated":true,"workingTorqueNm":null,"stallTorqueNm":null,"encoderCpr":null,"drive":true,"note":"Модель мотора определена по сборке RoboBuilder E7. Обороты и момент временные; паспортные характеристики и CPR не подтверждены. Настрой обороты и ограничение момента по реальному роботу."},{"title":"BE-3582 · параметры уточняются","rpm":180,"rpmEstimated":true,"workingTorqueNm":null,"stallTorqueNm":null,"encoderCpr":null,"drive":true,"note":"Модель мотора определена по сборке RoboBuilder E7. Обороты и момент временные; паспортные характеристики и CPR не подтверждены. Настрой обороты и ограничение момента по реальному роботу."}],"wheelSources":["motor:0","motor:1"],"movingParts":[],"rpm":180,"torque":0.16,"mass":0.645,"sensorForward":80,"sensorGap":40,"sensorHeight":8,"sonarPort":null,"devices":{"8":{"id":49,"title":"ИИ-камера BE-1743","kind":"camera","cameraModel":"be-1743","direction":"model","axis":[-1.1102230246251565e-16,-1,0],"up":[1,-2.220446049250313e-16,1.1102230246251565e-16],"pickBounds":[[0.12507264150722414,0.17506864150722415],[0.10834999359999999,0.1446499936],[-0.02599999139999999,0.02600000860000002]],"x":0.16207264150722414,"z":0.0005000086000000132,"height":0.14299999359999999,"angle":180,"poseEstimated":true}},"inventory":[{"id":0,"part":"be-5166.dat","role":"controller","title":"E7-RCU"},{"id":1,"part":"be-3582.dat","role":"motor","title":"Мотор BE-3582"},{"id":2,"part":"be-3582.dat","role":"motor","title":"Мотор BE-3582"},{"id":3,"part":"bp-7006.dat","role":"structure","title":"BP-7006"},{"id":4,"part":"bp-7006.dat","role":"structure","title":"BP-7006"},{"id":5,"part":"bp-7527a.dat","role":"structure","title":"BP-7527A"},{"id":6,"part":"bp-7527a.dat","role":"structure","title":"BP-7527A"},{"id":7,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":8,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":9,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":10,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":11,"part":"bp-7009.dat","role":"structure","title":"BP-7009"},{"id":12,"part":"bp-7009.dat","role":"structure","title":"BP-7009"},{"id":13,"part":"bp-7009.dat","role":"structure","title":"BP-7009"},{"id":14,"part":"bp-7009.dat","role":"structure","title":"BP-7009"},{"id":15,"part":"bp-8840.dat","role":"structure","title":"BP-8840"},{"id":16,"part":"bp-7009.dat","role":"structure","title":"BP-7009"},{"id":17,"part":"bp-7009.dat","role":"structure","title":"BP-7009"},{"id":18,"part":"bp-9126.dat","role":"support","title":"BP-9126"},{"id":19,"part":"bp-8919.dat","role":"wheel","title":"BP-8919"},{"id":20,"part":"bp-8000.dat","role":"wheel","title":"BP-8000"},{"id":21,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":22,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":23,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":24,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":25,"part":"bp-8919.dat","role":"wheel","title":"BP-8919"},{"id":26,"part":"bp-8000.dat","role":"wheel","title":"BP-8000"},{"id":27,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":28,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":29,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":30,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":31,"part":"bp-7527a.dat","role":"structure","title":"BP-7527A"},{"id":32,"part":"bp-7527a.dat","role":"structure","title":"BP-7527A"},{"id":33,"part":"bp-7073.dat","role":"structure","title":"BP-7073"},{"id":34,"part":"bp-7073.dat","role":"structure","title":"BP-7073"},{"id":35,"part":"bp-7096.dat","role":"structure","title":"BP-7096"},{"id":36,"part":"bp-7096.dat","role":"structure","title":"BP-7096"},{"id":37,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":38,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":39,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":40,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":41,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":42,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":43,"part":"bp-7013.dat","role":"structure","title":"BP-7013"},{"id":44,"part":"bp-7013.dat","role":"structure","title":"BP-7013"},{"id":45,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":46,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":47,"part":"bp-7523a.dat","role":"structure","title":"BP-7523A"},{"id":48,"part":"bp-7523a.dat","role":"structure","title":"BP-7523A"},{"id":49,"part":"be-1743.dat","role":"camera","title":"ИИ-камера BE-1743"},{"id":50,"part":"bp-7013.dat","role":"structure","title":"BP-7013"},{"id":51,"part":"bp-7013.dat","role":"structure","title":"BP-7013"}],"footprintMm":[229.99600000000004,153.99999415255738],"footprintRect":[-0.054927358492775885,-0.07699999707627869,0.22999600000000003,0.15399999415255738],"source":{"format":"RoboBuilder RBB","assemblyVersion":2,"partCount":52,"nativeForward":"+Z","referenceOrigin":[-0.06514884150722414,0.015000032399999998,-0.0549726945],"parts":"https://oss-edu.zmrobo.com/robobuilder/parts/original/","file":"CameraE7 3.rbb"},"warnings":["Геометрия взята из сборки RoboBuilder. Составные габаритные коллайдеры приближают форму деталей.","Характеристики BE-3582 пока не подтверждены: обороты 180 об/мин и предел момента 0,16 Н·м — начальные оценки для настройки. CPR не задан.","Положение камеры следует ориентации детали RoboBuilder. Оптический центр и угол обзора уточняются на реальном модуле."],"dimensionsMm":[229.99600000000004,179.95004300135804,153.99999415255738]};
   var camera_e7_1756_forward_robomost = {"version":1,"title":"E7 · BE-1756 вперёд","front":"+X","kind":"differential","controller":"E7","controllerMassKg":0.242,"wheelNames":["wheel-left","wheel-right"],"wheelPositions":[[-0.019927348492775845,-4.760000000061937e-08,-0.0669999935],[-0.019927358492775882,4.760000000061937e-08,0.0669999935]],"wheelWidths":[0.020000007152557397,0.02000000715255739],"wheelDiameter":70,"track":133.99998699999998,"axleX":-0.019927353492775864,"caster":[0,0,0],"casterRadius":0,"supports":[{"node":"support-0","center":[0.10007264389140992,-0.0226000484,-9.07627868695915e-09],"radius":0.012699991464614872,"mass":0.06692578890105157,"friction":0.01,"virtual":false}],"boxes":[{"center":[0,0.034369599859188846,-0.00014530483715736314],"half":[0.035050014013593825,0.019369550943374635,0.05512266269894576],"partId":0},{"center":[9.708131358421301e-05,-2.9689542446059702e-08,-0.029913650787460444],"half":[0.035013661458045804,0.015027320777769405,0.025100006098905926],"partId":1},{"center":[9.709131473450983e-05,3.053046750828292e-08,0.029913651287460326],"half":[0.03501366019248963,0.015027318596839909,0.025100003480911258],"partId":2},{"center":[-0.01991296523901076,-1.442725969543271e-05,-3.096046460870916e-09],"half":[0.005000000894069677,0.015000001192092896,0.015000001788139344],"partId":3},{"center":[0.020087026860989246,-1.4378859695431817e-05,-3.096046446993128e-09],"half":[0.0050000008940696734,0.015000001192092896,0.015000001788139341],"partId":4},{"center":[0.05007263772303834,-4.9499999998231514e-08,-0.010000005499999992],"half":[0.05500000715255737,0.005000000596046447,0.005000002384185801],"partId":5},{"center":[0.05007264512303834,2.7000000013543968e-09,0.009999999100000004],"half":[0.05500000715255737,0.005000000596046448,0.005000002384185805],"partId":6},{"center":[0.030072641507224142,0.0149999476,-0.04999999549999999],"half":[0.004160000085830692,0.010000001192092895,0.0036026665568351796],"partId":7},{"center":[0.010072644707224146,0.0149999476,-0.04999999549999999],"half":[0.004160000085830687,0.010000001192092895,0.0036026665568351796],"partId":8},{"center":[0.010072648407224133,0.0150000489,0.050000003779999996],"half":[0.004160000085830687,0.010000001192092895,0.0036026665568351752],"partId":9},{"center":[0.03007264800722414,0.0150000489,0.05000000378],"half":[0.004160000085830692,0.010000001192092895,0.0036026665568351752],"partId":10},{"center":[0.030072640911177694,-0.009999984774900817,-0.009999985114639273],"half":[0.0050000023841857925,0.015000002980232241,0.005000001192092898],"partId":11},{"center":[0.01007264091117769,-0.010000038774900816,-0.009999985114639273],"half":[0.005000002384185791,0.015000002980232241,0.005000001192092898],"partId":12},{"center":[0.010072647811177685,-0.009999986774900816,0.010000018185360726],"half":[0.005000002384185794,0.015000002980232241,0.005000001192092898],"partId":13},{"center":[0.03007264741117769,-0.009999986774900816,0.010000018185360726],"half":[0.0050000023841857925,0.015000002980232241,0.005000001192092898],"partId":14},{"center":[0.10007264448745637,-0.006151325822904969,-5.500000004043937e-09],"half":[0.014299997687339788,0.02115128219127655,0.025000002384185795],"partId":15},{"center":[0.1000726377032706,0.00999993977490082,-0.009999985114639273],"half":[0.0050000023841857925,0.015000002980232241,0.005000001192092898],"partId":16},{"center":[0.10007264210327058,0.00999993977490082,0.010000014885360717],"half":[0.0050000023841857925,0.015000002980232241,0.005000001192092898],"partId":17},{"center":[-0.019927358492775882,0.010000047600000006,0.055000000877899996],"half":[0.0036026683021645745,0.00416000008583069,0.010000001820876675],"partId":21},{"center":[-0.009927348492775864,4.760000000235409e-08,0.0550000013435],"half":[0.0036026683021645745,0.0041600000858306885,0.010000001820876675],"partId":22},{"center":[-0.019927358492775882,-0.009999952399999998,0.055000000877899996],"half":[0.0036026683021645745,0.0041600000858306885,0.010000001820876675],"partId":23},{"center":[-0.029927358492775863,4.760000000235409e-08,0.054999999015199995],"half":[0.0036026683021645745,0.0041600000858306885,0.010000001820876675],"partId":24},{"center":[-0.01992734849277586,0.009999951200000003,-0.054999998499999994],"half":[0.0036026665568351796,0.00416000008583069,0.010000001192092892],"partId":27},{"center":[-0.029927354392775857,-4.7599999998884646e-08,-0.054999998499999994],"half":[0.0036026665568351796,0.0041600000858306885,0.010000001192092892],"partId":28},{"center":[-0.01992734849277586,-0.010000047399999998,-0.054999998499999994],"half":[0.0036026665568351796,0.0041600000858306885,0.010000001192092892],"partId":29},{"center":[-0.00992734369277587,-4.7599999998884646e-08,-0.054999998499999994],"half":[0.0036026665568351796,0.0041600000858306885,0.010000001192092892],"partId":30},{"center":[0.10507263610722414,0.009999951200000003,-0.020000009599999993],"half":[0.010000001192092893,0.00416000008583069,0.0036026665568351796],"partId":31},{"center":[0.10507264350722414,0.009999951200000003,0.019999997000000005],"half":[0.010000001192092897,0.00416000008583069,0.0036026665568351796],"partId":32},{"center":[0.11007263870722414,0.0099999512,-5.500000004043937e-09],"half":[0.005000000000000008,0.004900000000000003,0.025],"partId":33},{"center":[0.11507263770722415,0.009999951200000003,0.009999994500000005],"half":[0.010000001192092899,0.00416000008583069,0.0036026665568351796],"partId":34},{"center":[0.11507263770722415,0.009999951200000003,-0.010000005499999992],"half":[0.010000001192092892,0.00416000008583069,0.0036026665568351796],"partId":35},{"center":[0.12168763671296108,0.035599951226822094,-5.500000010982831e-09],"half":[0.009454999987557538,0.03250000000298023,0.03482999999776483],"partId":36}],"ports":[1,3],"reversed":[true,false],"driveMotorIds":[1,2],"motorModels":["be-3582","be-3582"],"motorSpecs":[{"title":"BE-3582 · параметры уточняются","rpm":180,"rpmEstimated":true,"workingTorqueNm":null,"stallTorqueNm":null,"encoderCpr":null,"drive":true,"note":"Модель мотора определена по сборке RoboBuilder E7. Обороты и момент временные; паспортные характеристики и CPR не подтверждены. Настрой обороты и ограничение момента по реальному роботу."},{"title":"BE-3582 · параметры уточняются","rpm":180,"rpmEstimated":true,"workingTorqueNm":null,"stallTorqueNm":null,"encoderCpr":null,"drive":true,"note":"Модель мотора определена по сборке RoboBuilder E7. Обороты и момент временные; паспортные характеристики и CPR не подтверждены. Настрой обороты и ограничение момента по реальному роботу."}],"wheelSources":["motor:0","motor:1"],"movingParts":[],"rpm":180,"torque":0.16,"mass":0.645,"sensorForward":80,"sensorGap":40,"sensorHeight":8,"sonarPort":null,"devices":{"7":{"id":36,"title":"ИИ-камера BE-1756","kind":"camera","cameraModel":"be-1756","direction":"model","axis":[1,0,-2.220446049250313e-16],"up":[0,1,0],"pickBounds":[[0.11223263672540354,0.13114263670051862],[0.003099951223841862,0.06809995122980232],[-0.03483000549776484,0.034829994497764825]],"x":0.13117263670722415,"z":-5.500000006508632e-09,"height":0.0849999512,"angle":-1.2722218725854067e-14,"poseEstimated":true}},"inventory":[{"id":0,"part":"be-5166.dat","role":"controller","title":"E7-RCU"},{"id":1,"part":"be-3582.dat","role":"motor","title":"Мотор BE-3582"},{"id":2,"part":"be-3582.dat","role":"motor","title":"Мотор BE-3582"},{"id":3,"part":"bp-7006.dat","role":"structure","title":"BP-7006"},{"id":4,"part":"bp-7006.dat","role":"structure","title":"BP-7006"},{"id":5,"part":"bp-7527a.dat","role":"structure","title":"BP-7527A"},{"id":6,"part":"bp-7527a.dat","role":"structure","title":"BP-7527A"},{"id":7,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":8,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":9,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":10,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":11,"part":"bp-7009.dat","role":"structure","title":"BP-7009"},{"id":12,"part":"bp-7009.dat","role":"structure","title":"BP-7009"},{"id":13,"part":"bp-7009.dat","role":"structure","title":"BP-7009"},{"id":14,"part":"bp-7009.dat","role":"structure","title":"BP-7009"},{"id":15,"part":"bp-8840.dat","role":"structure","title":"BP-8840"},{"id":16,"part":"bp-7009.dat","role":"structure","title":"BP-7009"},{"id":17,"part":"bp-7009.dat","role":"structure","title":"BP-7009"},{"id":18,"part":"bp-9126.dat","role":"support","title":"BP-9126"},{"id":19,"part":"bp-8919.dat","role":"wheel","title":"BP-8919"},{"id":20,"part":"bp-8000.dat","role":"wheel","title":"BP-8000"},{"id":21,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":22,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":23,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":24,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":25,"part":"bp-8919.dat","role":"wheel","title":"BP-8919"},{"id":26,"part":"bp-8000.dat","role":"wheel","title":"BP-8000"},{"id":27,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":28,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":29,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":30,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":31,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":32,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":33,"part":"bp-7524a.dat","role":"structure","title":"BP-7524A"},{"id":34,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":35,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":36,"part":"be-1756.dat","role":"camera","title":"ИИ-камера BE-1756"}],"footprintMm":[186.06999519329452,153.99999415255738],"footprintRect":[-0.054927358492775885,-0.07699999707627869,0.1860699951932945,0.15399999415255738],"source":{"format":"RoboBuilder RBB","assemblyVersion":2,"partCount":37,"nativeForward":"+Z","referenceOrigin":[-0.06514884150722414,0.015000032399999998,-0.0549726945],"parts":"https://oss-edu.zmrobo.com/robobuilder/parts/original/","file":"CameraE7 2.rbb"},"warnings":["Геометрия взята из сборки RoboBuilder. Составные габаритные коллайдеры приближают форму деталей.","Характеристики BE-3582 пока не подтверждены: обороты 180 об/мин и предел момента 0,16 Н·м — начальные оценки для настройки. CPR не задан.","Положение камеры следует ориентации детали RoboBuilder. Оптический центр и угол обзора уточняются на реальном модуле."],"dimensionsMm":[186.06999519329452,103.40000063116035,153.99999415255738]};
   var camera_e7_1756_down_robomost = {"version":1,"title":"E7 · BE-1756 вниз","front":"+X","kind":"differential","controller":"E7","controllerMassKg":0.242,"wheelNames":["wheel-left","wheel-right"],"wheelPositions":[[-0.019927348492775845,-4.760000000061937e-08,-0.0669999935],[-0.019927358492775882,4.760000000061937e-08,0.0669999935]],"wheelWidths":[0.020000007152557397,0.02000000715255739],"wheelDiameter":70,"track":133.99998699999998,"axleX":-0.019927353492775864,"caster":[0,0,0],"casterRadius":0,"supports":[{"node":"support-0","center":[0.10007264389140992,-0.0226000484,-9.07627868695915e-09],"radius":0.012699991464614872,"mass":0.06692578890105157,"friction":0.01,"virtual":false}],"boxes":[{"center":[0,0.034369599859188846,-0.00014530483715736314],"half":[0.035050014013593825,0.019369550943374635,0.05512266269894576],"partId":0},{"center":[9.708131358421301e-05,-2.9689542446059702e-08,-0.029913650787460444],"half":[0.035013661458045804,0.015027320777769405,0.025100006098905926],"partId":1},{"center":[9.709131473450983e-05,3.053046750828292e-08,0.029913651287460326],"half":[0.03501366019248963,0.015027318596839909,0.025100003480911258],"partId":2},{"center":[-0.01991296523901076,-1.442725969543271e-05,-3.096046460870916e-09],"half":[0.005000000894069677,0.015000001192092896,0.015000001788139344],"partId":3},{"center":[0.020087026860989246,-1.4378859695431817e-05,-3.096046446993128e-09],"half":[0.0050000008940696734,0.015000001192092896,0.015000001788139341],"partId":4},{"center":[0.05007263772303834,-4.9499999998231514e-08,-0.010000005499999992],"half":[0.05500000715255737,0.005000000596046447,0.005000002384185801],"partId":5},{"center":[0.05007264512303834,2.7000000013543968e-09,0.009999999100000004],"half":[0.05500000715255737,0.005000000596046448,0.005000002384185805],"partId":6},{"center":[0.030072641507224142,0.0149999476,-0.04999999549999999],"half":[0.004160000085830692,0.010000001192092895,0.0036026665568351796],"partId":7},{"center":[0.010072644707224146,0.0149999476,-0.04999999549999999],"half":[0.004160000085830687,0.010000001192092895,0.0036026665568351796],"partId":8},{"center":[0.010072648407224133,0.0150000489,0.050000003779999996],"half":[0.004160000085830687,0.010000001192092895,0.0036026665568351752],"partId":9},{"center":[0.03007264800722414,0.0150000489,0.05000000378],"half":[0.004160000085830692,0.010000001192092895,0.0036026665568351752],"partId":10},{"center":[0.030072640911177694,-0.009999984774900817,-0.009999985114639273],"half":[0.0050000023841857925,0.015000002980232241,0.005000001192092898],"partId":11},{"center":[0.01007264091117769,-0.010000038774900816,-0.009999985114639273],"half":[0.005000002384185791,0.015000002980232241,0.005000001192092898],"partId":12},{"center":[0.010072647811177685,-0.009999986774900816,0.010000018185360726],"half":[0.005000002384185794,0.015000002980232241,0.005000001192092898],"partId":13},{"center":[0.03007264741117769,-0.009999986774900816,0.010000018185360726],"half":[0.0050000023841857925,0.015000002980232241,0.005000001192092898],"partId":14},{"center":[0.10007264448745637,-0.006151325822904969,-5.500000004043937e-09],"half":[0.014299997687339788,0.02115128219127655,0.025000002384185795],"partId":15},{"center":[0.1000726377032706,0.00999993977490082,-0.009999985114639273],"half":[0.0050000023841857925,0.015000002980232241,0.005000001192092898],"partId":16},{"center":[0.10007264210327058,0.00999993977490082,0.010000014885360717],"half":[0.0050000023841857925,0.015000002980232241,0.005000001192092898],"partId":17},{"center":[-0.019927358492775882,0.010000047600000006,0.055000000877899996],"half":[0.0036026683021645745,0.00416000008583069,0.010000001820876675],"partId":21},{"center":[-0.009927348492775864,4.760000000235409e-08,0.0550000013435],"half":[0.0036026683021645745,0.0041600000858306885,0.010000001820876675],"partId":22},{"center":[-0.019927358492775882,-0.009999952399999998,0.055000000877899996],"half":[0.0036026683021645745,0.0041600000858306885,0.010000001820876675],"partId":23},{"center":[-0.029927358492775863,4.760000000235409e-08,0.054999999015199995],"half":[0.0036026683021645745,0.0041600000858306885,0.010000001820876675],"partId":24},{"center":[-0.01992734849277586,0.009999951200000003,-0.054999998499999994],"half":[0.0036026665568351796,0.00416000008583069,0.010000001192092892],"partId":27},{"center":[-0.029927354392775857,-4.7599999998884646e-08,-0.054999998499999994],"half":[0.0036026665568351796,0.0041600000858306885,0.010000001192092892],"partId":28},{"center":[-0.01992734849277586,-0.010000047399999998,-0.054999998499999994],"half":[0.0036026665568351796,0.0041600000858306885,0.010000001192092892],"partId":29},{"center":[-0.00992734369277587,-4.7599999998884646e-08,-0.054999998499999994],"half":[0.0036026665568351796,0.0041600000858306885,0.010000001192092892],"partId":30},{"center":[0.07007264616722414,0.0599999952158142,0.019999997000000005],"half":[0.005000002384185792,0.05500000715255737,0.00500000059604646],"partId":31},{"center":[0.07007264050722414,0.0599999452158142,-0.020000009599999993],"half":[0.0050000023841857925,0.05500000715255737,0.005000000596046467],"partId":32},{"center":[0.11007264150722407,0.10999999360000026,0.030000002609341502],"half":[0.04494150000000008,0.024941500872664404,0.005000004353112871],"partId":33},{"center":[0.11007263920722407,0.10999994860000023,-0.030000008990658494],"half":[0.04494150000000008,0.02494150087266442,0.005000004353112868],"partId":34},{"center":[0.06507264709722414,0.0149000034,0.009999999100000004],"half":[0.019899999999999998,0.019899999999999998,0.004950000000000003],"partId":35},{"center":[0.06507263950722414,0.0148999512,-0.010000005499999992],"half":[0.019899999999999998,0.0199,0.0049500000000000065],"partId":36},{"center":[0.07007264650722414,0.010000003400000002,0.014999998],"half":[0.0036026683021645805,0.004160000085830687,0.010000001820876674],"partId":37},{"center":[0.07007264650722414,0.0300000029,0.014999998],"half":[0.0036026683021645805,0.004160000085830687,0.010000001820876674],"partId":38},{"center":[0.07007264011722414,0.009999951200000003,-0.015000005499999997],"half":[0.0036026683021645805,0.00416000008583069,0.010000001820876677],"partId":39},{"center":[0.07007264011722414,0.029999950800000005,-0.015000005499999997],"half":[0.0036026683021645805,0.004160000085830687,0.010000001820876677],"partId":40},{"center":[0.07007264550722414,0.10999999760000001,0.024999996000000003],"half":[0.00360266830216458,0.004160000085830694,0.010000001820876674],"partId":41},{"center":[0.07007264104722415,0.1099999456,-0.0250000155],"half":[0.0036026683021645805,0.004160000085830687,0.01000000182087668],"partId":42},{"center":[0.07007264523722415,0.0900000016,0.024999996000000003],"half":[0.0035500000000000015,0.0035499999999999976,0.009893],"partId":43},{"center":[0.07007264104722415,0.0899999496,-0.0250000155],"half":[0.0035500000000000015,0.0035499999999999976,0.009892999999999999],"partId":44},{"center":[0.17567263153404622,0.1483849675942631,8.600000010738906e-09],"half":[0.03250000000298024,0.009454999987557541,0.034829999997764836],"partId":45},{"center":[0.12007263670722414,0.1299999936,8.600000003800012e-09],"half":[0.03500000000000002,0.0050000000000000044,0.02500000000000001],"partId":46},{"center":[0.14007263150722415,0.1299999936,0.025000010900000005],"half":[0.0036026683021645745,0.004160000085830701,0.010000001820876677],"partId":47},{"center":[0.12007263670722414,0.1299999936,0.025000009000000007],"half":[0.0036026683021645814,0.004160000085830701,0.010000001820876677],"partId":48},{"center":[0.14007263150722415,0.1299999486,-0.024999995499999997],"half":[0.0036026683021645745,0.004160000085830701,0.01000000182087668],"partId":49},{"center":[0.12007263670722415,0.1299999486,-0.02500000549999999],"half":[0.0036026683021645814,0.004160000085830701,0.01000000182087668],"partId":50},{"center":[0.15007264150722413,0.1349999886,-0.019999985499999998],"half":[0.004160000085830687,0.010000001192092905,0.0036026665568351796],"partId":51},{"center":[0.15007263150722414,0.1349999886,0.02000001190000001],"half":[0.004160000085830687,0.010000001192092905,0.0036026665568351796],"partId":52},{"center":[0.15007263150722414,0.1399999836,8.600000010738906e-09],"half":[0.004900000000000002,0.0050000000000000044,0.025],"partId":53},{"center":[0.08007264690722414,0.010000003400000002,1.2000000021439305e-09],"half":[0.005000000000000003,0.0049415000000000014,0.0150415],"partId":54},{"center":[0.08007264690722414,0.0300000029,1.2000000021439305e-09],"half":[0.005000000000000003,0.0049415000000000014,0.0150415],"partId":55},{"center":[0.15007263150722414,0.1449999786,0.010000010300000008],"half":[0.004160000085830687,0.010000001192092905,0.0036026665568351796],"partId":56},{"center":[0.15007263150722414,0.1449999786,-0.009999989299999998],"half":[0.004160000085830687,0.010000001192092905,0.0036026665568351796],"partId":57}],"ports":[1,3],"reversed":[true,false],"driveMotorIds":[1,2],"motorModels":["be-3582","be-3582"],"motorSpecs":[{"title":"BE-3582 · параметры уточняются","rpm":180,"rpmEstimated":true,"workingTorqueNm":null,"stallTorqueNm":null,"encoderCpr":null,"drive":true,"note":"Модель мотора определена по сборке RoboBuilder E7. Обороты и момент временные; паспортные характеристики и CPR не подтверждены. Настрой обороты и ограничение момента по реальному роботу."},{"title":"BE-3582 · параметры уточняются","rpm":180,"rpmEstimated":true,"workingTorqueNm":null,"stallTorqueNm":null,"encoderCpr":null,"drive":true,"note":"Модель мотора определена по сборке RoboBuilder E7. Обороты и момент временные; паспортные характеристики и CPR не подтверждены. Настрой обороты и ограничение момента по реальному роботу."}],"wheelSources":["motor:0","motor:1"],"movingParts":[],"rpm":180,"torque":0.16,"mass":0.645,"sensorForward":80,"sensorGap":40,"sensorHeight":8,"sonarPort":null,"devices":{"7":{"id":45,"title":"ИИ-камера BE-1756","kind":"camera","cameraModel":"be-1756","direction":"model","axis":[-1.1102230246251565e-16,-1,0],"up":[1,-2.220446049250313e-16,1.1102230246251565e-16],"pickBounds":[[0.143172631531066,0.20817263153702648],[0.13892996760670553,0.15783996758182062],[-0.034829991397764826,0.03483000859776485]],"x":0.19007263150722414,"z":8.600000015179799e-09,"height":0.1738999676,"angle":180,"poseEstimated":true}},"inventory":[{"id":0,"part":"be-5166.dat","role":"controller","title":"E7-RCU"},{"id":1,"part":"be-3582.dat","role":"motor","title":"Мотор BE-3582"},{"id":2,"part":"be-3582.dat","role":"motor","title":"Мотор BE-3582"},{"id":3,"part":"bp-7006.dat","role":"structure","title":"BP-7006"},{"id":4,"part":"bp-7006.dat","role":"structure","title":"BP-7006"},{"id":5,"part":"bp-7527a.dat","role":"structure","title":"BP-7527A"},{"id":6,"part":"bp-7527a.dat","role":"structure","title":"BP-7527A"},{"id":7,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":8,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":9,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":10,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":11,"part":"bp-7009.dat","role":"structure","title":"BP-7009"},{"id":12,"part":"bp-7009.dat","role":"structure","title":"BP-7009"},{"id":13,"part":"bp-7009.dat","role":"structure","title":"BP-7009"},{"id":14,"part":"bp-7009.dat","role":"structure","title":"BP-7009"},{"id":15,"part":"bp-8840.dat","role":"structure","title":"BP-8840"},{"id":16,"part":"bp-7009.dat","role":"structure","title":"BP-7009"},{"id":17,"part":"bp-7009.dat","role":"structure","title":"BP-7009"},{"id":18,"part":"bp-9126.dat","role":"support","title":"BP-9126"},{"id":19,"part":"bp-8919.dat","role":"wheel","title":"BP-8919"},{"id":20,"part":"bp-8000.dat","role":"wheel","title":"BP-8000"},{"id":21,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":22,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":23,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":24,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":25,"part":"bp-8919.dat","role":"wheel","title":"BP-8919"},{"id":26,"part":"bp-8000.dat","role":"wheel","title":"BP-8000"},{"id":27,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":28,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":29,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":30,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":31,"part":"bp-7527a.dat","role":"structure","title":"BP-7527A"},{"id":32,"part":"bp-7527a.dat","role":"structure","title":"BP-7527A"},{"id":33,"part":"bp-7073.dat","role":"structure","title":"BP-7073"},{"id":34,"part":"bp-7073.dat","role":"structure","title":"BP-7073"},{"id":35,"part":"bp-7096.dat","role":"structure","title":"BP-7096"},{"id":36,"part":"bp-7096.dat","role":"structure","title":"BP-7096"},{"id":37,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":38,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":39,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":40,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":41,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":42,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":43,"part":"bp-7013.dat","role":"structure","title":"BP-7013"},{"id":44,"part":"bp-7013.dat","role":"structure","title":"BP-7013"},{"id":45,"part":"be-1756.dat","role":"camera","title":"ИИ-камера BE-1756"},{"id":46,"part":"bp-3976.dat","role":"structure","title":"BP-3976"},{"id":47,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":48,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":49,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":50,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":51,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":52,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":53,"part":"bp-7524a.dat","role":"structure","title":"BP-7524A"},{"id":54,"part":"bp-7523a.dat","role":"structure","title":"BP-7523A"},{"id":55,"part":"bp-7523a.dat","role":"structure","title":"BP-7523A"},{"id":56,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":57,"part":"bp-7012.dat","role":"structure","title":"BP-7012"}],"footprintMm":[263.0999900298023,153.99999415255738],"footprintRect":[-0.054927358492775885,-0.07699999707627869,0.26309999002980233,0.15399999415255738],"source":{"format":"RoboBuilder RBB","assemblyVersion":2,"partCount":58,"nativeForward":"+Z","referenceOrigin":[-0.06514884150722414,0.015000032399999998,-0.0549726945],"parts":"https://oss-edu.zmrobo.com/robobuilder/parts/original/","file":"CameraE7 4.rbb"},"warnings":["Геометрия взята из сборки RoboBuilder. Составные габаритные коллайдеры приближают форму деталей.","Характеристики BE-3582 пока не подтверждены: обороты 180 об/мин и предел момента 0,16 Н·м — начальные оценки для настройки. CPR не задан.","Положение камеры следует ориентации детали RoboBuilder. Оптический центр и угол обзора уточняются на реальном модуле."],"dimensionsMm":[263.0999900298023,193.14001698317864,153.99999415255738]};
+  var travel_e6_robomost = {"version":1,"title":"E6 · Большое путешествие","front":"-Z","kind":"differential","wheelNames":["wheel-left","wheel-right"],"movingParts":[{"id":22,"name":"bp-7090.dat","kind":"shaft","teeth":0,"center":[-0.03399001032517141,9.451750000000026e-05,-0.07489485],"axis":[0.0,0.0,-1.0],"source":"motor:0","connection":"shaft"},{"id":23,"name":"bp-7090.dat","kind":"shaft","teeth":0,"center":[-0.033989955325171406,-0.0001054674999999996,0.07494015000000001],"axis":[0.0,0.0,1.0],"source":"motor:1","connection":"shaft"},{"id":52,"name":"bp-3991.dat","kind":"shaft","teeth":0,"center":[0.006010019674828591,-3.7457500000000364e-05,-0.0997949],"axis":[0.0,-1.0,0.0],"source":null,"connection":"shaft"},{"id":58,"name":"bp-3991.dat","kind":"shaft","teeth":0,"center":[0.006010089674828592,-0.0002124775000000003,0.09984025000000002],"axis":[0.0,1.0,0.0],"source":null,"connection":"shaft"},{"id":144,"name":"bp-3993.dat","kind":"shaft","teeth":0,"center":[0.03601001967482859,0.0096750225,0.0007476850000000015],"axis":[0.0,0.0,-1.0],"source":null,"connection":"shaft"},{"id":152,"name":"bp-3991.dat","kind":"shaft","teeth":0,"center":[0.05601001967482859,0.009675032499999998,0.0010326950000000012],"axis":[0.0,0.0,-1.0],"source":null,"connection":"shaft"}],"wheelSources":["motor:0","motor:1"],"supports":[],"car":null,"wheelDiameter":65.0,"track":135.7498,"axleX":-0.03398994282517141,"wheelPositions":[[-0.033989965325171415,9.999749999999885e-05,-0.0678749],[-0.03398992032517141,-9.999749999999885e-05,0.0678749]],"wheelWidths":[0.019,0.019],"boxes":[{"center":[-0.01398995532517141,-0.00022498250000000004,-0.029999860000000003],"half":[0.035,0.015,0.024850000000000004],"partId":0},{"center":[-0.013989955325171409,-0.00022499250000000085,0.03000011],"half":[0.035000024850000006,0.015,0.02485],"partId":1},{"center":[-0.023989975325171407,-0.0002249824999999994,1.3500000000006562e-07],"half":[0.0040795000000000015,0.0036,0.014885500000000001],"partId":2},{"center":[-0.04398997032517141,-0.0002249874999999985,1.2500000000099237e-07],"half":[0.004079499999999996,0.0036000000000000008,0.0148855],"partId":3},{"center":[-0.0039899703251714096,-0.010224972499999999,-0.010049869999999999],"half":[0.0049499999999999995,0.014893000000000003,0.00495],"partId":4},{"center":[0.016010029674828598,-0.010224977500000001,-0.010049869999999999],"half":[0.004950000000000001,0.014893000000000002,0.00495],"partId":5},{"center":[-0.0039899703251714096,-0.010224992999999998,0.009950120000000002],"half":[0.0049499999999999995,0.014893,0.0049499999999999995],"partId":6},{"center":[0.016010029674828598,-0.010225023,0.009950179850000001],"half":[0.004950000000000001,0.014893044679,0.00495001485],"partId":7},{"center":[-0.05398994032517141,-0.00022498749999999828,1.2500000000099237e-07],"half":[0.034999999999999996,0.004900000000000002,0.005],"partId":8},{"center":[0.036010019674828586,-0.0002249774999999992,-0.009999869999999998],"half":[0.05499999999999999,0.005,0.0049],"partId":9},{"center":[0.036010019674828586,-0.00022498250000000004,0.010000180000000001],"half":[0.05499999999999999,0.004999999999999999,0.004900000000000001],"partId":10},{"center":[-0.03398996532517141,-0.0104249725,0.0600001],"half":[0.0040795,0.003600000000000001,0.0148855],"partId":11},{"center":[-0.03398997032517141,0.0097750125,0.0600001],"half":[0.0040795,0.0035999999999999995,0.0148855],"partId":12},{"center":[-0.0339899603251714,-0.0102249825,-0.05999985000000001],"half":[0.004079499999999996,0.0036,0.0148855],"partId":13},{"center":[-0.0339899603251714,0.0099750025,-0.05999985000000001],"half":[0.004079499999999996,0.0036,0.0148855],"partId":14},{"center":[-0.03398996032517141,-2.499749999999943e-05,-0.05999984999999999],"half":[0.0049415,0.0150415,0.005000000000000001],"partId":15},{"center":[-0.03398995032517141,-0.00022499249999999825,0.06000012],"half":[0.0049415,0.015041500000000001,0.0049999999999999975],"partId":16},{"center":[-0.033989955325171406,-0.00024998749999999943,0.07989515],"half":[0.004600000000000003,0.0046,0.004950000000000003],"partId":24},{"center":[-0.03398996532517141,-4.999249999999931e-05,-0.07993485],"half":[0.004599999999999998,0.004600000000000001,0.004950000000000003],"partId":25},{"center":[-0.003990010325171406,-2.4972499999997844e-05,-0.08989485],"half":[0.07500000000000001,0.004900000000000002,0.0049999999999999975],"partId":26},{"center":[-0.003989950325171403,-0.0002249824999999996,0.08994015],"half":[0.07500000000000001,0.0049,0.0049999999999999975],"partId":27},{"center":[-0.02398995482517141,-0.00017497749999999886,0.0949402],"half":[0.003550000000000001,0.003550000000000001,0.009892999999999999],"partId":28},{"center":[-0.05398995532517141,-0.0001749824999999997,0.09494015],"half":[0.0040795,0.0036000000000000008,0.009885500000000005],"partId":29},{"center":[-0.043989955325171415,-0.0001749824999999997,0.09494015],"half":[0.004079499999999996,0.0036000000000000008,0.009885500000000005],"partId":30},{"center":[-0.003989950325171408,-0.00017497749999999886,0.09494015],"half":[0.003549999999999999,0.003550000000000001,0.009892999999999999],"partId":31},{"center":[0.016010049674828594,-0.0001749775000000006,0.09494015],"half":[0.0040795000000000015,0.0036,0.009885500000000005],"partId":32},{"center":[0.026010049674828593,-0.0001749775000000006,0.09494015],"half":[0.004079500000000003,0.0036,0.009885500000000005],"partId":33},{"center":[0.03601001967482859,-0.00017497749999999886,0.09494015],"half":[0.0035499999999999976,0.003550000000000001,0.009892999999999999],"partId":34},{"center":[0.05601006967482859,-0.00017497749999999886,0.09494015],"half":[0.0035499999999999976,0.003550000000000001,0.009892999999999999],"partId":35},{"center":[0.04596006967482859,-0.0002249725000000001,0.09994015],"half":[0.014949999999999996,0.004950000000000001,0.004950000000000003],"partId":36},{"center":[-0.014039955325171409,-0.0002249725000000001,0.0999402],"half":[0.01495,0.004950000000000001,0.004950000000000003],"partId":37},{"center":[0.016067069674828596,-0.00021247750000000058,0.09994015],"half":[0.014900000000000002,0.0049499999999999995,0.004950000000000003],"partId":38},{"center":[-0.05393295032517141,-0.00021248250000000012,0.09994015],"half":[0.014899999999999997,0.004950000000000001,0.004950000000000003],"partId":39},{"center":[-0.05399009532517141,-7.497749999999925e-05,-0.09489494999999999],"half":[0.0040795,0.0036,0.009885499999999992],"partId":40},{"center":[-0.04398999032517141,-7.496749999999952e-05,-0.0948949],"half":[0.0040795,0.0036,0.0098855098855],"partId":41},{"center":[-0.00398996032517141,-7.497249999999863e-05,-0.0948949],"half":[0.0035500000000000006,0.00355,0.009893009892999995],"partId":42},{"center":[0.016010004674828597,-7.497249999999776e-05,-0.09489495],"half":[0.0040795000000000015,0.0036,0.0098855098855],"partId":43},{"center":[0.02601000967482859,-7.498749999999897e-05,-0.09489495],"half":[0.004079500000000003,0.0036,0.0098855098855],"partId":44},{"center":[0.03601001967482859,-7.497249999999863e-05,-0.0948949],"half":[0.0035499999999999976,0.00355,0.009893009892999995],"partId":45},{"center":[0.05601001967482859,-7.497249999999863e-05,-0.09489495],"half":[0.0035499999999999976,0.00355,0.009893009892999995],"partId":46},{"center":[0.04596000967482859,-2.4967499999999608e-05,-0.09989495],"half":[0.014950000000000005,0.00495000495,0.004950009899999996],"partId":47},{"center":[-0.014039990325171411,-2.4967499999999608e-05,-0.09989495],"half":[0.01495,0.00495000495,0.004950009899999996],"partId":48},{"center":[0.01606701967482859,-3.7462499999999996e-05,-0.09989495],"half":[0.0149,0.004950000000000001,0.004950004949999989],"partId":49},{"center":[-0.05393299032517142,-3.744749999999922e-05,-0.0998949],"half":[0.0149,0.004950000000000001,0.004950004949999989],"partId":50},{"center":[-0.02398998532517141,-7.49675000000006e-05,-0.09489494999999999],"half":[0.0035499999999999976,0.0035499999999999998,0.009892999999999999],"partId":51},{"center":[0.04601001967482858,-2.49574999999988e-05,-0.0998949],"half":[0.0036000000000000025,0.014885500000000001,0.0040795],"partId":53},{"center":[-0.06398999032517141,0.004962552499999998,-0.0998449],"half":[0.003550009893,0.009893003550000001,0.0035499999999999976],"partId":54},{"center":[0.04601001967482859,0.0099750425,-0.07989489999999999],"half":[0.04494149999999999,0.005,0.024941500000000005],"partId":55},{"center":[0.04601001967482859,-0.010024962499999998,-0.07989489999999999],"half":[0.04494149999999999,0.005,0.024941500000000005],"partId":56},{"center":[-0.05398999032517141,0.0099625575,-0.07989489999999999],"half":[0.0449415,0.005,0.024941500000000005],"partId":57},{"center":[0.04601006967482858,-0.00022498250000000004,0.09994015],"half":[0.0036000000000000025,0.0148855,0.0040795],"partId":59},{"center":[-0.01398996032517141,0.004775022500000001,0.09989020000000001],"half":[0.004079500000000001,0.009885500000000002,0.003599999999999999],"partId":60},{"center":[-0.06398994532517141,0.004787521050000001,0.09999015],"half":[0.003550009893,0.0098930071,0.0035499999999999976],"partId":61},{"center":[0.046010069674828596,-0.0102249875,0.07994015],"half":[0.044941499999999995,0.005000000000000001,0.024941500000000005],"partId":62},{"center":[0.046010069674828596,0.009775007499999998,0.07994015],"half":[0.044941499999999995,0.005,0.024941500000000005],"partId":63},{"center":[-0.05398996032517141,0.0097625325,0.07994025],"half":[0.044941499999999995,0.005000000000000001,0.024941500000000005],"partId":64},{"center":[0.08601006967482859,-0.00022498749999999915,0.07994015],"half":[0.003600000000000006,0.014885500000000001,0.0040795],"partId":65},{"center":[0.08601001967482859,-2.49574999999988e-05,-0.07989494999999999],"half":[0.003599999999999992,0.014885500000000001,0.004079499999999993],"partId":66},{"center":[0.0860100696748286,-0.00022498749999999915,0.059940150000000005],"half":[0.004900000000000002,0.005,0.025],"partId":67},{"center":[0.0860100696748286,-2.4957500000001402e-05,-0.059894899999999994],"half":[0.004900000000000002,0.005,0.025],"partId":68},{"center":[0.08601006967482859,-0.00022498749999999915,0.03994015],"half":[0.003600000000000006,0.014885500000000001,0.0040795],"partId":69},{"center":[0.08601006967482859,-0.00022498749999999915,0.04994015],"half":[0.003600000000000006,0.014885500000000001,0.004079500000000003],"partId":70},{"center":[0.08601001967482859,-2.49574999999988e-05,-0.039894910000000006],"half":[0.003599999999999992,0.014885500000000001,0.004079500000000003],"partId":71},{"center":[0.08601001967482859,-2.49574999999988e-05,-0.049894900000000006],"half":[0.003599999999999992,0.014885500000000001,0.004079500000000003],"partId":72},{"center":[0.08601006967482858,0.009775002500000001,0.039997149999999995],"half":[0.004950000000000003,0.0049499999999999995,0.0149],"partId":73},{"center":[0.08601006967482858,-0.010224993000000002,0.039997149999999995],"half":[0.004950000000000003,0.00495,0.0149],"partId":74},{"center":[0.0860100196748286,0.0099750325,-0.0399519],"half":[0.004950000000000003,0.0049499999999999995,0.014900000000000002],"partId":75},{"center":[0.08601006967482858,-0.010024967499999999,-0.0399519],"half":[0.004950000000000003,0.00495,0.014900000000000002],"partId":76},{"center":[0.0810100696748286,0.009725012500000001,0.029940155000000003],"half":[0.009893003550000001,0.003549999999999999,0.003550009893],"partId":77},{"center":[0.0810100696748286,-0.010274987499999999,0.02994016],"half":[0.009892999999999999,0.0035499999999999993,0.0035500098929999984],"partId":78},{"center":[0.08101001967482858,0.0099250425,-0.02989489],"half":[0.009893003550000001,0.003549999999999999,0.0035500098929999984],"partId":79},{"center":[0.0810100696748286,-0.010074957499999999,-0.029894884999999996],"half":[0.009893003550000001,0.00355,0.0035500098929999984],"partId":80},{"center":[0.08101001967482858,-0.010224977500000001,-0.020049859999999996],"half":[0.009885500000000005,0.0040795,0.0036000000000000008],"partId":81},{"center":[0.08101001967482858,-0.010224987500000001,0.019950135],"half":[0.009885500000000005,0.004079500000000001,0.003600009885499999],"partId":82},{"center":[0.0760100196748286,0.004975042499999997,-0.02491589],"half":[0.0049999999999999975,0.019935500000000002,0.009920999999999996],"partId":83},{"center":[0.0760100696748286,0.004775007499999998,0.024961160000000003],"half":[0.0049999999999999975,0.019935500000000002,0.009921],"partId":84},{"center":[0.08601001967482859,0.009775022500000001,-0.009999859999999998],"half":[0.003599999999999992,0.0148855,0.0040795],"partId":85},{"center":[0.08601001967482859,0.009775022500000001,0.010000140000000001],"half":[0.003599999999999992,0.0148855,0.0040795],"partId":86},{"center":[0.0860100696748286,-0.0050249538999999985,-0.0699449],"half":[0.0040795,0.009885503600000001,0.003599999999999999],"partId":87},{"center":[0.0860100696748286,-0.005224983899999999,0.0699027],"half":[0.0040795,0.009885503600000001,0.003600009885500008],"partId":88},{"center":[0.0860100696748286,0.0147750061,0.06990265],"half":[0.0040795,0.0098855036,0.003600009885500008],"partId":89},{"center":[0.08601001967482858,0.0149750461,-0.0699324],"half":[0.004079499999999993,0.009885503600000001,0.003599999999999999],"partId":90},{"center":[0.0859600196748286,0.014975052500000002,-0.059894899999999994],"half":[0.0035499999999999976,0.009893003549999998,0.003550009892999993],"partId":91},{"center":[0.08596006967482861,0.0147750075,0.05994015],"half":[0.0035499999999999976,0.009893003549999998,0.003550009893],"partId":92},{"center":[0.08601011967482858,0.0197750025,0.039952655000000004],"half":[0.0049000000000000085,0.004999999999999999,0.035],"partId":93},{"center":[0.08601001967482858,0.0197750225,-0.03999986499999999],"half":[0.0049000000000000085,0.005,0.034999999999999996],"partId":94},{"center":[0.016010024674828593,0.0147750061,0.04996260500000001],"half":[0.0040795000000000015,0.0098855036,0.0036000000000000025],"partId":95},{"center":[0.016010019674828593,0.0147750261,-0.05003735000000001],"half":[0.004079500000000002,0.0098855036,0.0036000098854999975],"partId":96},{"center":[-0.01396997532517141,0.0365452725,-0.00023732500000000004],"half":[0.03505,0.02147025,0.055262500000000006],"partId":97},{"center":[-0.09398998032517142,0.004962557500000002,-0.0699323608],"half":[0.0040795040795000015,0.009885519771000002,0.0036000107999999975],"partId":98},{"center":[-0.09399008032517141,0.0049625325,-0.059844753550000004],"half":[0.003550009893,0.009892993657000002,0.0035500063430000013],"partId":99},{"center":[-0.09398998032517142,0.0047625724999999985,0.0699779572],"half":[0.0040795,0.009885519770999999,0.0036000170855],"partId":100},{"center":[-0.09398993032517142,0.004762532500000001,0.059890250000000006],"half":[0.003550009893,0.009893003550000003,0.0035500098930000036],"partId":101},{"center":[-0.09399008032517142,-3.74724999999982e-05,0.00010528500000001051],"half":[0.004900000000000002,0.005,0.075],"partId":102},{"center":[-0.04898985532517141,0.029925017499999998,0.039962664999999994],"half":[0.009885499999999998,0.0040795000000000015,0.0035999999999999956],"partId":103},{"center":[-0.04898985032517141,0.0395750225,0.039962664999999994],"half":[0.009885499999999998,0.004079500000000003,0.0035999999999999956],"partId":104},{"center":[-0.04898990032517141,0.029575042500000003,-0.04003732],"half":[0.009885499999999995,0.004079500000000005,0.003599999999999999],"partId":105},{"center":[-0.04898990032517141,0.0395750225,-0.040037325],"half":[0.009885499999999995,0.004079500000000003,0.0036000000000000025],"partId":106},{"center":[-0.05398985032517141,0.059575022500000005,0.04000017500000001],"half":[0.005000000000000001,0.035,0.004899999999999998],"partId":107},{"center":[-0.05398990032517141,0.059575022500000005,-0.03999981999999999],"half":[0.0050000000000000044,0.035,0.004899999999999998],"partId":108},{"center":[-0.04898990532517141,0.0695750225,-0.04003731],"half":[0.009885499999999998,0.004079499999999993,0.003599999999999999],"partId":109},{"center":[-0.04898991032517141,0.0895750225,-0.04003731],"half":[0.009885499999999998,0.0040795,0.003599999999999999],"partId":110},{"center":[-0.048989860325171414,0.0695750225,0.03996268],"half":[0.009885499999999995,0.004079499999999993,0.0035999999999999956],"partId":111},{"center":[-0.048989860325171414,0.0895750225,0.03996268],"half":[0.009885499999999995,0.0040795,0.0035999999999999956],"partId":112},{"center":[-0.04398990532517141,0.08357502250000001,-0.05006230499999999],"half":[0.010000000000000005,0.018999999999999996,0.014949999999999995],"partId":113},{"center":[-0.07406489032517141,0.005737527499999999,-0.04992484999999999],"half":[0.014950000000000005,0.019,0.010000000000000002],"partId":114},{"center":[0.06001001967482859,0.0197250275,3.269500000000099e-05],"half":[0.018999999999999996,0.014949999999999998,0.01],"partId":115},{"center":[0.046085019674828594,0.0057750225,0.02703769],"half":[0.014950000000000003,0.019,0.009999999999999998],"partId":116},{"center":[-0.04398986032517141,0.08537502250000001,0.05006269000000001],"half":[0.010000000000000002,0.020749999999999998,0.014950000000000005],"partId":117},{"center":[-0.0840525303251714,-3.744229999999961e-05,0.00019269500000000054],"half":[0.0040795,0.0036000252000000003,0.014885604198500001],"partId":118},{"center":[-0.06398994532517141,-0.00022499249999999998,1.2500000000099237e-07],"half":[0.0040795,0.0036000000000000008,0.0148855],"partId":119},{"center":[-0.0740735803251714,0.0199610225,0.010192780000000002],"half":[0.0149205,0.024928000000000006,0.005],"partId":120},{"center":[-0.07407353032517142,0.019961192492499995,-0.009807369999999998],"half":[0.014920500000000007,0.02492812464,0.005000024999999998],"partId":121},{"center":[-0.0840525303251714,0.0399628477,0.00019267500000000153],"half":[0.0040795,0.003600025199999999,0.014885604198500001],"partId":122},{"center":[-0.0840525303251714,0.019962682699999998,0.00019268500000000147],"half":[0.0040795,0.0036000252000000007,0.014885604198500001],"partId":123},{"center":[-0.08405253032517142,0.0299627875,0.0001926750000000011],"half":[0.0049415000000000014,0.015041605290500002,0.005000035],"partId":124},{"center":[-0.0938901303251714,0.004975012500000001,-0.019907304999999997],"half":[0.0049000000000000085,0.009875,0.004949999999999999],"partId":125},{"center":[-0.0938900803251714,0.0049625225,0.020105280000000003],"half":[0.004899999999999995,0.009875,0.00495],"partId":126},{"center":[-0.08895258032517142,0.0099375225,0.01523028],"half":[0.009875000000000009,0.0049,0.009875],"partId":127},{"center":[-0.08895263032517142,0.009950012500000001,-0.015007299999999998],"half":[0.009875000000000002,0.004900000000000001,0.009874999999999998],"partId":128},{"center":[-0.06398988532517141,0.0148375275,-0.03492486],"half":[0.00495000000000001,0.019899999999999998,0.0199],"partId":129},{"center":[-0.05398988032517141,0.0197750225,-0.039987339999999996],"half":[0.014885504079500001,0.0036000000000000025,0.004079514885499999],"partId":130},{"center":[-0.05398987532517141,0.0197750225,-0.019986804999999996],"half":[0.014885504079499998,0.0036000000000000025,0.004079514885500001],"partId":131},{"center":[-0.05398988032517141,0.0197750225,-0.029987319999999998],"half":[0.004999999999999994,0.004941499999999997,0.015041499999999998],"partId":132},{"center":[0.021010029674828595,0.009775022500000001,-0.04003736],"half":[0.0098855,0.0040795,0.003599999999999999],"partId":133},{"center":[0.021010029674828595,0.0097750325,-0.020037359999999997],"half":[0.0098855,0.0040795,0.0036000000000000008],"partId":134},{"center":[0.021009929674828592,0.0395750225,-0.04002483500000001],"half":[0.0098855,0.004079500000000003,0.0036000000000000025],"partId":135},{"center":[0.021009856074828588,0.0097750325,0.04007521],"half":[0.0098855036,0.0040795,0.003600009885500001],"partId":136},{"center":[0.021009841074828593,0.009775022500000001,0.020075210000000003],"half":[0.009885503600000001,0.0040795,0.0036000098855000027],"partId":137},{"center":[0.031009951074828596,0.0195750225,0.040075185000000006],"half":[0.0098855036,0.004079500000000001,0.003600009885500001],"partId":138},{"center":[0.02600992967482859,0.029573532500000003,-0.02999583499999999],"half":[0.004999999999999999,0.024928000000000002,0.014920499999999996],"partId":139},{"center":[0.02600995467482859,0.0295735275,0.03004618],"half":[0.004999999999999999,0.024928000000000002,0.014920499999999996],"partId":140},{"center":[0.026010029674828596,0.004775016100000002,0.009962685000000002],"half":[0.004079500000000003,0.009885503600000001,0.0036],"partId":141},{"center":[0.026010024674828592,0.004775021099999999,-0.010037364999999998],"half":[0.004079500000000003,0.0098855036,0.0036000000000000003],"partId":142},{"center":[0.030910029674828594,0.009775017499999998,7.190500000001272e-06],"half":[0.009899999999999999,0.0049499999999999995,0.014950000000000001],"partId":143},{"center":[0.046085019674828594,0.0057750124999999975,-0.02554231],"half":[0.014950000000000003,0.018999999999999996,0.010000000000000002],"partId":145},{"center":[0.0760100196748286,0.0047750260999999995,0.009962690000000001],"half":[0.004079499999999993,0.0098855036,0.0036000098855000005],"partId":146},{"center":[0.06601001967482859,0.004775021099999999,0.009962690000000001],"half":[0.004079499999999993,0.0098855036,0.0036000098855000005],"partId":147},{"center":[0.06601001967482859,0.0047750260999999995,-0.010037359999999997],"half":[0.004079499999999993,0.0098855036,0.003600009885499999],"partId":148},{"center":[0.0760100196748286,0.004775021099999999,-0.010037359999999997],"half":[0.004079499999999993,0.0098855036,0.003600009885499999],"partId":149},{"center":[0.06606701967482859,0.009775022500000001,-0.009987349999999999],"half":[0.014899999999999997,0.0049499999999999995,0.0049499999999999995],"partId":150},{"center":[0.06606701967482859,0.0097750325,0.010012700000000003],"half":[0.014899999999999997,0.0049499999999999995,0.00495],"partId":151},{"center":[0.02600995467482859,0.0395750225,0.04002518],"half":[0.014885500000000001,0.0036000000000000025,0.0040795],"partId":153},{"center":[0.03600995967482859,0.0295960125,0.0600237],"half":[0.005000000000000001,0.0149205,0.024928000000000002],"partId":154},{"center":[0.04100996607482858,0.0395750225,0.050075190000000006],"half":[0.009885503599999994,0.004079500000000003,0.003600009885500001],"partId":155},{"center":[0.04100996607482858,0.0395750225,0.0700752],"half":[0.009885503599999994,0.004079500000000003,0.003600009885500001],"partId":156},{"center":[0.046009969674828594,0.0296250225,0.0640377],"half":[0.009999999999999998,0.01495,0.01900000000000001],"partId":157},{"center":[0.09101001967482858,-0.00022496750000000013,-0.020037359999999997],"half":[0.009885500000000012,0.0040795,0.003600009885499999],"partId":158},{"center":[0.09101001967482858,-0.00022497249999999967,0.019962645],"half":[0.009885500000000012,0.0040795000000000015,0.003600009885499999],"partId":159},{"center":[0.09101001967482858,-0.00022496750000000013,-3.7354999999998466e-05],"half":[0.009885500000000012,0.0040795,0.0036000098855],"partId":160},{"center":[0.09101021967482859,0.0097750425,-0.020037355],"half":[0.009885500000000012,0.0040795,0.003599999999999999],"partId":161},{"center":[0.09101001967482858,0.0097750325,0.019962645],"half":[0.009885500000000012,0.0040795,0.003599999999999999],"partId":162},{"center":[0.09101001967482858,0.0097750325,-3.735999999999887e-05],"half":[0.009885500000000012,0.0040795,0.0036000000000000003],"partId":163},{"center":[0.09601001967482858,0.009775037500000002,1.2645000000005568e-05],"half":[0.0050000000000000044,0.004900000000000002,0.075],"partId":164},{"center":[0.09601001967482858,-0.00022496749999999927,1.2650500000009612e-05],"half":[0.0050000000000000044,0.004900000000000002,0.07500000000000001],"partId":165}],"caster":[0.0860538696748286,-0.018349999999999995,1.4000000000180535e-07],"casterRadius":0.014150000000000006,"devices":{"1":{"id":115,"title":"Передний лазер","pickBounds":[[0.04101001967482859,0.07901001967482858],[0.004775027500000002,0.0346750275],[-0.009967305,0.010032695000000001]],"kind":"laser","x":0.07901001967482858,"z":3.269500000000125e-05,"height":0.05222502750000001,"angle":0.0,"direction":"forward","axis":[1.0,0.0,0.0],"poseEstimated":true},"2":{"id":157,"title":"Правый лазер","pickBounds":[[0.03600996967482859,0.05600996967482859],[0.014675022499999999,0.0445750225],[0.0450377,0.08303770000000002]],"kind":"laser","x":0.046009969674828594,"z":0.08303770000000002,"height":0.062125022499999995,"angle":90.0,"direction":"forward","axis":[0.0,0.0,1.0],"poseEstimated":true},"4":{"id":117,"title":"Датчик нажатия","pickBounds":[[-0.05398986032517141,-0.03398986032517141],[0.0646250225,0.1061250225],[0.03511269,0.06501269000000001]],"kind":"touch","x":-0.04398986032517141,"z":0.05006269000000001,"height":0.1386250225,"angle":0.0,"direction":"model","axis":[0.0,1.0,0.0],"poseEstimated":true},"5":{"id":116,"title":"Правый датчик света","pickBounds":[[0.031135019674828592,0.0610350196748286],[-0.0132249775,0.0247750225],[0.01703769,0.03703769]],"kind":"light","x":0.046135019674828595,"z":0.027037690000000003,"height":0.019275022500000003,"angle":0.0,"direction":"down","axis":[0.0,-1.0,0.0],"poseEstimated":false},"6":{"id":114,"title":"Датчик цвета","pickBounds":[[-0.08901489032517142,-0.05911489032517141],[-0.0132624725,0.0247375275],[-0.059924849999999995,-0.03992484999999999]],"kind":"color","x":-0.07406489032517141,"z":-0.04992484999999999,"height":0.0192375275,"angle":0.0,"direction":"down","axis":[0.0,-1.0,0.0],"poseEstimated":true},"7":{"id":145,"title":"Левый датчик света","pickBounds":[[0.031135019674828592,0.0610350196748286],[-0.0132249875,0.024775012499999995],[-0.03554231,-0.015542309999999997]],"kind":"light","x":0.046135019674828595,"z":-0.02554231,"height":0.0192750125,"angle":0.0,"direction":"down","axis":[0.0,-1.0,0.0],"poseEstimated":false},"8":{"id":113,"title":"Лампа","pickBounds":[[-0.053989905325171415,-0.033989905325171405],[0.06457502250000001,0.1025750225],[-0.06501230499999998,-0.03511230499999999]],"kind":"led","x":-0.043989905325171406,"z":-0.050062304999999994,"height":0.1350750225,"angle":0.0,"direction":"model","axis":[0.0,1.0,0.0],"poseEstimated":true}},"sensorForward":46.1350196748286,"sensorGap":52.58,"sensorHeight":19.275012500000003,"sonarPort":null,"controller":"E6","controllerMassKg":0.251,"mass":0.842,"motorModels":["be-9523","be-9523"],"motorSpecs":[{"title":"Соревновательный BE-9523","rpm":190,"ratedRpm":200,"stallTorqueNm":0.2,"workingTorqueNm":null,"encoderCpr":2048,"voltage":[4.8,8.4],"ratedVoltage":8.4,"sizeMm":[70,50,30],"drive":true},{"title":"Соревновательный BE-9523","rpm":190,"ratedRpm":200,"stallTorqueNm":0.2,"workingTorqueNm":null,"encoderCpr":2048,"voltage":[4.8,8.4],"ratedVoltage":8.4,"sizeMm":[70,50,30],"drive":true}],"driveMotorIds":[0,1],"wheelPartIds":[17,19],"hubAssignments":{"18":0,"20":1},"rpm":190.0,"torque":0.2,"inventory":[{"id":0,"part":"be-9523.dat","role":"motor","title":"Соревновательный BE-9523"},{"id":1,"part":"be-9523.dat","role":"motor","title":"Соревновательный BE-9523"},{"id":2,"part":"bp-7011.dat","role":"structure","title":"bp-7011.dat"},{"id":3,"part":"bp-7011.dat","role":"structure","title":"bp-7011.dat"},{"id":4,"part":"bp-7009.dat","role":"structure","title":"bp-7009.dat"},{"id":5,"part":"bp-7009.dat","role":"structure","title":"bp-7009.dat"},{"id":6,"part":"bp-7009.dat","role":"structure","title":"bp-7009.dat"},{"id":7,"part":"bp-7009.dat","role":"structure","title":"bp-7009.dat"},{"id":8,"part":"bp-7525a.dat","role":"structure","title":"bp-7525a.dat"},{"id":9,"part":"bp-7527a.dat","role":"structure","title":"bp-7527a.dat"},{"id":10,"part":"bp-7527a.dat","role":"structure","title":"bp-7527a.dat"},{"id":11,"part":"bp-7011.dat","role":"structure","title":"bp-7011.dat"},{"id":12,"part":"bp-7011.dat","role":"structure","title":"bp-7011.dat"},{"id":13,"part":"bp-7011.dat","role":"structure","title":"bp-7011.dat"},{"id":14,"part":"bp-7011.dat","role":"structure","title":"bp-7011.dat"},{"id":15,"part":"bp-7523a(09).dat","role":"structure","title":"bp-7523a(09).dat"},{"id":16,"part":"bp-7523a(09).dat","role":"structure","title":"bp-7523a(09).dat"},{"id":17,"part":"bp-7097.dat","role":"wheel","title":"Tyre 65mm"},{"id":18,"part":"bp-7085.dat","role":"hub","title":"Hub 65mm"},{"id":19,"part":"bp-7097.dat","role":"wheel","title":"Tyre 65mm"},{"id":20,"part":"bp-7085.dat","role":"hub","title":"Hub 65mm"},{"id":21,"part":"bp-8840(06)+bp-9126.dat","role":"caster","title":"Шаровая опора"},{"id":22,"part":"bp-7090.dat","role":"shaft","title":"bp-7090.dat"},{"id":23,"part":"bp-7090.dat","role":"shaft","title":"bp-7090.dat"},{"id":24,"part":"bp-7023.dat","role":"structure","title":"bp-7023.dat"},{"id":25,"part":"bp-7023.dat","role":"structure","title":"bp-7023.dat"},{"id":26,"part":"bp-7528m.dat","role":"structure","title":"bp-7528m.dat"},{"id":27,"part":"bp-7528m.dat","role":"structure","title":"bp-7528m.dat"},{"id":28,"part":"bp-7013.dat","role":"structure","title":"bp-7013.dat"},{"id":29,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":30,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":31,"part":"bp-7013.dat","role":"structure","title":"bp-7013.dat"},{"id":32,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":33,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":34,"part":"bp-7013.dat","role":"structure","title":"bp-7013.dat"},{"id":35,"part":"bp-7013.dat","role":"structure","title":"bp-7013.dat"},{"id":36,"part":"bp-7001.dat","role":"structure","title":"bp-7001.dat"},{"id":37,"part":"bp-7001.dat","role":"structure","title":"bp-7001.dat"},{"id":38,"part":"bp-7002.dat","role":"structure","title":"bp-7002.dat"},{"id":39,"part":"bp-7002.dat","role":"structure","title":"bp-7002.dat"},{"id":40,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":41,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":42,"part":"bp-7013.dat","role":"structure","title":"bp-7013.dat"},{"id":43,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":44,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":45,"part":"bp-7013.dat","role":"structure","title":"bp-7013.dat"},{"id":46,"part":"bp-7013.dat","role":"structure","title":"bp-7013.dat"},{"id":47,"part":"bp-7001.dat","role":"structure","title":"bp-7001.dat"},{"id":48,"part":"bp-7001.dat","role":"structure","title":"bp-7001.dat"},{"id":49,"part":"bp-7002.dat","role":"structure","title":"bp-7002.dat"},{"id":50,"part":"bp-7002.dat","role":"structure","title":"bp-7002.dat"},{"id":51,"part":"bp-7013.dat","role":"structure","title":"bp-7013.dat"},{"id":52,"part":"bp-3991.dat","role":"shaft","title":"bp-3991.dat"},{"id":53,"part":"bp-7011.dat","role":"structure","title":"bp-7011.dat"},{"id":54,"part":"bp-7013.dat","role":"structure","title":"bp-7013.dat"},{"id":55,"part":"bp-7073m.dat","role":"structure","title":"bp-7073m.dat"},{"id":56,"part":"bp-7073m.dat","role":"structure","title":"bp-7073m.dat"},{"id":57,"part":"bp-7073m.dat","role":"structure","title":"bp-7073m.dat"},{"id":58,"part":"bp-3991.dat","role":"shaft","title":"bp-3991.dat"},{"id":59,"part":"bp-7011.dat","role":"structure","title":"bp-7011.dat"},{"id":60,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":61,"part":"bp-7013.dat","role":"structure","title":"bp-7013.dat"},{"id":62,"part":"bp-7073m.dat","role":"structure","title":"bp-7073m.dat"},{"id":63,"part":"bp-7073m.dat","role":"structure","title":"bp-7073m.dat"},{"id":64,"part":"bp-7073m.dat","role":"structure","title":"bp-7073m.dat"},{"id":65,"part":"bp-7011.dat","role":"structure","title":"bp-7011.dat"},{"id":66,"part":"bp-7011.dat","role":"structure","title":"bp-7011.dat"},{"id":67,"part":"bp-7524a.dat","role":"structure","title":"bp-7524a.dat"},{"id":68,"part":"bp-7524a.dat","role":"structure","title":"bp-7524a.dat"},{"id":69,"part":"bp-7011.dat","role":"structure","title":"bp-7011.dat"},{"id":70,"part":"bp-7011.dat","role":"structure","title":"bp-7011.dat"},{"id":71,"part":"bp-7011.dat","role":"structure","title":"bp-7011.dat"},{"id":72,"part":"bp-7011.dat","role":"structure","title":"bp-7011.dat"},{"id":73,"part":"bp-7002.dat","role":"structure","title":"bp-7002.dat"},{"id":74,"part":"bp-7002.dat","role":"structure","title":"bp-7002.dat"},{"id":75,"part":"bp-7002.dat","role":"structure","title":"bp-7002.dat"},{"id":76,"part":"bp-7002.dat","role":"structure","title":"bp-7002.dat"},{"id":77,"part":"bp-7013.dat","role":"structure","title":"bp-7013.dat"},{"id":78,"part":"bp-7013.dat","role":"structure","title":"bp-7013.dat"},{"id":79,"part":"bp-7013.dat","role":"structure","title":"bp-7013.dat"},{"id":80,"part":"bp-7013.dat","role":"structure","title":"bp-7013.dat"},{"id":81,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":82,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":83,"part":"bp-7079.dat","role":"structure","title":"bp-7079.dat"},{"id":84,"part":"bp-7079.dat","role":"structure","title":"bp-7079.dat"},{"id":85,"part":"bp-7011.dat","role":"structure","title":"bp-7011.dat"},{"id":86,"part":"bp-7011.dat","role":"structure","title":"bp-7011.dat"},{"id":87,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":88,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":89,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":90,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":91,"part":"bp-7013.dat","role":"structure","title":"bp-7013.dat"},{"id":92,"part":"bp-7013.dat","role":"structure","title":"bp-7013.dat"},{"id":93,"part":"bp-7525a.dat","role":"structure","title":"bp-7525a.dat"},{"id":94,"part":"bp-7525a.dat","role":"structure","title":"bp-7525a.dat"},{"id":95,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":96,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":97,"part":"be-5148.dat","role":"controller","title":"E6 RCU"},{"id":98,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":99,"part":"bp-7013.dat","role":"structure","title":"bp-7013.dat"},{"id":100,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":101,"part":"bp-7013.dat","role":"structure","title":"bp-7013.dat"},{"id":102,"part":"bp-7528m.dat","role":"structure","title":"bp-7528m.dat"},{"id":103,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":104,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":105,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":106,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":107,"part":"bp-7525a.dat","role":"structure","title":"bp-7525a.dat"},{"id":108,"part":"bp-7525a.dat","role":"structure","title":"bp-7525a.dat"},{"id":109,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":110,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":111,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":112,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":113,"part":"be-1536.dat","role":"led","title":"Color Light"},{"id":114,"part":"be-1147.dat","role":"color","title":"Color Sensor"},{"id":115,"part":"be-6205.dat","role":"laser","title":"Laser Sensor"},{"id":116,"part":"be-1146.dat","role":"light","title":"Датчик света"},{"id":117,"part":"be-1621.dat","role":"touch","title":"Touch Sensor"},{"id":118,"part":"bp-7011.dat","role":"structure","title":"bp-7011.dat"},{"id":119,"part":"bp-7011.dat","role":"structure","title":"bp-7011.dat"},{"id":120,"part":"bp-7078(06).dat","role":"structure","title":"bp-7078(06).dat"},{"id":121,"part":"bp-7078(06).dat","role":"structure","title":"bp-7078(06).dat"},{"id":122,"part":"bp-7011.dat","role":"structure","title":"bp-7011.dat"},{"id":123,"part":"bp-7011.dat","role":"structure","title":"bp-7011.dat"},{"id":124,"part":"bp-7523a(09).dat","role":"structure","title":"bp-7523a(09).dat"},{"id":125,"part":"bp-7547b.dat","role":"structure","title":"bp-7547b.dat"},{"id":126,"part":"bp-7547b.dat","role":"structure","title":"bp-7547b.dat"},{"id":127,"part":"bp-7548b.dat","role":"structure","title":"bp-7548b.dat"},{"id":128,"part":"bp-7548b.dat","role":"structure","title":"bp-7548b.dat"},{"id":129,"part":"bp-7096.dat","role":"structure","title":"bp-7096.dat"},{"id":130,"part":"bp-7011.dat","role":"structure","title":"bp-7011.dat"},{"id":131,"part":"bp-7011.dat","role":"structure","title":"bp-7011.dat"},{"id":132,"part":"bp-7523a(09).dat","role":"structure","title":"bp-7523a(09).dat"},{"id":133,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":134,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":135,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":136,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":137,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":138,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":139,"part":"bp-7078.dat","role":"structure","title":"bp-7078.dat"},{"id":140,"part":"bp-7078.dat","role":"structure","title":"bp-7078.dat"},{"id":141,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":142,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":143,"part":"bp-7004.dat","role":"structure","title":"bp-7004.dat"},{"id":144,"part":"bp-3993.dat","role":"shaft","title":"bp-3993.dat"},{"id":145,"part":"be-1146.dat","role":"light","title":"Датчик света"},{"id":146,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":147,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":148,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":149,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":150,"part":"bp-7002.dat","role":"structure","title":"bp-7002.dat"},{"id":151,"part":"bp-7002.dat","role":"structure","title":"bp-7002.dat"},{"id":152,"part":"bp-3991.dat","role":"shaft","title":"bp-3991.dat"},{"id":153,"part":"bp-7011.dat","role":"structure","title":"bp-7011.dat"},{"id":154,"part":"bp-7078.dat","role":"structure","title":"bp-7078.dat"},{"id":155,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":156,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":157,"part":"be-6205.dat","role":"laser","title":"Laser Sensor"},{"id":158,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":159,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":160,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":161,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":162,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":163,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":164,"part":"bp-7528m.dat","role":"structure","title":"bp-7528m.dat"},{"id":165,"part":"bp-7528m.dat","role":"structure","title":"bp-7528m.dat"}],"warnings":["Измерительные точки датчиков, распределение массы и трение оценены по сборке."],"cadFrame":{"origin":[10.000300000000003,-30.449955,-37.97996065034282],"rotation":[0,0,-1,0,-1,0,-1,0,0],"scale":0.0005},"footprintMm":[199.94151,209.73515989999999],"dimensionsMm":[199.94151,141.475375,209.73515989999999],"ports":[3,1],"reversed":[false,false],"sensorPorts":[7,5],"source":{"format":"Studio IO","sha256":"f1ada818a3b67fd9acadcc0518196acac93956e13da5b722c751e206f10cb9b8","partCount":166}};
+  var big_travel_e6_robomost = {"version":1,"title":"E6 · BigTravel (RoboBuilder)","front":"+X","kind":"differential","controller":"E6","controllerMassKg":0.24,"mass":0.64,"ports":[3,1],"reversed":[false,false],"wheelNames":["wheel-left","wheel-right"],"wheelPositions":[[0.050097668249999984,0,-0.060000004450000005],[0.05009766634999999,0,0.06000000445000001]],"wheelWidths":[0.019000008106231703,0.019000008106231703],"wheelDiameter":66.27116203308105,"track":120.00000890000001,"axleX":0.050097668249999984,"driveMotorIds":[2,0],"motorModels":["be-3570","be-3570"],"motorSpecs":[{"title":"Большой BE-3570A","rpm":180,"rpmRange":[170,190],"workingTorqueNm":0.21,"encoderCpr":360,"voltage":[4.8,8.4],"sizeMm":[120,55,40],"drive":true},{"title":"Большой BE-3570A","rpm":180,"rpmRange":[170,190],"workingTorqueNm":0.21,"encoderCpr":360,"voltage":[4.8,8.4],"sizeMm":[120,55,40],"drive":true}],"rpm":180,"torque":0.21,"wheelSources":["motor:0","motor:1"],"movingParts":[],"wheelPartIds":[81,36],"caster":[0,0,0],"casterRadius":0,"supports":[{"node":"support-0","center":[-0.06990235935,-0.019899997900000004,2.5500000166989167e-09],"radius":0.011000000238418586,"mass":0.044,"friction":0.01,"virtual":false}],"boxes":[{"center":[0.005197675765692127,0.011899994679156492,0.03000000325000001],"half":[0.06012633562088013,0.027613661289215087,0.020000002384185804],"partId":0},{"center":[-0.02990234375790711,8.999999964037775e-10,-1.026278666216296e-09],"half":[0.025000005960464484,0.0050000005960464475,0.03500000834465027],"partId":1},{"center":[0.0051976719656921175,0.011899994679156492,-0.03000000744999999],"half":[0.06012633562088013,0.027613661289215087,0.020000002384185804],"partId":2},{"center":[-0.05490234345000002,8.999999964037775e-10,0.02000000725000002],"half":[0.010000001192092892,0.0041600000858306885,0.003602666556835176],"partId":3},{"center":[-0.05490234345000002,8.999999964037775e-10,0.02000000725000002],"half":[0.010000001192092892,0.0041600000858306885,0.003602666556835176],"partId":4},{"center":[-0.054902347350000026,8.999999964037775e-10,-0.019999997449999973],"half":[0.010000001192092892,0.0041600000858306885,0.003602666556835176],"partId":5},{"center":[-0.05990235355,8.999999964037775e-10,1.3579071200808812e-09],"half":[0.005000000596046453,0.005000001192092896,0.024999998807907108],"partId":6},{"center":[-0.06490235735,8.999999964037775e-10,0.010000002550000019],"half":[0.010000001192092892,0.0041600000858306885,0.003602666556835178],"partId":7},{"center":[-0.06490235735,8.999999964037775e-10,-0.009999999549999979],"half":[0.010000001192092892,0.0041600000858306885,0.0036026665568351796],"partId":8},{"center":[-0.06990235756186067,-0.008894894349635318,2.5500000166989167e-09],"half":[0.014299996495246894,0.013894897103309631,0.015000000000000001],"partId":10},{"center":[-0.04990234735000001,0.005000000799999998,-0.009999997449999978],"half":[0.004160000085830687,0.010000001192092895,0.0036026665568351796],"partId":11},{"center":[-0.04990234735000001,0.005000000799999998,0.010000002550000019],"half":[0.004160000085830687,0.010000001192092895,0.003602666556835178],"partId":12},{"center":[-0.05990234377372131,0.010000000705930323,5.850000026064173e-09],"half":[0.015000001192092903,0.005000001490116118,0.015000000000000003],"partId":13},{"center":[-0.06990235135,0.005000000799999998,5.850000019125279e-09],"half":[0.004160000085830687,0.010000001192092895,0.0036026665568351796],"partId":14},{"center":[0,0.0660735006017807,9.76525500000075e-05],"half":[0.05509766101837158,0.02188171684741974,0.03509409666061403],"partId":15},{"center":[-0.055662337350000014,0.020000002799999993,-0.02000001041284903],"half":[0.009999998807907112,0.0030000010132789634,0.003000001460313803],"partId":16},{"center":[-0.05447271315000001,0.020000002799999993,0.020000005487150974],"half":[0.009999998807907098,0.0030000010132789634,0.003000001460313798],"partId":17},{"center":[-0.05490234345000002,0.029999999299999996,-0.020000012349999985],"half":[0.010000001192092892,0.004160000085830687,0.0036026665568351796],"partId":18},{"center":[-0.05490234345000002,0.029999999299999996,0.020000003550000017],"half":[0.010000001192092892,0.004160000085830687,0.003602666556835176],"partId":19},{"center":[-0.059902348192936904,0.035000000290116115,-0.015000012648023281],"half":[0.005000002281920338,0.020000001490116114,0.01000000114096014],"partId":20},{"center":[-0.05990234735,0.03500000029011612,0.01500000384802324],"half":[0.005000000596046453,0.020000001490116125,0.010000000298023226],"partId":21},{"center":[-0.05490234345000002,0.0499999988,0.020000003550000017],"half":[0.010000001192092892,0.004160000085830687,0.003602666556835176],"partId":22},{"center":[-0.05490234345000002,0.0499999988,0.01000000005000002],"half":[0.010000001192092892,0.004160000085830687,0.003602666556835178],"partId":23},{"center":[-0.05490234345000002,0.0499999988,-0.010000014449999983],"half":[0.010000001192092892,0.004160000085830687,0.0036026665568351796],"partId":24},{"center":[-0.05490234345000002,0.0499999988,-0.020000012349999985],"half":[0.010000001192092892,0.004160000085830687,0.0036026665568351796],"partId":25},{"center":[0.03009766211790725,0.049999998107907104,0.040000004584670554],"half":[0.015000002064757397,0.025000001192092895,0.005000003214040462],"partId":26},{"center":[0.03009765445790724,0.049999998107907104,-0.04000001919532943],"half":[0.015000002064757397,0.025000001192092895,0.005000003214040462],"partId":27},{"center":[0.02009766264999999,0.029999999299999996,0.03500000284604646],"half":[0.003500000238418583,0.0034999999403953555,0.01000000059604645],"partId":28},{"center":[0.020097654950000092,0.029999999299999996,-0.03500001804604644],"half":[0.0035000019837478826,0.0034999999403953555,0.01000000120691158],"partId":29},{"center":[0.04009767412960838,0.07000000220395357,-0.04000000582151124],"half":[0.005000003810087218,0.005000002384185791,0.015000003852896841],"partId":30},{"center":[0.04009763865463928,0.07000000220395357,0.039999995324900825],"half":[0.005000001192092899,0.005000002384185791,0.015000002980232241],"partId":31},{"center":[0.050097664449999996,-0.009999998880000003,0.05000000402604646],"half":[0.0036026665568351787,0.0041600000858306885,0.015000001788139344],"partId":32},{"center":[0.050097664449999996,0.009999999699999994,0.05000000402604646],"half":[0.0036026665568351787,0.00416000008583069,0.015000001788139344],"partId":33},{"center":[0.050097663555930316,-1.734723475976807e-18,0.05000000325197679],"half":[0.005000002086162569,0.015000000000000001,0.005000000894069677],"partId":35},{"center":[0.10009766824406965,0.005984228742529296,-0.03000002162232511],"half":[0.015000001490116124,0.019037687778472902,0.010100001692771914],"partId":37},{"center":[0.10009767564406966,0.005984228742529296,0.029999995377674872],"half":[0.01500000149011612,0.019037687778472902,0.010100001692771914],"partId":38},{"center":[0.0905849845087082,0.04250000019406967,1.3579071062030934e-09],"half":[0.02551268637180329,0.01750000149011612,0.0300000011920929],"partId":39},{"center":[-0.05990234735,0.015984233322761526,0.05000000396406969],"half":[0.010100001096725465,0.01903768837451935,0.015000001490116127],"partId":40},{"center":[-0.04990233705197678,0.12401576928921969,-0.050000014146046434],"half":[0.01500000029802323,0.019012687802314757,0.01010000169277192],"partId":41},{"center":[0.030097660509999992,0.029999999299999996,0.030000003146046457],"half":[0.0036026665568351796,0.004160000085830687,0.015000001788139344],"partId":42},{"center":[0.030097655092664717,0.029999999299999996,-0.03000001804604635],"half":[0.00360266917482931,0.004160000085830687,0.01500000241692305],"partId":43},{"center":[0.010097657950000092,0.029999999299999996,-0.025000008046046435],"half":[0.003500001983747881,0.0034999999403953555,0.01000000120691158],"partId":44},{"center":[0.010097661649999992,0.029999999299999996,0.025000004946046463],"half":[0.003500000238418583,0.0034999999403953555,0.01000000059604645],"partId":45},{"center":[0.050097673842092884,0.00999999959802322,0.02000000255000001],"half":[0.045000001192092895,0.025000000298023222,0.005000000596046463],"partId":46},{"center":[0.050097663842092875,0.00999999959802322,-0.020000012349999985],"half":[0.045000001192092895,0.025000000298023222,0.005000000596046467],"partId":47},{"center":[0.09009766735,0.009999997899999998,-0.025000016853953533],"half":[0.0035000002384185797,0.0034999999403953555,0.010000000596046454],"partId":48},{"center":[0.09009766735,-3.800000003897908e-09,-0.02500001744999998],"half":[0.0036026665568351796,0.0041600000858306885,0.010000001192092895],"partId":49},{"center":[0.09009767475,-3.800000003897908e-09,0.02499999875000001],"half":[0.0036026665568351796,0.0041600000858306885,0.010000001192092899],"partId":50},{"center":[0.09009767475000009,0.009999997899999998,0.02499999815395356],"half":[0.0035000019837478843,0.0034999999403953555,0.010000001206911576],"partId":51},{"center":[0.01009766535,-1.734723475976807e-18,0.08048618795000001],"half":[0.07500000476837158,0.005000003576278696,0.005000000596046467],"partId":53},{"center":[-0.03990234197733528,8.999999964037775e-10,0.04000000515395365],"half":[0.0036026691748293066,0.0041600000858306885,0.015000002416923048],"partId":55},{"center":[-0.019902338677335284,8.999999964037775e-10,0.040000001433953644],"half":[0.00360266917482931,0.0041600000858306885,0.015000002416923047],"partId":56},{"center":[-0.039902342850000015,8.99999998138501e-10,0.05500000555000002],"half":[0.005000005364418039,0.005000002384185792,0.010000004768371583],"partId":57},{"center":[-0.01990233955000001,8.99999998138501e-10,0.055000001850000015],"half":[0.005000005364418032,0.005000002384185792,0.010000004768371583],"partId":58},{"center":[-0.019902327350000006,-1.734723475976807e-18,0.07048618984604646],"half":[0.0036026665568351796,0.0041600000858306885,0.015000001788139341],"partId":59},{"center":[-0.039902337350000004,-1.734723475976807e-18,0.07048618984604646],"half":[0.0036026665568351796,0.0041600000858306885,0.015000001788139341],"partId":60},{"center":[-0.02990233735000001,8.940696689940797e-10,0.07048618844802323],"half":[0.015,0.005000002086162569,0.005000000894069677],"partId":61},{"center":[0.08009766564999998,0,0.08548618635395357],"half":[0.0035000002384185797,0.0034999999403953564,0.01000000059604645],"partId":62},{"center":[0.060097662649999994,0,0.08548618635395357],"half":[0.003500000238418583,0.0034999999403953564,0.01000000059604645],"partId":63},{"center":[-0.029902333750000017,0,0.08548618635395358],"half":[0.0035000002384185797,0.0034999999403953564,0.01000000059604645],"partId":64},{"center":[-0.009902334150000011,0,0.08548618635395357],"half":[0.0035000002384185797,0.0034999999403953564,0.01000000059604645],"partId":65},{"center":[-0.05990233115000001,-1.734723475976807e-18,0.08548618695000001],"half":[0.0036026665568351796,0.0041600000858306885,0.010000001192092899],"partId":66},{"center":[-0.04990233325000001,-1.734723475976807e-18,0.08548618695000001],"half":[0.0036026665568351796,0.0041600000858306885,0.010000001192092899],"partId":67},{"center":[0.04009766516999999,-1.734723475976807e-18,0.08548618695000001],"half":[0.003602666556835178,0.0041600000858306885,0.010000001192092899],"partId":68},{"center":[0.030097665649999994,-1.734723475976807e-18,0.08548618695000001],"half":[0.003602666556835178,0.0041600000858306885,0.010000001192092899],"partId":69},{"center":[-0.019902329069767764,2.0861625656121152e-09,0.09011184545593035],"half":[0.015000001788139344,0.005000002682209015,0.005000003278255467],"partId":70},{"center":[0.07009766563023223,2.0861625656121152e-09,0.09021078165593034],"half":[0.015000001788139346,0.005000002682209015,0.005000003278255463],"partId":71},{"center":[-0.049902330865814214,-1.734723475976807e-18,0.09048618495593035],"half":[0.015000001192092896,0.0050000005960464475,0.005000001490116125],"partId":72},{"center":[0.04009766803418579,-1.734723475976807e-18,0.09048618495593033],"half":[0.0150000011920929,0.0050000005960464475,0.005000001490116125],"partId":73},{"center":[-0.03990232735000001,0.004866021296046446,0.09048618585000001],"half":[0.0035000002384185797,0.010000000596046447,0.0034999999403953555],"partId":74},{"center":[0.05009766824999999,0.005486788796046443,0.09048618585000001],"half":[0.0035000002384185797,0.010000000596046447,0.0034999999403953555],"partId":75},{"center":[-0.019902332050000006,0.005000000799999998,0.09011184635000001],"half":[0.0036026665568351796,0.010000001192092895,0.004160000085830694],"partId":76},{"center":[0.07009766264999999,0.005000000799999998,0.09021078255000001],"half":[0.0036026665568351726,0.010000001192092895,0.004160000085830694],"partId":77},{"center":[0.08009766384209296,0.009999999648455583,0.07021078284802323],"half":[0.04500000162920669,0.005000004530071831,0.02500000029802323],"partId":78},{"center":[-0.04990233292627969,0.010000001051544093,0.07011185046383692],"half":[0.04500000460943976,0.005000004530072547,0.025000005662443113],"partId":79},{"center":[0.05009765987733525,0.00999999599999998,-0.050000008046046374],"half":[0.0036026691748293127,0.004160000085830742,0.015000002416923064],"partId":82},{"center":[0.08009766264999998,2.799999995750646e-09,-0.08548619685395355],"half":[0.0035000002384185797,0.0034999999403953555,0.01000000059604645],"partId":84},{"center":[0.060097666149999986,8.99999998138501e-10,-0.08548619685395355],"half":[0.003500000238418583,0.0034999999403953564,0.01000000059604645],"partId":85},{"center":[0.07009766563023223,-2.861625710698368e-10,-0.0902107965559303],"half":[0.015000001788139346,0.005000002682209017,0.005000003278255463],"partId":86},{"center":[0.050097659855930315,-1.734723475976807e-18,-0.05000001325197677],"half":[0.005000002086162569,0.015000000000000001,0.005000000894069677],"partId":87},{"center":[0.010097680249999984,-5.6000000036443565e-09,-0.08048618044999999],"half":[0.07500000476837158,0.005000003576278696,0.005000000596046467],"partId":88},{"center":[0.08009766503330112,0.00997330822335685,-0.07048619774802321],"half":[0.0450017242063435,0.005015531547028582,0.025000000298023246],"partId":89},{"center":[0.07009766264999998,0.005000000799999998,-0.09021079744999998],"half":[0.0036026665568351796,0.010000001192092895,0.004160000085830701],"partId":90},{"center":[0.05009766444999998,0.004650759096046446,-0.09048618544999999],"half":[0.0035000002384185797,0.010000000596046447,0.0034999999403953486],"partId":91},{"center":[0.04009766503418578,-1.900000004551039e-09,-0.09048618455593031],"half":[0.015000001192092898,0.005000000596046449,0.005000001490116118],"partId":92},{"center":[0.030097664929999983,-2.80000000268954e-09,-0.08548617545],"half":[0.0036026683021645823,0.004160000085830725,0.010000001820876687],"partId":93},{"center":[0.040097662649999984,-1.900000004551039e-09,-0.08548619744999998],"half":[0.0036026683021645823,0.004160000085830725,0.010000001820876687],"partId":94},{"center":[-0.009902311850000012,-7.200000002455242e-09,-0.08548617485395356],"half":[0.0035000002384185797,0.0034999999403953555,0.01000000059604645],"partId":95},{"center":[-0.029902307350000025,-1.0300000002211318e-08,-0.08548617485395356],"half":[0.0035000002384185797,0.0034999999403953564,0.01000000059604645],"partId":96},{"center":[-0.019902314369767783,-1.0486162571946012e-08,-0.09011185255593031],"half":[0.015000001788139348,0.005000002682209017,0.005000003278255463],"partId":97},{"center":[-0.049902300541489204,0.01012080450693939,-0.07048617074862754],"half":[0.04500000239367117,0.0050000114080173946,0.02500000030029377],"partId":98},{"center":[-0.019902317350000018,0.004999991499999995,-0.09011185344999999],"half":[0.0036026665568351726,0.010000001192092899,0.004160000085830701],"partId":99},{"center":[-0.039902297350000025,0.005120808796046442,-0.09048617045],"half":[0.0035000008492837575,0.010000000596046449,0.003500000551260568],"partId":100},{"center":[-0.049902303450000025,-1.210000000369249e-08,-0.08548617545],"half":[0.0036026683021645883,0.004160000085830723,0.010000001820876687],"partId":101},{"center":[-0.05990230135000003,-1.4000000001304636e-08,-0.08548617545],"half":[0.0036026683021645883,0.004160000085830723,0.010000001820876687],"partId":102},{"center":[-0.04990230106581423,-1.210000000369249e-08,-0.09048616955593032],"half":[0.015000001192092896,0.0050000005960464475,0.005000001490116118],"partId":103},{"center":[-0.019902317350000018,-9.400000002338094e-09,-0.055000007449999985],"half":[0.005000007109748038,0.005000002384185827,0.010000005641037008],"partId":104},{"center":[-0.039902313050000006,-1.210000000369249e-08,-0.055000007449999985],"half":[0.005000007109748045,0.005000002384185827,0.010000005641037008],"partId":105},{"center":[-0.029902315150000018,-1.1194069674674845e-08,-0.07048618974802322],"half":[0.015,0.00500000208616257,0.005000000894069677],"partId":106},{"center":[-0.019902317350000018,-9.400000002338094e-09,-0.04000000285395354],"half":[0.0036026665568351796,0.0041600000858306885,0.015000001788139344],"partId":107},{"center":[-0.039902313050000006,-1.210000000369249e-08,-0.04000000285395354],"half":[0.0036026665568351796,0.0041600000858306885,0.015000001788139344],"partId":108},{"center":[0.05009765987733525,-0.00999999888000002,-0.050000008046046374],"half":[0.0036026691748293127,0.004160000085830742,0.015000002416923064],"partId":109},{"center":[-0.08990230235000002,0.004936104003953553,-0.050486171349999984],"half":[0.0035000002384185797,0.010000000596046447,0.0034999999403953624],"partId":111},{"center":[-0.08990233235,0.004663212203953548,0.05011185855000002],"half":[0.0035000002384185866,0.010000000596046449,0.003499999940395358],"partId":112},{"center":[-0.08990230235000002,0.005120792799999999,-0.06048616944999999],"half":[0.004160000085830687,0.010000001192092895,0.0036026665568351796],"partId":113},{"center":[-0.08990233235,0.005000004499999999,0.06011185635000002],"half":[0.004160000085830694,0.010000001192092895,0.003602666556835177],"partId":114},{"center":[-0.08990229535000002,0.00012079279999999831,-0.00048616314999998245],"half":[0.005000003576278708,0.005000000596046447,0.07500000476837158],"partId":115},{"center":[0.12009765265,-5.6000000036443565e-09,0.00021077534999999759],"half":[0.005000003576278708,0.0050000005960464475,0.07500000476837158],"partId":116},{"center":[0.12009764265,0.00499999220395355,-0.04978922744999999],"half":[0.0035000002384185797,0.010000000596046449,0.0034999999403953624],"partId":117},{"center":[0.12009766264999999,0.004987112799999995,-0.06048619744999999],"half":[0.004160000085830687,0.010000001192092895,0.0036026665568351796],"partId":118},{"center":[0.12009766264999999,0.00499999220395355,0.05021077955000001],"half":[0.0035000002384185797,0.010000000596046449,0.003499999940395359],"partId":119},{"center":[0.12009766264999999,0.004999995199999996,0.06021078255000001],"half":[0.004160000085830687,0.010000001192092895,0.003602666556835177],"partId":120},{"center":[0.020097662649999987,0.029999999299999996,0.015000000850000014],"half":[0.003602666556835178,0.004160000085830687,0.010000001192092899],"partId":121},{"center":[0.05009767503418578,0.029999999299999996,0.010000000050000013],"half":[0.04500000238418579,0.005000002384185798,0.00500000059604646],"partId":122},{"center":[0.09009767264999999,0.029999999299999996,0.005000002550000007],"half":[0.0036026665568351796,0.004160000085830687,0.010000001192092899],"partId":123},{"center":[-0.039902337350000004,0.0499999988,-0.03500000744999998],"half":[0.0036026683021645883,0.004160000085830725,0.010000001820876694],"partId":124},{"center":[-0.039902337350000004,0.0700000028,-0.03500000744999998],"half":[0.0036026683021645883,0.0041600000858307284,0.010000001820876694],"partId":125},{"center":[-0.039902337350000004,0.09000000818418578,-0.040000007449999986],"half":[0.005000002384185798,0.045000002384185785,0.005000000596046453],"partId":126},{"center":[-0.039902337350000004,0.13000001179999998,-0.045000007450000004],"half":[0.0036026683021645883,0.0041600000858307284,0.010000001820876694],"partId":127},{"center":[-0.039902337350000004,0.11000000079999998,-0.045000007450000004],"half":[0.0036026683021645883,0.0041600000858307284,0.010000001820876694],"partId":128},{"center":[-0.05490234345000002,0.009999999699999994,0.04000000307000002],"half":[0.010000001192092892,0.00416000008583069,0.003602666556835177],"partId":129},{"center":[-0.05490234345000002,0.029999999299999996,0.04000000307000002],"half":[0.010000001192092892,0.004160000085830687,0.003602666556835177],"partId":130},{"center":[0.07009767352266472,0.029999999299999996,0.00999999835395364],"half":[0.00360266917482931,0.004160000085830687,0.015000002416923048],"partId":131},{"center":[0.055097652649999995,0.0499999988,0.010000007450000015],"half":[0.010000001192092895,0.0036026665568351796,0.004160000085830692],"partId":132},{"center":[0.055097652649999995,0.0499999988,0.020000005350000013],"half":[0.010000001192092897,0.0036026665568351796,0.00416000008583069],"partId":133},{"center":[0.060097651249999995,0.0499999988,0.030000006342092905],"half":[0.0050000005960464545,0.005000001192092898,0.024999998807907105],"partId":134},{"center":[0.06509765014999999,0.0499999988,0.04000000493000001],"half":[0.010000001192092897,0.0036026665568351796,0.004160000085830691],"partId":135},{"center":[0.06509764955395354,0.0499999988,0.05000000455000001],"half":[0.01000000059604645,0.0035000002384185797,0.0034999999403953585],"partId":136},{"center":[0.07009764974604643,0.05999999850197678,0.05401577323131257],"half":[0.010100001692771914,0.015000000298023227,0.019012688994407657],"partId":137}],"devices":{"1":{"id":39,"kind":"sonar","title":"Передний ультразвуковой датчик","pickBounds":[[0.0650722981369049,0.11609767088051148],[0.02499999870395355,0.06000000168418579],[-0.02999999983418579,0.03000000255000001]],"x":0.11609767088051148,"z":1.3579071062030934e-09,"height":0.0756355812106102,"angle":-1.2722218725854067e-14,"direction":"forward","axis":[1,0,-2.220446049250313e-16],"poseEstimated":true},"2":{"id":137,"kind":"laser","title":"Правый лазер","pickBounds":[[0.059997648053274524,0.08019765143881835],[0.044999998203953555,0.07499999880000001],[0.035003084236904916,0.07302846222572024]],"x":0.07009764974604643,"z":0.07302846222572024,"height":0.09313557951851731,"angle":89.99999999999999,"direction":"forward","axis":[2.8327694488239893e-16,0,1],"poseEstimated":true},"5":{"id":38,"kind":"light","title":"Правый датчик света","pickBounds":[[0.08509767415395353,0.11509767713418578],[-0.013053459035943609,0.025021916521002198],[0.01989999368490296,0.040099997070446786]],"x":0.10009767564406966,"z":0.029999995377674872,"height":0.02008212198059692,"angle":180,"direction":"down","axis":[-1.1102230246251565e-16,-1,0],"poseEstimated":true},"6":{"id":40,"kind":"color","title":"Датчик цвета","pickBounds":[[-0.07000234844672545,-0.04980234625327453],[-0.0030534550517578203,0.035021921697280876],[0.035000002473953566,0.06500000545418581]],"x":-0.05990234735,"z":0.05000000396406969,"height":0.03008212596478271,"angle":-90.00000000000001,"direction":"down","axis":[-2.465190328815662e-32,-1,-2.220446049250313e-16],"poseEstimated":true},"7":{"id":37,"kind":"light","title":"Левый датчик света","pickBounds":[[0.08509766675395354,0.11509766973418578],[-0.013053459035943609,0.025021916521002198],[-0.04010002331509703,-0.019900019929553203]],"x":0.10009766824406965,"z":-0.03000002162232511,"height":0.02008212198059692,"angle":180,"direction":"down","axis":[-1.1102230246251565e-16,-1,0],"poseEstimated":true},"8":{"id":41,"kind":"led","title":"Лампа","pickBounds":[[-0.06490233735,-0.03490233675395355],[0.10500308148690492,0.14302845709153444],[-0.060100015838818355,-0.039900012453274514]],"x":-0.04990233705197678,"z":-0.050000014146046434,"height":0.17616403810807496,"angle":63.43494882292201,"direction":"model","axis":[1.1102230246251565e-16,1,2.220446049250313e-16],"poseEstimated":true}},"inventory":[{"id":0,"part":"be-3570.dat","role":"motor","title":"BE-3570"},{"id":1,"part":"bp-3976.dat","role":"structure","title":"BP-3976"},{"id":2,"part":"be-3570.dat","role":"motor","title":"BE-3570"},{"id":3,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":4,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":5,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":6,"part":"bp-7524a.dat","role":"structure","title":"BP-7524A"},{"id":7,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":8,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":9,"part":"bm-3045.dat","role":"support","title":"BM-3045"},{"id":10,"part":"bp-7621.dat","role":"structure","title":"BP-7621"},{"id":11,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":12,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":13,"part":"bp-7077.dat","role":"structure","title":"BP-7077"},{"id":14,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":15,"part":"be-5148.dat","role":"controller","title":"BE-5148"},{"id":16,"part":"bp-3990.dat","role":"structure","title":"BP-3990"},{"id":17,"part":"bp-3990.dat","role":"structure","title":"BP-3990"},{"id":18,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":19,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":20,"part":"bp-7079.dat","role":"structure","title":"BP-7079"},{"id":21,"part":"bp-7079.dat","role":"structure","title":"BP-7079"},{"id":22,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":23,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":24,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":25,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":26,"part":"bp-7078.dat","role":"structure","title":"BP-7078"},{"id":27,"part":"bp-7078.dat","role":"structure","title":"BP-7078"},{"id":28,"part":"bp-7013.dat","role":"structure","title":"BP-7013"},{"id":29,"part":"bp-7013.dat","role":"structure","title":"BP-7013"},{"id":30,"part":"bp-7009.dat","role":"structure","title":"BP-7009"},{"id":31,"part":"bp-7009.dat","role":"structure","title":"BP-7009"},{"id":32,"part":"bp-7011.dat","role":"structure","title":"BP-7011"},{"id":33,"part":"bp-7011.dat","role":"structure","title":"BP-7011"},{"id":34,"part":"bp-7085.dat","role":"wheel","title":"BP-7085"},{"id":35,"part":"bp-7523a.dat","role":"structure","title":"BP-7523A"},{"id":36,"part":"bp-8100.dat","role":"wheel","title":"BP-8100"},{"id":37,"part":"be-1146.dat","role":"light","title":"Левый датчик света"},{"id":38,"part":"be-1146.dat","role":"light","title":"Правый датчик света"},{"id":39,"part":"be-6311.dat","role":"sonar","title":"Передний ультразвуковой датчик"},{"id":40,"part":"be-1147.dat","role":"color","title":"Датчик цвета"},{"id":41,"part":"be-1536.dat","role":"led","title":"Лампа"},{"id":42,"part":"bp-7011.dat","role":"structure","title":"BP-7011"},{"id":43,"part":"bp-7011.dat","role":"structure","title":"BP-7011"},{"id":44,"part":"bp-7013.dat","role":"structure","title":"BP-7013"},{"id":45,"part":"bp-7013.dat","role":"structure","title":"BP-7013"},{"id":46,"part":"bp-7073.dat","role":"structure","title":"BP-7073"},{"id":47,"part":"bp-7073.dat","role":"structure","title":"BP-7073"},{"id":48,"part":"bp-7013.dat","role":"structure","title":"BP-7013"},{"id":49,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":50,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":51,"part":"bp-7013.dat","role":"structure","title":"BP-7013"},{"id":52,"part":"bp-7090.dat","role":"wheel","title":"BP-7090"},{"id":53,"part":"bp-7528.dat","role":"structure","title":"BP-7528"},{"id":54,"part":"bp-7023.dat","role":"wheel","title":"BP-7023"},{"id":55,"part":"bp-7011.dat","role":"structure","title":"BP-7011"},{"id":56,"part":"bp-7011.dat","role":"structure","title":"BP-7011"},{"id":57,"part":"bp-7093.dat","role":"structure","title":"BP-7093"},{"id":58,"part":"bp-7093.dat","role":"structure","title":"BP-7093"},{"id":59,"part":"bp-7011.dat","role":"structure","title":"BP-7011"},{"id":60,"part":"bp-7011.dat","role":"structure","title":"BP-7011"},{"id":61,"part":"bp-7523a.dat","role":"structure","title":"BP-7523A"},{"id":62,"part":"bp-7013.dat","role":"structure","title":"BP-7013"},{"id":63,"part":"bp-7013.dat","role":"structure","title":"BP-7013"},{"id":64,"part":"bp-7013.dat","role":"structure","title":"BP-7013"},{"id":65,"part":"bp-7013.dat","role":"structure","title":"BP-7013"},{"id":66,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":67,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":68,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":69,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":70,"part":"bp-7001.dat","role":"structure","title":"BP-7001"},{"id":71,"part":"bp-7001.dat","role":"structure","title":"BP-7001"},{"id":72,"part":"bp-7002.dat","role":"structure","title":"BP-7002"},{"id":73,"part":"bp-7002.dat","role":"structure","title":"BP-7002"},{"id":74,"part":"bp-7013.dat","role":"structure","title":"BP-7013"},{"id":75,"part":"bp-7013.dat","role":"structure","title":"BP-7013"},{"id":76,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":77,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":78,"part":"bp-7073.dat","role":"structure","title":"BP-7073"},{"id":79,"part":"bp-7073.dat","role":"structure","title":"BP-7073"},{"id":80,"part":"bp-7085.dat","role":"wheel","title":"BP-7085"},{"id":81,"part":"bp-8100.dat","role":"wheel","title":"BP-8100"},{"id":82,"part":"bp-7011.dat","role":"structure","title":"BP-7011"},{"id":83,"part":"bp-7023.dat","role":"wheel","title":"BP-7023"},{"id":84,"part":"bp-7013.dat","role":"structure","title":"BP-7013"},{"id":85,"part":"bp-7013.dat","role":"structure","title":"BP-7013"},{"id":86,"part":"bp-7001.dat","role":"structure","title":"BP-7001"},{"id":87,"part":"bp-7523a.dat","role":"structure","title":"BP-7523A"},{"id":88,"part":"bp-7528.dat","role":"structure","title":"BP-7528"},{"id":89,"part":"bp-7073.dat","role":"structure","title":"BP-7073"},{"id":90,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":91,"part":"bp-7013.dat","role":"structure","title":"BP-7013"},{"id":92,"part":"bp-7002.dat","role":"structure","title":"BP-7002"},{"id":93,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":94,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":95,"part":"bp-7013.dat","role":"structure","title":"BP-7013"},{"id":96,"part":"bp-7013.dat","role":"structure","title":"BP-7013"},{"id":97,"part":"bp-7001.dat","role":"structure","title":"BP-7001"},{"id":98,"part":"bp-7073.dat","role":"structure","title":"BP-7073"},{"id":99,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":100,"part":"bp-7013.dat","role":"structure","title":"BP-7013"},{"id":101,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":102,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":103,"part":"bp-7002.dat","role":"structure","title":"BP-7002"},{"id":104,"part":"bp-7093.dat","role":"structure","title":"BP-7093"},{"id":105,"part":"bp-7093.dat","role":"structure","title":"BP-7093"},{"id":106,"part":"bp-7523a.dat","role":"structure","title":"BP-7523A"},{"id":107,"part":"bp-7011.dat","role":"structure","title":"BP-7011"},{"id":108,"part":"bp-7011.dat","role":"structure","title":"BP-7011"},{"id":109,"part":"bp-7011.dat","role":"structure","title":"BP-7011"},{"id":110,"part":"bp-7090.dat","role":"wheel","title":"BP-7090"},{"id":111,"part":"bp-7013.dat","role":"structure","title":"BP-7013"},{"id":112,"part":"bp-7013.dat","role":"structure","title":"BP-7013"},{"id":113,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":114,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":115,"part":"bp-7528.dat","role":"structure","title":"BP-7528"},{"id":116,"part":"bp-7528.dat","role":"structure","title":"BP-7528"},{"id":117,"part":"bp-7013.dat","role":"structure","title":"BP-7013"},{"id":118,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":119,"part":"bp-7013.dat","role":"structure","title":"BP-7013"},{"id":120,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":121,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":122,"part":"bp-7526a.dat","role":"structure","title":"BP-7526A"},{"id":123,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":124,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":125,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":126,"part":"bp-7526a.dat","role":"structure","title":"BP-7526A"},{"id":127,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":128,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":129,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":130,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":131,"part":"bp-7011.dat","role":"structure","title":"BP-7011"},{"id":132,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":133,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":134,"part":"bp-7524a.dat","role":"structure","title":"BP-7524A"},{"id":135,"part":"bp-7012.dat","role":"structure","title":"BP-7012"},{"id":136,"part":"bp-7013.dat","role":"structure","title":"BP-7013"},{"id":137,"part":"be-1245.dat","role":"laser","title":"Правый лазер"}],"sensorPorts":[7,5],"sonarPort":1,"sensorForward":100.09767564406965,"sensorGap":60.00001699999998,"sensorHeight":20.08212198059692,"dimensionsMm":[220.00172677536406,176.16403810807495,190.97238741296957],"footprintMm":[220.00172677536406,190.97238741296957],"source":{"format":"RoboBuilder RBB","assemblyVersion":1,"partCount":138,"file":"BigTravel.rbb"},"warnings":["Порты назначены по расположению устройств. Масса и передаточное отношение привода оценочные."]};
   // END RoboMost custom robot descriptors
+  var e6_buttons_robomost = {"version":1,"title":"E6 · робот с кнопками","front":"-Z","kind":"differential","wheelNames":["wheel-left","wheel-right"],"movingParts":[{"id":24,"name":"bp-3990.dat","kind":"shaft","teeth":0,"center":[0.05573187393940621,0.0197750125,-0.019400025],"axis":[-1.0,0.0,0.0],"source":null,"connection":"shaft"},{"id":25,"name":"bp-3990.dat","kind":"shaft","teeth":0,"center":[0.05528187393940621,0.0197750125,0.020599980000000004],"axis":[-1.0,0.0,0.0],"source":null,"connection":"shaft"}],"wheelSources":["motor:0","motor:1"],"supports":[{"id":19,"center":[0.07078187393940621,-0.020538987499999998,0.0005999750000000006],"radius":0.011,"virtual":false,"friction":0.15,"node":"support-19","group":3}],"car":null,"wheelDiameter":65.0,"track":114.55005,"axleX":-0.049243118560593796,"wheelPositions":[[-0.0492681360605938,7.500000000604246e-09,-0.057275025],[-0.049218101060593794,-7.500000000604246e-09,0.057275025]],"wheelWidths":[0.019,0.019],"boxes":[{"center":[-0.004182876060593799,0.012423012500000002,0.030599975],"half":[0.05990475000000001,0.027434,0.019999999999999997],"partId":0},{"center":[0.0307318839394062,-0.00012499249999999972,0.0005999749999999991],"half":[0.024999999999999994,0.005,0.035],"partId":1},{"center":[0.06071937393940621,0.0110300025,0.0005999650000000009],"half":[0.01497,0.005000000000000001,0.014988],"partId":2},{"center":[-0.049268116060593795,-0.00012498749999999888,-0.049400025],"half":[0.004941499999999998,0.0150415,0.0049999999999999975],"partId":3},{"center":[0.060731873939406204,0.034887512499999995,-0.014421025],"half":[0.0049999999999999975,0.019935500000000002,0.009921],"partId":4},{"center":[-0.029289266060593795,0.0498735125,-0.039399905],"half":[0.014920499999999998,0.024928,0.005000000000000001],"partId":5},{"center":[0.05573187393940621,-7.499250000000046e-05,-0.019400025],"half":[0.009885500000000002,0.0036,0.004079500000000001],"partId":6},{"center":[-0.029268131060593797,0.029875022500000008,0.030599975],"half":[0.0040795,0.0036000000000000008,0.014885500000000001],"partId":7},{"center":[0.040731878939406205,-0.0001749925000000003,0.040599974999999996],"half":[0.004950000000000003,0.0049499999999999995,0.014893],"partId":8},{"center":[-0.019268126060593797,0.029925022500000002,0.035599975000000006],"half":[0.003550000000000001,0.0035499999999999993,0.009893000000000002],"partId":9},{"center":[0.0009818739394062068,0.0666452625,0.0006198599999999999],"half":[0.055262500000000006,0.021470249999999996,0.03505],"partId":10},{"center":[0.020731873939406203,-0.0001749925000000003,0.040599974999999996],"half":[0.0049499999999999995,0.0049499999999999995,0.014893],"partId":11},{"center":[0.040731893939406204,-0.0001749925000000003,-0.039400025],"half":[0.004950000000000003,0.0049499999999999995,0.014893000000000002],"partId":12},{"center":[0.020731893939406203,-0.0001749925000000003,-0.03940003],"half":[0.0049499999999999995,0.0049499999999999995,0.014893000000000003],"partId":13},{"center":[-0.004182866060593801,0.0124230075,-0.029400025],"half":[0.05990475000000001,0.027434,0.02],"partId":14},{"center":[0.05573187393940621,-7.499250000000046e-05,0.020599980000000004],"half":[0.009885500000000002,0.0036,0.0040795],"partId":15},{"center":[0.060731873939406204,-0.00011249749999999977,0.0005999750000000009],"half":[0.0049999999999999975,0.0049,0.025],"partId":16},{"center":[0.06573187393940622,-6.24974999999992e-05,-0.009400025],"half":[0.009885499999999995,0.0036,0.0040795],"partId":17},{"center":[0.06573187393940622,-6.24974999999992e-05,0.010599980000000002],"half":[0.009885499999999995,0.0036,0.004079500000000001],"partId":18},{"center":[0.07075242393940621,-0.010099998,0.0005999750000000009],"half":[0.014270500000000005,0.014975,0.01495],"partId":20},{"center":[0.07076942393940622,0.004900007499999999,0.0005999700000000009],"half":[0.003599999999999999,0.0098855,0.004079500000000001],"partId":21},{"center":[0.05076937393940621,0.004875012500000003,0.010599975000000001],"half":[0.0036000000000000025,0.0098855,0.0040795],"partId":22},{"center":[0.05076937393940621,0.004875012500000003,-0.00940003],"half":[0.0036000000000000025,0.0098855,0.004079500000000001],"partId":23},{"center":[0.05573187393940621,0.029925012500000004,-0.019400025],"half":[0.009885500000000002,0.0036000000000000025,0.004079500000000001],"partId":26},{"center":[0.05573187393940621,0.029925022500000006,0.020599980000000004],"half":[0.009885500000000002,0.0036000000000000025,0.0040795],"partId":27},{"center":[0.060731873939406204,0.0348875275,0.015620985],"half":[0.0049999999999999975,0.019935500000000002,0.009921],"partId":28},{"center":[0.05573192393940622,0.0499250125,-0.019400019999999997],"half":[0.009885500000000009,0.003599999999999999,0.004079499999999999],"partId":29},{"center":[0.05573187393940621,0.0499250125,-0.009400025],"half":[0.009885500000000002,0.003599999999999999,0.0040795],"partId":30},{"center":[0.05573187393940621,0.0499250125,0.010599975000000001],"half":[0.009885500000000002,0.003599999999999999,0.0040795],"partId":31},{"center":[0.05573187393940621,0.0499250125,0.020599975],"half":[0.009885500000000002,0.003599999999999999,0.0040795],"partId":32},{"center":[-0.009268126060593795,0.029825012500000005,0.030599975],"half":[0.00495,0.004949999999999998,0.014893000000000002],"partId":33},{"center":[-0.0292682660605938,0.0298750025,-0.029399895000000002],"half":[0.004079500000000003,0.0036000000000000025,0.014885500000000003],"partId":34},{"center":[-0.0192681110605938,0.029825017500000005,-0.034400025],"half":[0.0035499999999999993,0.003550000000000001,0.009893],"partId":35},{"center":[-0.009268141060593798,0.02992501750000001,-0.029400025],"half":[0.00495,0.0049499999999999995,0.014893],"partId":36},{"center":[-0.029289136060593798,0.0498735125,0.040599965],"half":[0.0149205,0.024928,0.005000000000000001],"partId":37},{"center":[-0.04926812606059379,0.0098750125,-0.049400025],"half":[0.004079500000000003,0.0035999999999999995,0.014885500000000006],"partId":38},{"center":[-0.04926812606059379,-0.0101249875,-0.049400025],"half":[0.004079500000000003,0.0036000000000000003,0.014885500000000006],"partId":39},{"center":[-0.049218126060593795,-0.00012499249999999885,0.049399825],"half":[0.004941499999999998,0.0150415,0.0049999999999999975],"partId":42},{"center":[-0.049218126060593795,0.0098750125,0.049399984999999993],"half":[0.004079500000000003,0.0035999999999999995,0.014885499999999992],"partId":43},{"center":[-0.049218126060593795,-0.010124992499999999,0.049399975],"half":[0.004079500000000003,0.0036,0.0148855],"partId":44},{"center":[-0.03926826606059379,0.0698750125,-0.039399909999999996],"half":[0.004079500000000003,0.003599999999999999,0.014885500000000001],"partId":47},{"center":[-0.0392681360605938,0.0698750125,0.040599965],"half":[0.004079500000000003,0.003599999999999999,0.0148855],"partId":48},{"center":[-0.0392681360605938,0.0499250125,0.046334965000000006],"half":[0.004079500000000003,0.003599999999999999,0.009885499999999998],"partId":49},{"center":[-0.03926826606059379,0.049912512500000006,-0.04439991],"half":[0.004079500000000003,0.003599999999999999,0.009885500000000002],"partId":50},{"center":[-0.04931827086985894,0.06392501249999999,-0.049399925],"half":[0.01494999980926514,0.019000000000000003,0.010000000000000002],"partId":51},{"center":[-0.04931813586985894,0.06392501249999999,0.050599960000000006],"half":[0.01494999980926514,0.019000000000000003,0.010000000000000002],"partId":52}],"caster":[0,0,0],"casterRadius":0,"devices":{"1":{"id":51,"title":"Датчик касания BE-1621","pickBounds":[[-0.06426827106059381,-0.0343682710605938],[0.0449250125,0.0864250125],[-0.059399925,-0.039399924999999995]],"kind":"touch","x":-0.0493182710605938,"z":-0.049399925,"height":0.1189250125,"angle":0.0,"direction":"model","axis":[0.0,1.0,0.0],"poseEstimated":true,"actuation":{"node":"touch-cap-51","pickBounds":[[-0.06323377,-0.04530277],[0.06242501,0.08642501],[-0.05664992,-0.04214992]],"travel":[0,-0.003,0]}},"2":{"id":52,"title":"Датчик касания BE-1621","pickBounds":[[-0.06426813606059381,-0.0343681360605938],[0.0449250125,0.0864250125],[0.040599960000000004,0.06059996]],"kind":"touch","x":-0.04931813606059379,"z":0.050599960000000006,"height":0.1189250125,"angle":0.0,"direction":"model","axis":[0.0,1.0,0.0],"poseEstimated":true,"actuation":{"node":"touch-cap-52","pickBounds":[[-0.06323364,-0.04530264],[0.06242501,0.08642501],[0.04334996,0.05784996]],"travel":[0,-0.003,0]}}},"sensorForward":80,"sensorGap":40,"sensorHeight":8,"sonarPort":null,"controller":"E6","controllerMassKg":0.251,"mass":0.568,"motorModels":["be-3570","be-3570"],"motorSpecs":[{"title":"Большой BE-3570A","rpm":180,"rpmRange":[170,190],"workingTorqueNm":0.21,"stallTorqueNm":null,"encoderCpr":360,"voltage":[4.8,8.4],"sizeMm":[120,55,40],"drive":true},{"title":"Большой BE-3570A","rpm":180,"rpmRange":[170,190],"workingTorqueNm":0.21,"stallTorqueNm":null,"encoderCpr":360,"voltage":[4.8,8.4],"sizeMm":[120,55,40],"drive":true}],"driveMotorIds":[14,0],"wheelPartIds":[40,45],"hubAssignments":{"41":0,"46":1},"rpm":180.0,"torque":0.21,"inventory":[{"id":0,"part":"be-3570.dat","role":"motor","title":"Большой BE-3570A"},{"id":1,"part":"bp-3976.dat","role":"structure","title":"bp-3976.dat"},{"id":2,"part":"bp-7077.dat","role":"structure","title":"bp-7077.dat"},{"id":3,"part":"bp-7523a(09).dat","role":"structure","title":"bp-7523a(09).dat"},{"id":4,"part":"bp-7079.dat","role":"structure","title":"bp-7079.dat"},{"id":5,"part":"bp-7078(06).dat","role":"structure","title":"bp-7078(06).dat"},{"id":6,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":7,"part":"bp-7011.dat","role":"structure","title":"bp-7011.dat"},{"id":8,"part":"bp-7009.dat","role":"structure","title":"bp-7009.dat"},{"id":9,"part":"bp-7013.dat","role":"structure","title":"bp-7013.dat"},{"id":10,"part":"be-5148.dat","role":"controller","title":"E6 RCU"},{"id":11,"part":"bp-7009.dat","role":"structure","title":"bp-7009.dat"},{"id":12,"part":"bp-7009.dat","role":"structure","title":"bp-7009.dat"},{"id":13,"part":"bp-7009.dat","role":"structure","title":"bp-7009.dat"},{"id":14,"part":"be-3570.dat","role":"motor","title":"Большой BE-3570A"},{"id":15,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":16,"part":"bp-7524a.dat","role":"structure","title":"bp-7524a.dat"},{"id":17,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":18,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":19,"part":"bm-3045.dat","role":"supportBall","title":"Steel Ball"},{"id":20,"part":"bp-7621.dat","role":"casterMount","title":"Ball Beaning"},{"id":21,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":22,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":23,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":24,"part":"bp-3990.dat","role":"shaft","title":"bp-3990.dat"},{"id":25,"part":"bp-3990.dat","role":"shaft","title":"bp-3990.dat"},{"id":26,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":27,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":28,"part":"bp-7079.dat","role":"structure","title":"bp-7079.dat"},{"id":29,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":30,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":31,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":32,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":33,"part":"bp-7009.dat","role":"structure","title":"bp-7009.dat"},{"id":34,"part":"bp-7011.dat","role":"structure","title":"bp-7011.dat"},{"id":35,"part":"bp-7013.dat","role":"structure","title":"bp-7013.dat"},{"id":36,"part":"bp-7009.dat","role":"structure","title":"bp-7009.dat"},{"id":37,"part":"bp-7078(06).dat","role":"structure","title":"bp-7078(06).dat"},{"id":38,"part":"bp-7011.dat","role":"structure","title":"bp-7011.dat"},{"id":39,"part":"bp-7011.dat","role":"structure","title":"bp-7011.dat"},{"id":40,"part":"bp-7097.dat","role":"wheel","title":"Tyre 65mm"},{"id":41,"part":"bp-7085.dat","role":"hub","title":"Hub 65mm"},{"id":42,"part":"bp-7523a(09).dat","role":"structure","title":"bp-7523a(09).dat"},{"id":43,"part":"bp-7011.dat","role":"structure","title":"bp-7011.dat"},{"id":44,"part":"bp-7011.dat","role":"structure","title":"bp-7011.dat"},{"id":45,"part":"bp-7097.dat","role":"wheel","title":"Tyre 65mm"},{"id":46,"part":"bp-7085.dat","role":"hub","title":"Hub 65mm"},{"id":47,"part":"bp-7011.dat","role":"structure","title":"bp-7011.dat"},{"id":48,"part":"bp-7011.dat","role":"structure","title":"bp-7011.dat"},{"id":49,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":50,"part":"bp-7012.dat","role":"structure","title":"bp-7012.dat"},{"id":51,"part":"be-1621.dat","role":"touch","title":"Touch Sensor"},{"id":52,"part":"be-1621.dat","role":"touch","title":"Touch Sensor"}],"warnings":["Порты моторов и датчиков назначены в модели. Подключение на реальном роботе проверь отдельно.","Масса и составные коллайдеры рассчитаны по сборке."],"cadFrame":{"origin":[5.199950000000001,-30.077975,-18.436252121187593],"rotation":[0,0,-1,0,-1,0,-1,0,0],"scale":0.0005},"footprintMm":[166.79106000000002,136.55],"dimensionsMm":[166.79106000000002,120.61552,136.55],"controllerButtons":{"left":{"node":"controller-button-left","pickBounds":[[0.03431238,0.03981238],[0.08193451,0.08811551],[0.00816986,0.01866986]],"travel":[0,-0.0015,0]},"center":{"node":"controller-button-center","pickBounds":[[0.03172637,0.04239787],[0.07943451,0.08811551],[-0.00650164,0.00816986]],"travel":[0,-0.0015,0]},"right":{"node":"controller-button-right","pickBounds":[[0.03431238,0.03981238],[0.08193451,0.08811551],[-0.01700164,-0.00650164]],"travel":[0,-0.0015,0]}},"ports":[1,3],"reversed":[false,false],"source":{"format":"Studio IO","sha256":"e850fcb24cb3dab9a545a6f00efecd8183cba7e6107cfe6c62acd25f38da9fc5","partCount":53}};
   var PROFILES = {
+    ...Object.fromEntries(Object.entries(globalThis.RoboMostVexProfiles).map(([id, geometry]) => [id, {...geometry, geometry}])),
+    "e6-buttons": { ...e6_buttons_robomost, group: "Датчики и кнопки", geometry: e6_buttons_robomost, bodySize: e6_buttons_robomost.footprintMm[0], asset: "e6-buttons/robot.glb" },
     // BEGIN RoboMost custom robot registry
     "klann-e6": { ...klann_e6_robomost, group: "Шагающие", geometry: klann_e6_robomost, bodySize: klann_e6_robomost.footprintMm[0], asset: "klann-e6/robot.glb" },
     "mecanum-camera": { ...mecanum_camera_robomost, group: "Меканум", geometry: mecanum_camera_robomost, bodySize: mecanum_camera_robomost.footprintMm[0], asset: "mecanum-camera/robot.glb" },
@@ -72544,6 +72941,8 @@ void main() {
     "camera-e7-1743-down": { ...camera_e7_1743_down_robomost, group: "С камерой", geometry: camera_e7_1743_down_robomost, bodySize: camera_e7_1743_down_robomost.footprintMm[0], asset: "camera-e7-1743-down/robot.glb" },
     "camera-e7-1756-forward": { ...camera_e7_1756_forward_robomost, group: "С камерой", geometry: camera_e7_1756_forward_robomost, bodySize: camera_e7_1756_forward_robomost.footprintMm[0], asset: "camera-e7-1756-forward/robot.glb" },
     "camera-e7-1756-down": { ...camera_e7_1756_down_robomost, group: "С камерой", geometry: camera_e7_1756_down_robomost, bodySize: camera_e7_1756_down_robomost.footprintMm[0], asset: "camera-e7-1756-down/robot.glb" },
+    "travel-e6": { ...travel_e6_robomost, group: "Большое путешествие", geometry: travel_e6_robomost, bodySize: travel_e6_robomost.footprintMm[0], asset: "travel-e6/robot.glb" },
+    "big-travel-e6": { ...big_travel_e6_robomost, group: "Большое путешествие", geometry: big_travel_e6_robomost, bodySize: big_travel_e6_robomost.footprintMm[0], asset: "big-travel-e6/robot.glb" },
     // END RoboMost custom robot registry
     ...Object.fromEntries(Object.entries(WATER_ROBOT_PROFILES).map(([id, profile]) => [id, {
       ...profile,
@@ -72609,6 +73008,10 @@ void main() {
   }
   var scalarKeys = ["wheelDiameter", "track", "sensorForward", "sensorGap", "sensorHeight", "axleX", "casterX", "casterY", "casterRadius", "sonarX", "sonarZ", "sonarHeight", "bodySize", "baseHeight"];
   var vector2 = (v, scale) => v.map((n) => n * scale);
+  function scaleActuator(a2, scale) {
+    a2.pickBounds = a2.pickBounds.map((pair) => vector2(pair, scale));
+    a2.travel = vector2(a2.travel, scale);
+  }
   function scaleGeometry(source, scale) {
     const d = structuredClone(source);
     for (const key of scalarKeys) if (Number.isFinite(d[key])) d[key] *= scale;
@@ -72627,9 +73030,11 @@ void main() {
       if (s.width) s.width *= scale;
     }
     for (const p of d.movingParts || []) p.center = vector2(p.center, scale);
+    for (const a2 of Object.values(d.controllerButtons || {})) scaleActuator(a2, scale);
     for (const device of Object.values(d.devices || {})) {
       for (const key of ["x", "z", "height"]) device[key] *= scale;
       if (device.pickBounds) device.pickBounds = device.pickBounds.map((pair) => vector2(pair, scale));
+      if (device.actuation) scaleActuator(device.actuation, scale);
       if (device.contactZone) {
         device.contactZone.center = vector2(device.contactZone.center, scale);
         device.contactZone.half = vector2(device.contactZone.half, scale);
@@ -72742,7 +73147,21 @@ void main() {
 
   // src/participants.js
   var MAX_ROBOTS = 8;
-  var KEYS2 = ["arduinoPins", "profile", "studio", "geometry", "drive", "wheelDirt", "ports", "sensorPorts", "reversed", "motorModels", "devices", "jointPorts", "totalMass", "mass", "rpm", "torque", "friction", "modelScale", "realistic", "realism", "mecanum", "robotLibraryId"];
+  const startColors = [0xff4a5d, 0x1675ed, 0x229646, 0xbe47db, 0xf38405, 0x009b9b, 0xdf398d, 0x906919];
+  function assignStartColors(participants) {
+    const used = new Set();
+    const unmatched = [];
+    for (const slot of participants) {
+      if (startColors.includes(slot.startColor) && !used.has(slot.startColor)) used.add(slot.startColor);
+      else unmatched.push(slot);
+    }
+    for (const slot of unmatched) {
+      slot.startColor = startColors.find((color) => !used.has(color));
+      used.add(slot.startColor);
+    }
+  }
+  const vexPortMetadata = ["vexMotorGroups", "vexMotorReverse", "motorNames", "sensorNames", "vexInertialDirection"];
+  var KEYS2 = ["arduinoPins", "profile", "controller", "studio", "geometry", "drive", "wheelDirt", "ports", "sensorPorts", "sonarPort", "reversed", "motorModels", "devices", "jointPorts", "totalMass", "mass", "rpm", "torque", "friction", "modelScale", "realistic", "realism", "mecanum", "robotLibraryId", "nativePortSetup", "nativeMotorTypes", "nativeMotorReverse", "pendingPortDevices", ...vexPortMetadata];
   function revisedKlannOptions(o) {
     if (o?.profile !== "klann-e6" || o.mass !== 0.92) return o;
     const result = { ...o, mass: PROFILES["klann-e6"].mass };
@@ -72762,7 +73181,7 @@ void main() {
     const bank = participantBank(field2), profiles = bank === "twins" ? ["robotSonar", "robot1"] : bank === "relay" || bank === "tennis" ? ["robotSonar", "robotSonar"] : bank === "slalom" || bank === "travel" ? ["robotSonar"] : bank === "rally" ? ["car"] : [initial.profile || "robot1"];
     return profiles.map((profile, i) => ({ id: "robot-" + (i + 1), name: bank === "twins" ? i ? "\u0412\u0435\u0434\u043E\u043C\u044B\u0439" : "\u0412\u0435\u0434\u0443\u0449\u0438\u0439" : "\u0420\u043E\u0431\u043E\u0442 " + (i + 1), options: bank === "normal" ? robotOptions(initial) : { profile, realistic: !!initial.realistic, realism: initial.realism ?? 75 }, cells: {} }));
   }
-  var copySlots = (slots2) => slots2.map((p, i) => ({ id: "robot-" + (i + 1), name: String(p.name || "\u0420\u043E\u0431\u043E\u0442 " + (i + 1)).slice(0, 100), options: robotOptions(p.options || p), cells: structuredClone(p.cells || {}), program: p.program ? structuredClone(p.program) : null }));
+  var copySlots = (slots2) => slots2.map((p, i) => ({ id: "robot-" + (i + 1), name: String(p.name || "\u0420\u043E\u0431\u043E\u0442 " + (i + 1)).slice(0, 100), startColor: p.startColor, options: robotOptions(p.options || p), cells: structuredClone(p.cells || {}), program: p.program ? structuredClone(p.program) : null }));
   function createParticipants(saved2, field2, initial) {
     let current = participantBank(field2), banks = {};
     const load = (state, nextField = field2, active = initial) => {
@@ -72786,6 +73205,9 @@ void main() {
     } };
   }
   var teamField = (field2) => ["twins", "relay", "tennis"].includes(participantBank(field2)) && !isPersonalField(field2);
+  function requiredPrograms(field2, robotCount) {
+    return teamField(field2) && (courseId(field2) !== "tennis" || robotCount > 1) ? 2 : 1;
+  }
   function validateParticipants(field2, robots2) {
     const bank = participantBank(field2);
     if (teamField(field2) && robots2.length > 2) throw Error("\u0414\u043B\u044F \u044D\u0442\u043E\u0433\u043E \u043A\u043E\u043C\u0430\u043D\u0434\u043D\u043E\u0433\u043E \u043F\u043E\u043B\u0438\u0433\u043E\u043D\u0430 \u043D\u0443\u0436\u043D\u044B \u0434\u0432\u0430 \u0440\u043E\u0431\u043E\u0442\u0430.");
@@ -72799,11 +73221,56 @@ void main() {
 
   // src/robot-picker.js
   var LEGO_CONTROLLERS = ["EV3", "NXT", "SPIKE"];
-  var ORDER = [...LEGO_CONTROLLERS, "UNO", "E6", "E7", "M6"];
-  var LABELS = { UNO: "Arduino Uno", EV3: "LEGO Mindstorms EV3", NXT: "LEGO Mindstorms NXT", SPIKE: "LEGO SPIKE Prime", E6: "ZMROBO E6", E7: "ZMROBO E7", M6: "ZMROBO M6" };
-  var DEFAULTS = { EV3: "ev3-universal", E6: "robot1", E7: "e7", M6: "camera-m6-down" };
-  var ROBOT_FAMILIES = { LEGO: "LEGO EV3, NXT и SPIKE", ZMROBO: "ZMROBO E6, M6 и E7", Arduino: "Arduino" };
-  const robotFamily = (controller) => LEGO_CONTROLLERS.includes(controller) ? "LEGO" : controller === "UNO" ? "Arduino" : ["E6", "E7", "M6"].includes(controller) ? "ZMROBO" : "";
+  const ZM_MEMORY_CELL_COUNT = 156;
+  var ORDER = [...LEGO_CONTROLLERS, "E6", "M6", "E7", "UNO", "IQ2", "IQ1"];
+  var LABELS = { IQ1:"VEX IQ 1", IQ2:"VEX IQ 2", UNO: "Arduino Uno", EV3: "LEGO Mindstorms EV3", NXT: "LEGO Mindstorms NXT", SPIKE: "LEGO SPIKE Prime", E6: "ZMROBO E6", E7: "ZMROBO E7", M6: "ZMROBO M6" };
+  var DEFAULTS = { IQ1:"vex-sprint-iq1", IQ2:"vex-sprint", EV3: "ev3-universal", E6: "robot1", E7: "e7", M6: "camera-m6-down" };
+  var ROBOT_FAMILIES = { LEGO: "LEGO EV3, NXT и SPIKE", ZMROBO: "ZMROBO E6, M6 и E7", Arduino: "Arduino", Vex: "VEX IQ" };
+  const ROBOT_MODEL_TITLES = {
+    "ev3-universal": "Универсальная тележка EV3",
+    "ev3-five-minute": "Тележка EV3 «Пятиминутка»",
+    "ev3-line": "Минутка для движения по линии",
+    "ev3-kegelring": "Минутка для кегельринга",
+    "ev3-maze-education": "Лабиринт · EV3 Education",
+    "ev3-maze-big-travel": "Лабиринт · Большое путешествие",
+    "ev3-maze-cart": "Тележка EV3 для лабиринта",
+    "ev3-rally": "Раллийный автомобиль EV3",
+    "ev3-football": "Футбольный робот EV3",
+    "nxt-standard": "Базовая тележка NXT",
+    "spike-standard": "Базовая тележка SPIKE Prime",
+    robot1: "Базовая тележка E6",
+    robot2: "Спортивная тележка E6",
+    robotSonar: "Тележка E6 с ультразвуковым датчиком",
+    "e6-buttons": "Тележка E6 с кнопками",
+    "travel-e6": "E6 · Большое путешествие",
+    "big-travel-e6": "E6 · BigTravel (RoboBuilder)",
+    mazeBumper: "Лабиринт · передний бампер",
+    mazeSonars: "Лабиринт · два ультразвуковых датчика",
+    mazeCentral: "Лабиринт · центральный привод",
+    slalomRobot: "Тележка E6 для слалома",
+    relayGripper: "Эстафета · захват с подъёмом",
+    car: "Автомобиль E6 с рулевым управлением",
+    mecanum: "Меканум E6",
+    "mecanum-camera": "Меканум E6 с камерой BE-1743",
+    walker: "Шестиногий шагающий робот E6",
+    "klann-e6": "Шагающий робот E6 с механизмом Кланна",
+    "camera-e6-forward": "E6 · камера BE-1743 вперёд",
+    "camera-e6-down": "E6 · камера BE-1743 вниз",
+    "camera-m6-forward": "M6 · камера BE-1743 вперёд",
+    "camera-m6-down": "M6 · камера BE-1743 вниз",
+    e7: "Базовая тележка E7",
+    "camera-e7-1743-forward": "E7 · камера BE-1743 вперёд",
+    "camera-e7-1743-down": "E7 · камера BE-1743 вниз",
+    "camera-e7-1756-forward": "E7 · камера BE-1756 вперёд",
+    "camera-e7-1756-down": "E7 · камера BE-1756 вниз",
+    "arduino-uno": "Робот Arduino Uno с захватом",
+    "aqua-ev3": "Катамаран EV3",
+    "aqua-zmrobo": "Лодка ZMROBO E6",
+    "aqua-uno": "Катамаран Arduino Uno"
+  };
+  const ROBOT_MODEL_ORDER = new Map(Object.keys(ROBOT_MODEL_TITLES).map((id, index) => [id, index]));
+  const robotModelTitle = (id) => Object.hasOwn(ROBOT_MODEL_TITLES, id) ? ROBOT_MODEL_TITLES[id] : PROFILES[id]?.title;
+  const robotFamily = (controller) => /^IQ[12]$/.test(controller) ? "Vex" : LEGO_CONTROLLERS.includes(controller) ? "LEGO" : controller === "UNO" ? "Arduino" : ["E6", "E7", "M6"].includes(controller) ? "ZMROBO" : "";
   const installHint = (name) => "Установи компонент «" + name + "» через установщик RoboMost.";
   const waterInstalled = () => saved.desktopComponents?.aquarobots !== false;
   const familyError = (family, water = desktopWaterOnly) => !(water && waterInstalled()) && saved.desktopComponents?.[family.toLowerCase()] === false
@@ -72820,7 +73287,9 @@ void main() {
     return installed === true ? "" : familyError(robotFamily(controller), water);
   }
   function robotChoices(library, current, water = false) {
-    const builtIn = Object.entries(PROFILES).filter(([, def]) => !!def.water === water).filter(([id, def]) => !def.legacy || id === current).map(([id, def]) => ({ id, controller: def.controller, name: def.title, definition: def, options: { profile: id } }));
+    const builtIn = Object.entries(PROFILES)
+      .filter(([id, def]) => !!def.water === water && (!def.legacy || id === current))
+      .map(([id, def]) => ({ id, controller: def.controller, name: robotModelTitle(id), definition: def, options: { profile: id } }));
     if (water) return builtIn;
     const imported = library.map(({ id, name, options: options2 }) => ({
       id,
@@ -72837,10 +73306,11 @@ void main() {
     function updateModels(value, selected) {
       const models = modelsFor(value);
       const reason = controllerError(value);
-      model2.replaceChildren(...models.map(({ id, name }) => {
+      model2.replaceChildren(...models.map(({ id, name, options }) => {
         const option = new Option(name, id);
         option.disabled = !!reason;
         option.title = reason;
+        if (options?.robotLibraryId) option.dataset.locale = "literal";
         return option;
       }));
       const ids = models.map(({ id }) => id);
@@ -73009,6 +73479,151 @@ void main() {
     return visual;
   }
 
+  function bindGuidedCable(mesh, guide, motor) {
+    const position = mesh.geometry.attributes.position;
+    const progress = mesh.geometry.attributes._cable_progress;
+    const rearPath = mesh.userData.rearCablePath;
+    if (!progress || !rearPath) return null;
+
+    const rest = position.clone();
+    const weights = (fn) => Float32Array.from({ length: position.count }, (_, i) => fn(progress.getX(i)));
+    // The CAD cable's arc coordinate passes through both clips while X doubles back.
+    // Keep the cable rigid near the brick plug, through both clips, and at the motor plug.
+    const guideWeight = (t) => smoothstep(t, .05, .38);
+    const motorWeight = (t) => smoothstep(t, .69, .96);
+    const bowWeight = (t) => {
+      const u = clamp((t - .085) / (.38 - .085), 0, 1);
+      return 16 * (u * (1 - u)) ** 2;
+    };
+    const guideWeights = weights(guideWeight), motorWeights = weights(motorWeight), bowWeights = weights(bowWeight);
+    const samples = rearPath.map((point, i) => {
+      const t = .4 * i / (rearPath.length - 1);
+      return { rest: new Vector3().fromArray(point), position: new Vector3(), guide: guideWeight(t), bow: bowWeight(t) };
+    });
+    const guideRest = guide.matrixWorld.clone().invert().multiply(mesh.matrixWorld);
+    const motorRest = motor.matrixWorld.clone().invert().multiply(mesh.matrixWorld);
+    const inverse = new Matrix4(), toGuide = new Matrix4(), toMotor = new Matrix4();
+    const previousGuide = new Matrix4(), previousMotor = new Matrix4();
+    const point = new Vector3(), moved = new Vector3(), step = new Vector3();
+    let drawn = false;
+
+    return () => {
+      mesh.updateWorldMatrix(true, false);
+      guide.updateWorldMatrix(true, false);
+      motor.updateWorldMatrix(true, false);
+      inverse.copy(mesh.matrixWorld).invert();
+      toGuide.copy(inverse).multiply(guide.matrixWorld).multiply(guideRest);
+      toMotor.copy(inverse).multiply(motor.matrixWorld).multiply(motorRest);
+      const unchanged = (matrix, previous) => matrix.elements.every((value, i) => Math.abs(value - previous.elements[i]) < 1e-8);
+      if (drawn && unchanged(toGuide, previousGuide) && unchanged(toMotor, previousMotor)) return false;
+      drawn = true;
+      previousGuide.copy(toGuide);
+      previousMotor.copy(toMotor);
+
+      // The guide pays out the loose loop toward the shoulder as the lift extends.
+      // Preserve the routed rear length by bowing the cable outboard, away from the links.
+      for (const sample of samples) {
+        moved.copy(sample.rest).applyMatrix4(toGuide);
+        sample.position.copy(sample.rest).lerp(moved, sample.guide);
+      }
+      let low = 0, high = .10;
+      for (let iteration = 0; iteration < 9; iteration++) {
+        const bow = (low + high) / 2;
+        let length = 0;
+        for (let i = 1; i < samples.length; i++) {
+          const a = samples[i - 1], b = samples[i];
+          step.subVectors(b.position, a.position);
+          step.z -= bow * (b.bow - a.bow);
+          length += step.length();
+        }
+        if (length < .215) low = bow;
+        else high = bow;
+      }
+      const bow = (low + high) / 2;
+      for (let i = 0; i < position.count; i++) {
+        point.fromBufferAttribute(rest, i);
+        moved.copy(point).applyMatrix4(toGuide);
+        moved.lerp(step.copy(point).applyMatrix4(toMotor), motorWeights[i]);
+        point.lerp(moved, guideWeights[i]);
+        point.z -= bow * bowWeights[i];
+        position.setXYZ(i, point.x, point.y, point.z);
+      }
+      return true;
+    };
+  }
+
+  function bindFlexibleParts(visual, descriptor) {
+    const bindings = [...(descriptor.flexibleBands || [])];
+    if (descriptor.flexibleCable) bindings.push(descriptor.flexibleCable);
+    if (!bindings.length) return;
+    const updates = [], geometries = [];
+    const mount = id => visual.articulations?.find(part => part.id === id)?.node;
+    for (const binding of bindings) {
+      const first = mount(binding.fixedBody || binding.guideBody), second = mount(binding.body);
+      const part = visual.body.getObjectByName(PropertyBinding.sanitizeNodeName(binding.name));
+      if (!second || ((binding.fixedBody || binding.guideBody) && !first) || !part) continue;
+      first?.updateWorldMatrix(true, false);
+      second.updateWorldMatrix(true, false);
+      part.traverse(mesh => {
+        if (!mesh.isMesh || !mesh.geometry.attributes.position) return;
+        mesh.geometry = mesh.geometry.clone();
+        mesh.userData.flexiblePart = true;
+        geometries.push(mesh.geometry);
+        mesh.updateWorldMatrix(true, false);
+        const position = mesh.geometry.attributes.position;
+        const refresh = () => {
+          position.needsUpdate = true;
+          mesh.geometry.computeVertexNormals();
+          mesh.geometry.computeBoundingSphere();
+          mesh.geometry.computeBoundingBox();
+        };
+        if (binding.guideBody) {
+          const update = bindGuidedCable(mesh, first, second);
+          if (update) updates.push(() => { if (update()) refresh(); });
+          return;
+        }
+        const rest = position.clone(), point = new Vector3(), moved = new Vector3();
+        const [start, end] = binding.span;
+        const weights = Array.from({ length: position.count }, (_, i) => {
+          const x = point.fromBufferAttribute(rest, i).applyMatrix4(mesh.matrixWorld).x;
+          const t = Math.max(0, Math.min(1, (x - start) / (end - start)));
+          return t * t * (3 - 2 * t);
+        });
+        const restToFirst = first?.matrixWorld.clone().invert().multiply(mesh.matrixWorld);
+        const restToSecond = second.matrixWorld.clone().invert().multiply(mesh.matrixWorld);
+        const inverse = new Matrix4(), a = new Matrix4(), b = new Matrix4();
+        const previousA = new Matrix4(), previousB = new Matrix4();
+        const unchanged = (matrix, previous) => matrix.elements.every((value, i) => Math.abs(value - previous.elements[i]) < 1e-8);
+        updates.push(() => {
+          mesh.updateWorldMatrix(true, false);
+          first?.updateWorldMatrix(true, false);
+          second.updateWorldMatrix(true, false);
+          inverse.copy(mesh.matrixWorld).invert();
+          if (first) a.copy(inverse).multiply(first.matrixWorld).multiply(restToFirst);
+          b.copy(inverse).multiply(second.matrixWorld).multiply(restToSecond);
+          if (unchanged(a, previousA) && unchanged(b, previousB)) return;
+          previousA.copy(a);
+          previousB.copy(b);
+          for (let i = 0; i < position.count; i++) {
+            point.fromBufferAttribute(rest, i);
+            moved.copy(point).applyMatrix4(b);
+            point.applyMatrix4(a).lerp(moved, weights[i]);
+            position.setXYZ(i, point.x, point.y, point.z);
+          }
+          refresh();
+        });
+      });
+    }
+    visual.updateFlexibleParts = () => {
+      for (const update of updates) update();
+    };
+    const previousDispose = visual.disposeGraphics;
+    visual.disposeGraphics = () => {
+      for (const geometry of geometries) geometry.dispose();
+      previousDispose?.();
+    };
+  }
+
   // src/robot-render.js
   function installRobotPick(root) {
     root.updateMatrixWorld(true);
@@ -73023,6 +73638,24 @@ void main() {
       return false;
     };
   }
+  function bindVisualActuators(visual, geometry) {
+    visual.actuators = [];
+    for (const actuator of modelActuators(geometry)) {
+      let node = visual.body.getObjectByName(actuator.node);
+      if (!node && visual.body.userData.procedural) {
+        const bounds = actuator.pickBounds;
+        const size = bounds.map(([lo, hi]) => hi - lo);
+        const color = actuator.key.startsWith("sensor:") ? 0xc52c38 : 0x384759;
+        node = new Mesh(new BoxGeometry(...size), new MeshStandardMaterial({ color }));
+        node.name = actuator.node;
+        node.position.set(...bounds.map(([lo, hi]) => (lo + hi) / 2));
+        visual.body.add(node);
+      }
+      if (!node) continue;
+      node.userData.modelActuator = true;
+      visual.actuators.push({ node, rest: node.position.clone(), travel: new Vector3(...actuator.travel), pressed: false });
+    }
+  }
   function batchRobotVisual(visual) {
     const materials2 = /* @__PURE__ */ new Map(), instances = [], previousDispose = visual.disposeGraphics;
     const material = (source) => {
@@ -73035,9 +73668,10 @@ void main() {
       root.traverse((mesh2) => {
         if (!mesh2.isMesh) return;
         mesh2.material = Array.isArray(mesh2.material) ? mesh2.material.map(material) : material(mesh2.material);
-        if (mesh2.isSkinnedMesh || mesh2.children.length || Array.isArray(mesh2.material)) return;
+        if (mesh2.isSkinnedMesh || mesh2.children.length || mesh2.userData.modelActuator ||
+            mesh2.userData.flexiblePart || Array.isArray(mesh2.material)) return;
         let owner = root;
-        for (let parent = mesh2.parent; parent && parent !== root; parent = parent.parent) if (/^motion-/.test(parent.name)) {
+        for (let parent = mesh2.parent; parent && parent !== root; parent = parent.parent) if (parent.userData.modelActuator || /^motion-/.test(parent.name)) {
           owner = parent;
           break;
         }
@@ -73148,6 +73782,7 @@ void main() {
     return { body, wheels, supports, motions: [], ev3LedPosition };
   }
   function sceneAtRest(robots2, objects) {
+    if (robots2?.some(robot => robot.vexNeedsStep)) return false;
     for (const object2 of objects || []) if (object2.userData?.motion || object2.mass > 0) return false;
     for (const body of (robots2 || []).flatMap((r) => [r.chassis, ...r.wheels, ...r.supports, ...r.articulation?.bodies.values() || []])) if (body.mass > 0 && (body.velocity.lengthSquared() > 1e-6 || body.angularVelocity.lengthSquared() > 1e-5)) return false;
     return true;
@@ -73204,7 +73839,7 @@ void main() {
     parent?.append(n);
     return n;
   };
-  function createRobotGallery({ assets: assets2, onAdd, onImport, onCancelImport }) {
+  function createRobotGallery({ assets: assets2, onAdd, onImport, onCancelImport, onClose }) {
     const dialog = el("dialog", "", document.body);
     dialog.id = "robotGallery";
     dialog.className = "robot-gallery";
@@ -73266,7 +73901,8 @@ void main() {
         return;
       }
       const d = entry.definition, model2 = d.geometry || d.studio?.descriptor || d;
-      el("h3", entry.name, details);
+      const title2 = el("h3", entry.name, details);
+      if (entry.options.robotLibraryId) title2.dataset.locale = "literal";
       const reason = controllerError(entry.controller);
       if (reason) el("p", reason, details);
       const fields = el("dl", "", details);
@@ -73311,18 +73947,36 @@ void main() {
       }
       grid.replaceChildren();
       const visible = entries.filter((e) => belongs(e) === type);
+      const groups = new Map(ORDER.map((id) => [id, []]));
+      groups.set("imported", []);
       for (const entry of visible) {
-        const card = el("button", "", grid);
-        card.className = "robot-gallery-card";
-        card.dataset.id = entry.id;
-        card.title = controllerError(entry.controller);
-        card.disabled = !!card.title;
-        const img = el("img", "", card);
-        img.alt = "";
-        img.loading = "lazy";
-        if (!card.disabled) image(entry, img);
-        el("span", entry.name, card);
-        card.onclick = () => select(entry);
+        groups.get(entry.options.robotLibraryId ? "imported" : entry.controller).push(entry);
+      }
+      for (const [id, models] of groups) {
+        if (!models.length) continue;
+        const group = el("section", "", grid);
+        group.className = "gallery-group";
+        const heading = el("h3", LABELS[id] || "Импортированные роботы", group);
+        heading.id = "robotGalleryGroup-" + id;
+        group.setAttribute("aria-labelledby", heading.id);
+        const cards = el("div", "", group);
+        cards.className = "gallery-group-cards";
+        if (id !== "imported") models.sort((a, b) =>
+          (ROBOT_MODEL_ORDER.get(a.id) ?? ROBOT_MODEL_ORDER.size) - (ROBOT_MODEL_ORDER.get(b.id) ?? ROBOT_MODEL_ORDER.size));
+        for (const entry of models) {
+          const card = el("button", "", cards);
+          card.className = "robot-gallery-card";
+          card.dataset.id = entry.id;
+          card.title = controllerError(entry.controller);
+          card.disabled = !!card.title;
+          const img = el("img", "", card);
+          img.alt = "";
+          img.loading = "lazy";
+          if (!card.disabled) image(entry, img);
+          const caption = el("span", entry.name, card);
+          if (entry.options.robotLibraryId) caption.dataset.locale = "literal";
+          card.onclick = () => select(entry);
+        }
       }
       select(visible.find((e) => e.id === selected?.id && !controllerError(e.controller)) ||
              visible.find((e) => !controllerError(e.controller)) || visible[0]);
@@ -73339,14 +73993,17 @@ void main() {
     }
     accept.onclick = async () => {
       if (!selected || controllerError(selected.controller) || loading2) return;
+      const offeredEntries = entries;
       loading2 = true;
       accept.disabled = upload.disabled = close.disabled = true;
       try {
         status2.textContent = "";
-        if (await onAdd(selected.options)) dialog.close();
+        const added = await onAdd(selected.options);
+        if (offeredEntries !== entries || !dialog.open) return;
+        if (added) dialog.close();
         else status2.textContent = "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043F\u043E\u0441\u0442\u0430\u0432\u0438\u0442\u044C \u0441\u0431\u043E\u0440\u043A\u0443. \u041F\u0440\u043E\u0432\u0435\u0440\u044C \u0441\u0432\u043E\u0431\u043E\u0434\u043D\u043E\u0435 \u043C\u0435\u0441\u0442\u043E \u043D\u0430 \u043F\u043E\u043B\u0435.";
       } catch (error) {
-        status2.textContent = error.message || String(error);
+        if (offeredEntries === entries && dialog.open) status2.textContent = error.message || String(error);
       } finally {
         loading2 = false;
         upload.disabled = close.disabled = false;
@@ -73357,14 +74014,19 @@ void main() {
       if (loading2) event.preventDefault();
     });
     dialog.addEventListener("close", () => {
+      if (dialog.open) return;
       if (importing) onCancelImport();
       importing = false;
       content.hidden = false;
       importPanel.hidden = true;
       header.hidden = false;
+      onClose();
     });
     return {
       importPanel,
+      close() {
+        if (dialog.open) dialog.close();
+      },
       open(choices, current, allowAdd = true, notice = "", { canImport = true } = {}) {
         upload.hidden = !canImport;
         status2.textContent = notice;
@@ -73398,9 +74060,58 @@ void main() {
   }
 
   // src/scene-clock.js
-  function sceneClock({ ids, step, rate = () => 1, onStep = () => {
-  }, delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms)) }) {
+  function simulationPacer(now = () => performance.now(), delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms))) {
+    let deadline;
+    return (duration, startedAt, maxLag = 20) => {
+      // Reuse time spent on physics, dispatch and timer rounding across short waits.
+      // Batches can repay up to 100 ms of rendering debt. Ignore long stalls.
+      deadline = Math.max(deadline ?? startedAt, startedAt - maxLag) + duration * 1e3;
+      const remaining = deadline - now();
+      return remaining > 0 ? delay(remaining) : null;
+    };
+  }
+  // Execute just the numeric scan, not Python code, on the same thread that
+  // owns the field. Read from the live robot again before every motor update.
+  function runControlScans(robot, args, advance) {
+    const [dt,count,code,inputs,outputs] = args;
+    const valid = (i,n) => Number.isInteger(i) && i>=0 && i<n;
+    if (![.001,.002,.003,.004].includes(dt) || !valid(count-1,16) || count*dt>.016001 ||
+        !Array.isArray(code) || !code.length || code.length>96 || !Array.isArray(inputs) ||
+        inputs.length>96 || !Array.isArray(outputs) || outputs.length>24) return null;
+    const registers = new Float64Array(code.length);
+    // Geometry changes on a fixed physics tick, not on every read. Keep
+    // the optical projection only until the next tick in this synchronous batch.
+    robot.scanOptics=[];
+    try {
+      for(let k=0;k<count;k++){
+        for(let i=0;i<code.length;i++){
+          const [op,a,b]=code[i];
+          let value;
+          if(op==="num") value=a;
+          else if(op==="in" && valid(a,inputs.length)) value=inputs[a];
+          else if(op==="light") value=robot.call("read",[a,"light",null]);
+          else if(op==="motor" && valid(b,i)) {
+            robot.call("motor",[a,registers[b]]);
+            value=0;
+          } else if(valid(a,i) && valid(b,i)){
+            if(op==="+") value=registers[a]+registers[b];
+            if(op==="-") value=registers[a]-registers[b];
+            if(op==="*") value=registers[a]*registers[b];
+            if(op==="/") value=registers[a]/registers[b];
+          }
+          if(!Number.isFinite(value)) throw Error("Invalid control scan");
+          registers[i]=value;
+        }
+        advance(dt);
+      }
+    } finally {
+      robot.scanOptics=null;
+    }
+    return outputs.map(i=>registers[i]);
+  }
+  function sceneClock({ ids, step, rate = () => 1, now = () => performance.now(), delay }) {
     const live = new Set(ids), clocks = new Map(ids.map((id) => [id, 0])), waiting = /* @__PURE__ */ new Map();
+    const pace = simulationPacer(now, delay);
     let time = 0, pumping = false, stopped = false;
     async function pump() {
       if (pumping || stopped) return;
@@ -73409,11 +74120,11 @@ void main() {
         while (!stopped && live.size && [...live].every((id) => waiting.has(id))) {
           const end = Math.min(...[...live].map((id) => waiting.get(id).end));
           while (!stopped && time < end - 1e-10) {
-            const dt = Math.min(0.02, end - time), begin = performance.now();
+            const dt = Math.min(0.02, end - time), begin = now();
             step(dt);
             time += dt;
-            onStep();
-            await delay(Math.max(0, dt * 1e3 / Math.max(0.1, rate()) - (performance.now() - begin)));
+            const wait = pace(dt / Math.max(0.1, rate()), begin);
+            if (wait) await wait;
           }
           if (stopped) break;
           for (const [id, item] of [...waiting]) if (item.end <= time + 1e-9) {
@@ -73598,6 +74309,7 @@ void main() {
   function blankField() {
     return { version: 1, title: "\u0421\u0432\u043E\u0431\u043E\u0434\u043D\u043E\u0435 \u043F\u043E\u043B\u0435", bounds: [-4, -3.5, 8, 7], start: [0, 0, 0], shapes: [], guides: [], objects: [], background: null };
   }
+  var polygonDirt = globalThis.RoboMostFieldDirt;
   function validateField(input) {
     const d = clone(input);
     if (d && d.version === 1 && d.presetId) {
@@ -73606,6 +74318,7 @@ void main() {
       if (!d.surfaceLayoutVersion) upgrade65SurfaceLayout(d);
     }
     if (!d || d.version !== 1 || !Array.isArray(d.bounds) || d.bounds.length !== 4 || d.bounds.some((v) => !Number.isFinite(v)) || d.bounds[2] < 0.2 || d.bounds[3] < 0.2 || d.bounds[2] > 40 || d.bounds[3] > 40) throw Error("\u0420\u0430\u0437\u043C\u0435\u0440 \u043F\u043E\u043B\u044F: \u043E\u0442 0.2 \u0434\u043E 40 \u043C.");
+    if (Object.hasOwn(d, "fieldDirt") && (!Number.isFinite(d.fieldDirt) || d.fieldDirt < 0 || d.fieldDirt > 100)) throw Error("Загрязнение полигона должно быть от 0 до 100 %.");
     if (!Array.isArray(d.start) || d.start.length !== 3 || d.start.some((v) => !Number.isFinite(v))) throw Error("\u041D\u0435\u043A\u043E\u0440\u0440\u0435\u043A\u0442\u043D\u044B\u0439 \u0441\u0442\u0430\u0440\u0442.");
     if (!Array.isArray(d.shapes) || d.shapes.length > 4e3 || !Array.isArray(d.objects) || d.objects.length > 512) throw Error("\u041F\u043E\u043B\u0435 \u0441\u043B\u0438\u0448\u043A\u043E\u043C \u0431\u043E\u043B\u044C\u0448\u043E\u0435.");
     d.guides ??= [];
@@ -73892,6 +74605,16 @@ void main() {
         d.objects.push({ id: "travel-hill", kind: "hill", x, z, size: [r.length / 100, r.height / 100, r.width / 100], heading: -r.heading * Math.PI / 180, mass: 0, color: "#ffffff", surface: true });
       }
     }
+    if (id === "relay") {
+      const { hill, curbs = [] } = terrain;
+      const obstacles = [...(hill ? [["hill", hill]] : []), ...curbs.map((curb) => ["platform", curb])];
+      for (const [index, [kind, feature]] of obstacles.entries()) {
+        const [x, z] = point2(feature.point);
+        d.objects.push({ id: "relay-obstacle-" + index, kind, x, z,
+          size: [feature.length / 100, feature.height / 100, feature.width / 100],
+          heading: -feature.heading * Math.PI / 180, mass: 0, color: "#f6f6f6", surface: true });
+      }
+    }
     if (id === "rescue") {
       for (const [role, key, color2] of [["live", "liveTriangle", "#279a51"], ["dead", "deadTriangle", "#b12d2d"]]) {
         const source = scene2.evacuation?.[role] || scene2.rules?.[key];
@@ -73965,6 +74688,9 @@ void main() {
     const start = scene2.starts?.[0] || scene2.robots?.[0]?.start || scene2.start || [0, 0, 0], [min, max] = sourceBounds(scene2), center = [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2];
     const point2 = (p) => [(p[0] - center[0]) / 100, (p[1] - center[1]) / 100];
     const d = blankField();
+    if (Object.hasOwn(scene2, "fieldDirt")) d.fieldDirt = scene2.fieldDirt;
+    if (typeof scene2.realistic==="boolean") d.modelRealism={enabled:scene2.realistic,level:scene2.wear??75};
+    else if (scene2.fieldProfile?.mode==="tasks" || presetId==="wide") d.modelRealism={enabled:true,level:75};
     d.title = scene2.title || "\u041F\u043E\u043B\u0438\u0433\u043E\u043D \u0438\u0437 2D";
     d.bounds = [...point2(min), (max[0] - min[0]) / 100, (max[1] - min[1]) / 100];
     d.start = [...point2(start), start[2] * Math.PI / 180];
@@ -73979,7 +74705,7 @@ void main() {
     d.starts = (scene2.starts || [start]).map((s) => [...point2(s), s[2] * Math.PI / 180]);
     d.objects = (scene2.props || []).map((p, i) => {
       const cfg = scene2.propSettings?.[scene2.propIds?.[i]] || {}, radius = cfg.radius != null ? cfg.radius / 100 : cfg.role === "obstacle" ? 0.08 : cfg.role === "baton" ? 0.025 : ["white", "black"].includes(cfg.role) ? 0.035 : ["live", "dead"].includes(cfg.role) ? 0.0225 : null, position = point2(p);
-      return { id: "prop-" + i, kind: p[2], x: position[0], z: position[1], color: cfg.color || (p[2] === "can" ? "#eeeeee" : BALLS[cfg.ballType || "tennis"].color), ...radius != null ? { radius } : {}, ...p[2] === "ball" ? { ballType: cfg.ballType || "tennis" } : p[2] === "can" ? { mass: CAN_MASS } : {}, ...cfg.role ? { role: cfg.role } : {}, ...cfg.material ? { material: cfg.material, metallic: cfg.material === "silver" } : {}, ...cfg.reflectance != null ? { reflectance: cfg.reflectance } : {}, ...cfg.role === "obstacle" ? { height: 0.2, material: "matte", mass: 0 } : {}, ...cfg.motion ? { motion: { min: cfg.motion.min / 100, max: cfg.motion.max / 100, speed: cfg.motion.speed / 100, originX: point2([cfg.motion.originX || 0, cfg.motion.originY || 0])[0], originZ: point2([cfg.motion.originX || 0, cfg.motion.originY || 0])[1], heading: cfg.motion.heading || 0 } } : {} };
+      return { id: "prop-" + i, kind: p[2], x: position[0], z: position[1], color: cfg.color || (p[2] === "can" ? "#eeeeee" : BALLS[cfg.ballType || "tennis"].color), ...radius != null ? { radius } : {}, ...p[2] === "ball" ? { ballType: cfg.ballType || "tennis" } : p[2] === "can" ? { mass: CAN_MASS } : {}, ...cfg.role ? { role: cfg.role } : {}, ...cfg.material ? { material: cfg.material, metallic: cfg.material === "silver" } : {}, ...cfg.reflectance != null ? { reflectance: cfg.reflectance } : {}, ...cfg.role === "obstacle" ? { height: 0.2, material: "matte", mass: 0 } : {}, ...cfg.appearance === "relay-baton" ? { appearance: "relay-baton", height: 0.1, material: "matte" } : {}, ...cfg.motion ? { motion: { min: cfg.motion.min / 100, max: cfg.motion.max / 100, speed: cfg.motion.speed / 100, originX: point2([cfg.motion.originX || 0, cfg.motion.originY || 0])[0], originZ: point2([cfg.motion.originX || 0, cfg.motion.originY || 0])[1], heading: cfg.motion.heading || 0 } } : {} };
     });
     let courseRules = scene2.rules || scene2.task?.course || {};
     if (family === "parking" && !courseRules.blackWalls) {
@@ -74045,6 +74771,7 @@ void main() {
     }) } = {}) {
       this.data = validateField(data);
       this.canvas = canvas2();
+      this.createCanvas = canvas2;
       this.image = image;
       this.pixels = null;
     }
@@ -74082,6 +74809,13 @@ void main() {
         if (s.width > 0 || !s.fill) ctx.stroke();
         ctx.restore();
       }
+      this.dirt = d.fieldDirt > 0 ? polygonDirt.build(d.bounds, d.fieldDirt, this.createCanvas) : null;
+      if (this.dirt) {
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.drawImage(this.dirt.canvas, 0, 0, this.canvas.width, this.canvas.height);
+        ctx.restore();
+      }
       this.pixels = ctx.getImageData(0, 0, this.canvas.width, this.canvas.height).data;
       this.guideImages = /* @__PURE__ */ new Map();
       await Promise.all(Object.entries(d.guideTextures || {}).map(async ([name, src]) => {
@@ -74091,6 +74825,9 @@ void main() {
     }
     heightAt(x, z) {
       return fieldHeightAt(this.data, x, z);
+    }
+    dirtAt(x, z) {
+      return this.dirt?.at(x, z) ?? 0;
     }
     materialAt(x, z) {
       const [bx, bz, bw, bh] = this.data.bounds;
@@ -74103,7 +74840,14 @@ void main() {
           const dx = b2[0] - a2[0], dz = b2[1] - a2[1], length = dx * dx + dz * dz, t = ((x - a2[0]) * dx + (z - a2[1]) * dz) / (length || 1);
           hit = t >= 0 && t <= 1 && Math.hypot(x - a2[0] - t * dx, z - a2[1] - t * dz) <= s.width / 2;
         } else if (s.kind === "rectangle") hit = x >= Math.min(a2[0], b2[0]) && x <= Math.max(a2[0], b2[0]) && z >= Math.min(a2[1], b2[1]) && z <= Math.max(a2[1], b2[1]);
-        if (hit) return { reflectance: s.reflectance, metallic: s.material === "silver" };
+        if (hit) {
+          const cover = this.dirtAt(x, z);
+          if (cover === 0) return { reflectance: s.reflectance, metallic: s.material === "silver" };
+          return {
+            reflectance: s.reflectance * (1 - cover) + polygonDirt.reflectance * cover,
+            metallic: false
+          };
+        }
       }
       return null;
     }
@@ -74116,8 +74860,15 @@ void main() {
     sample(x, z) {
       const material = this.materialAt(x, z);
       if (material) return material.reflectance;
-      const [r, g, b2] = this.rgb(x, z);
-      return (0.2126 * r + 0.7152 * g + 0.0722 * b2) / 255 * 100;
+      const [left,top,width,height]=this.data.bounds;
+      if(!this.pixels || x<left || z<top || x>=left+width || z>=top+height)return 100;
+      const w=this.canvas.width,h=this.canvas.height;
+      const u=Math.min(w-1,Math.max(0,(x-left)*this.scale[0]-.5));
+      const v=Math.min(h-1,Math.max(0,(z-top)*this.scale[1]-.5));
+      const x0=Math.floor(u),z0=Math.floor(v),x1=Math.min(w-1,x0+1),z1=Math.min(h-1,z0+1);
+      const luma=(i,j)=>{const k=(j*w+i)*4,p=this.pixels;return .2126*p[k]+.7152*p[k+1]+.0722*p[k+2];};
+      const row=j=>luma(x0,j)*(1-u+x0)+luma(x1,j)*(u-x0);
+      return (row(z0)*(1-v+z0)+row(z1)*(v-z0))*100/255;
     }
   };
 
@@ -74237,6 +74988,7 @@ void main() {
     let settings = wheelDirtSettings(robot.options.wheelDirt), bound;
     robot.options.wheelDirt = { ...settings };
     const levels = robot.wheels.map(() => 0), distances = levels.slice(), before = robot.wheels.map((w) => w.position.clone());
+    const hasFieldDirt = () => robot.surface?.data?.fieldDirt > 0;
     const weight = robot.world.gravity.length() * (robot.chassis.mass + robot.wheels.reduce((sum, wheel) => sum + wheel.mass, 0) + (robot.supports || []).reduce((sum, support) => sum + support.mass, 0)), nominal = weight / Math.max(1, robot.wheels.length), normalLoads = levels.map(() => nominal);
     const passive = [robot.chassis, ...robot.supports || []], passiveNominal = weight / Math.max(1, robot.wheels.length + passive.length), passiveLoads = new Map(passive.map((body) => [body, passiveNominal]));
     const state = {
@@ -74245,7 +74997,7 @@ void main() {
       normalLoads,
       passiveLoads,
       get active() {
-        return settings.enabled && robot.options.realistic === true && robot.wheels.length > 0;
+        return robot.options.realistic === true && robot.wheels.length > 0 && (settings.enabled || hasFieldDirt());
       },
       configure(input = {}) {
         if (input != null && (typeof input !== "object" || Array.isArray(input))) throw Error("\u041F\u0440\u043E\u0432\u0435\u0440\u044C \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u0437\u0430\u0433\u0440\u044F\u0437\u043D\u0435\u043D\u0438\u044F \u043A\u043E\u043B\u0451\u0441.");
@@ -74262,18 +75014,20 @@ void main() {
         robot.wheels.forEach((w, i) => before[i].copy(w.position));
       },
       prepare() {
-        if (!this.active) return;
-        const next = registry(robot.world, C);
+        if (!robot.wheels.length || (!bound && !this.active && !hasFieldDirt())) return;
+        const next = this.active ? registry(robot.world, C) : null;
         if (bound !== next) {
           if (bound) for (const body of [...robot.wheels, ...passive]) bound.records.delete(body);
-          for (const [index, wheel] of robot.wheels.entries()) next.records.set(wheel, { state: this, index, robot });
-          for (const body of passive) next.records.set(body, { state: this, robot, passive: true, body });
+          if (next) {
+            for (const [index, wheel] of robot.wheels.entries()) next.records.set(wheel, { state: this, index, robot });
+            for (const body of passive) next.records.set(body, { state: this, robot, passive: true, body });
+          }
           bound = next;
         }
         robot.wheels.forEach((w, i) => before[i].copy(w.position));
       },
       afterStep(dt) {
-        if (!this.active) return;
+        if (!robot.wheels.length || (!this.active && !hasFieldDirt())) return;
         const grounded = /* @__PURE__ */ new Map();
         for (const contact of robot.world.contacts) {
           if (Math.abs(contact.ni.y) < 0.35) continue;
@@ -74290,11 +75044,14 @@ void main() {
           const distance2 = Math.hypot(wheel.position.x - before[i].x, wheel.position.z - before[i].z);
           if (!Number.isFinite(distance2) || distance2 <= dt * 1e-3) continue;
           distances[i] += distance2;
-          levels[i] += (1 - levels[i]) * dirtLevel(distance2, settings.rate);
+          const x = (before[i].x + wheel.position.x) / 2, z = (before[i].z + wheel.position.z) / 2;
+          const surfaceRate = 100 * (robot.surface?.dirtAt?.(x, z) ?? 0);
+          const rate = (settings.enabled && robot.options.realistic === true ? settings.rate : 0) + surfaceRate;
+          levels[i] += (1 - levels[i]) * dirtLevel(distance2, rate);
         }
       },
       snapshot() {
-        return { ...settings, active: this.active, levels: levels.slice(), distance: distances.slice(), traction: levels.map((_, i) => this.factor(i)) };
+        return { ...settings, active: this.active, fieldDirt: hasFieldDirt(), levels: levels.slice(), distance: distances.slice(), traction: levels.map((_, i) => this.factor(i)) };
       }
     };
     return state;
@@ -74336,11 +75093,14 @@ void main() {
         const contact = world2.contacts.find((c2) => c2.bi === eq.bi && c2.bj === eq.bj && c2.ri.distanceSquared(eq.ri) < 1e-14 && c2.rj.distanceSquared(eq.rj) < 1e-14);
         if (!contact || !indices.has(contact)) continue;
         const a2 = contact.si.material || contact.bi.material, b2 = contact.sj.material || contact.bj.material, mu = (a2?.friction >= 0 ? a2.friction : 0.6) * (b2?.friction >= 0 ? b2.friction : 0.6);
-        coulomb.set(i, { normal: indices.get(contact), mu });
+        const pad = contact.si.gripPad || contact.sj.gripPad;
+        const can = contact.bi.userData?.spec?.kind === "can" || contact.bj.userData?.spec?.kind === "can";
+        const drift = pad && can ? (this.padFriction ??= globalThis.RoboMostVexPhysics.createPadFriction())(contact, eq.t, world2.stepnumber, dt) : 0;
+        coulomb.set(i, { normal: indices.get(contact), mu, drift });
       }
       for (let i = 0; i < count; i++) {
         const equation = equations[i], previous = equation[WARM] && this.cache.get(equation);
-        bs[i] = equation.computeB(dt);
+        bs[i] = equation.computeB(dt) - (coulomb.get(i)?.drift ?? 0);
         inverse[i] = 1 / equation.computeC();
         lambda[i] = previous ? clamp6(previous.impulse * 0.85 * dt / previous.dt, equation.minForce, equation.maxForce) : 0;
       }
@@ -74488,6 +75248,7 @@ void main() {
     else if (spec.type === "cylinder") shape = new Cylinder(spec.radius, spec.radius, spec.height, spec.segments ?? 16);
     else throw Error("\u041D\u0435\u0438\u0437\u0432\u0435\u0441\u0442\u043D\u0430\u044F \u0444\u043E\u0440\u043C\u0430 \u0434\u0435\u0442\u0430\u043B\u0438 \u043C\u0435\u0445\u0430\u043D\u0438\u0437\u043C\u0430.");
     if (spec.friction != null) shape.material = new Material2({ friction: spec.friction, restitution: 0 });
+    if (spec.gripPad === true) shape.gripPad = true;
     body.addShape(shape, vec(spec.position || [0, 0, 0]), quat(spec.quaternion));
   }
   function createArticulatedMechanisms(robot, descriptor = robot.imported?.articulation) {
@@ -74549,6 +75310,19 @@ void main() {
       joints.set(spec.id, state);
       robot.world.addConstraint(state.constraint);
     }
+    const springs = (descriptor.rubberBands || []).map(band => {
+      const joint = joints.get(band.joint);
+      const spring = new Spring(band.bodyA ? bodies.get(band.bodyA) : joint.parent, joint.body, {
+        localAnchorA: vec(band.anchorA), localAnchorB: vec(band.anchorB),
+        restLength: band.restLength, stiffness: band.stiffness, damping: band.damping
+      });
+      const a = vec([0, 0, 0]), b = vec([0, 0, 0]);
+      return () => {
+        spring.getWorldAnchorA(a);
+        spring.getWorldAnchorB(b);
+        if (a.distanceTo(b) > spring.restLength) spring.applyForce();
+      };
+    });
     const consumers = /* @__PURE__ */ new Map();
     for (const state of joints.values()) if (state.spec.motor) {
       const port = state.spec.motor.port;
@@ -74609,6 +75383,7 @@ void main() {
       beforeStep(dt) {
         attachWorld();
         conditionEquations(dt);
+        for (const stretch of springs) stretch();
         for (const { spec, constraint } of couplings.values()) {
           const impulse = (spec.maxTorque ?? 5) * dt;
           constraint.equation.minForce = -impulse;
@@ -74622,11 +75397,15 @@ void main() {
           const motor = state.spec.motor;
           if (!motor) continue;
           const gain = (motor.gain ?? 1) * (motor.reverse ? -1 : 1), rpm = motor.rpm ?? robot.options.rpm ?? 150, torque2 = motor.torque ?? robot.options.torque ?? 0.16;
-          const target = robot.servoTargets?.[motor.port];
+          const stopped = robot.commands[motor.port] === 0 ? robot.vexMotorStops?.[motor.port] : undefined;
+          if (stopped?.mode === "hold") {
+            if (state.vexHold?.stop !== stopped) state.vexHold = { stop: stopped, angle: state.angle };
+          } else state.vexHold = undefined;
+          const target = robot.servoTargets?.[motor.port] ?? state.vexHold?.angle;
           const cap = rpm * Math.PI / 30;
           const velocity = Number.isFinite(target) ? Math.max(-cap, Math.min(cap, (target - state.angle) * 22)) : commands.get(motor.port) / 100 * cap * gain;
           state.constraint.setMotorSpeed(-velocity);
-          state.constraint.setMotorMaxForce(torque2 * dt / Math.abs(gain) / consumers.get(motor.port));
+          state.constraint.setMotorMaxForce(stopped?.mode === "coast" ? 0 : torque2 * dt / Math.abs(gain) / consumers.get(motor.port));
         }
       },
       afterStep() {
@@ -74647,6 +75426,7 @@ void main() {
         placeBodies();
         for (const state of joints.values()) {
           state.angle = state.previousAngle = state.raw = 0;
+          state.vexHold = undefined;
           state.constraint.setMotorSpeed?.(0);
         }
         for (const state of couplings.values()) state.constraint.equation.multiplier = 0;
@@ -74738,6 +75518,7 @@ void main() {
         return first.addObject(spec);
       },
       step(dt) {
+        if (this.startConflict) return;
         if (!Number.isFinite(dt) || dt < 0) throw Error("\u041D\u0435\u043A\u043E\u0440\u0440\u0435\u043A\u0442\u043D\u043E\u0435 \u0432\u0440\u0435\u043C\u044F \u043E\u0431\u0449\u0435\u0439 \u0441\u0446\u0435\u043D\u044B.");
         this.remainder += Math.min(3600, dt);
         while (this.remainder >= STEP2 - 1e-12) {
@@ -74750,10 +75531,53 @@ void main() {
       stop() {
         robots2.forEach((r) => r.stop());
       },
-      settle() {
+      settle({ validateStart = false } = {}) {
         this.stop();
-        for (let i = 0; i < 120; i++) world2.step(STEP2);
+        this.startConflict = false;
+        // The solver can eject a chassis that starts inside a wall. Inspect
+        // the very first contacts, before letting that impulse move the scene.
+        world2.step(STEP2);
+        let beforeContact;
+        if (validateStart && obstacles.length) {
+          const solid = new Set(obstacles.filter(b => !b.userData?.surface));
+          const parts = new Set(robots2.flatMap(r => [r.chassis, ...r.wheels, ...r.supports,
+            ...r.articulation?.bodies.values() || []]));
+          let touchingProp = false;
+          this.startConflict = world2.contacts.some(c => {
+            const obstacle = solid.has(c.bi) && parts.has(c.bj) ? c.bi :
+              solid.has(c.bj) && parts.has(c.bi) ? c.bj : null;
+            if (!obstacle) return false;
+            const a = c.bi.previousPosition.vadd(c.ri), b = c.bj.previousPosition.vadd(c.rj);
+            if (c.ni.dot(b.vsub(a)) >= -0.002) return false;
+            // A movable can may already be between the gripper jaws.
+            if (obstacle.mass > 0) { touchingProp = true; return false; }
+            return true;
+          });
+          if (this.startConflict || touchingProp)
+            beforeContact = new Map(world2.bodies.map(body => [body, {
+              position: body.previousPosition.clone(), quaternion: body.previousQuaternion.clone()
+            }]));
+        }
+        if (!this.startConflict) for (let i = 1; i < 120; i++) world2.step(STEP2);
+        if (beforeContact) {
+          // Reject a prop wedged deeply enough to eject a robot before the first command.
+          this.startConflict ||= robots2.some(({ chassis }) => {
+            const p = beforeContact.get(chassis).position;
+            return Math.hypot(p.x - chassis.position.x, p.z - chassis.position.z) > .02;
+          });
+          if (this.startConflict) {
+            for (const [body, old] of beforeContact) {
+              body.position.copy(old.position);
+              body.quaternion.copy(old.quaternion);
+              body.velocity.setZero();
+              body.angularVelocity.setZero();
+              body.aabbNeedsUpdate = true;
+            }
+            world2.broadphase.dirty = true;
+          }
+        }
         for (const r of robots2) {
+          r.updateWallActuators();
           for (const b2 of [r.chassis, ...r.wheels, ...r.supports, ...r.articulation?.bodies.values() || []]) {
             b2.velocity.setZero();
             b2.angularVelocity.setZero();
@@ -74903,9 +75727,40 @@ void main() {
       }
       this.world.addBody(b2);
       this.obstacles.push(b2);
+      if (movableCan) installCanContact(this.world, this.ground, b2, radius, height);
       return b2;
     }
   };
+  // Thin-walled cylinder. Cannon otherwise estimates inertia from an enclosing box.
+  function installCanContact(world, ground, can, radius, height) {
+    const axial=can.mass * radius * radius, radial=axial/2+can.mass*height*height/12;
+    can.inertia.set(radial,axial,radial);
+    can.invInertia.set(1/radial,1/axial,1/radial);
+    can.updateInertiaWorld(true);
+    if (world.rmCanContacts) return;
+    const floorContacts=new Map();
+    world.rmCanContacts = dt => {
+      floorContacts.clear();
+      for (const eq of world.frictionEquations) {
+        const body=eq.bi===ground?eq.bj:eq.bj===ground?eq.bi:null;
+        if(!body?.mass || body.userData?.spec?.kind!=="can" || !eq.enabled)continue;
+        if(!floorContacts.has(body))floorContacts.set(body,[]);
+        floorContacts.get(body).push(eq);
+      }
+      for(const [body,eqs] of floorContacts){
+        // Two tangent equations per point. Cannon's limits are impulses, not N.
+        const limit=0.22*body.mass*Math.abs(world.gravity.y)*dt*2/eqs.length;
+        for(const eq of eqs){eq.maxForce=limit;eq.minForce=-limit;}
+        // Rolling resistance acts only about the cylinder axis while on its side.
+        // No ground torque on free, carried, upright or airborne cans.
+        const axis=body.quaternion.vmult(body.position.constructor.UNIT_Y);
+        if(Math.abs(axis.y)>0.08)continue;
+        const spin=body.angularVelocity.dot(axis);
+        const change=Math.min(Math.abs(spin),0.035*Math.abs(world.gravity.y)*dt/body.userData.spec.radius);
+        body.angularVelocity.addScaledVector(-Math.sign(spin)*change,axis,body.angularVelocity);
+      }
+    };
+  }
   var Physics = class extends PhysicsField {
     constructor(options2 = {}) {
       super();
@@ -74933,7 +75788,7 @@ void main() {
         o.track = this.mecanum.track * 10;
       }
       for (const [key, lo, hi] of [["mass", 0.2, 5], ["wheelDiameter", 30, 200], ["track", 50, 600], ["sensorForward", 20, 200], ["sensorGap", 10, 120], ["sensorHeight", 1, 50], ["lineWidth", 5, 60], ["friction", 0.05, 2], ["torque", 0.01, 1], ["rpm", 30, 500]]) o[key] = clamp7(finite(Number(o[key]), key), lo, hi);
-      for (const key of ["ports", "sensorPorts"]) if (!Array.isArray(o[key]) || o[key].length !== (key === "ports" ? this.driveCount : 2) || o[key].some((p) => !Number.isInteger(p) || p < 1 || p > hardware_default.controllers[o.controller][key === "ports" ? "motorPorts" : "sensorPorts"]) || new Set(o[key]).size !== o[key].length) throw Error(this.isMecanum ? "\u041C\u0435\u043A\u0430\u043D\u0443\u043C: \u0432\u044B\u0431\u0435\u0440\u0438 \u0447\u0435\u0442\u044B\u0440\u0435 \u0440\u0430\u0437\u043D\u044B\u0445 \u043C\u043E\u0442\u043E\u0440\u043D\u044B\u0445 \u043F\u043E\u0440\u0442\u0430 \u0438 \u0434\u0432\u0430 \u0440\u0430\u0437\u043D\u044B\u0445 \u043F\u043E\u0440\u0442\u0430 \u0434\u0430\u0442\u0447\u0438\u043A\u043E\u0432." : "\u0412\u044B\u0431\u0435\u0440\u0438 \u0434\u0432\u0430 \u0440\u0430\u0437\u043D\u044B\u0445 \u043F\u043E\u0440\u0442\u0430: \u0434\u0430\u0442\u0447\u0438\u043A\u0438 S1\u2013S8, \u043C\u043E\u0442\u043E\u0440\u044B \u0441\u043E\u0433\u043B\u0430\u0441\u043D\u043E \u043A\u043E\u043D\u0442\u0440\u043E\u043B\u043B\u0435\u0440\u0443.");
+      for (const key of ["ports", "sensorPorts"]) if (!Array.isArray(o[key]) || o[key].length !== (key === "ports" ? this.driveCount : 2) || o[key].some((p) => !Number.isInteger(p) || p < (key === "ports" ? 0 : 1) || p > hardware_default.controllers[o.controller][key === "ports" ? "motorPorts" : "sensorPorts"]) || new Set(o[key].filter(Boolean)).size !== o[key].filter(Boolean).length) throw Error(this.isMecanum ? "\u041C\u0435\u043A\u0430\u043D\u0443\u043C: \u0432\u044B\u0431\u0435\u0440\u0438 \u0447\u0435\u0442\u044B\u0440\u0435 \u0440\u0430\u0437\u043D\u044B\u0445 \u043C\u043E\u0442\u043E\u0440\u043D\u044B\u0445 \u043F\u043E\u0440\u0442\u0430 \u0438 \u0434\u0432\u0430 \u0440\u0430\u0437\u043D\u044B\u0445 \u043F\u043E\u0440\u0442\u0430 \u0434\u0430\u0442\u0447\u0438\u043A\u043E\u0432." : "\u0412\u044B\u0431\u0435\u0440\u0438 \u0434\u0432\u0430 \u0440\u0430\u0437\u043D\u044B\u0445 \u043F\u043E\u0440\u0442\u0430: \u0434\u0430\u0442\u0447\u0438\u043A\u0438 S1\u2013S8, \u043C\u043E\u0442\u043E\u0440\u044B \u0441\u043E\u0433\u043B\u0430\u0441\u043D\u043E \u043A\u043E\u043D\u0442\u0440\u043E\u043B\u043B\u0435\u0440\u0443.");
       if (!Array.isArray(o.reversed) || o.reversed.length !== this.driveCount || o.reversed.some((v) => typeof v !== "boolean")) throw Error("\u041F\u0440\u043E\u0432\u0435\u0440\u044C \u0440\u0435\u0432\u0435\u0440\u0441 \u043A\u0430\u0436\u0434\u043E\u0433\u043E \u043F\u0440\u0438\u0432\u043E\u0434\u043D\u043E\u0433\u043E \u043C\u043E\u0442\u043E\u0440\u0430.");
       this.modelScale = modelScale(o.modelScale ?? 1);
       Object.assign(o, scaledModelOptions(o, this.modelScale));
@@ -74958,11 +75813,11 @@ void main() {
         seed2 = Math.imul(seed2, 1664525) + 1013904223 >>> 0;
         return seed2 / 4294967296;
       };
-      this.motorGain = Array.from({ length: 9 }, () => 1 + (random() * 2 - 1) * (0.01 + 0.11 * this.wear));
-      this.motorPhase = Array.from({ length: 9 }, () => random() * Math.PI * 2);
-      this.sensorBias = Array.from({ length: 9 }, () => random() * 2 - 1);
-      this.sensorPhase = Array.from({ length: 9 }, () => random() * Math.PI * 2);
-      this.motorActual = Array(9).fill(0);
+      this.motorGain = Array.from({ length: Math.max(9, this.count + 1) }, () => 1 + (random() * 2 - 1) * (0.01 + 0.11 * this.wear));
+      this.motorPhase = Array.from({ length: Math.max(9, this.count + 1) }, () => random() * Math.PI * 2);
+      this.sensorBias = Array.from({ length: Math.max(9, this.count + 1) }, () => random() * 2 - 1);
+      this.sensorPhase = Array.from({ length: Math.max(9, this.count + 1) }, () => random() * Math.PI * 2);
+      this.motorActual = Array(this.count + 1).fill(0);
       this.points = trackPoints(o.course);
       this.time = 0;
       this.remainder = 0;
@@ -75059,7 +75914,10 @@ void main() {
       this.wheelDirt = createWheelDirt(this, cannon_es_exports);
       this.initDevices();
       if (o.controller === "EV3") this.ev3State = {
-        motors: Array.from({ length: this.count + 1 }, () => ({ reversed: false, defaultBrake: true, brake: true, speed: 0, target: 0, stopAt: Infinity })),
+        motors: Array.from({ length: this.count + 1 }, (_, port) => ({
+          reversed: !o.ports.includes(port) && o.nativeMotorReverse?.[String.fromCharCode(64 + port)] === true,
+          defaultBrake: true, brake: true, speed: 0, target: 0, stopAt: Infinity
+        })),
         modes: Object.fromEntries(Object.entries(this.devices).map(([p, d]) => [p, ev3LandSensorModes(d.kind).includes(d.mode) ? d.mode : ev3LandSensorModes(d.kind)[0]])),
         buttons: 0,
         buttonPresses: {},
@@ -75075,6 +75933,7 @@ void main() {
     }
     settle() {
       for (let i = 0; i < 120; i++) this.world.step(STEP3);
+      this.updateWallActuators();
       for (const b2 of [this.chassis, ...this.wheels, ...this.supports, ...this.articulation?.bodies.values() || []]) {
         b2.velocity.setZero();
         b2.angularVelocity.setZero();
@@ -75091,6 +75950,13 @@ void main() {
       this.motorActual.fill(0);
       this.yawContinuous = heading * 180 / Math.PI;
       this.previousYaw = this.yawContinuous;
+      if (["IQ1", "IQ2"].includes(this.options.controller)) {
+        this.vexStartHeading = this.yawContinuous;
+        this.vexRange = {};
+        this.vexCameraFrames = {};
+        this.vexMotorStops = {};
+        this.vexNeedsStep = false;
+      }
       for (const p of Object.keys(this.gyroZero || {})) this.gyroZero[p] = this.yawContinuous;
       const q = new Quaternion2();
       q.setFromEuler(0, -heading, 0);
@@ -75127,6 +75993,7 @@ void main() {
       this.lineFollow = null;
       this.commands[p] = power;
       delete this.targets[p];
+      delete this.vexMotorStops?.[p];
       if (this.ev3State) {
         const motor = this.ev3State.motors[p];
         motor.brake = motor.defaultBrake;
@@ -75151,6 +76018,7 @@ void main() {
     // drive preparation and encoder integration separate avoids simulating the
     // same physical time twice when two Python interpreters are running.
     fixedStepBefore({ updateObjects = true } = {}) {
+      if (this.vexNeedsStep) this.vexNeedsStep = false;
       this.wheelDirt.prepare();
       this.time += STEP3;
       if (updateObjects) this.advanceObjects(STEP3);
@@ -75162,7 +76030,7 @@ void main() {
           motor.previousEncoder = this.encoderRaw[p];
         }
       }
-      if (this.isCar) {
+      if (this.isCar && this.options.ports[0]) {
         const p = this.options.ports[0], cmd = this.commands[p] * (this.options.reversed[0] ? -1 : 1), ratio = this.imported.car.steeringRatio, limit = this.imported.car.steeringLimit * Math.PI / 180, next = clamp7(this.steering + cmd / 100 * this.options.rpm * (this.driveSpecs ? this.driveSpecs[0].rpm / this.meanRpm : 1) * Math.PI / 30 * STEP3 / ratio, -limit, limit);
         this.encoderRaw[p] += (next - this.steering) * ratio * 180 / Math.PI * (this.options.reversed[0] ? -1 : 1);
         this.steering = next;
@@ -75175,6 +76043,7 @@ void main() {
       const smoothEv3Motors = this.ev3DifferentialDrive && !this.options.realistic;
       if (smoothEv3Motors) {
         for (const p of this.options.ports) {
+          if (!p) continue;
           const target = this.commands[p];
           // Zero hands control to the existing brake or coast behavior.
           this.motorActual[p] = target === 0 ? 0 : this.motorActual[p] + (target - this.motorActual[p]) * EV3_MOTOR_RESPONSE;
@@ -75186,6 +76055,7 @@ void main() {
       for (let i = 0; i < this.wheels.length; i++) {
         if (this.isCar && !this.imported.car.drive.includes(i)) continue;
         const path = this.transmission.wheels[i], mi = path.motor, p = this.options.ports[mi];
+        if (!p) { this.hinges[i].setMotorMaxForce(0); continue; }
         let cmd = smoothEv3Motors ? this.motorActual[p] : this.commands[p];
         if (this.options.realistic) {
           this.motorActual[p] += (cmd - this.motorActual[p]) * -Math.expm1(-STEP3 / (0.025 + 0.15 * this.wear));
@@ -75195,13 +76065,15 @@ void main() {
         const desired = cmd / 100 * this.options.rpm * (this.driveSpecs ? this.driveSpecs[mi].rpm / this.meanRpm : 1) * Math.PI / 30 * reverse * path.gain;
         this.hinges[i].setMotorSpeed(desired + (differential ? clamp7(wheelSpeed(i) - axleMean, -Math.abs(desired), Math.abs(desired)) : 0));
         const split = this.transmission.wheels.filter((path2, j) => path2?.motor === mi && (!this.isCar || this.imported.car.drive.includes(j))).length || 1;
-        const coasting = this.ev3State && !this.commands[p] && !this.ev3State.motors[p].brake;
+        const coasting = !this.commands[p] &&
+          (this.vexMotorStops?.[p]?.mode === "coast" || (this.ev3State && !this.ev3State.motors[p].brake));
         this.hinges[i].setMotorMaxForce(coasting ? 0 : Math.min(this.options.torque, this.driveSpecs?.[mi]?.stallTorqueNm ?? this.driveSpecs?.[mi]?.workingTorqueNm ?? this.options.torque) / Math.abs(path.gain) / split * (this.isMecanum ? STEP3 : 1));
       }
       this.articulation?.beforeStep(STEP3);
       this._previousVelocity = this.chassis.velocity.clone();
     }
     fixedStepAfter() {
+      this.updateWallActuators();
       this.wheelDirt.afterStep(STEP3);
       const forward = this.chassis.vectorToWorldFrame(new Vec3(1, 0, 0)), rawYaw = Math.atan2(forward.z, forward.x) * 180 / Math.PI;
       this.yawContinuous += (rawYaw - this.previousYaw + 540) % 360 - 180;
@@ -75214,11 +76086,11 @@ void main() {
         deltas[path.motor].push(-relative.dot(this.chassis.vectorToWorldFrame(this.hinges[i].axisA)) * STEP3 * 180 / Math.PI / path.gain * (this.options.reversed[path.motor] ? -1 : 1));
       }
       deltas.forEach((values, i) => {
-        if (values.length) this.encoderRaw[this.options.ports[i]] += values.reduce((a2, b2) => a2 + b2, 0) / values.length;
+        if (values.length && this.options.ports[i]) this.encoderRaw[this.options.ports[i]] += values.reduce((a2, b2) => a2 + b2, 0) / values.length;
       });
       for (let i = 0; i < this.driveCount; i++) if (!deltas[i].length && !(this.isCar && i === 0)) {
         const p = this.options.ports[i];
-        this.encoderRaw[p] += this.commands[p] / 100 * this.options.rpm * (this.driveSpecs ? this.driveSpecs[i].rpm / this.meanRpm : 1) * 6 * STEP3;
+        if (p) this.encoderRaw[p] += this.commands[p] / 100 * this.options.rpm * (this.driveSpecs ? this.driveSpecs[i].rpm / this.meanRpm : 1) * 6 * STEP3;
       }
       for (let p = 1; p <= this.count; p++) if (!this.options.ports.includes(p) && !this.articulation?.motorPorts.has(p)) this.encoderRaw[p] += this.commands[p] / 100 * this.options.rpm * 6 * STEP3;
       if (this.articulation) for (const [p, delta] of Object.entries(this.articulation.afterStep(STEP3))) this.encoderRaw[p] += delta;
@@ -75242,6 +76114,7 @@ void main() {
       }
     }
     hasEncoder(p) {
+      if (this.options.nativeMotorTypes?.[String.fromCharCode(64 + p)] === "none") return false;
       const i = this.options.ports.indexOf(p);
       return i < 0 || this.driveSpecs?.[i]?.encoderPresent !== false;
     }
@@ -75307,9 +76180,10 @@ void main() {
         } catch {
           return [p, { kind: d.kind, value: null }];
         }
-      })), cells: { ...this.cells }, ...this.ev3State ? { screenFrame: this.ev3State.screenFrame, led: this.ev3State.led } : {}, soundActive: Object.values(this.sound).some((channel) => channel.until > this.time), motors: Array.from({ length: this.count }, (_, i) => ({ port: i + 1, power: this.commands[i + 1], encoder: this.encoder(i + 1), hasEncoder: this.hasEncoder(i + 1) })), encoders: this.options.ports.map((p) => this.encoder(p)), power: this.options.ports.map((p) => this.commands[p]), tilt: Math.acos(clamp7(b2.vectorToWorldFrame(new Vec3(0, 1, 0)).y, -1, 1)) * 180 / Math.PI };
+      })), cells: { ...this.cells }, ...this.ev3State ? { screenFrame: this.ev3State.screenFrame, led: this.ev3State.led } : {}, soundActive: Object.values(this.sound).some((channel) => channel.until > this.time), motors: Array.from({ length: this.count }, (_, i) => ({ port: i + 1, power: this.commands[i + 1], encoder: this.encoder(i + 1), hasEncoder: this.hasEncoder(i + 1) })), encoders: this.options.ports.map((p) => p ? this.encoder(p) : 0), power: this.options.ports.map((p) => this.commands[p] ?? 0), tilt: Math.acos(clamp7(b2.vectorToWorldFrame(new Vec3(0, 1, 0)).y, -1, 1)) * 180 / Math.PI };
     }
     call(op, args = []) {
+    if (/^IQ[12]$/.test(this.options.controller) && op.startsWith("vex_")) return globalThis.RoboMostVexPhysics.call(this, op, args);
       const [a2, b2, c2] = args;
       if ((op === "ev3" || op === "water_ev3") && this.ev3State) return ev3LandCommand(this, a2, args.slice(1));
       switch (op) {
@@ -75321,7 +76195,7 @@ void main() {
         case "read":
           return this.read(a2, b2, c2);
         case "system_time":
-          return this.time;
+          return this.time + Math.max(0, this.sharedGroup?.remainder ?? this.remainder);
         case "light_threshold":
           return this.lightThreshold(a2);
         case "set_lamp":
@@ -75339,6 +76213,8 @@ void main() {
           return null;
         case "get_bluetooth":
           return this.bluetoothReceived ?? 0;
+        case "initial_cells":
+          return { ...this.cells };
         case "contains":
           if (a2 === "encoders") return Number.isInteger(b2) && b2 >= 1 && b2 <= this.count && this.hasEncoder(b2);
           return Object.hasOwn(this[a2] ?? {}, b2);
@@ -75366,7 +76242,10 @@ void main() {
     }
     stop() {
       for (let p = 1; p <= this.count; p++) {
+        const stop = this.vexMotorStops?.[p] ?? (this.vexMotorStops && this.commands[p] ? { mode: "coast" } : undefined);
         this.motor(p, 0);
+        if (stop) this.vexMotorStops[p] = stop;
+        if (stop?.mode === "coast") this.vexNeedsStep = true;
         if (this.ev3State) this.ev3State.motors[p].brake = true;
       }
       if (this.ev3State) delete this.sound.ev3;
@@ -75375,12 +76254,16 @@ void main() {
   installDevices(Physics, cannon_es_exports);
 
   // Translate the native EV3 simulator protocol to physical 3D devices.
-  function ev3LandMotor(robot, op, [output, a, b, c, mode, extent]) {
+  function ev3LandMotor(robot, op, args) {
+    const [output, a, b, c, mode, extent] = args;
     const portOf = (name) => {
       if (typeof name !== "string" || !/^[A-D]$/.test(name)) throw Error("Моторный порт EV3 должен быть от A до D.");
       return name.charCodeAt(0) - 64;
     };
-    const connected = (p) => robot.options.ports.includes(p) || robot.articulation?.motorPorts.has(p);
+    const connected = (p) => {
+      const type = robot.options.nativeMotorTypes?.[String.fromCharCode(64 + p)];
+      return type ? type !== "none" : robot.options.ports.includes(p) || robot.articulation?.motorPorts.has(p);
+    };
     const value = (n) => finite(Number(n), "параметр мотора EV3");
     const p = portOf(output);
     if (!connected(p)) {
@@ -75405,6 +76288,16 @@ void main() {
       case "motor_speed_percent":
         drive(p, value(a) * reverse);
         break;
+      case "motor_speed_pair": {
+        const other = portOf(b);
+        if (args.length !== 4 || other === p || !connected(other))
+          throw Error("Выбери два разных порта с подключёнными моторами.");
+        const firstSpeed = value(a), secondSpeed = value(c);
+        const otherDirection = robot.ev3State.motors[other].reversed ? -1 : 1;
+        drive(p, firstSpeed * reverse);
+        drive(other, secondSpeed * otherDirection);
+        break;
+      }
       case "motor_speed": {
         const i = robot.options.ports.indexOf(p);
         const rpm = robot.options.rpm * (robot.driveSpecs?.[i] ? robot.driveSpecs[i].rpm / robot.meanRpm : 1);
@@ -75645,7 +76538,7 @@ void main() {
   var uid = () => Math.random().toString(36).slice(2, 10);
   var copy = (x) => x?.background ? { ...structuredClone({ ...x, background: null }), background: { ...x.background, rect: x.background.rect.slice() } } : structuredClone(x);
   var distance = (a2, b2) => Math.hypot(a2[0] - b2[0], a2[1] - b2[1]);
-  function fieldEditor({ $: $2, renderer: renderer2, camera: camera2, scene: scene2, controls: controls2, busy, getData, getWorld, change, vscode: vscode2, fit: fit2, status: status2, legacy, getRobotIndex = () => 0, onSelectRobot, pickDevice: pickDevice2, aqua }) {
+  function fieldEditor({ $: $2, renderer: renderer2, camera: camera2, scene: scene2, controls: controls2, busy, getData, getWorld, change, vscode: vscode2, fit: fit2, status: status2, legacy, getRobotIndex = () => 0, getStartMarkers = () => [], invalidate, onSelectRobot, pickDevice: pickDevice2, aqua }) {
     const variant = $2("newVariant"), pane = $2("field");
     pane.replaceChildren();
     pane.innerHTML = `<p id="fieldName" class="muted"></p><select id="fieldPreset"><option value="">\u0412\u044B\u0431\u0435\u0440\u0438 \u0442\u0440\u0430\u0441\u0441\u0443\u2026</option></select><div class="row"><button id="loadField">\u041E\u0442\u043A\u0440\u044B\u0442\u044C XML / \u043F\u043E\u043B\u0435\u2026</button><button id="saveField">\u0421\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u044C \u043F\u043E\u043B\u0435\u2026</button></div><div class="row"><button id="loadFieldImage">\u041F\u043E\u0434\u043B\u043E\u0436\u0438\u0442\u044C \u0438\u0437\u043E\u0431\u0440\u0430\u0436\u0435\u043D\u0438\u0435\u2026</button><button id="newField">\u0411\u0435\u043B\u043E\u0435 \u043F\u043E\u043B\u0435</button></div><div class="form"><label>\u0428\u0438\u0440\u0438\u043D\u0430 \u043F\u043E\u043B\u044F, \u043C<input id="fieldW" type="number" min="0.2" max="40" step="0.1" value="8"></label><label>\u0412\u044B\u0441\u043E\u0442\u0430 \u043F\u043E\u043B\u044F, \u043C<input id="fieldH" type="number" min="0.2" max="40" step="0.1" value="7"></label></div><button id="resizeField">\u041F\u0440\u0438\u043C\u0435\u043D\u0438\u0442\u044C \u0440\u0430\u0437\u043C\u0435\u0440</button><label>\u0421\u043A\u043E\u0440\u043E\u0441\u0442\u044C \u0441\u0438\u043C\u0443\u043B\u044F\u0446\u0438\u0438<select id="rate"><option value="1">1\xD7</option><option value="2">2\xD7</option><option value="4">4\xD7</option></select></label><div id="fieldTools" class="field-tools"></div><div class="row"><button id="undoField">\u21B6 \u041E\u0442\u043C\u0435\u043D\u0438\u0442\u044C</button><button id="redoField">\u21B7 \u041F\u043E\u0432\u0442\u043E\u0440\u0438\u0442\u044C</button><button id="deleteField">\u0423\u0434\u0430\u043B\u0438\u0442\u044C</button></div><label id="snapLabel"><input id="snapField" type="checkbox"> \u041F\u0440\u0438\u0432\u044F\u0437\u043A\u0430 1 \u0441\u043C</label>`;
@@ -75677,6 +76570,17 @@ void main() {
     fieldPreset.append(cameraFields);
     polygons.append(fieldPreset);
     groundControls.append(...pane.children);
+    const dirtLabel = document.createElement("label"), dirtInput = document.createElement("input");
+    dirtLabel.textContent = "Загрязнение полигона, %";
+    Object.assign(dirtInput, { id: "fieldDirt", type: "number", min: "0", max: "100", step: "1" });
+    dirtLabel.append(dirtInput);
+    groundControls.querySelector("#resizeField").after(dirtLabel);
+    dirtInput.onchange = async () => {
+      const field = getData(), value = dirtInput.valueAsNumber;
+      if (dirtInput.checkValidity() && Number.isFinite(value) && value !== (field.fieldDirt ?? 0) &&
+          await commit({ ...field, fieldDirt: value })) return;
+      dirtInput.value = getData().fieldDirt ?? 0;
+    };
     polygons.append(groundControls);
     pane.remove();
     document.querySelector('[data-tab="field"]')?.remove();
@@ -75762,21 +76666,48 @@ void main() {
     properties.setAttribute("role", "dialog");
     properties.setAttribute("aria-label", "\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u0432\u044B\u0431\u0440\u0430\u043D\u043D\u043E\u0433\u043E \u043F\u0440\u0435\u0434\u043C\u0435\u0442\u0430");
     properties.hidden = true;
-    properties.innerHTML = `<div class="inspector-head"><strong id="fieldSelection">\u041D\u0438\u0447\u0435\u0433\u043E \u043D\u0435 \u0432\u044B\u0431\u0440\u0430\u043D\u043E</strong><button id="closeInspector" title="\u0417\u0430\u043A\u0440\u044B\u0442\u044C \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438" aria-label="\u0417\u0430\u043A\u0440\u044B\u0442\u044C \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438">\xD7</button></div><section id="shapeProperties"><div class="form"><label>\u041B\u0438\u043D\u0438\u044F, \u043C\u043C<input id="lineWidth" type="number" min="1" max="1000" value="20"></label><label>\u0426\u0432\u0435\u0442<input id="inkColor" type="color" value="#111111"></label><label><input id="fillShape" type="checkbox"> \u0417\u0430\u043B\u0438\u0432\u043A\u0430</label></div><button id="applyShape">\u041F\u0440\u0438\u043C\u0435\u043D\u0438\u0442\u044C \u043A \u0444\u0438\u0433\u0443\u0440\u0435</button></section><section id="objectPosition"><div class="form"><label>X, \u0441\u043C<input id="objectX" type="number" step="0.5"></label><label>Z, \u0441\u043C<input id="objectZ" type="number" step="0.5"></label><label>\u041F\u043E\u0432\u043E\u0440\u043E\u0442, \xB0<input id="objectAngle" type="number" min="-180" max="180" step="1"></label><label>\u0426\u0435\u043D\u0442\u0440 \u043F\u043E \u0432\u044B\u0441\u043E\u0442\u0435, \u0441\u043C<input id="objectY" type="number" step="0.1"></label></div></section><section id="objectProperties"><div class="form"><label>\u0426\u0432\u0435\u0442 \u043F\u0440\u0435\u0434\u043C\u0435\u0442\u0430<input id="objectColor" type="color" value="#eeeeee"></label><label>\u0414\u0438\u0430\u043C\u0435\u0442\u0440 / \u0441\u0442\u043E\u0440\u043E\u043D\u0430, \u0441\u043C<input id="objectSize" type="number" min="1" max="100" value="6.6"></label><label id="canHeightLabel">\u0412\u044B\u0441\u043E\u0442\u0430, \u0441\u043C<input id="canHeight" type="number" min="0.1" max="100" value="12"></label><label>\u041C\u0430\u0441\u0441\u0430, \u0433<input id="objectMass" type="number" min="0" max="100000" value="40"></label><label id="ballTypeLabel">\u041C\u044F\u0447<select id="ballType"></select></label><label id="ballBounceLabel">\u041E\u0442\u0441\u043A\u043E\u043A<input id="ballBounce" type="number" min="0" max="1" step="0.05" value="0.5"></label></div><button id="applyObject">\u041F\u0440\u0438\u043C\u0435\u043D\u0438\u0442\u044C \u043A \u043F\u0440\u0435\u0434\u043C\u0435\u0442\u0443</button></section><section id="motionProperties" hidden><h2>\u0414\u0432\u0438\u0436\u0435\u043D\u0438\u0435 \u043C\u0435\u0436\u0434\u0443 \u0442\u043E\u0447\u043A\u0430\u043C\u0438</h2><div class="form"><label>\u0421\u043A\u043E\u0440\u043E\u0441\u0442\u044C, \u043C\u043C/\u0441<input id="motionSpeed" type="number" min="1" max="1000" step="5"></label><span></span><label>\u041D\u0430\u0447\u0430\u043B\u043E X, \u0441\u043C<input id="motionAX" type="number" step="0.5"></label><label>\u041D\u0430\u0447\u0430\u043B\u043E Z, \u0441\u043C<input id="motionAZ" type="number" step="0.5"></label><label>\u041A\u043E\u043D\u0435\u0446 X, \u0441\u043C<input id="motionBX" type="number" step="0.5"></label><label>\u041A\u043E\u043D\u0435\u0446 Z, \u0441\u043C<input id="motionBZ" type="number" step="0.5"></label></div><button id="applyMotion">\u041F\u0440\u0438\u043C\u0435\u043D\u0438\u0442\u044C \u0434\u0432\u0438\u0436\u0435\u043D\u0438\u0435</button></section><section id="wallProperties" hidden><div class="form"><label>\u0414\u043B\u0438\u043D\u0430, \u0441\u043C<input id="wallLength" type="number" min="1" max="4000" step="1" value="100"></label><label>\u0422\u043E\u043B\u0449\u0438\u043D\u0430, \u0441\u043C<input id="wallThickness" type="number" min="0.1" max="100" step="0.1" value="2"></label><label>\u0412\u044B\u0441\u043E\u0442\u0430, \u0441\u043C<input id="wallHeight" type="number" min="0.1" max="300" step="1" value="10"></label><label>\u0423\u0433\u043E\u043B, \xB0<input id="wallAngle" type="number" min="-180" max="180" step="1" value="0"></label><label>\u0426\u0432\u0435\u0442 \u0441\u0442\u0435\u043D\u044B<input id="wallColor" type="color" value="#ce6b22"></label></div><button id="applyWall">\u041F\u0440\u0438\u043C\u0435\u043D\u0438\u0442\u044C \u043A \u0441\u0442\u0435\u043D\u0435</button></section><section id="solidProperties" hidden><div class="form"><label>\u0414\u043B\u0438\u043D\u0430, \u0441\u043C<input id="solidLength" type="number" min="0.1" max="4000" step="0.1"></label><label>\u0428\u0438\u0440\u0438\u043D\u0430, \u0441\u043C<input id="solidWidth" type="number" min="0.1" max="4000" step="0.1"></label><label>\u0412\u044B\u0441\u043E\u0442\u0430, \u0441\u043C<input id="solidHeight" type="number" min="0.01" max="300" step="0.1"></label><label>\u0426\u0432\u0435\u0442<input id="solidColor" type="color"></label><label>\u041C\u0430\u0441\u0441\u0430, \u0433<input id="solidMass" type="number" min="0" max="100000" step="1" value="0"></label></div><button id="applySolid">\u041F\u0440\u0438\u043C\u0435\u043D\u0438\u0442\u044C \u043A \u043F\u0440\u0435\u0434\u043C\u0435\u0442\u0443</button></section><section id="robotProperties" hidden><div class="form"><label>X, \u0441\u043C<input id="robotX" type="number" step="0.5"></label><label>Z, \u0441\u043C<input id="robotZ" type="number" step="0.5"></label><label>\u041D\u0430\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u0438\u0435, \xB0<input id="robotHeading" type="number" min="-180" max="180" step="1"></label></div><button id="applyRobotPose">\u041F\u0440\u0438\u043C\u0435\u043D\u0438\u0442\u044C \u043F\u043E\u043B\u043E\u0436\u0435\u043D\u0438\u0435</button><button id="openRobotSettings">\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u0440\u043E\u0431\u043E\u0442\u0430</button><details><summary>\u0421\u043C\u0435\u0449\u0435\u043D\u0438\u0435 \u043E\u0442\u043D\u043E\u0441\u0438\u0442\u0435\u043B\u044C\u043D\u043E \u0441\u0442\u0430\u0440\u0442\u0430</summary><div class="form"><label>\u0421\u043C\u0435\u0449\u0435\u043D\u0438\u0435, \u0441\u043C<input id="startOffset" type="number" value="0" min="-100" max="100" step="0.5"></label><label>\u0423\u0433\u043E\u043B, \xB0<input id="startAngle" type="number" value="0" min="-180" max="180" step="5"></label></div><button id="applyField">\u0412\u0435\u0440\u043D\u0443\u0442\u044C \u0440\u043E\u0431\u043E\u0442\u0430 \u043D\u0430 \u0441\u0442\u0430\u0440\u0442</button></details><p class="muted">\u0422\u044F\u043D\u0438 \u0441\u0442\u0440\u0435\u043B\u043A\u0443 \u043D\u0430 \u043F\u043E\u043B\u0443, \u0447\u0442\u043E\u0431\u044B \u043F\u043E\u0432\u0435\u0440\u043D\u0443\u0442\u044C \u0440\u043E\u0431\u043E\u0442\u0430.</p></section>`;
+    properties.innerHTML = `<div class="inspector-head"><strong id="fieldSelection">\u041D\u0438\u0447\u0435\u0433\u043E \u043D\u0435 \u0432\u044B\u0431\u0440\u0430\u043D\u043E</strong><button id="closeInspector" title="\u0417\u0430\u043A\u0440\u044B\u0442\u044C \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438" aria-label="\u0417\u0430\u043A\u0440\u044B\u0442\u044C \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438">\xD7</button></div><section id="shapeProperties"><div class="form"><label>\u041B\u0438\u043D\u0438\u044F, \u043C\u043C<input id="lineWidth" type="number" min="1" max="1000" value="20"></label><label>\u0426\u0432\u0435\u0442<input id="inkColor" type="color" value="#111111"></label><label><input id="fillShape" type="checkbox"> \u0417\u0430\u043B\u0438\u0432\u043A\u0430</label></div><button id="applyShape">\u041F\u0440\u0438\u043C\u0435\u043D\u0438\u0442\u044C \u043A \u0444\u0438\u0433\u0443\u0440\u0435</button></section><section id="objectPosition"><div class="form"><label>X, \u0441\u043C<input id="objectX" type="number" step="0.5"></label><label>Z, \u0441\u043C<input id="objectZ" type="number" step="0.5"></label><label>\u041F\u043E\u0432\u043E\u0440\u043E\u0442, \xB0<input id="objectAngle" type="number" min="-180" max="180" step="1"></label><label>\u0426\u0435\u043D\u0442\u0440 \u043F\u043E \u0432\u044B\u0441\u043E\u0442\u0435, \u0441\u043C<input id="objectY" type="number" step="0.1"></label></div></section><section id="objectProperties"><div class="form"><label>\u0426\u0432\u0435\u0442 \u043F\u0440\u0435\u0434\u043C\u0435\u0442\u0430<input id="objectColor" type="color" value="#eeeeee"></label><label>\u0414\u0438\u0430\u043C\u0435\u0442\u0440 / \u0441\u0442\u043E\u0440\u043E\u043D\u0430, \u0441\u043C<input id="objectSize" type="number" min="1" max="100" value="6.6"></label><label id="canHeightLabel">\u0412\u044B\u0441\u043E\u0442\u0430, \u0441\u043C<input id="canHeight" type="number" min="0.1" max="100" value="12"></label><label>\u041C\u0430\u0441\u0441\u0430, \u0433<input id="objectMass" type="number" min="0" max="100000" value="40"></label><label id="ballTypeLabel">\u041C\u044F\u0447<select id="ballType"></select></label><label id="ballBounceLabel">\u041E\u0442\u0441\u043A\u043E\u043A<input id="ballBounce" type="number" min="0" max="1" step="0.05" value="0.5"></label></div><button id="applyObject">\u041F\u0440\u0438\u043C\u0435\u043D\u0438\u0442\u044C \u043A \u043F\u0440\u0435\u0434\u043C\u0435\u0442\u0443</button></section><section id="motionProperties" hidden><h2>\u0414\u0432\u0438\u0436\u0435\u043D\u0438\u0435 \u043C\u0435\u0436\u0434\u0443 \u0442\u043E\u0447\u043A\u0430\u043C\u0438</h2><div class="form"><label>\u0421\u043A\u043E\u0440\u043E\u0441\u0442\u044C, \u043C\u043C/\u0441<input id="motionSpeed" type="number" min="1" max="1000" step="5"></label><span></span><label>\u041D\u0430\u0447\u0430\u043B\u043E X, \u0441\u043C<input id="motionAX" type="number" step="0.5"></label><label>\u041D\u0430\u0447\u0430\u043B\u043E Z, \u0441\u043C<input id="motionAZ" type="number" step="0.5"></label><label>\u041A\u043E\u043D\u0435\u0446 X, \u0441\u043C<input id="motionBX" type="number" step="0.5"></label><label>\u041A\u043E\u043D\u0435\u0446 Z, \u0441\u043C<input id="motionBZ" type="number" step="0.5"></label></div><button id="applyMotion">\u041F\u0440\u0438\u043C\u0435\u043D\u0438\u0442\u044C \u0434\u0432\u0438\u0436\u0435\u043D\u0438\u0435</button></section><section id="wallProperties" hidden><div class="form"><label>\u0414\u043B\u0438\u043D\u0430, \u0441\u043C<input id="wallLength" type="number" min="1" max="4000" step="1" value="100"></label><label>\u0422\u043E\u043B\u0449\u0438\u043D\u0430, \u0441\u043C<input id="wallThickness" type="number" min="0.1" max="100" step="0.1" value="2"></label><label>\u0412\u044B\u0441\u043E\u0442\u0430, \u0441\u043C<input id="wallHeight" type="number" min="0.1" max="300" step="1" value="10"></label><label>\u0423\u0433\u043E\u043B, \xB0<input id="wallAngle" type="number" min="-180" max="180" step="1" value="0"></label><label>\u0426\u0432\u0435\u0442 \u0441\u0442\u0435\u043D\u044B<input id="wallColor" type="color" value="#ce6b22"></label></div><button id="applyWall">\u041F\u0440\u0438\u043C\u0435\u043D\u0438\u0442\u044C \u043A \u0441\u0442\u0435\u043D\u0435</button></section><section id="solidProperties" hidden><div class="form"><label>\u0414\u043B\u0438\u043D\u0430, \u0441\u043C<input id="solidLength" type="number" min="0.1" max="4000" step="0.1"></label><label>\u0428\u0438\u0440\u0438\u043D\u0430, \u0441\u043C<input id="solidWidth" type="number" min="0.1" max="4000" step="0.1"></label><label>\u0412\u044B\u0441\u043E\u0442\u0430, \u0441\u043C<input id="solidHeight" type="number" min="0.01" max="300" step="0.1"></label><label>\u0426\u0432\u0435\u0442<input id="solidColor" type="color"></label><label>\u041C\u0430\u0441\u0441\u0430, \u0433<input id="solidMass" type="number" min="0" max="100000" step="1" value="0"></label></div><button id="applySolid">\u041F\u0440\u0438\u043C\u0435\u043D\u0438\u0442\u044C \u043A \u043F\u0440\u0435\u0434\u043C\u0435\u0442\u0443</button></section><section id="robotProperties" hidden><div class="form"><label>X, \u0441\u043C<input id="robotX" type="number" step="0.5"></label><label>Z, \u0441\u043C<input id="robotZ" type="number" step="0.5"></label><label>\u041D\u0430\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u0438\u0435, \xB0<input id="robotHeading" type="number" min="-180" max="180" step="1"></label></div><button id="applyRobotPose">\u041F\u0440\u0438\u043C\u0435\u043D\u0438\u0442\u044C \u043F\u043E\u043B\u043E\u0436\u0435\u043D\u0438\u0435</button><button id="openRobotSettings">\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u0440\u043E\u0431\u043E\u0442\u0430</button><details><summary>\u0421\u043C\u0435\u0449\u0435\u043D\u0438\u0435 \u043E\u0442\u043D\u043E\u0441\u0438\u0442\u0435\u043B\u044C\u043D\u043E \u0441\u0442\u0430\u0440\u0442\u0430</summary><div class="form"><label>\u0421\u043C\u0435\u0449\u0435\u043D\u0438\u0435, \u0441\u043C<input id="startOffset" type="number" value="0" min="-100" max="100" step="0.5"></label><label>\u0423\u0433\u043E\u043B, \xB0<input id="startAngle" type="number" value="0" min="-180" max="180" step="5"></label></div><button id="applyField">\u0412\u0435\u0440\u043D\u0443\u0442\u044C \u0440\u043E\u0431\u043E\u0442\u0430 \u043D\u0430 \u0441\u0442\u0430\u0440\u0442</button></details><p id="robotPoseHint" class="muted"></p></section>`;
     $2("viewport").append(properties);
     const cameraProperties = document.createElement("section");
     cameraProperties.id = "cameraCardProperties";
     cameraProperties.hidden = true;
     cameraProperties.innerHTML = `<div class="form">
       <label>Тип карточки<select id="cameraCardType"></select></label>
-      <label>Текст или ID<input id="cameraCardValue" type="text" maxlength="80" value="1"></label>
+      <label id="cameraCardValueLabel">Текст или ID<input id="cameraCardValue" type="text" maxlength="80" value="1"></label>
       <label>Сторона, см<input id="cameraCardWidth" type="number" min="1" max="60" step="0.5" value="11"></label>
       <label><input id="cameraCardFlat" type="checkbox"> На полу</label>
-      </div><button id="applyCameraCard" type="button">Применить к карточке</button>`;
+      </div><div id="cameraSignPicker" role="group" aria-label="Дорожный знак" hidden></div>
+      <button id="applyCameraCard" type="button">Применить к карточке</button>`;
     properties.append(cameraProperties);
     for (const [type, title] of Object.entries(roboMostVision.CAMERA_CARD_TYPES)) {
       $2("cameraCardType").append(new Option(title, type));
     }
+    const signPicker = $2("cameraSignPicker");
+    let signValue = "1";
+    function syncCameraCardType() {
+      const sign = $2("cameraCardType").value === "sign";
+      signPicker.hidden = !sign;
+      $2("cameraCardValueLabel").hidden = sign;
+      for (const button of signPicker.children)
+        button.setAttribute("aria-pressed", String(button.value === signValue));
+    }
+    for (const [value, name] of Object.entries(roboMostVision.ROAD_SIGN_NAMES)) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.value = value;
+      const icon = roboMostVision.roadSignPreview(value);
+      icon.setAttribute("aria-hidden", "true");
+      const label = document.createElement("span");
+      label.textContent = name;
+      button.append(icon, label);
+      button.onclick = () => {
+        signValue = value;
+        syncCameraCardType();
+      };
+      signPicker.append(button);
+    }
+    $2("cameraCardType").addEventListener("change", syncCameraCardType);
+    syncCameraCardType();
     $2("applyCameraCard").onclick = () => {
       if (busy() || working || !row()?.vision) return;
       const d = copy(getData());
@@ -75808,7 +76739,7 @@ void main() {
     const wallControls = ["wallLength", "wallThickness", "wallHeight", "wallAngle", "wallColor"], positionControls = ["objectX", "objectZ", "objectAngle", "objectY"], motionControls = ["motionSpeed", "motionAX", "motionAZ", "motionBX", "motionBZ"], solidControls = ["solidLength", "solidWidth", "solidHeight", "solidColor", "solidMass"], propertyControls = ["lineWidth", "inkColor", "fillShape", "objectColor", "objectSize", "canHeight", "objectMass", "ballType", "ballBounce", ...wallControls, ...positionControls, ...solidControls, ...motionControls];
     const solidKind = (r) => ["rock", "hill", "ramp", "platform"].includes(r?.kind);
     function propertyVisibility() {
-      const r = row(), cameraCard = tool === "vision" || !!r?.vision, editingWall = r?.kind === "wall" && !r.vision, wall = tool === "wall" || editingWall, object2 = selected?.type === "object", robot = selected?.type === "start", solid = object2 && solidKind(r), ink = selected?.type === "shape" || ["pen", "line", "curve", "rectangle", "ellipse", "polygon"].includes(tool), ordinary = object2 && !wall && !solid && !cameraCard || ["ball", "can", "cube"].includes(tool);
+      const r = row(), cameraCard = tool === "vision" || !!r?.vision, editingWall = r?.kind === "wall" && !r.vision, wall = tool === "wall" || editingWall, object2 = selected?.type === "object", robot = isPositionSelection(), solid = object2 && solidKind(r), ink = selected?.type === "shape" || ["pen", "line", "curve", "rectangle", "ellipse", "polygon"].includes(tool), ordinary = object2 && !wall && !solid && !cameraCard || ["ball", "can", "cube"].includes(tool);
       $2("motionProperties").hidden = !r?.motion;
       cameraProperties.hidden = !cameraCard;
       $2("applyCameraCard").hidden = !r?.vision;
@@ -75819,6 +76750,9 @@ void main() {
       $2("objectProperties").hidden = !ordinary;
       $2("solidProperties").hidden = !solid;
       $2("robotProperties").hidden = !robot;
+      $2("robotPoseHint").textContent = selected?.type === "start"
+        ? "Перетащи крестик для перемещения старта или его стрелку для поворота."
+        : "Перетащи робота или потяни дугу, чтобы повернуть его. При запуске он вернётся на крестик.";
       $2("canHeightLabel").hidden = (r?.kind || tool) !== "can";
       $2("ballTypeLabel").hidden = (r?.kind || tool) !== "ball";
       $2("ballBounceLabel").hidden = (r?.kind || tool) !== "ball";
@@ -75829,6 +76763,13 @@ void main() {
       for (const id of ["wallLength", "wallAngle"]) $2(id).disabled = busy() || working || !editingWall;
       properties.hidden = inspectorDismissed || !(wall || ordinary || solid || ink || robot || cameraCard);
     }
+    function isPositionSelection() {
+      return selected?.type === "start" || selected?.type === "robot";
+    }
+    function startMarker() {
+      return getStartMarkers().find((marker) => marker.robotId === selected?.robotId)
+        || getStartMarkers()[getRobotIndex()];
+    }
     function robotPose() {
       const w = getWorld(), p = w?.chassis?.position;
       if (p) {
@@ -75838,18 +76779,23 @@ void main() {
       const d = getData();
       return (d.starts?.[getRobotIndex()] || d.start).slice();
     }
-    function storeRobotPose(d, pose) {
+    function storeStartPose(d, pose) {
       const index = getRobotIndex();
       d.starts ??= [d.start.slice()];
-      d.starts[index] = pose.slice();
       d.manualStarts ??= [];
+      for (let i = 0; i < index; i++) {
+        if (d.starts[i]) continue;
+        d.starts[i] = (getStartMarkers()[i]?.pose || d.start).slice();
+        d.manualStarts[i] = i > 0;
+      }
+      d.starts[index] = pose.slice();
       d.manualStarts[index] = true;
       if (index === 0) d.start = pose.slice();
     }
     function selectionValues() {
       inspectorDismissed = false;
-      if (selected?.type === "start") {
-        const p = robotPose();
+      if (isPositionSelection()) {
+        const p = selected.type === "start" ? startMarker()?.pose || getData().start : robotPose();
         $2("robotX").value = +(p[0] * 100).toFixed(3);
         $2("robotZ").value = +(p[1] * 100).toFixed(3);
         $2("robotHeading").value = +(p[2] * 180 / Math.PI).toFixed(3);
@@ -75874,7 +76820,9 @@ void main() {
       }
       if (r.vision) {
         $2("cameraCardType").value = r.vision.type;
-        $2("cameraCardValue").value = r.vision.value;
+        if (r.vision.type === "sign") signValue = String(Number(r.vision.value));
+        else $2("cameraCardValue").value = r.vision.value;
+        syncCameraCardType();
         $2("cameraCardWidth").value = r.size[0] * 100;
         $2("cameraCardFlat").checked = r.vision.flat;
       } else if (selected.type === "object" && r.kind === "wall") {
@@ -75962,6 +76910,7 @@ void main() {
       const b2 = document.createElement("button");
       b2.textContent = label;
       b2.dataset.tool = id;
+      if (id === "start") b2.title = "Переместить крестик старта или задать новое место для выбранного робота";
       b2.onclick = () => selectTool(id);
       $2("fieldTools").append(b2);
     }
@@ -75992,12 +76941,32 @@ void main() {
       const [length, , thickness] = r.size, c2 = Math.cos(r.heading || 0), s = Math.sin(r.heading || 0);
       return [[-1, -1], [1, -1], [1, 1], [-1, 1], [-1, -1]].map(([x, z]) => [r.x + c2 * x * length / 2 + s * z * thickness / 2, r.z - s * x * length / 2 + c2 * z * thickness / 2]);
     }
+    function drawStartMarker(marker, pose = marker.pose) {
+      const [x, z, heading] = pose, { arrowLength, color } = marker;
+      const cos = Math.cos(heading), sin = Math.sin(heading), y = 0.005;
+      const vertex = (along, across) => [x + along * cos - across * sin, y, z + along * sin + across * cos];
+      const stroke = selected?.robotId === marker.robotId && selected.type === "start" ? 0.0035 : 0.0025;
+      const length = Math.min(0.023, arrowLength / 3), arm = Math.min(0.032, arrowLength / 2);
+      const vertices = [
+        ...vertex(-arm, -stroke), ...vertex(arrowLength - length, -stroke), ...vertex(arrowLength - length, stroke),
+        ...vertex(-arm, -stroke), ...vertex(arrowLength - length, stroke), ...vertex(-arm, stroke),
+        ...vertex(-stroke, -arm), ...vertex(stroke, -arm), ...vertex(stroke, arm),
+        ...vertex(-stroke, -arm), ...vertex(stroke, arm), ...vertex(-stroke, arm),
+        ...vertex(arrowLength, 0), ...vertex(arrowLength - length, -length * 0.55), ...vertex(arrowLength - length, length * 0.55)
+      ];
+      const geometry = new BufferGeometry();
+      geometry.setAttribute("position", new Float32BufferAttribute(vertices, 3));
+      const mark = new Mesh(geometry, new MeshBasicMaterial({ color, depthWrite: false, side: DoubleSide }));
+      mark.renderOrder = 21;
+      overlay.add(mark);
+    }
     function drawOverlay() {
       disposeOverlay();
-      const d = getData(), s = d.starts?.[getRobotIndex()] || d.start;
-      polyline([[s[0], s[1]], [s[0] + Math.cos(s[2]) * 0.18, s[1] + Math.sin(s[2]) * 0.18]], 1416569);
-      dot([s[0], s[1]], 1416569);
-      if (selected?.type === "start") drawYawArrow();
+      for (const marker of getStartMarkers()) {
+        const preview = selected?.type === "start" && marker.robotId === selected.robotId ? drag?.previewPose : null;
+        drawStartMarker(marker, preview || marker.pose);
+      }
+      if (selected?.type === "robot") drawYawArrow();
       const r = row();
       if (selected?.type === "shape" && r) {
         polyline(r.points);
@@ -76022,18 +76991,19 @@ void main() {
           overlay.add(preview2);
         }
       }
-      $2("fieldSelection").textContent = selected ? selected.type === "start" ? "\u0421\u0442\u0430\u0440\u0442 \u0440\u043E\u0431\u043E\u0442\u0430" : selected.type === "object" ? r?.kind === "wall" ? "\u0412\u044B\u0431\u0440\u0430\u043D\u0430 \u0441\u0442\u0435\u043D\u0430" : "\u0412\u044B\u0431\u0440\u0430\u043D \u043F\u0440\u0435\u0434\u043C\u0435\u0442: " + (r?.kind || "") : "\u0412\u044B\u0431\u0440\u0430\u043D\u0430 \u0444\u0438\u0433\u0443\u0440\u0430" : "\u041D\u0438\u0447\u0435\u0433\u043E \u043D\u0435 \u0432\u044B\u0431\u0440\u0430\u043D\u043E";
+      invalidate();
+      $2("fieldSelection").textContent = selected ? selected.type === "robot" ? "Положение робота" : selected.type === "start" ? "\u0421\u0442\u0430\u0440\u0442 \u0440\u043E\u0431\u043E\u0442\u0430" : selected.type === "object" ? r?.kind === "wall" ? "\u0412\u044B\u0431\u0440\u0430\u043D\u0430 \u0441\u0442\u0435\u043D\u0430" : "\u0412\u044B\u0431\u0440\u0430\u043D \u043F\u0440\u0435\u0434\u043C\u0435\u0442: " + (r?.kind || "") : "\u0412\u044B\u0431\u0440\u0430\u043D\u0430 \u0444\u0438\u0433\u0443\u0440\u0430" : "\u041D\u0438\u0447\u0435\u0433\u043E \u043D\u0435 \u0432\u044B\u0431\u0440\u0430\u043D\u043E";
     }
-    async function commit(d, history2 = true) {
+    async function commit(d, history2 = true, startsOnly = false) {
       if (!enabled || busy() || working) return false;
       working = true;
       variantState();
       const old = copy(getData());
       try {
         d = validateField(d);
-        await change(d);
+        await change(d, startsOnly);
         if (history2) {
-          undo.push(old);
+          undo.push({ field: old, startsOnly });
           if (undo.length > 50) undo.shift();
           redo = [];
         }
@@ -76051,7 +77021,7 @@ void main() {
       const stack = back ? undo : redo;
       if (!stack.length || busy() || working) return;
       const target = stack.pop(), old = copy(getData());
-      if (await commit(target, false)) (back ? redo : undo).push(old);
+      if (await commit(target.field, false, target.startsOnly)) (back ? redo : undo).push({ field: old, startsOnly: target.startsOnly });
       else stack.push(target);
       sync();
       selectionValues();
@@ -76073,12 +77043,14 @@ void main() {
     }
     function sync() {
       const d = getData();
-      if (selected && selected.type !== "start" && !row()) selected = null;
+      if (selected && !isPositionSelection() && !row()) selected = null;
+      if (isPositionSelection() && selected.robotId !== getStartMarkers()[getRobotIndex()]?.robotId) selected = null;
       $2("fieldName").textContent = d.title + " \xB7 \u0444\u0438\u0433\u0443\u0440 " + d.shapes.length + " \xB7 \u043F\u0440\u0435\u0434\u043C\u0435\u0442\u043E\u0432 " + d.objects.length;
       syncPreset();
       variantState();
       $2("fieldW").value = d.bounds[2];
       $2("fieldH").value = d.bounds[3];
+      dirtInput.value = d.fieldDirt ?? 0;
       $2("undoField").disabled = !undo.length || busy();
       $2("redoField").disabled = !redo.length || busy();
       propertyVisibility();
@@ -76088,20 +77060,35 @@ void main() {
       const x = b2[0] - a2[0], z = b2[1] - a2[1], t = Math.max(0, Math.min(1, ((p[0] - a2[0]) * x + (p[1] - a2[1]) * z) / (x * x + z * z || 1)));
       return distance(p, [a2[0] + x * t, a2[1] + z * t]);
     };
+    function hitStartMarker(p, arrowOnly = false) {
+      const markers = getStartMarkers();
+      for (const { pose: [x, z, heading], arrowLength, robotId } of markers) {
+        const tip = [x + Math.cos(heading) * (arrowLength - 0.007), z + Math.sin(heading) * (arrowLength - 0.007)];
+        if (distance(p, tip) < 0.024) return { type: "start", robotId, rotate: true };
+      }
+      if (!arrowOnly) {
+        const cross = markers.find((marker) => distance(p, marker.pose) < 0.038);
+        if (cross) return { type: "start", robotId: cross.robotId };
+      }
+      return null;
+    }
     function hit(p, e) {
+      const startArrow = hitStartMarker(p, true);
+      if (startArrow) return startArrow;
       if (e) {
         scene2.updateMatrixWorld(true);
         for (const found of ray.intersectObjects(scene2.children, true)) {
           for (let o = found.object; o; o = o.parent) {
             if (o.userData.fieldId) return { type: "object", id: o.userData.fieldId };
-            if (o.userData.editorRobot) return { type: "start", robotId: o.userData.robotId };
+            if (o.userData.editorRobot) return { type: "robot", robotId: o.userData.robotId };
           }
         }
       }
-      if (selected?.type === "start") {
-        const pose = robotPose();
-        if (Math.abs(distance(p, pose) - yawRadius()) < 0.035) return { type: "start", rotate: true };
+      if (selected?.type === "robot" && Math.abs(distance(p, robotPose()) - yawRadius()) < 0.035) {
+        return { ...selected, rotate: true };
       }
+      const cross = hitStartMarker(p);
+      if (cross) return cross;
       const d = getData(), w = getWorld();
       for (let i = d.objects.length - 1; i >= 0; i--) {
         const o = d.objects[i], position = w?.obstacles[i]?.position || { x: o.x, z: o.z }, r = o.radius || Math.max(...o.size || [0.07]) / 2;
@@ -76115,7 +77102,7 @@ void main() {
         if (body && p[0] >= body.aabb.lowerBound.x - 0.015 && p[0] <= body.aabb.upperBound.x + 0.015 && p[1] >= body.aabb.lowerBound.z - 0.015 && p[1] <= body.aabb.upperBound.z + 0.015 || distance(p, [position.x, position.z]) < r + 0.025) return { type: "object", id: o.id };
       }
       const robot = w?.chassis?.position;
-      if (distance(p, robot ? [robot.x, robot.z] : d.start) < 0.1) return { type: "start" };
+      if (robot && distance(p, [robot.x, robot.z]) < 0.1) return { type: "robot", robotId: w.robotId };
       for (let i = d.shapes.length - 1; i >= 0; i--) {
         const s = d.shapes[i];
         for (const q of s.points) if (distance(p, q) < 0.025) return { type: "shape", id: s.id, handle: s.points.indexOf(q) };
@@ -76128,10 +77115,11 @@ void main() {
       return null;
     }
     function cameraCardSpec(id, x, z, heading) {
+      const type = $2("cameraCardType").value;
       return roboMostVision.cameraCard({
         id, x, z, heading,
-        type: $2("cameraCardType").value,
-        value: $2("cameraCardValue").value.trim(),
+        type,
+        value: type === "sign" ? signValue : $2("cameraCardValue").value.trim(),
         width: Number($2("cameraCardWidth").value) / 100,
         flat: $2("cameraCardFlat").checked
       });
@@ -76190,9 +77178,12 @@ void main() {
         drawOverlay();
         return;
       }
-      if (tool === "select") {
-        selected = hit(p, e);
-        if (selected?.robotId && onSelectRobot) await onSelectRobot(selected.robotId);
+      if (tool === "select" || tool === "start") {
+        const target = tool === "select" ? hit(p, e) : hitStartMarker(p);
+        if (target?.robotId && target.robotId !== getStartMarkers()[getRobotIndex()]?.robotId) {
+          await onSelectRobot?.(target.robotId);
+        }
+        selected = target;
         selectionValues();
         propertyVisibility();
       }
@@ -76204,7 +77195,7 @@ void main() {
           before.objects[i].z = pos.z;
         }
       }
-      const pose = selected?.type === "start" ? robotPose() : null;
+      const pose = selected?.type === "start" ? startMarker()?.pose : selected?.type === "robot" ? robotPose() : null;
       drag = { from: p, to: p, points: [p], before, screen: [e.clientX, e.clientY], moved: false, robotPose: pose, rotate: selected?.rotate === true };
       drawOverlay();
     }, true);
@@ -76215,7 +77206,7 @@ void main() {
       e.stopImmediatePropagation();
       drag.to = p;
       drag.moved = drag.moved || Math.hypot(e.clientX - drag.screen[0], e.clientY - drag.screen[1]) > 4;
-      if (tool === "select" && drag.moved) {
+      if ((tool === "select" || tool === "start") && drag.moved) {
         const dx = p[0] - drag.from[0], dz = p[1] - drag.from[1], w = getWorld();
         if (selected?.type === "object") {
           const i = drag.before.objects.findIndex((o2) => o2.id === selected.id), b2 = w.obstacles[i], o = drag.before.objects[i];
@@ -76224,13 +77215,15 @@ void main() {
           b2.velocity.setZero();
           b2.angularVelocity.setZero();
           b2.aabbNeedsUpdate = true;
-        } else if (selected?.type === "start") {
+        } else if (drag.robotPose && isPositionSelection()) {
           let pose;
           if (drag.rotate) {
             const c2 = drag.robotPose, initial = Math.atan2(drag.from[1] - c2[1], drag.from[0] - c2[0]), now = Math.atan2(p[1] - c2[1], p[0] - c2[0]);
-            pose = [c2[0], c2[1], c2[2] + now - initial];
+            const step = e.shiftKey ? Math.PI / 2 : e.ctrlKey ? Math.PI / 4 : 0;
+            const angle = c2[2] + now - initial, snapped = step ? Math.round(angle / step) * step : angle;
+            pose = [c2[0], c2[1], Math.atan2(Math.sin(snapped), Math.cos(snapped))];
           } else pose = [drag.robotPose[0] + dx, drag.robotPose[1] + dz, drag.robotPose[2]];
-          w?.setStart?.(...pose);
+          if (selected.type === "robot") w?.setStart?.(...pose);
           drag.previewPose = pose;
         }
       }
@@ -76243,7 +77236,7 @@ void main() {
       const a2 = drag;
       drag = null;
       if (tool === "select" && !a2.moved) {
-        if (!a2.rotate && selected?.type !== "object" && await pickDevice2?.(e)) {
+        if (!a2.rotate && selected?.type !== "object" && selected?.type !== "start" && await pickDevice2?.(e)) {
           selected = null;
           properties.hidden = true;
         }
@@ -76255,6 +77248,25 @@ void main() {
         return;
       }
       const d = a2.before, p = point2(e) || a2.to, delta = [p[0] - a2.from[0], p[1] - a2.from[1]];
+      if (selected?.type === "robot" && tool === "select") {
+        selectionValues();
+        drawOverlay();
+        return;
+      }
+      if ((tool === "select" || tool === "start") && selected?.type === "start") {
+        if (a2.previewPose) {
+          storeStartPose(d, a2.previewPose);
+          if (await commit(d, true, true)) selectionValues();
+        } else drawOverlay();
+        return;
+      }
+      if (tool === "start") {
+        const marker = getStartMarkers()[getRobotIndex()];
+        storeStartPose(d, [...a2.from, a2.moved ? Math.atan2(delta[1], delta[0]) : marker?.pose[2] ?? d.start[2]]);
+        if (marker) selected = { type: "start", robotId: marker.robotId };
+        if (await commit(d, true, true)) selectionValues();
+        return;
+      }
       if (tool === "wall" && distance(a2.from, p) <= 0.01) {
         drawOverlay();
         return;
@@ -76264,19 +77276,22 @@ void main() {
           const o = d.objects.find((r) => r.id === selected.id);
           o.x += delta[0];
           o.z += delta[1];
+          if (d.presetId === "relay" && o.appearance === "relay-baton") {
+            const starts = d.guides.filter((s) => s.marker === "relay-baton-start").map(({ points: [a, b] }) =>
+              [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]);
+            starts.sort((a, b) => distance(a, [o.x, o.z]) - distance(b, [o.x, o.z]));
+            if (starts.length) [o.x, o.z] = starts[0];
+          }
           if (o.motion) {
             o.motion.originX += delta[0];
             o.motion.originZ = (o.motion.originZ ?? o.motion.originY ?? 0) + delta[1];
           }
-        } else if (selected.type === "start") {
-          storeRobotPose(d, a2.previewPose || [a2.robotPose[0] + delta[0], a2.robotPose[1] + delta[1], a2.robotPose[2]]);
         } else {
           const s = d.shapes.find((r) => r.id === selected.id);
           if (selected.handle != null) s.points[selected.handle] = p;
           else s.points = s.points.map((q) => [q[0] + delta[0], q[1] + delta[1]]);
         }
-      } else if (tool === "start") storeRobotPose(d, [...a2.from, Math.atan2(delta[1], delta[0])]);
-      else if (tool === "wall" && distance(a2.from, p) > 0.01) {
+      } else if (tool === "wall" && distance(a2.from, p) > 0.01) {
         const wall = wallSpec(a2.from, p);
         d.objects.push(wall);
         selected = { type: "object", id: wall.id };
@@ -76290,12 +77305,16 @@ void main() {
       }
       if (await commit(d)) selectionValues();
     }, true);
-    canvas2.addEventListener("pointercancel", () => {
-      if (drag?.moved) void change(drag.before);
+    function cancelDrag() {
+      if (drag?.moved && tool === "select") {
+        if (selected?.type === "robot" && drag.robotPose) getWorld()?.setStart?.(...drag.robotPose);
+        else if (selected?.type === "object") void change(drag.before);
+      }
       drag = null;
       polygon = [];
       drawOverlay();
-    });
+    }
+    canvas2.addEventListener("pointercancel", cancelDrag);
     async function remove() {
       if (!selected || busy()) return;
       const d = copy(getData());
@@ -76310,9 +77329,7 @@ void main() {
       if (e.target.isContentEditable || e.target.closest?.('input,textarea,select,[contenteditable]:not([contenteditable="false"]),.camera-tools')) return;
       const fallback2 = !e.code || e.code === "Unidentified", key = e.key.toLowerCase(), undoKey = e.code === "KeyZ" || fallback2 && ["z", "\u044F"].includes(key), redoKey = e.code === "KeyY" || fallback2 && ["y", "\u043D"].includes(key);
       if (e.key === "Escape") {
-        if (drag?.moved) void change(drag.before);
-        drag = null;
-        polygon = [];
+        cancelDrag();
         selected = null;
         properties.hidden = true;
         drawOverlay();
@@ -76377,11 +77394,17 @@ void main() {
     }
     $2("ballType").onchange = setBallDefaults;
     $2("applyRobotPose").onclick = () => {
-      const d = copy(getData());
-      storeRobotPose(d, [Number($2("robotX").value) / 100, Number($2("robotZ").value) / 100, Number($2("robotHeading").value) * Math.PI / 180]);
-      $2("startOffset").value = 0;
-      $2("startAngle").value = 0;
-      void commit(d);
+      if (!isPositionSelection() || busy() || working) return;
+      const pose = [Number($2("robotX").value) / 100, Number($2("robotZ").value) / 100, Number($2("robotHeading").value) * Math.PI / 180];
+      if (!pose.every(Number.isFinite)) return;
+      if (selected.type === "robot") {
+        getWorld()?.setStart?.(...pose);
+        drawOverlay();
+      } else {
+        const d = copy(getData());
+        storeStartPose(d, pose);
+        void commit(d, true, true);
+      }
     };
     $2("applySolid").onclick = () => {
       if (selected?.type !== "object" || !solidKind(row())) return;
@@ -76591,6 +77614,11 @@ void main() {
           group.add(stripe);
         }
       }
+    } else if (spec.appearance === "relay-baton") {
+      const top = height / 2, bottom = -top, inset = radius * 0.88, inside = radius * 0.74;
+      const profile = [[inside, bottom], [radius, bottom], [radius, bottom + 0.02], [inset, bottom + 0.02],
+        [inset, top - 0.02], [radius, top - 0.02], [radius, top], [inside, top], [inside, bottom]];
+      group.add(new Mesh(new LatheGeometry(profile.map(([r, y]) => new Vector2(r, y)), 32), material));
     } else if (kind === "can") {
       group.add(new Mesh(new CylinderGeometry(radius, radius, height, 32), material));
       if (spec.role === "obstacle") {
@@ -77018,8 +78046,9 @@ void main() {
     parent?.append(e);
     return e;
   };
-  function workbench({ $: $2, vscode: vscode2, getWorld, busy, apply, profileChange, persist: persist2, getOptions, onMemoryEdit, onWheelDirtChange, onCleanWheels, onDeviceSelect, onOpenCamera, onArduinoPinsChange, onArduinoAction, studioMount, onImportRequest, onInsertStudio, onImportClose }) {
+  function workbench({ $: $2, vscode: vscode2, getWorld, busy, apply, profileChange, persist: persist2, getOptions, onMemoryEdit, onWheelDirtChange, onCleanWheels, onDeviceSelect, onOpenCamera, onArduinoPinsChange, onArduinoAction, nativePortEditor, studioMount, onImportRequest, onInsertStudio, onImportClose }) {
     let configs = {}, memoryMode = "initial", profile = "robot1", controller = "E6", studio = null, mechanismGeometry = null, libraryId = null, modelScale2 = 1, loading2 = false, jointPorts = {}, selectedDevice = null, arduinoPinEditor, arduinoPins;
+    let portSetup = {};
     let library = [];
     const modelKeys = ["profile", "studio", "geometry", "ports", "reversed", "motorModels", "devices", "jointPorts", "totalMass", "mass", "rpm", "torque", "friction", "modelScale", "realistic", "realism", "mecanum", "wheelDirt"];
     const modelOptions = (o) => Object.fromEntries(modelKeys.filter((k) => o[k] !== void 0).map((k) => [k, structuredClone(o[k])]));
@@ -77312,7 +78341,7 @@ void main() {
       controllerScreen?.setController(controller);
       return controllerScreen;
     }
-    memory.innerHTML = '<h2>\u042F\u0447\u0435\u0439\u043A\u0438 1\u2013128</h2><div class="row"><button id="memoryInitial" class="selected">\u041D\u0430\u0447\u0430\u043B\u044C\u043D\u044B\u0435</button><button id="memoryCurrent">\u0422\u0435\u043A\u0443\u0449\u0438\u0435</button></div><div id="memoryGrid"></div><div class="row"><button id="memoryZero">\u041E\u0431\u043D\u0443\u043B\u0438\u0442\u044C</button><button id="memoryCopy">\u0422\u0435\u043A\u0443\u0449\u0438\u0435 \u2192 \u043D\u0430\u0447\u0430\u043B\u044C\u043D\u044B\u0435</button></div><div class="row"><button id="importMemory">\u0418\u043C\u043F\u043E\u0440\u0442\u2026</button><button id="exportMemory">\u042D\u043A\u0441\u043F\u043E\u0440\u0442\u2026</button></div>';
+    memory.innerHTML = '<h2>\u042F\u0447\u0435\u0439\u043A\u0438 1\u2013156</h2><div class="row"><button id="memoryInitial" class="selected">\u041D\u0430\u0447\u0430\u043B\u044C\u043D\u044B\u0435</button><button id="memoryCurrent">\u0422\u0435\u043A\u0443\u0449\u0438\u0435</button></div><div id="memoryGrid"></div><div class="row"><button id="memoryZero">\u041E\u0431\u043D\u0443\u043B\u0438\u0442\u044C</button><button id="memoryCopy">\u0422\u0435\u043A\u0443\u0449\u0438\u0435 \u2192 \u043D\u0430\u0447\u0430\u043B\u044C\u043D\u044B\u0435</button></div><div class="row"><button id="importMemory">\u0418\u043C\u043F\u043E\u0440\u0442\u2026</button><button id="exportMemory">\u042D\u043A\u0441\u043F\u043E\u0440\u0442\u2026</button></div>';
     $2("cells").style.display = "none";
     const grid = $2("memoryGrid");
     function cells() {
@@ -77322,7 +78351,7 @@ void main() {
         return {};
       }
     }
-    for (let p = 1; p <= 128; p++) {
+    for (let p = 1; p <= ZM_MEMORY_CELL_COUNT; p++) {
       const label = el3("label", null, grid);
       el3("span", String(p), label);
       const input = el3("input", null, label);
@@ -77349,7 +78378,7 @@ void main() {
     }
     function showMemory() {
       const current = memoryMode === "current", data = current ? getWorld()?.cells || {} : cells();
-      for (let p = 1; p <= 128; p++) {
+      for (let p = 1; p <= ZM_MEMORY_CELL_COUNT; p++) {
         const input = $2("mem" + p);
         if (document.activeElement !== input) {
           const value = String(data[p] ?? 0);
@@ -77414,6 +78443,7 @@ void main() {
     }
     function showDevice(key) {
       selectedDevice = String(key);
+      if (/^IQ[12]$/.test(controller) && selectedDevice === "joint:right-jaw") selectedDevice = "joint:left-jaw";
       for (const row2 of devices.querySelectorAll("[data-device-key]")) row2.classList.toggle("selected", row2.dataset.deviceKey === selectedDevice);
       const row = [...devices.querySelectorAll("[data-device-key]")].find((row2) => row2.dataset.deviceKey === selectedDevice);
       if (row) {
@@ -77469,7 +78499,7 @@ void main() {
       }
       if (def.water) {
         for (const [key, device] of Object.entries(def.devices || {})) {
-          const { row, form } = card(key, "S" + key + " \xB7 " + device.title);
+          const { row, form } = card(key, (robotFamily(controller) === "ZMROBO" ? "P" : "S") + key + " \xB7 " + device.title);
           row.open = true;
           el3("p", device.kind === "gyro" ? "\u0423\u0433\u043E\u043B \u0438 \u0443\u0433\u043B\u043E\u0432\u0430\u044F \u0441\u043A\u043E\u0440\u043E\u0441\u0442\u044C" : "\u041F\u043E\u043B\u043E\u0436\u0435\u043D\u0438\u0435 \u0438 \u043D\u0430\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u0438\u0435 \u0437\u0430\u0434\u0430\u043D\u044B \u0441\u0431\u043E\u0440\u043A\u043E\u0439", form).className = "muted";
         }
@@ -77478,17 +78508,28 @@ void main() {
       const hint = el3("p", "\u041D\u0430\u0436\u043C\u0438 \u043D\u0430 \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u043E \u0440\u043E\u0431\u043E\u0442\u0430 \u0438\u043B\u0438 \u0432\u044B\u0431\u0435\u0440\u0438 \u0435\u0433\u043E \u0437\u0434\u0435\u0441\u044C. \u041F\u043E\u0440\u0442\u044B \u0437\u0430\u0434\u0430\u044E\u0442\u0441\u044F \u043F\u043E \u043F\u043E\u0434\u043A\u043B\u044E\u0447\u0435\u043D\u0438\u044E \u043F\u0440\u043E\u0432\u043E\u0434\u043E\u0432.");
       devices.prepend(hint);
       hint.className = "muted";
+      if (nativePortEditor && controller !== UNO) hint.textContent = "Подключения меняются в окне «Устройства и порты».";
+      const vex = /^IQ[12]$/.test(controller);
+      const displayMotorPort = (port) => port > 0 ? vex ? String(port) :
+        LEGO_CONTROLLERS.includes(controller) ? String.fromCharCode(64 + Number(port)) : "M" + port : "—";
       for (let i = 0; i < driveCount(); i++) {
         const partId = descriptor.driveMotorIds?.[i];
-        const motorModel = hardware_default.motors[$2(MODEL_IDS[i]).value];
-        const label = mecanum() ? ["\u041F\u0435\u0440\u0435\u0434\u043D\u0438\u0439 \u043B\u0435\u0432\u044B\u0439", "\u041F\u0435\u0440\u0435\u0434\u043D\u0438\u0439 \u043F\u0440\u0430\u0432\u044B\u0439", "\u0417\u0430\u0434\u043D\u0438\u0439 \u043B\u0435\u0432\u044B\u0439", "\u0417\u0430\u0434\u043D\u0438\u0439 \u043F\u0440\u0430\u0432\u044B\u0439"][i] : descriptor.kind === "car" ? ["\u0420\u0443\u043B\u0435\u0432\u043E\u0439", "\u041F\u0440\u0438\u0432\u043E\u0434\u043D\u043E\u0439"][i] : ["\u041B\u0435\u0432\u044B\u0439", "\u041F\u0440\u0430\u0432\u044B\u0439"][i], { form } = card("drive:" + i, label + " \xB7 " + (motorModel?.title || "\u041C\u043E\u0442\u043E\u0440"), partId);
+        const motorModel = vex ? null : hardware_default.motors[$2(MODEL_IDS[i]).value];
+        const label = mecanum() ? ["\u041F\u0435\u0440\u0435\u0434\u043D\u0438\u0439 \u043B\u0435\u0432\u044B\u0439", "\u041F\u0435\u0440\u0435\u0434\u043D\u0438\u0439 \u043F\u0440\u0430\u0432\u044B\u0439", "\u0417\u0430\u0434\u043D\u0438\u0439 \u043B\u0435\u0432\u044B\u0439", "\u0417\u0430\u0434\u043D\u0438\u0439 \u043F\u0440\u0430\u0432\u044B\u0439"][i] : descriptor.kind === "car" ? ["\u0420\u0443\u043B\u0435\u0432\u043E\u0439", "\u041F\u0440\u0438\u0432\u043E\u0434\u043D\u043E\u0439"][i] : ["\u041B\u0435\u0432\u044B\u0439", "\u041F\u0440\u0430\u0432\u044B\u0439"][i], { form } = card("drive:" + i, displayMotorPort($2(PORT_IDS[i]).value) + " · " + label + " · " +
+          (vex ? "Мотор VEX IQ" : motorModel?.title || "Мотор"), partId);
         const select = el3("select", null, el3("label", "\u041F\u043E\u0440\u0442 \u043C\u043E\u0442\u043E\u0440\u0430", form));
         select.setAttribute("aria-label", label + " \u043C\u043E\u0442\u043E\u0440: \u043F\u043E\u0440\u0442");
-        for (const option of $2(PORT_IDS[i]).options) el3("option", option.textContent, select).value = option.value;
+        const claimed = new Set(PORT_IDS.slice(0, driveCount()).filter((_, j) => j !== i).map(id => $2(id).value));
+        for (const option of $2(PORT_IDS[i]).options) {
+          const item = el3("option", option.textContent, select);
+          item.value = option.value;
+          const type = portSetup.nativeMotorTypes?.[String.fromCharCode(64 + Number(item.value))];
+          item.disabled = item.value !== "0" && (claimed.has(item.value) || type === "none");
+        }
         select.value = $2(PORT_IDS[i]).value;
+        select.parentElement.hidden = !!nativePortEditor;
         select.onchange = () => {
-          const previous = PORT_IDS.map((id) => $2(id).value), other = PORT_IDS.slice(0, driveCount()).findIndex((id, j) => j !== i && $2(id).value === select.value);
-          if (other >= 0) $2(PORT_IDS[other]).value = $2(PORT_IDS[i]).value;
+          const previous = PORT_IDS.map((id) => $2(id).value);
           $2(PORT_IDS[i]).value = select.value;
           try {
             if (descriptor.articulation) validateMechanics(boundMechanics(descriptor, { jointPorts }), { wheelPorts: PORT_IDS.slice(0, driveCount()).map((id) => +$2(id).value) });
@@ -77500,6 +78541,7 @@ void main() {
           buildDevices();
         };
         const reverse = el3("input", null, el3("label", "\u0420\u0435\u0432\u0435\u0440\u0441", form));
+        reverse.parentElement.hidden = !!nativePortEditor;
         reverse.type = "checkbox";
         reverse.checked = $2(REVERSE_IDS[i]).checked;
         reverse.onchange = () => {
@@ -77514,37 +78556,50 @@ void main() {
           el3("p", motorModel.rpm + " \u043E\u0431/\u043C\u0438\u043D" + (Number.isFinite(torque) ? " \xB7 " + torque + " \u041D\xB7\u043C" : ""), specifications).className = "muted";
         }
       }
-      for (const joint of descriptor.articulation?.joints || []) {
-        if (!joint.motor) continue;
-        const partId = joint.motor.partId ?? descriptor.actuatorMotors?.find((a2) => a2.jointId === joint.id)?.id, { form } = card("joint:" + joint.id, joint.motor.title || joint.id, partId), select = el3("select", null, el3("label", "\u041F\u043E\u0440\u0442 \u043C\u0435\u0445\u0430\u043D\u0438\u0437\u043C\u0430", form));
-        for (let p = 1; p <= (controller === "E7" ? 8 : 4); p++) el3("option", "M" + p, select).value = p;
-        select.value = jointPorts[joint.id] ?? joint.motor.port;
+      for (const mechanism of mechanismRows(descriptor, jointPorts, controller)) {
+        const { key, joint, ids, label, port } = mechanism;
+        const partId = joint.motor.partId ?? descriptor.actuatorMotors?.find(motor => motor.jointId === joint.id)?.id;
+        const { form } = card(key, displayMotorPort(port) + " · " + label, partId);
+        if (nativePortEditor && vex) {
+          el3("p", "Мотор VEX IQ", form).className = "muted";
+          continue;
+        }
+        const select = el3("select", null, el3("label", "Порт механизма", form));
+        const limit = hardware_default.controllers[controller]?.motorPorts || 4;
+        for (let p = 1; p <= limit; p++) el3("option", displayMotorPort(p), select).value = p;
+        select.value = port;
         select.onchange = () => {
-          const previous = jointPorts[joint.id];
-          jointPorts[joint.id] = +select.value;
+          const previous = jointPorts;
+          jointPorts = { ...jointPorts, ...Object.fromEntries(ids.map(id => [id, +select.value])) };
           try {
-            validateMechanics(boundMechanics(descriptor, { jointPorts }), { wheelPorts: PORT_IDS.slice(0, driveCount()).map((id) => +$2(id).value) });
-            commitBindings();
-          } catch (e) {
-            if (previous == null) delete jointPorts[joint.id];
-            else jointPorts[joint.id] = previous;
-            select.value = previous ?? joint.motor.port;
-            report(e);
+            validateMechanics(boundMechanics(descriptor, { jointPorts }), { wheelPorts: PORT_IDS.slice(0, driveCount()).map(id => +$2(id).value) });
+            if (!commitBindings()) jointPorts = previous;
+          } catch (error) {
+            jointPorts = previous;
+            report(error);
           }
+          buildDevices();
+          showDevice(key);
         };
       }
-      for (const [p, d] of Object.entries(configs)) {
-        const title = d.title || inventory.find((x) => x.id === d.id)?.title || names[d.kind], key = "sensor:" + p, { form } = card(key, (d.kind === "camera" ? "P" : "S") + p + " \xB7 " + title, d.id), label = el3("label", "\u041F\u043E\u0440\u0442 \u0434\u0430\u0442\u0447\u0438\u043A\u0430", form), select = el3("select", null, label);
+      const sensorRows = Object.entries(configs).sort(([, one], [, two]) =>
+        (one.z ?? 0) - (two.z ?? 0) || (one.x ?? 0) - (two.x ?? 0) || one.kind.localeCompare(two.kind));
+      for (const [p, d] of sensorRows) {
+        const prefix = vex ? "" : robotFamily(controller) === "ZMROBO" ? "P" : "S";
+        const title = d.title || (vex ? vexDeviceNames[d.vexDevice] : "") || inventory.find((x) => x.id === d.id)?.title || names[d.kind], key = "sensor:" + p, { form } = card(key, prefix + p + " \xB7 " + title, d.id), label = el3("label", "\u041F\u043E\u0440\u0442 \u0434\u0430\u0442\u0447\u0438\u043A\u0430", form), select = el3("select", null, label);
         select.setAttribute("aria-label", title + " · порт");
-        const camera = d.kind === "camera";
+        const camera = d.kind === "camera" && !vex;
+        label.hidden = !!nativePortEditor;
         if (camera) label.firstChild.textContent = "Последовательный порт";
         const portChoices = camera
           ? roboMostVision.cameraPorts(controller, d.cameraModel)
           : Array.from({ length: sensorPortLimit() }, (_, i) => i + 1);
         for (const q of portChoices) {
           const other = configs[q];
-          if (q !== +p && other?.kind === "camera" && !roboMostVision.cameraPorts(controller, other.cameraModel).includes(+p)) continue;
-          el3("option", (camera ? "P" : "S") + q, select).value = q;
+          if (q !== +p && !vex && other?.kind === "camera" && !roboMostVision.cameraPorts(controller, other.cameraModel).includes(+p)) continue;
+          if (vex && (PORT_IDS.some(id => +$2(id).value === q) ||
+              (descriptor.articulation?.joints || []).some(j => j.motor && (jointPorts[j.id] ?? j.motor.port) === q))) continue;
+          el3("option", prefix + q, select).value = q;
         }
         if (camera) {
           const open = el3("button", "Экран камеры", form);
@@ -77564,7 +78619,7 @@ void main() {
           buildDevices();
           showDevice(selectedDevice);
         };
-        el3("p", (names[d.kind] || d.kind) + " \xB7 \u043F\u043E\u043B\u043E\u0436\u0435\u043D\u0438\u0435 \u0438 \u043D\u0430\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u0438\u0435 \u0438\u0437 \u043C\u043E\u0434\u0435\u043B\u0438", form).className = "muted";
+        el3("p", (vex ? title : names[d.kind] || d.kind) + " \xB7 \u043F\u043E\u043B\u043E\u0436\u0435\u043D\u0438\u0435 \u0438 \u043D\u0430\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u0438\u0435 \u0438\u0437 \u043C\u043E\u0434\u0435\u043B\u0438", form).className = "muted";
         if (d.kind === "line") {
           const palette = ["\u0412\u044B\u043A\u043B\u044E\u0447\u0435\u043D", "\u041A\u0440\u0430\u0441\u043D\u044B\u0439", "\u0417\u0435\u043B\u0451\u043D\u044B\u0439", "\u0421\u0438\u043D\u0438\u0439", "\u0416\u0451\u043B\u0442\u044B\u0439", "\u041F\u0443\u0440\u043F\u0443\u0440\u043D\u044B\u0439", "\u0413\u043E\u043B\u0443\u0431\u043E\u0439", "\u0411\u0435\u043B\u044B\u0439"];
           d.lineColors ??= Array(7).fill(7);
@@ -77611,11 +78666,15 @@ void main() {
       }
       const n = hardware_default.controllers[controller]?.motorPorts || 4, defaults2 = mecanum() ? [3, 4, 1, 2] : [1, 3, 2, 4].filter((p) => p <= n), used = /* @__PURE__ */ new Set();
       PORT_IDS.forEach((id, i) => {
-        const sel = $2(id), given = Number(values[i]), value = Number.isInteger(given) && given >= 1 && given <= n && !used.has(given) ? given : defaults2[i] && !used.has(defaults2[i]) ? defaults2[i] : Array.from({ length: n }, (_, j) => j + 1).find((p) => !used.has(p));
+        const sel = $2(id), given = Number(values[i]);
+        const value = Number.isInteger(given) && given >= 0 && given <= n && !used.has(given) ? given
+          : defaults2[i] && !used.has(defaults2[i]) ? defaults2[i]
+          : Array.from({ length: n }, (_, j) => j + 1).find((p) => !used.has(p));
         sel.replaceChildren();
+        el3("option", "Не назначен", sel).value = 0;
         for (let p = 1; p <= n; p++) el3("option", LEGO_CONTROLLERS.includes(controller) || controller === "UNO" ? motorPortLabel(p) : String(p), sel).value = p;
         sel.value = value;
-        used.add(value);
+        if (value) used.add(value);
       });
     }
     $2("robotProfile").onchange = async () => {
@@ -77670,12 +78729,16 @@ void main() {
       if (descriptor.articulation) validateMechanics(descriptor, { wheelPorts: ports });
       const lights = Object.entries(configs).filter(([, d]) => d.kind === "light").sort((a2, b2) => a2[1].z - b2[1].z), mec = mecanum();
       const value = { ...base, ...geometry, ...lights.length >= 2 ? { sensorPorts: [+lights[0][0], +lights.at(-1)[0]] } : {}, profile, controller, modelScale: modelScale2, totalMass: +$2("mass").value, mass: def.mass ?? 1, rpm: +$2("rpm").value, torque: +$2("torque").value, jointPorts: structuredClone(jointPorts), ...libraryId ? { robotLibraryId: libraryId } : {}, ports, reversed: REVERSE_IDS.slice(0, driveCount()).map((id) => $2(id).checked), motorModels: def.motorModels || driveModelIds().map((id) => $2(id).value), ...mec ? { drive: "mecanum", track: +$2("mecanumTrack").value * 10, mecanum: { wheelbase: +$2("mecanumWheelbase").value, track: +$2("mecanumTrack").value, rollerAngles: ROLLER_IDS.map((id) => +$2(id).value) } } : {}, sonarPort: Number(Object.keys(configs).find((p) => configs[p].kind === "sonar")) || null, devices: structuredClone(configs), realistic: $2("realistic").checked, realism: +$2("realism").value, wheelDirt: dirtSettings() };
+      if (portSetup.nativePortSetup) {
+        Object.assign(value, portSetup);
+        value.motorModels = driveModelIds().map((id) => $2(id).value);
+      }
       if (descriptor.articulation && profile === "studio") value.studio = { ...studio, descriptor: { ...descriptor, ports: ports.slice() } };
       else if (descriptor.articulation && profile === "mechanism") value.geometry = { ...descriptor, ports: ports.slice() };
       return value;
     }
     function load(o = {}) {
-      o = revisedKlannOptions(o);
+      o = mountedSensorPairs(revisedKlannOptions(o));
       rememberCurrent();
       loading2 = true;
       try {
@@ -77689,7 +78752,12 @@ void main() {
         } else libraryId = null;
         controller = definition().controller || "E6";
         modelScale2 = Number.isFinite(o.modelScale) && o.modelScale >= 0.2 && o.modelScale <= 5 ? o.modelScale : 1;
-        const models = definition().motorModels || o.motorModels || ["be-3570", "be-3570"];
+        portSetup = o.nativePortSetup ? { nativePortSetup: true, nativeMotorTypes: o.nativeMotorTypes,
+          nativeMotorReverse: o.nativeMotorReverse } : {};
+        if (/^IQ[12]$/.test(controller)) {
+          for (const key of vexPortMetadata) if (Object.hasOwn(o,key)) portSetup[key] = o[key];
+        }
+        const models = (o.nativePortSetup ? o.motorModels : definition().motorModels || o.motorModels) || ["be-3570", "be-3570"];
         MODEL_IDS.forEach((id, i) => $2(id).value = hardware_default.motors[models[i]]?.drive ? models[i] : hardware_default.motors[models[0]]?.drive ? models[0] : "be-3570");
         const specs = driveModelIds().map((id) => hardware_default.motors[$2(id).value]);
         $2("rpm").value = definition().rpm ?? (specs.length ? specs.reduce((n, m) => n + m.rpm, 0) / specs.length : definition().rpm ?? 150);
@@ -77708,7 +78776,8 @@ void main() {
         $2("realism").value = o.realism ?? 75;
         $2("realismValue").textContent = $2("realism").value + "%";
         loadDirt(o.wheelDirt);
-        configs = assemblyDevices({ ...definition(), devices: defaults(definition()) }, controller === "UNO" ? void 0 : o.devices);
+        configs = o.nativePortSetup && controller !== UNO ? structuredClone(o.devices ?? {})
+          : assemblyDevices({ ...definition(), devices: defaults(definition()) }, controller === "UNO" ? void 0 : o.devices);
         configs = Object.fromEntries(Object.entries(configs).filter(([p]) => +p <= sensorPortLimit()));
         const mechanism = definition().articulation, ports = [...new Set((mechanism?.joints || []).map((j) => j.motor?.port).filter(Number.isInteger))];
         $2("mechanismSummary").textContent = mechanism ? "\u0424\u0438\u0437\u0438\u0447\u0435\u0441\u043A\u0438\u0435 \u043C\u0435\u0445\u0430\u043D\u0438\u0437\u043C\u044B: " + mechanism.bodies.length + " \u0442\u0435\u043B \xB7 " + mechanism.joints.length + " \u0441\u043E\u0435\u0434\u0438\u043D\u0435\u043D\u0438\u0439" + (ports.length && controller !== UNO ? " \xB7 " + ports.map((p) => "M" + p).join(", ") : "") : "";
@@ -77751,7 +78820,7 @@ void main() {
       motorReadouts.update((controller === UNO ? motors.filter((m) => definition().ports.includes(m.port)) : motors).map((m) => ({ key: "M" + m.port, label: motorPortLabel(m.port), value: m.power + "% \xB7 " + (m.hasEncoder === false ? "\u0431\u0435\u0437 \u044D\u043D\u043A\u043E\u0434\u0435\u0440\u0430" : m.encoder.toFixed(1) + "\xB0") })));
       if (memoryMode === "current") showMemory();
       const dirt = s.wheelDirt, levels = dirt?.levels || [], labels = levels.length === 4 ? ["\u041F\u0435\u0440\u0435\u0434\u043D\u0435\u0435 \u043B\u0435\u0432\u043E\u0435", "\u041F\u0435\u0440\u0435\u0434\u043D\u0435\u0435 \u043F\u0440\u0430\u0432\u043E\u0435", "\u0417\u0430\u0434\u043D\u0435\u0435 \u043B\u0435\u0432\u043E\u0435", "\u0417\u0430\u0434\u043D\u0435\u0435 \u043F\u0440\u0430\u0432\u043E\u0435"] : ["\u041B\u0435\u0432\u043E\u0435", "\u041F\u0440\u0430\u0432\u043E\u0435"];
-      $2("wheelDirtStatus").textContent = !levels.length ? "\u0423 \u0440\u043E\u0431\u043E\u0442\u0430 \u043D\u0435\u0442 \u043A\u043E\u043B\u0451\u0441." : dirt.active ? "\u0421\u0446\u0435\u043F\u043B\u0435\u043D\u0438\u0435 \u0441\u043D\u0438\u0436\u0430\u0435\u0442\u0441\u044F \u043F\u043E \u043C\u0435\u0440\u0435 \u0434\u0432\u0438\u0436\u0435\u043D\u0438\u044F." : dirt.enabled ? "\u0414\u043B\u044F \u043D\u0430\u043A\u043E\u043F\u043B\u0435\u043D\u0438\u044F \u043D\u0443\u0436\u043D\u0430 \u0432\u043A\u043B\u044E\u0447\u0451\u043D\u043D\u0430\u044F \u0440\u0435\u0430\u043B\u0438\u0441\u0442\u0438\u0447\u043D\u043E\u0441\u0442\u044C." : "\u041D\u0430\u043A\u043E\u043F\u043B\u0435\u043D\u0438\u0435 \u0437\u0430\u0433\u0440\u044F\u0437\u043D\u0435\u043D\u0438\u044F \u0432\u044B\u043A\u043B\u044E\u0447\u0435\u043D\u043E.";
+      $2("wheelDirtStatus").textContent = !levels.length ? "\u0423 \u0440\u043E\u0431\u043E\u0442\u0430 \u043D\u0435\u0442 \u043A\u043E\u043B\u0451\u0441." : dirt.active ? "\u0421\u0446\u0435\u043F\u043B\u0435\u043D\u0438\u0435 \u0441\u043D\u0438\u0436\u0430\u0435\u0442\u0441\u044F \u043F\u043E \u043C\u0435\u0440\u0435 \u0434\u0432\u0438\u0436\u0435\u043D\u0438\u044F." : dirt.fieldDirt ? "Колёса пачкаются на грязных участках полигона." : dirt.enabled ? "\u0414\u043B\u044F \u043D\u0430\u043A\u043E\u043F\u043B\u0435\u043D\u0438\u044F \u043D\u0443\u0436\u043D\u0430 \u0432\u043A\u043B\u044E\u0447\u0451\u043D\u043D\u0430\u044F \u0440\u0435\u0430\u043B\u0438\u0441\u0442\u0438\u0447\u043D\u043E\u0441\u0442\u044C." : "\u041D\u0430\u043A\u043E\u043F\u043B\u0435\u043D\u0438\u0435 \u0437\u0430\u0433\u0440\u044F\u0437\u043D\u0435\u043D\u0438\u044F \u0432\u044B\u043A\u043B\u044E\u0447\u0435\u043D\u043E.";
       dirtReadouts.update(levels.map((level, i) => ({ key: "wheel-" + i, label: labels[i] || "\u041A\u043E\u043B\u0435\u0441\u043E " + (i + 1), value: Math.round(Math.max(0, Math.min(1, level)) * 100) + "%" })));
     }
     function lock(on) {
@@ -78067,6 +79136,10 @@ void main() {
         const [a3, b3] = guide.points;
         ctx.drawImage(picture, Math.min(a3[0], b3[0]), Math.min(a3[1], b3[1]), Math.abs(b3[0] - a3[0]), Math.abs(b3[1] - a3[1]));
       } else {
+        // A start/finish tint belongs to the field overlay. Preserve the
+        // physical stripe beneath it so the visible mat agrees with the optics.
+        if (guide.kind === "rectangle" && guide.fill && !guide.width)
+          ctx.globalCompositeOperation = "multiply";
         traceShape(ctx, guide);
         ctx.strokeStyle = guide.stroke;
         ctx.lineWidth = Math.max(1e-4, guide.width);
@@ -78182,7 +79255,8 @@ void main() {
     const shadow = contactShadow(w, h);
     shadow.position.x = a2 + w / 2;
     shadow.position.z = b2 + h / 2;
-    group.add(shadow, edge, top, fieldGrid(surface2.data.bounds, showGrid), silverMarkings(surface2.data));
+    group.add(shadow, edge, top, fieldGrid(surface2.data.bounds, showGrid));
+    if (!surface2.dirt) group.add(silverMarkings(surface2.data));
     return group;
   }
 
@@ -80050,6 +81124,7 @@ void main() {
         freeboard = Math.max(freeboard, point2.y - this.environment.surface(point2.x, point2.z, this.time));
       };
       for (const corner of this.colliderCorners) addPoint(body.pointToWorldFrame(corner));
+      for (const point of this.extraFootprintPoints?.() ?? []) addPoint(point);
       const paddles = this.paddles.map((wheel) => {
         const spec = wheel.spec;
         for (let i = 0; i < spec.bladeCount; i++) {
@@ -80177,9 +81252,10 @@ void main() {
       finishIndex: 1 - startIndex
     };
     const gateX = between(random, -0.44, 0.44), gateZ = between(random, -0.99, -0.72);
+    const gateHalfWidth = between(seededRandom2(eventSeed ^ 259624837), 0.30, 0.40);
     const gate = {
       z: gateZ,
-      buoys: [-0.5, 0.5].map((offset) => ({
+      buoys: [-gateHalfWidth, gateHalfWidth].map((offset) => ({
         x: gateX + offset,
         z: gateZ,
         radius: 0.025,
@@ -80195,7 +81271,7 @@ void main() {
       return {
         id: index + 1,
         side,
-        x: side * (pool.width / 2 - size / 2 - 4e-3),
+        x: side * (pool.width / 2 - size / 2 - 0.045),
         z: between(random, low, high),
         size,
         thickness,
@@ -80265,15 +81341,17 @@ void main() {
         Math.PI / 2
       ));
     }
-    for (const { x, z, radius, height: height2, draft } of arena.gate.buoys) {
-      bodies.push(createStatic(
+    for (const [index, { x, z, radius, height: height2, draft }] of arena.gate.buoys.entries()) {
+      const buoy = createStatic(
         world2,
         new Cylinder(radius, radius, height2 + draft, 16),
         x,
         (height2 - draft) / 2,
         z,
         "#ff8927"
-      ));
+      );
+      buoy.userData.aquaBuoy = index;
+      bodies.push(buoy);
     }
     return bodies;
   }
@@ -80348,15 +81426,30 @@ void main() {
       elapsed: 0,
       exit: false,
       visited: {},
+      portOutcomes: {},
+      cargoDelivered: false,
       returned: false,
       docked: null,
       afloat: true
     };
+    const sideContacts = new Set();
+    const downTowers = new Set();
+    const exitBuoys = new Set();
+    const returnBuoys = new Set();
     let previous = null, crossingFrom = null, validCrossing = false;
+    let returnClear = false;
     const active = () => state.status === "armed" || state.status === "running";
     function getState() {
-      const score = state.exit && state.status !== "disqualified" ? 10 + Object.values(state.visited).reduce((sum, visit) => sum + (visit === "clean" ? 20 : 5), 0) + (state.returned ? 15 : 0) + (state.docked ? state.docked === finishCell.id ? 15 : 5 : 0) : 0;
-      return { ...state, visited: { ...state.visited }, score };
+      const penalties = { portSides: sideContacts.size, buoys: exitBuoys.size + returnBuoys.size };
+      let score = 0;
+      if (state.exit && state.status !== "disqualified") {
+        const ports = Object.values(state.visited).reduce((sum, visit) => sum + (visit === "clean" ? 15 : 5), 0);
+        const cargo = state.status === "finished" && state.cargoDelivered ? 15 : 0;
+        const dock = state.docked === finishCell.id ? 15 : state.docked ? 5 : 0;
+        score = 10 + ports + cargo + (state.returned ? 15 : 0) + dock - 2 * (penalties.portSides + penalties.buoys);
+      }
+      const portOutcomes = Object.fromEntries(Object.entries(state.portOutcomes).map(([id, outcome]) => [id, { ...outcome }]));
+      return { ...state, visited: { ...state.visited }, portOutcomes, penalties, score };
     }
     function start(corners, dimensions) {
       if (state.status !== "ready") return false;
@@ -80410,7 +81503,33 @@ void main() {
       }
       return crossed;
     }
-    function update2(dt, { corners, portContacts = [], afloat = true }) {
+    function updatePorts(portContacts) {
+      for (const { id, front, sides = [], towerDown, spilled, cupMoved, fallen } of portContacts) {
+        if (!knownPorts.has(id)) continue;
+        const alreadyDown = downTowers.has(id);
+        if (towerDown) downTowers.add(id);
+        if (!state.exit) continue;
+        if (state.afloat) {
+          for (const side of sides) {
+            if (side === "near" || side === "far") sideContacts.add(`${id}:${side}`);
+          }
+        }
+        if (!(id in state.portOutcomes)) {
+          if (!front || !state.afloat) continue;
+          state.portOutcomes[id] = {
+            towerDown: false, towerDownBeforeContact: alreadyDown, spilled: false, cupMoved: false, fallen: false
+          };
+        }
+        const outcome = state.portOutcomes[id];
+        outcome.towerDown ||= towerDown === true;
+        outcome.spilled ||= spilled === true;
+        outcome.cupMoved ||= cupMoved === true;
+        outcome.fallen ||= fallen === true;
+        if (outcome.spilled || outcome.fallen) state.visited[id] = "spilled";
+        else state.visited[id] = outcome.towerDown && !outcome.towerDownBeforeContact && !outcome.cupMoved ? "clean" : "failed";
+      }
+    }
+    function update2(dt, { corners, portContacts = [], buoyContacts = [], cargoDelivered = false, afloat = true }) {
       if (!active() || !Array.isArray(corners) || corners.length < 3 || !Number.isFinite(dt) || dt < 0) return getState();
       state.afloat = state.afloat && afloat;
       if (state.status === "armed") {
@@ -80423,20 +81542,27 @@ void main() {
       }
       if (state.elapsed + dt > AQUA_ATTEMPT_SECONDS + EPS) return stop("timeout");
       state.elapsed = Math.min(AQUA_ATTEMPT_SECONDS, state.elapsed + dt);
+      state.cargoDelivered = cargoDelivered === true;
+      const hasVisited = Object.keys(state.visited).length > 0;
+      if (state.afloat && !returnClear) {
+        const touches = state.exit && hasVisited ? returnBuoys : exitBuoys;
+        for (const index of buoyContacts) {
+          if (index === 0 || index === 1) touches.add(index);
+        }
+      }
       const crossed = gatePass(corners);
       if (crossed === 1 && state.afloat) state.exit = true;
-      if (crossed === -1 && state.afloat && Object.keys(state.visited).length > 0) state.returned = true;
-      if (state.exit) {
-        for (const { id, spilled, contact = true } of portContacts) {
-          if (!knownPorts.has(id) || (!contact || !state.afloat) && !state.visited[id]) continue;
-          state.visited[id] = spilled || state.visited[id] === "spilled" ? "spilled" : "clean";
-        }
-        if (Object.keys(state.visited).length > 0 && state.afloat) {
-          const cell2 = arena.dock.cells.find((item) => contains(item, corners));
-          if (cell2) {
-            state.docked = cell2.id;
-            finish("docked");
-          }
+      if (crossed === -1 && state.afloat && hasVisited) state.returned = true;
+      if (state.returned && !returnClear) {
+        const lastBuoyEdge = arena.gate.z - Math.max(...arena.gate.buoys.map(({ radius }) => radius));
+        returnClear = bounds(corners)[3] < lastBuoyEdge;
+      }
+      updatePorts(portContacts);
+      if (state.exit && Object.keys(state.visited).length > 0 && state.afloat) {
+        const cell2 = arena.dock.cells.find((item) => contains(item, corners));
+        if (cell2) {
+          state.docked = cell2.id;
+          finish("docked");
         }
       }
       previous = corners.map((point2) => [...point2]);
@@ -80445,129 +81571,128 @@ void main() {
     }
     return { start, update: update2, stop, disqualify, getState };
   }
-  var DRY_PORT_MASS = 0.16;
-  var PORT_INERTIA = DRY_PORT_MASS * 0.3 ** 2 / 12;
-  var MAX_TETHER = 0.08;
-  var CUP_FRICTION = 0.37;
-  function floatingPortMass(port) {
-    return DRY_PORT_MASS + (port.fallen ? 0 : port.water);
-  }
-  function portCentreY(port) {
-    const draft = floatingPortMass(port) / (998 * port.size ** 2);
-    return port.thickness / 2 - draft;
-  }
-  function initPort(port) {
-    const copy2 = {
-      ...port,
-      homeX: port.x,
-      homeZ: port.z,
-      vx: 0,
-      vz: 0,
-      y: 0,
-      heave: 0,
-      vy: 0,
-      pitch: 0,
-      roll: 0,
-      pitchVelocity: 0,
-      rollVelocity: 0,
-      water: AQUA_CUP.initialWater,
-      spillRate: 0,
-      spilled: false,
-      fallen: false,
-      cupOffsetX: 0,
-      cupOffsetZ: 0,
-      cupVx: 0,
-      cupVy: 0,
-      cupVz: 0,
-      cupX: port.x,
-      cupY: 0,
-      cupZ: port.z,
-      cupPitch: 0,
-      cupRoll: 0,
-      waterPitch: 0,
-      waterRoll: 0,
-      sloshX: 0,
-      sloshZ: 0,
-      sloshVX: 0,
-      sloshVZ: 0
-    };
-    copy2.y = portCentreY(copy2);
-    copy2.cupY = copy2.y + copy2.thickness / 2;
-    return copy2;
-  }
-  function portOverlap(port, corners) {
-    const axes = [[1, 0], [0, 1]];
-    for (let i = 0; i < corners.length; ++i) {
-      const [x, z] = corners[i], [nx, nz] = corners[(i + 1) % corners.length];
-      const len = Math.hypot(nx - x, nz - z);
-      if (len > EPS) axes.push([(nz - z) / len, (x - nx) / len]);
-    }
-    let best = null;
-    for (const [ax, az] of axes) {
-      const radius = (Math.abs(ax) + Math.abs(az)) * port.size / 2;
-      const centre = port.x * ax + port.z * az;
-      let low = Infinity, high = -Infinity;
-      for (const [x, z] of corners) {
-        const projection = x * ax + z * az - centre;
-        low = Math.min(low, projection);
-        high = Math.max(high, projection);
-      }
-      if (low > radius + EPS || high < -radius - EPS) return null;
-      const positiveDistance = radius - low, negativeDistance = high + radius;
-      const sign2 = positiveDistance <= negativeDistance ? 1 : -1;
-      const overlap = Math.max(0, Math.min(positiveDistance, negativeDistance));
-      if (!best || overlap < best.overlap) best = { nx: sign2 * ax, nz: sign2 * az, overlap };
-    }
-    return best;
-  }
-  function contactPoint(port, boat2, nx, nz) {
-    const half = port.size / 2;
-    let x = 0, z = 0, support = Infinity, count = 0;
-    for (const [px2, pz2] of boat2.corners) {
-      const projection = px2 * nx + pz2 * nz;
-      if (projection < support - 1e-3) {
-        x = px2;
-        z = pz2;
-        support = projection;
-        count = 1;
-      } else if (projection <= support + 1e-3) {
-        x += px2;
-        z += pz2;
-        ++count;
-      }
-    }
+  // src/aqua-objects.js
+  const AQUA_BRICK = Object.freeze({ size: 0.0158, height: 0.0096, count: 5, z: 0.079, mass: 0.0024 });
+  const PORT_DRY_MASS = 0.16;
+  const CUP_DRY_MASS = 0.006;
+  const AQUA_WATER_DENSITY = 998.2;
+  const PORT_TETHER_TRAVEL = 0.08;
+  const PORT_TETHER_STIFFNESS = 45;
+  const CUP_POSITION_TOLERANCE = 0.006;
+  const CUP_COM_HEIGHT = AQUA_CUP.height * 0.42;
+  const AQUA_UP = new Vec3(0, 1, 0);
+  const PORT_COLUMN_COUNT = 5;
+  const brickStackHeight = AQUA_BRICK.height * AQUA_BRICK.count;
+  function createFloatingPort(world2, specification, surface2) {
+    const { x, z, side, size, thickness, color, colorHex, id } = specification;
+    const half = size / 2;
+    const cupMass = CUP_DRY_MASS + AQUA_CUP.initialWater;
+    const towerMass = AQUA_BRICK.mass * AQUA_BRICK.count;
+    const draft = (PORT_DRY_MASS + cupMass + towerMass) / (AQUA_WATER_DENSITY * size ** 2);
+    const y = surface2(x, z, 0) + thickness / 2 - draft;
+    const body = new Body({
+      mass: PORT_DRY_MASS,
+      material: new Material2({ friction: 0.65, restitution: 0.02 }),
+      position: new Vec3(x, y, z),
+      angularDamping: 0.18,
+      allowSleep: false
+    });
+    body.addShape(new Box(new Vec3(half, thickness / 2, half)));
+    body.userData = { aquaColor: colorHex, aquaPortId: id, aquaPortColor: color };
+
+    const cup = new Body({
+      mass: cupMass,
+      material: new Material2({ friction: 0.55, restitution: 0.01 }),
+      position: new Vec3(x, y + thickness / 2 + CUP_COM_HEIGHT, z),
+      angularDamping: 0.18,
+      allowSleep: false
+    });
+    cup.addShape(
+      new Cylinder(AQUA_CUP.topRadius, AQUA_CUP.bottomRadius, AQUA_CUP.height, 16),
+      new Vec3(0, AQUA_CUP.height / 2 - CUP_COM_HEIGHT, 0)
+    );
+    cup.userData = { aquaColor: 15070973 };
+
+    // The five bricks interlock. Their assembled tower is free to slide and tip as one body.
+    const tower = new Body({
+      mass: towerMass,
+      material: new Material2({ friction: 0.62, restitution: 0.025 }),
+      position: new Vec3(x, y + thickness / 2 + brickStackHeight / 2, z + AQUA_BRICK.z),
+      angularDamping: 0.135,
+      allowSleep: false
+    });
+    tower.addShape(new Box(new Vec3(AQUA_BRICK.size / 2, brickStackHeight / 2, AQUA_BRICK.size / 2)));
+    tower.userData = { aquaColor: 13851945 };
+
+    world2.addBody(body);
+    world2.addBody(cup);
+    world2.addBody(tower);
     return {
-      x: port.x + clamp10(x / count - port.x, -half, half),
-      z: port.z + clamp10(z / count - port.z, -half, half),
-      y: clamp10((Math.max(port.y - port.thickness / 2, boat2.minY ?? -1) + Math.min(port.y + port.thickness / 2, boat2.maxY ?? 1)) / 2, port.y - 0.024, port.y + 0.024)
+      ...specification, x, y, z, body, cup, tower, homeX: x, homeZ: z,
+      water: AQUA_CUP.initialWater,
+      waterSlopeX: 0, waterSlopeZ: 0, sloshVX: 0, sloshVZ: 0,
+      cupMoved: false, spilled: false, fallen: false, towerDown: false,
+      cupBase: new Vec3(x, y + thickness / 2, z),
+      previousCupVelocity: new Vec3(),
+      tethers: [-1, 1].map((sign) => new Vec3(side * half * 0.87, 0, sign * half * 0.65)),
+      status: { id, contact: false, front: false, sides: [], towerDown: false, spilled: false, cupMoved: false, fallen: false }
     };
   }
-  function collidePort(port, boat2, dt) {
-    if (!Array.isArray(boat2?.corners) || boat2.corners.length < 3 || !Number.isFinite(boat2.mass) || boat2.mass <= 0 || boat2.minY > port.y + port.thickness / 2 || boat2.maxY < port.y - port.thickness / 2) return null;
-    const collision = portOverlap(port, boat2.corners);
-    if (!collision) return null;
-    const { nx, nz, overlap } = collision;
-    const point2 = contactPoint(port, boat2, nx, nz);
-    const approach = ((boat2.vx ?? 0) - port.vx) * nx + ((boat2.vz ?? 0) - port.vz) * nz;
-    const upAgainstWall = nx * port.side < -0.35 && port.side * (port.x - port.homeX) > -5e-3;
-    const axisCompliance = upAgainstWall ? 0.24 : 1;
-    const portMass = floatingPortMass(port);
-    const arm = (point2.x - boat2.x) * nz - (point2.z - boat2.z) * nx;
-    const rotorInertia = boat2.mass * 0.043;
-    const inverseMass = 1 / boat2.mass + arm ** 2 / rotorInertia + (nx ** 2 * axisCompliance + nz ** 2) / portMass;
-    const separation = clamp10((overlap - 15e-4) * 0.16 / dt, 0, 0.1);
-    const strength = Math.max(0, (separation - 1.08 * approach) / inverseMass);
-    port.vx -= nx * strength / portMass * axisCompliance;
-    port.vz -= nz * strength / portMass;
-    const heightFromCentre = point2.y - (port.y + 0.021);
-    port.pitchVelocity -= Math.cos(port.pitch) * heightFromCentre * nz * strength / PORT_INERTIA;
-    port.rollVelocity += Math.cos(port.roll) * heightFromCentre * nx * strength / PORT_INERTIA;
-    port.vy -= Math.min(0.08, strength * 0.14);
-    return { ...point2, ix: nx * strength, iy: 0, iz: nz * strength };
+  function floatPort(port, surface2, waterVelocity, time, scratch) {
+    const { body, size, thickness } = port;
+    const { arm, point: point2, velocity, force, up } = scratch;
+    const area = (size / PORT_COLUMN_COUNT) ** 2;
+    body.vectorToWorldFrame(AQUA_UP, up);
+    const halfY = thickness / 2;
+    for (let i = 0; i < PORT_COLUMN_COUNT; ++i) {
+      for (let j = 0; j < PORT_COLUMN_COUNT; ++j) {
+        arm.set(size * ((i + 0.5) / PORT_COLUMN_COUNT - 0.5), 0, size * ((j + 0.5) / PORT_COLUMN_COUNT - 0.5));
+        body.vectorToWorldFrame(arm, arm);
+        body.position.vadd(arm, point2);
+        const dx = up.x * halfY, dy = up.y * halfY, dz = up.z * halfY;
+        const low = surface2(point2.x - dx, point2.z - dz, time) - (point2.y - dy);
+        const high = surface2(point2.x + dx, point2.z + dz, time) - (point2.y + dy);
+        const [fraction, center] = cutColumn(high, low);
+        if (!fraction) continue;
+        arm.addScaledVector((center * 2 - 1) * halfY, up, arm);
+        body.position.vadd(arm, point2);
+        body.getVelocityAtWorldPoint(point2, velocity);
+        const water = waterVelocity?.(point2.x, point2.y, point2.z, time);
+        const restoring = AQUA_WATER_DENSITY * GRAVITY * area * thickness * fraction;
+        // The near-surface water adds heave and pitch damping before the small float settles.
+        const damping = 0.38 * clamp10(fraction * 12, 0, 1);
+        force.set(0, Math.max(0, restoring - damping * (velocity.y - (water?.y ?? 0))), 0);
+        body.applyForce(force, arm);
+      }
+    }
+    const current = waterVelocity?.(body.position.x, body.position.y - halfY, body.position.z, time);
+    body.force.x += 1.65 * ((current?.x ?? 0) - body.velocity.x);
+    body.force.z += 1.65 * ((current?.z ?? 0) - body.velocity.z);
+    body.torque.x -= 0.006 * body.angularVelocity.x;
+    body.torque.z -= 0.006 * body.angularVelocity.z;
+    for (const tether of port.tethers) {
+      body.vectorToWorldFrame(tether, arm);
+      body.position.vadd(arm, point2);
+      body.getVelocityAtWorldPoint(point2, velocity);
+      const dx = point2.x - port.homeX - tether.x;
+      const dz = point2.z - port.homeZ - tether.z;
+      const stretch = Math.hypot(dx, dz);
+      const atLimit = stretch > PORT_TETHER_TRAVEL ? 650 / stretch * (stretch - PORT_TETHER_TRAVEL) : 0;
+      const stiffness = PORT_TETHER_STIFFNESS + atLimit;
+      force.set(-stiffness * dx - 0.36 * velocity.x, 0, -stiffness * dz - 0.36 * velocity.z);
+      body.applyForce(force, arm);
+    }
   }
-  function limitAnchor(value, speed, home, low, high) {
-    const next = clamp10(value, home + low, home + high);
-    return [next, next === value ? speed : 0];
+  function wetObject(body, displacedVolume, verticalSpan, surface2, waterVelocity, time) {
+    const { x, y, z } = body.position;
+    const wet = clamp10((surface2(x, z, time) - y) / verticalSpan + 0.5, 0, 1);
+    if (!wet) return;
+    const current = waterVelocity?.(x, y, z, time);
+    const drag = Math.max(body.mass * 8, 0.15) * wet;
+    body.force.x += ((current?.x ?? 0) - body.velocity.x) * drag;
+    body.force.y += wet * AQUA_WATER_DENSITY * displacedVolume * GRAVITY + ((current?.y ?? 0) - body.velocity.y) * drag;
+    body.force.z += ((current?.z ?? 0) - body.velocity.z) * drag;
+    body.torque.addScaledVector(-0.02 * body.mass * wet, body.angularVelocity, body.torque);
   }
   function cupVolume(depth) {
     const bottom = AQUA_CUP.bottomRadius;
@@ -80608,123 +81733,110 @@ void main() {
     }
     return (low + high) / 2;
   }
-  function releaseCup(port) {
-    const dx = port.cupOffsetX - Math.sin(port.roll) * AQUA_CUP.height;
-    const dz = port.cupOffsetZ + Math.sin(port.pitch) * AQUA_CUP.height;
-    const length = Math.hypot(dx, dz) || 1;
-    port.fallen = true;
-    port.cupVx += port.vx;
-    port.cupVy = port.vy;
-    port.cupVz += port.vz;
-    port.fallPitch = 1.45 * dz / length;
-    port.fallRoll = -1.45 * dx / length;
-  }
-  function updateFallenCup(port, dt, surface2, time, pool) {
-    const waterline = surface2(port.cupX, port.cupZ, time);
-    const immersed = port.cupY <= waterline + AQUA_CUP.topRadius * 0.35;
-    port.cupVy += (immersed
-      ? (waterline - 0.021 - port.cupY) * 105 - port.cupVy * 12
-      : -GRAVITY) * dt;
-    const drag = Math.exp(-(immersed ? 4.6 : 0.12) * dt);
-    port.cupVx *= drag;
-    port.cupVz *= drag;
-    port.cupX += port.cupVx * dt;
-    port.cupY += port.cupVy * dt;
-    port.cupZ += port.cupVz * dt;
-    if (pool) {
-      const maxX = pool.width / 2 - AQUA_CUP.bottomRadius;
-      const maxZ = pool.length / 2 - AQUA_CUP.bottomRadius;
-      const x = clamp10(port.cupX, -maxX, maxX), z = clamp10(port.cupZ, -maxZ, maxZ);
-      if (x !== port.cupX) port.cupVx *= -0.2;
-      if (z !== port.cupZ) port.cupVz *= -0.2;
-      port.cupX = x;
-      port.cupZ = z;
+  function updatePortObjects(port, dt, surface2, time, scratch) {
+    const { body, cup, tower } = port;
+    const { point: point2, local, up, plateUp, accel } = scratch;
+    body.vectorToWorldFrame(AQUA_UP, plateUp);
+    cup.vectorToWorldFrame(AQUA_UP, up);
+    port.cupBase.copy(cup.position).addScaledVector(-CUP_COM_HEIGHT, up, port.cupBase);
+    body.pointToLocalFrame(port.cupBase, local);
+    port.cupMoved ||= Math.hypot(local.x, local.z) >= CUP_POSITION_TOLERANCE;
+    port.fallen ||= Math.max(Math.abs(local.x), Math.abs(local.z)) > port.size / 2 ||
+      local.y < port.thickness / 2 - 0.022 || up.dot(plateUp) < 0.5;
+
+    const { velocity } = cup;
+    const previous = port.previousCupVelocity;
+    accel.set(
+      clamp10((previous.x - velocity.x) / dt, -30, 30),
+      -GRAVITY + clamp10((previous.y - velocity.y) / dt, -6, 6),
+      clamp10((previous.z - velocity.z) / dt, -30, 30)
+    );
+    previous.copy(velocity);
+    cup.vectorToLocalFrame(accel, local);
+    const support = Math.max(GRAVITY * 0.3, -local.y);
+    const settling = 17;
+    const damping = 11;
+    port.sloshVX += (settling ** 2 * (local.x / support - port.waterSlopeX) - damping * port.sloshVX) * dt;
+    port.sloshVZ += (settling ** 2 * (local.z / support - port.waterSlopeZ) - damping * port.sloshVZ) * dt;
+    port.waterSlopeX = clamp10(port.waterSlopeX + port.sloshVX * dt, -2.5, 2.5);
+    port.waterSlopeZ = clamp10(port.waterSlopeZ + port.sloshVZ * dt, -2.5, 2.5);
+    const slope = Math.hypot(port.waterSlopeX, port.waterSlopeZ);
+    const cap = cupVolumeUnderSurface(AQUA_CUP.height - AQUA_CUP.topRadius * slope, slope);
+    const tiltedRimY = port.cupBase.y + AQUA_CUP.height * up.y - AQUA_CUP.topRadius * Math.hypot(up.x, up.z);
+    const draining = up.y < 0.08 || tiltedRimY < surface2(cup.position.x, cup.position.z, time);
+    const excess = draining ? port.water : Math.max(0, port.water - cap);
+    const loss = excess * (1 - Math.exp(-16 * dt));
+    port.water = Math.max(0, port.water - loss);
+    port.spilled ||= AQUA_CUP.initialWater - port.water >= 1e-5;
+    if (cup.mass - (CUP_DRY_MASS + port.water) >= 1e-5) {
+      cup.mass = CUP_DRY_MASS + port.water;
+      cup.updateMassProperties();
     }
-    const turn = 1 - Math.exp(-10 * dt);
-    port.cupPitch += (port.fallPitch - port.cupPitch) * turn;
-    port.cupRoll += (port.fallRoll - port.cupRoll) * turn;
-    port.waterPitch = -port.cupPitch;
-    port.waterRoll = Math.atan(-Math.tan(port.cupRoll) / Math.cos(port.cupPitch));
+
+    tower.vectorToWorldFrame(AQUA_UP, up);
+    point2.copy(tower.position).addScaledVector(-brickStackHeight / 2, up, point2);
+    body.pointToLocalFrame(point2, local);
+    port.towerDown ||= up.dot(plateUp) < 0.62 ||
+      local.y < port.thickness / 2 - 0.016 ||
+      Math.max(Math.abs(local.x), Math.abs(local.z)) > port.size / 2;
+
+    port.x = body.position.x;
+    port.y = body.position.y;
+    port.z = body.position.z;
+    const contact = port.status;
+    contact.contact = contact.front || contact.sides.length > 0;
+    contact.towerDown = port.towerDown;
+    contact.cupMoved = port.cupMoved;
+    contact.fallen = port.fallen;
+    contact.spilled = port.spilled;
   }
-  function updateCupWater(port, dt, immersed) {
-    const previousWater = port.water;
-    const slope = Math.hypot(Math.tan(port.waterRoll), Math.tan(port.waterPitch));
-    const limit = cupVolumeUnderSurface(AQUA_CUP.height - AQUA_CUP.topRadius * slope, slope);
-    const overfill = Math.max(0, previousWater - limit);
-    const spill = immersed ? previousWater * (1 - Math.exp(-12 * dt)) : overfill * (1 - Math.exp(-16 * dt));
-    port.water = Math.max(0, previousWater - spill);
-    port.spillRate = spill / dt;
-    port.spilled ||= port.fallen || AQUA_CUP.initialWater - port.water >= 1e-5;
-  }
-  function updateCup(port, ax, az, dt, surface2 = () => 0, time = 0, pool) {
-    if (port.fallen) {
-      updateFallenCup(port, dt, surface2, time, pool);
-      const rollCos = Math.cos(port.cupRoll), pitchCos = Math.cos(port.cupPitch);
-      const rimY = port.cupY + AQUA_CUP.height * rollCos * pitchCos
-        - AQUA_CUP.topRadius * Math.hypot(Math.sin(port.cupRoll), rollCos * Math.sin(port.cupPitch));
-      updateCupWater(port, dt, rimY <= surface2(port.cupX, port.cupZ, time));
-      return;
-    }
-    const driveX = -ax - GRAVITY * Math.sin(port.roll);
-    const driveZ = -az + GRAVITY * Math.sin(port.pitch);
-    const restoring = 21;
-    const damping = 9;
-    port.sloshVX += ((driveX / GRAVITY - port.sloshX) * restoring ** 2 - port.sloshVX * damping) * dt;
-    port.sloshVZ += ((driveZ / GRAVITY - port.sloshZ) * restoring ** 2 - port.sloshVZ * damping) * dt;
-    port.sloshX = clamp10(port.sloshX + port.sloshVX * dt, -2, 2);
-    port.sloshZ = clamp10(port.sloshZ + port.sloshVZ * dt, -2, 2);
-    port.waterPitch = -Math.atan(port.sloshZ);
-    port.waterRoll = Math.atan(port.sloshX);
-    port.cupVx += driveX * dt;
-    port.cupVz += driveZ * dt;
-    const speed = Math.hypot(port.cupVx, port.cupVz);
-    const friction = Math.max(0, speed - CUP_FRICTION * GRAVITY * dt) / (speed || 1);
-    port.cupVx *= friction;
-    port.cupVz *= friction;
-    port.cupOffsetX += port.cupVx * dt;
-    port.cupOffsetZ += port.cupVz * dt;
-    port.cupPitch = port.pitch;
-    port.cupRoll = port.roll;
-    port.cupX = port.x + port.cupOffsetX;
-    port.cupZ = port.z + port.cupOffsetZ;
-    port.cupY = port.y + port.thickness / 2 + Math.sin(port.roll) * port.cupOffsetX - Math.sin(port.pitch) * port.cupOffsetZ;
-    if (Math.max(Math.abs(port.cupOffsetX), Math.abs(port.cupOffsetZ)) > port.size / 2 || Math.hypot(port.pitch, port.roll) > 1.05) releaseCup(port);
-    updateCupWater(port, dt, false);
-  }
-  function createAquaObjects(arena, { surface: surface2 = () => 0, waterVelocity = null } = {}) {
-    const ports = arena.ports.map(initPort);
-    function update2(dt, boat2 = null, time = 0) {
-      if (!Number.isFinite(dt) || dt <= 0) return { contacts: [], impulses: [] };
-      dt = Math.min(dt, 0.033);
-      const contacts = [], impulses = [];
+  function createAquaObjects(arena, { world: world2, surface: surface2 = () => 0, waterVelocity = null } = {}) {
+    const ports = arena.ports.map((port) => createFloatingPort(world2, port, surface2));
+    const portsByBody = new Map(ports.map((port) => [port.body, port]));
+    const scratch = {
+      arm: new Vec3(), point: new Vec3(), velocity: new Vec3(), force: new Vec3(), up: new Vec3(),
+      plateUp: new Vec3(), local: new Vec3(), accel: new Vec3()
+    };
+    const contacts = ports.map((port) => port.status);
+    const buoyContacts = [];
+    function prepareStep(_dt, time) {
       for (const port of ports) {
-        const { vx, vz, spilled } = port;
-        const impulse = collidePort(port, boat2, dt);
-        if (impulse) impulses.push(impulse);
-        const current = waterVelocity?.(port.x, port.y - port.thickness / 2, port.z, time);
-        port.vx += (-30 * (port.x - port.homeX) + 4.5 * ((current?.x ?? 0) - port.vx)) * dt;
-        port.vz += (-23 * (port.z - port.homeZ) + 4.5 * ((current?.z ?? 0) - port.vz)) * dt;
-        const limitIn = port.side > 0 ? -MAX_TETHER : -4e-3;
-        const limitOut = port.side > 0 ? 4e-3 : MAX_TETHER;
-        [port.x, port.vx] = limitAnchor(port.x + port.vx * dt, port.vx, port.homeX, limitIn, limitOut);
-        [port.z, port.vz] = limitAnchor(port.z + port.vz * dt, port.vz, port.homeZ, -MAX_TETHER, MAX_TETHER);
-        const { x, z, size } = port;
-        const half = size / 2;
-        const pitch = Math.atan2(surface2(x, z - half, time) - surface2(x, z + half, time), size);
-        const roll = Math.atan2(surface2(x + half, z, time) - surface2(x - half, z, time), size);
-        port.pitchVelocity += (120 * (pitch - port.pitch) - 9 * port.pitchVelocity) * dt;
-        port.rollVelocity += (120 * (roll - port.roll) - 9 * port.rollVelocity) * dt;
-        port.pitch += port.pitchVelocity * dt;
-        port.roll += port.rollVelocity * dt;
-        port.vy += (360 * (surface2(x, z, time) - port.heave) - 21 * port.vy) * dt;
-        port.heave += port.vy * dt;
-        port.y = portCentreY(port) + port.heave;
-        updateCup(port, (port.vx - vx) / dt, (port.vz - vz) / dt, dt, surface2, time, arena.pool);
-        if (impulse || port.spilled !== spilled) contacts.push({ id: port.id, contact: !!impulse, spilled: port.spilled });
+        floatPort(port, surface2, waterVelocity, time, scratch);
+        wetObject(port.cup, (port.fallen ? 0.015 : 0.75) * 2e-4, AQUA_CUP.height, surface2, waterVelocity, time);
+        wetObject(port.tower, 0.000011, brickStackHeight, surface2, waterVelocity, time);
       }
-      return { contacts, impulses };
     }
-    return { ports, update: update2 };
+    function update2(dt, _boat, time) {
+      buoyContacts.length = 0;
+      for (const status of contacts) {
+        status.front = false;
+        status.sides.length = 0;
+      }
+      const robot = (body) => body.userData?.watercraft || body.userData?.aquaRobotPart;
+      for (const collision of world2.contacts) {
+        if (!collision.enabled) continue;
+        const { bi, bj, ni } = collision;
+        const robotOnLeft = robot(bi);
+        if (!robotOnLeft && !robot(bj)) continue;
+        const other = robotOnLeft ? bj : bi;
+        const buoy = other.userData?.aquaBuoy;
+        if (Number.isInteger(buoy) && !buoyContacts.includes(buoy)) buoyContacts.push(buoy);
+        const port = portsByBody.get(other);
+        if (!port) continue;
+        const normal = port.body.vectorToLocalFrame(ni, scratch.local);
+        if (robotOnLeft) normal.negate(normal);
+        if (Math.abs(normal.y) > Math.max(Math.abs(normal.x), Math.abs(normal.z))) continue;
+        if (Math.abs(normal.x) >= Math.abs(normal.z)) {
+          if (normal.x * port.side < 0) port.status.front = true;
+        } else {
+          const side = normal.z < 0 ? "near" : "far";
+          if (!port.status.sides.includes(side)) port.status.sides.push(side);
+        }
+      }
+      for (const port of ports) updatePortObjects(port, dt, surface2, time, scratch);
+      return { contacts, buoyContacts, impulses: [] };
+    }
+    return { ports, prepareStep, update: update2 };
   }
 
   // src/aqua-visual.js
@@ -81116,38 +82228,74 @@ ${shader.vertexShader}`.replace("#include <project_vertex>", `
     fill.frustumCulled = false;
     return { body, fill };
   }
+  function makeBrickTower(group) {
+    const tower = new Group();
+    tower.name = "aqua-lego-tower";
+    group.add(tower);
+    const { size, height, count } = AQUA_BRICK;
+    const palettes = [13851945, 15439394, 14329169, 15439394, 13851945];
+    const studGeometry = new CylinderGeometry(0.0024, 0.0024, 0.00155, 10);
+    for (let i = 0; i < count; ++i) {
+      const brickMaterial = std(palettes[i], 0.37);
+      const bottom = i * height - brickStackHeight / 2;
+      box2(tower, size, height - 0.00028, size, brickMaterial, 0, bottom + height / 2, 0);
+      for (const x of [-0.004, 0.004]) for (const z of [-0.004, 0.004]) {
+        mesh(tower, studGeometry, brickMaterial, x, bottom + height + 0.00055, z);
+      }
+    }
+    return tower;
+  }
   function addPort(group, port) {
     const body = new Group();
     const size = port.size, color2 = new Color(port.colorHex);
     const side = std(color2.clone().multiplyScalar(0.74)), top = std(color2, 0.58);
     box2(body, size, port.thickness, size, [side, side, top, side, side, side], 0, 0, 0);
     const mountMaterial = std(8165534, 0.44);
-    for (const x of [-1, 1]) {
-      const knot = mesh(body, new TorusGeometry(0.012, 27e-4, 6, 12), mountMaterial, x * size * 0.36, 0.025, 0);
+    for (const side of [-1, 1]) {
+      const knot = mesh(body, new TorusGeometry(0.010, 25e-4, 6, 12), mountMaterial,
+        port.side * size * 0.435, port.thickness / 2, side * size * 0.325);
       knot.rotation.x = -Math.PI / 2;
     }
-    const hinge = new Line(new BufferGeometry().setFromPoints([new Vector3(), new Vector3()]), new LineBasicMaterial({ color: 12834768 }));
+    const hinge = new LineSegments(
+      new BufferGeometry().setFromPoints(Array.from({ length: 4 }, () => new Vector3())),
+      new LineBasicMaterial({ color: 12834768 })
+    );
     hinge.frustumCulled = false;
     group.add(body, hinge);
-    return { body, hinge, cup: makeCup(group), static: port, lastWater: AQUA_CUP.initialWater };
+    return {
+      body, hinge, cup: makeCup(group), tower: makeBrickTower(group), static: port,
+      tetherPoint: new Vector3(), lastWater: AQUA_CUP.initialWater
+    };
   }
   function updatePort(view, state, sample, pool, time) {
     const port = state || view.static;
     const { x, z } = port;
     const y = port.y ?? sample(x, z, time) + port.thickness * 0.17;
     view.body.position.set(x, y, z);
-    view.body.rotation.set(port.pitch ?? 0, 0, port.roll ?? 0, "ZXY");
-    view.cup.body.position.set(port.cupX ?? x, port.cupY ?? y + port.thickness / 2, port.cupZ ?? z);
-    view.cup.body.rotation.set(port.cupPitch ?? 0, 0, port.cupRoll ?? 0, "ZXY");
+    const deck = y + port.thickness / 2;
+    view.cup.body.position.set(x, deck, z);
+    view.tower.position.set(x, deck + brickStackHeight / 2, z + AQUA_BRICK.z);
+    if (state) {
+      view.body.quaternion.copy(state.body.quaternion);
+      view.cup.body.position.copy(state.cupBase);
+      view.cup.body.quaternion.copy(state.cup.quaternion);
+      view.tower.position.copy(state.tower.position);
+      view.tower.quaternion.copy(state.tower.quaternion);
+    }
     const water = port.water ?? AQUA_CUP.initialWater;
     const slope = view.cup.fill.material.uniforms.slope.value;
-    slope.set(Math.tan(port.waterRoll ?? 0), -Math.tan(port.waterPitch ?? 0));
+    slope.set(port.waterSlopeX ?? 0, port.waterSlopeZ ?? 0);
     view.cup.fill.visible = water > 1e-4;
     view.cup.fill.material.uniforms.level.value = cupDepth(water, slope.length());
     const pos = view.hinge.geometry.getAttribute("position");
     const toward = view.static.x < 0 ? -1 : 1;
-    pos.setXYZ(0, x + toward * (port.size / 2 - 0.02), y + port.thickness / 2, z);
-    pos.setXYZ(1, toward * (pool.width / 2 - 3e-3), sample(x, z, time) + 0.031, view.static.z);
+    for (const [index, side] of [-1, 1].entries()) {
+      const offsetZ = side * port.size * 0.325;
+      const point = view.tetherPoint.set(toward * port.size * 0.435, port.thickness / 2, offsetZ)
+        .applyQuaternion(view.body.quaternion).add(view.body.position);
+      pos.setXYZ(2 * index, point.x, point.y, point.z);
+      pos.setXYZ(2 * index + 1, toward * (pool.width / 2 - 3e-3), sample(x, z, time) + 0.031, view.static.z + offsetZ);
+    }
     pos.needsUpdate = true;
   }
   function makeEffects(group) {
@@ -81325,6 +82473,7 @@ ${shader.vertexShader}`.replace("#include <project_vertex>", `
     for (const port of ports) {
       applyWaterColor(port.body);
       applyWaterColor(port.cup.body);
+      applyWaterColor(port.tower);
     }
     const fx = makeEffects(group), memories = [];
     const update2 = (delta, { boats = [], ports: portStates = [], time: worldTime } = {}) => {
@@ -81348,8 +82497,8 @@ ${shader.vertexShader}`.replace("#include <project_vertex>", `
               mouth.applyQuaternion(view.cup.body.quaternion).add(view.cup.body.position);
               if (mouth.y > sample(mouth.x, mouth.z, now)) {
                 direction.applyQuaternion(view.cup.body.quaternion);
-                const vx = state.cupVx + (state.fallen ? 0 : state.vx) + direction.x * 0.13;
-                const vz = state.cupVz + (state.fallen ? 0 : state.vz) + direction.z * 0.13;
+                const vx = state.cup.velocity.x + direction.x * 0.13;
+                const vz = state.cup.velocity.z + direction.z * 0.13;
                 for (let j = 0; j < 1 + Math.min(4, Math.floor(spilled * 640)); j++) {
                   fx.emit(mouth.x, mouth.y, mouth.z, vx, vz, amount, false, true);
                 }
@@ -81954,8 +83103,327 @@ ${shader.vertexShader}`.replace("#include <project_vertex>", `
     };
   }
 
+  function createAquaCargoVisual(boatGroup, controller) {
+    const palette = PALETTES[controller];
+    const painted = standard(palette.frame);
+    const steel = standard(0xb9c3cf, 0.47, 0.46);
+    const housing = standard(0x26323b, 0.59);
+    const pads = standard(0x171f25, 0.83);
+    const cargoMaterial = standard(0x899198, 0.63);
+    const arm = groupAt(boatGroup, "Манипулятор груза");
+    const carriage = groupAt(arm, "Опора груза");
+    box3(carriage, "Площадка для муфты", [0, 0, 0], [0.061, 0.012, 0.064], painted, 0.0025);
+    for (const z of [-0.027, 0.027]) {
+      box3(carriage, "Накладка площадки", [0, 0.005, z], [0.047, 0.002, 0.006], pads, 0.0007);
+    }
+
+    const mount = groupAt(arm, "Опора манипулятора");
+    const support = box3(mount, "Стойка привода", [-0.012, 0, 0], [0.026, 0.1, 0.035], painted, 0.0025);
+    box3(mount, "Корпус привода", [-0.014, 0.001, 0], [0.032, 0.029, 0.038], housing, 0.0027);
+    cylinder2(mount, "Ось манипулятора", [0, 0, 0], 0.009, 0.045, steel, "z");
+    const slide = groupAt(mount, "Телескопическая тяга");
+    const sleeve = box3(slide, "Направляющая тяги", [0, 0, 0], [0.03, 0.014, 0.018], painted, 0.0018);
+    const rod = box3(slide, "Подвижная секция тяги", [0, 0, 0], [0.1, 0.009, 0.01], steel, 0.001);
+    const claw = groupAt(arm, "Захват муфты");
+    box3(claw, "Поперечина захвата", [-0.032, 0, 0], [0.01, 0.018, 0.108], housing, 0.0015);
+    cylinder2(claw, "Ползун захвата", [-0.026, 0, 0], 0.0022, 0.101, steel, "z");
+    const jaws = [-1, 1].map((side) => {
+      const jaw = groupAt(claw, "Подвижная губка");
+      box3(jaw, "Кронштейн губки", [-0.025, 0, 0], [0.018, 0.017, 0.009], painted, 0.0015);
+      box3(jaw, "Губка захвата", [0, 0, side * 0.0005], [0.046, 0.014, 0.005], painted, 0.0012);
+      box3(jaw, "Нескользящая накладка", [0.004, 0, -side * 0.002], [0.032, 0.012, 0.002], pads, 0.0006);
+      return jaw;
+    });
+
+    const group = new Group();
+    group.name = "Серая двухраструбная муфта";
+    const couplingProfile = [
+      [0.0215, -0.05], [0.024, -0.05], [0.025, -0.048], [0.025, -0.041],
+      [0.024, -0.038], [0.024, -0.012], [0.023, -0.008], [0.023, 0.008],
+      [0.024, 0.012], [0.024, 0.038], [0.025, 0.041], [0.025, 0.048],
+      [0.024, 0.05], [0.0215, 0.05], [0.021, 0.047], [0.021, 0.012],
+      [0.0195, 0.009], [0.0195, -0.009], [0.021, -0.012], [0.021, -0.047],
+      [0.0215, -0.05]
+    ].map(([radius, height]) => new Vector2(radius, height));
+    meshAt(group, group.name, new LatheGeometry(couplingProfile, 32), cargoMaterial);
+    const along = new Vector3(), xAxis = new Vector3(1, 0, 0);
+
+    return {
+      group,
+      update(state) {
+        mount.position.fromArray(state.mount);
+        carriage.position.fromArray(state.cradle);
+        claw.position.fromArray(state.claw);
+        jaws[0].position.z = -state.jawOffset;
+        jaws[1].position.z = state.jawOffset;
+        const deckHeight = 0.034;
+        const standHeight = mount.position.y - deckHeight;
+        support.position.y = -standHeight / 2;
+        support.scale.y = standHeight / 0.1;
+        along.subVectors(claw.position, mount.position);
+        along.x -= 0.032;
+        const length = along.length();
+        if (length > 0) slide.quaternion.setFromUnitVectors(xAxis, along.divideScalar(length));
+        const sleeveLength = Math.min(0.038, length);
+        sleeve.position.x = sleeveLength / 2;
+        sleeve.scale.x = sleeveLength / 0.03;
+        rod.visible = length > sleeveLength;
+        rod.position.x = (length + sleeveLength) / 2;
+        rod.scale.x = (length - sleeveLength) / 0.1;
+        group.position.fromArray(state.position);
+        group.quaternion.fromArray(state.quaternion);
+      },
+      dispose() {
+        for (const root of [arm, group]) {
+          root.removeFromParent();
+          root.traverse((child) => child.geometry?.dispose());
+        }
+        for (const material of [painted, steel, housing, pads, cargoMaterial]) material.dispose();
+      }
+    };
+  }
+
+  // src/aqua-cargo.js
+  var AQUA_CARGO_RADIUS = 0.025;
+  var AQUA_CARGO_HEIGHT = 0.1;
+  var AQUA_CARGO_MASS = 0.067;
+  var AQUA_ARM_MASS = 0.078;
+  var AQUA_ARM_GROUP = 64;
+
+  function aquaCargoCorners(center, half) {
+    const corners = [];
+    for (const x of [-half[0], half[0]]) {
+      for (const y of [-half[1], half[1]]) {
+        for (const z of [-half[2], half[2]]) corners.push(new Vec3(center[0] + x, center[1] + y, center[2] + z));
+      }
+    }
+    return corners;
+  }
+
+  function createAquaCargo({ world: world2, craft, environment }) {
+    const chassis = craft.chassis;
+    const mount = [0.09, 0.1, -0.072];
+    const cradle = [0.13, 0.049, mount[2]];
+    const cradleTop = cradle[1] + 0.006;
+    const stowed = new Vec3(cradle[0], cradleTop + AQUA_CARGO_HEIGHT / 2 + 6e-4, cradle[2]);
+    const longitudinal = craft.colliderCorners.map((corner) => corner.x + craft.centerOfMass.x);
+    const nose = Math.max(...longitudinal);
+    const stern = Math.min(...longitudinal);
+    const maximumReach = Math.min(nose + 0.098, stern + 0.595 - AQUA_CARGO_RADIUS);
+
+    // The cradle supports the loose load before it is gripped. The rim keeps it
+    // on board in normal motion and still lets it fall out when the boat tips.
+    const cradleLocal = new Vec3(...cradle).vsub(craft.centerOfMass);
+    chassis.addShape(new Box(new Vec3(0.037, 0.006, 0.037)), cradleLocal);
+    for (const side of [-1, 1]) {
+      chassis.addShape(new Box(new Vec3(0.004, 0.005, 0.034)), cradleLocal.vadd(new Vec3(side * 0.033, 0.011, 0)));
+      chassis.addShape(new Box(new Vec3(0.029, 0.005, 0.004)), cradleLocal.vadd(new Vec3(0, 0.011, side * 0.033)));
+    }
+    craft.dryInertia.copy(chassis.inertia);
+    craft.updateInertia();
+
+    const cargo = new Body({
+      mass: AQUA_CARGO_MASS,
+      position: chassis.pointToWorldFrame(stowed.vsub(craft.centerOfMass)),
+      quaternion: chassis.quaternion,
+      collisionFilterGroup: 32,
+      linearDamping: 0.03,
+      angularDamping: 0.08,
+      allowSleep: false,
+      material: new Material2({ friction: 0.48, restitution: 0.035 })
+    });
+    cargo.userData = { aquaCargo: true };
+    cargo.addShape(new Cylinder(AQUA_CARGO_RADIUS, AQUA_CARGO_RADIUS, AQUA_CARGO_HEIGHT, 16));
+    world2.addBody(cargo);
+
+    const tool = new Body({
+      mass: AQUA_ARM_MASS,
+      position: cargo.position,
+      quaternion: chassis.quaternion,
+      collisionFilterGroup: AQUA_ARM_GROUP,
+      collisionFilterMask: ~chassis.collisionFilterGroup,
+      allowSleep: false,
+      material: new Material2({ friction: 0.65, restitution: 0.02 })
+    });
+    tool.userData = { aquaRobotPart: true };
+    const jaws = [-1, 1];
+    const jawOffsetOpen = 0.046, jawOffsetClosed = 0.028;
+    tool.addShape(new Box(new Vec3(0.0105, 0.011, 0.048)), new Vec3(-0.04, 0, 0));
+    for (const side of jaws)
+      tool.addShape(new Box(new Vec3(0.023, 0.008, 0.003)), new Vec3(0, 0, side * jawOffsetOpen));
+    world2.addBody(tool);
+    const lift = new LockConstraint(chassis, tool, { maxForce: 14 });
+    lift.pivotA.copy(stowed.vsub(craft.centerOfMass));
+    lift.pivotB.setZero();
+    lift.collideConnected = false;
+    world2.addConstraint(lift);
+
+    const shellThickness = 0.0032;
+    const solidVolume = Math.PI * AQUA_CARGO_HEIGHT *
+      (AQUA_CARGO_RADIUS ** 2 - (AQUA_CARGO_RADIUS - shellThickness) ** 2);
+    const buoyancySamples = [];
+    for (const y of [-AQUA_CARGO_HEIGHT / 3, 0, AQUA_CARGO_HEIGHT / 3]) {
+      for (const [x, z] of [[0.021, 0], [-0.021, 0], [0, 0.021], [0, -0.021]]) buoyancySamples.push(new Vec3(x, y, z));
+    }
+    const cargoCorners = [];
+    for (const y of [-AQUA_CARGO_HEIGHT / 2, AQUA_CARGO_HEIGHT / 2]) {
+      for (let i = 0; i < 16; i++) {
+        const angle = TAU2 * i / 16;
+        cargoCorners.push(new Vec3(AQUA_CARGO_RADIUS * Math.cos(angle), y, AQUA_CARGO_RADIUS * Math.sin(angle)));
+      }
+    }
+    const toolCorners = aquaCargoCorners([0, 0, 0], [0.0505, 0.011, jawOffsetOpen + 0.003]);
+    const craftPoints = craft.colliderCorners.map((corner) => corner.vadd(craft.centerOfMass));
+    for (const wheel of craft.paddles) {
+      const { center, radius, bladeWidth } = wheel.spec;
+      craftPoints.push(...aquaCargoCorners(center, [radius, radius, bladeWidth / 2]));
+    }
+    const highestGrip = 0.115 + 0.04;
+    craftPoints.push(
+      ...aquaCargoCorners(cradle, [0.037, 0.016, 0.037]),
+      ...aquaCargoCorners([stowed.x, highestGrip, stowed.z], [AQUA_CARGO_RADIUS, AQUA_CARGO_HEIGHT / 2, AQUA_CARGO_RADIUS]),
+      ...aquaCargoCorners([maximumReach, highestGrip, stowed.z], [AQUA_CARGO_RADIUS, AQUA_CARGO_HEIGHT / 2, AQUA_CARGO_RADIUS])
+    );
+    const range = (axis) => Math.max(...craftPoints.map((point) => point[axis])) - Math.min(...craftPoints.map((point) => point[axis]));
+    const dimensions = { length: range("x"), height: range("y"), width: range("z") };
+
+    let grasp = null, extension = 0, grip = 0, jawOffset = jawOffsetOpen;
+    let time = 0, lastPort = null, stableSince = -Infinity, lastTopContact = -Infinity;
+    const point = new Vec3(), offset = new Vec3(), relative = new Vec3(), otherVelocity = new Vec3();
+    const force = new Vec3(), waterVelocity = new Vec3(), cargoUp = new Vec3(), platformUp = new Vec3();
+    const isOnCradle = () => {
+      chassis.pointToLocalFrame(cargo.position, point);
+      point.vadd(craft.centerOfMass, point);
+      return Math.hypot(point.x - stowed.x, point.z - stowed.z) <= 0.028 && Math.abs(point.y - stowed.y) < 0.036;
+    };
+    craft.extraFootprintPoints = () => {
+      const points = toolCorners.map((corner) => tool.pointToWorldFrame(corner));
+      if (grasp || isOnCradle()) points.push(...cargoCorners.map((corner) => cargo.pointToWorldFrame(corner)));
+      return points;
+    };
+
+    function release() {
+      world2.removeConstraint(grasp);
+      cargo.collisionFilterMask = -1;
+      grasp = null;
+    }
+    function tryGrasp() {
+      tool.pointToLocalFrame(cargo.position, point);
+      tool.vectorToLocalFrame(cargo.vectorToWorldFrame(Vec3.UNIT_Y, cargoUp), cargoUp);
+      if (Math.hypot(point.x, point.z) > 0.012 || Math.abs(point.y) > 0.019 || cargoUp.y < 0.85) return;
+      tool.getVelocityAtWorldPoint(cargo.position, otherVelocity);
+      if (cargo.velocity.distanceTo(otherVelocity) > 0.2) return;
+      grasp = new LockConstraint(tool, cargo, { maxForce: 8 });
+      grasp.collideConnected = false;
+      cargo.collisionFilterMask = ~AQUA_ARM_GROUP;
+      world2.addConstraint(grasp);
+    }
+    function applyCargoWater(at) {
+      // The bore floods freely, so displacement is from the PVC shell.
+      // Distributed buoyancy and drag act on the body even while it is held.
+      const sampleCount = buoyancySamples.length;
+      for (const sample of buoyancySamples) {
+        cargo.vectorToWorldFrame(sample, offset);
+        cargo.position.vadd(offset, point);
+        const wet = clamp9((environment.surface(point.x, point.z, at) - point.y) / 0.034 + 0.5, 0, 1);
+        if (!wet) continue;
+        cargo.getVelocityAtWorldPoint(point, relative);
+        environment.velocity(point.x, point.y, point.z, at, waterVelocity);
+        relative.vsub(waterVelocity, relative);
+        const drag = 0.5 * environment.density * (AQUA_CARGO_RADIUS * 2 * AQUA_CARGO_HEIGHT) / sampleCount;
+        relative.scale(-drag * wet * relative.length(), force);
+        force.y += environment.density * G * solidVolume * wet / sampleCount;
+        cargo.applyForce(force, offset);
+      }
+    }
+    function prepareStep(dt, at, command) {
+      if (command) {
+        const target = clamp9(Number(command.extension) || 0, 0, 1);
+        const gripTarget = clamp9(Number(command.grip) || 0, 0, 1);
+        extension += clamp9(target - extension, -1.7 * dt, 1.7 * dt);
+        grip += clamp9(gripTarget - grip, -4 * dt, 4 * dt);
+      }
+      const height = stowed.y + (0.115 - stowed.y) * extension + 0.04 * Math.sin(Math.PI * extension);
+      lift.pivotA.set(stowed.x + (maximumReach - stowed.x) * extension, height, stowed.z);
+      lift.pivotA.vsub(craft.centerOfMass, lift.pivotA);
+      const jaw = jawOffsetOpen + (jawOffsetClosed - jawOffsetOpen) * grip;
+      if (jaw !== jawOffset) {
+        jawOffset = jaw;
+        jaws.forEach((side, index) => { tool.shapeOffsets[index + 1].z = side * jawOffset; });
+        tool.aabbNeedsUpdate = true;
+      }
+      if (grasp && grip <= 0.36) release();
+      if (!grasp && grip >= 0.72) tryGrasp();
+      applyCargoWater(at);
+    }
+    function isDelivered(ports) {
+      const port = ports.find((entry) => entry.color === "red");
+      if (port !== lastPort || !port?.body || grasp) {
+        lastPort = port;
+        stableSince = lastTopContact = -Infinity;
+        if (!port?.body || grasp) return false;
+      }
+      const platform = port.body;
+      const half = port.size / 2, top = port.thickness / 2;
+      platform.vectorToWorldFrame(Vec3.UNIT_Y, platformUp);
+      let bottom = Infinity, onTop = true;
+      for (const corner of cargoCorners) {
+        cargo.pointToWorldFrame(corner, point);
+        platform.pointToLocalFrame(point, point);
+        bottom = Math.min(bottom, point.y);
+        if (Math.abs(point.x) > half + 0.001 || Math.abs(point.z) > half + 0.001) onTop = false;
+      }
+      platform.getVelocityAtWorldPoint(cargo.position, otherVelocity);
+      if (!onTop || bottom < top - 0.012 || bottom > top + 0.008 || cargo.velocity.distanceTo(otherVelocity) > 0.14 ||
+          cargo.angularVelocity.distanceTo(platform.angularVelocity) > 2.8) {
+        stableSince = lastTopContact = -Infinity;
+        return false;
+      }
+      if (world2.contacts.some((contact) => contact.enabled && (
+        contact.bi === platform && contact.bj === cargo && contact.ni.dot(platformUp) > 0.75 ||
+        contact.bj === platform && contact.bi === cargo && contact.ni.dot(platformUp) < -0.75
+      ))) lastTopContact = time;
+      if (time - lastTopContact > 0.08) {
+        stableSince = -Infinity;
+        return false;
+      }
+      if (!Number.isFinite(stableSince)) stableSince = time;
+      return time - stableSince >= 0.16;
+    }
+    return {
+      dimensions,
+      prepareStep,
+      afterStep(dt, at) { time = at; },
+      isDelivered,
+      snapshot() {
+        chassis.pointToLocalFrame(tool.position, point);
+        point.vadd(craft.centerOfMass, point);
+        return {
+          mount,
+          cradle,
+          claw: point.toArray(),
+          position: cargo.position.toArray(),
+          quaternion: cargo.quaternion.toArray(),
+          extension,
+          grip,
+          jawOffset,
+          holding: Boolean(grasp)
+        };
+      },
+      dispose() {
+        if (grasp) release();
+        world2.removeConstraint(lift);
+        world2.removeBody(tool);
+        world2.removeBody(cargo);
+        craft.extraFootprintPoints = null;
+      }
+    };
+  }
+
   // src/water-runtime.js
   var DEGREES = 180 / Math.PI;
+  const waterManipulatorTravel = { extension: 0.75, grip: 0.4 };
+  const waterManipulatorDegrees = 180;
   var clamp11 = (n, min, max) => Math.min(max, Math.max(min, n));
   var finite2 = (n) => {
     const value = Number(n);
@@ -81990,24 +83458,6 @@ ${shader.vertexShader}`.replace("#include <project_vertex>", `
     const n = typeof color2 === "number" ? color2 : Number.parseInt((color2 || "#000000").slice(1), 16);
     return [16, 8, 0].map((shift) => (n >>> shift & 255) / 255);
   }
-  function rayFloat(origin, direction, limit, port) {
-    const inverse = new Quaternion2().setFromEuler(port.pitch, 0, port.roll).conjugate();
-    const start = inverse.vmult(origin.vsub(new Vec3(port.x, port.y, port.z)));
-    const ray = inverse.vmult(direction);
-    let entry = 0, exit = limit;
-    for (const [axis, half] of [["x", port.size / 2], ["y", port.thickness / 2], ["z", port.size / 2]]) {
-      const a2 = start[axis], b2 = ray[axis];
-      if (Math.abs(b2) < 1e-8) {
-        if (Math.abs(a2) > half) return Infinity;
-        continue;
-      }
-      const near2 = (-half - a2) / b2, far = (half - a2) / b2;
-      entry = Math.max(entry, Math.min(near2, far));
-      exit = Math.min(exit, Math.max(near2, far));
-      if (entry > exit) return Infinity;
-    }
-    return entry;
-  }
   var WaterRobotRuntime = class {
     constructor({ craft, world: world2, profile, options: options2 = {}, cells = {}, objects }) {
       this.craft = craft;
@@ -82020,18 +83470,39 @@ ${shader.vertexShader}`.replace("#include <project_vertex>", `
       this.cells = { ...cells };
       this.driveCount = 2;
       this.count = 4;
-      this.motors = this.options.ports.map((port, i) => ({
+      const motorState = (port, reversed) => ({
         port,
-        reversed: !!this.options.reversed?.[i],
+        reversed,
         power: 0,
         offset: 0,
         brake: false,
         defaultBrake: true,
         regulated: false,
         target: null,
-        stopAt: Infinity,
+        stopAt: Infinity
+      });
+      this.motors = this.options.ports.map((port, i) => ({
+        ...motorState(port, !!this.options.reversed?.[i]), paddle: i,
         gear: profile.water.paddleWheels[i].gearRatio || 1
       }));
+      this.manipulator = Object.fromEntries(Object.keys(waterManipulatorTravel).map((axis) => [axis, { position: 0, speed: 0, servo: null }]));
+      if (this.options.controller !== UNO) {
+        const auxiliaryPorts = waterManipulatorPorts(this.options.ports, profile.ports);
+        const types = this.options.nativeMotorTypes;
+        for (const [axis, port] of Object.entries(auxiliaryPorts)) {
+          const letter = String.fromCharCode(64 + port);
+          if (types?.[letter] !== "none")
+            this.motors.push({ ...motorState(port, this.options.nativeMotorReverse?.[letter] === true), axis });
+        }
+        for (const [letter, type] of Object.entries(types ?? {})) {
+          const port = letter.charCodeAt(0) - 64;
+          if (type === "none" || port < 1 || port > this.count || this.motors.some((motor) => motor.port === port)) continue;
+          const model = type === "medium" && profile.controller === "EV3" ? "ev3-medium" : profile.motorModels[0];
+          const rpm = hardware_default.motors[model].rpm;
+          this.motors.push({ ...motorState(port, this.options.nativeMotorReverse?.[letter] === true), rpm, angle: 0, speed: 0 });
+        }
+        this.options.motorPorts = this.motors.map((motor) => motor.port).filter(Boolean);
+      }
       this.targets = {};
       this.sensorModes = Object.fromEntries(Object.entries(this.devices).map(([p, d]) => [p, { color: "color", gyro: "angle", sonar: "distanceCm" }[d.kind]]));
       this.gyroOffsets = {};
@@ -82062,7 +83533,7 @@ ${shader.vertexShader}`.replace("#include <project_vertex>", `
     drive(p, required = true) {
       const port = typeof p === "string" && /^[A-D]$/.test(p) ? p.charCodeAt(0) - 64 : Number(p);
       const motor = this.motors.find((entry) => entry.port === port);
-      if (!motor && required) throw Error("\u041D\u0430 \u043C\u043E\u0442\u043E\u0440\u043D\u043E\u043C \u043F\u043E\u0440\u0442\u0443 " + p + " \u0433\u0440\u0435\u0431\u043D\u043E\u0435 \u043A\u043E\u043B\u0435\u0441\u043E \u043D\u0435 \u043F\u043E\u0434\u043A\u043B\u044E\u0447\u0435\u043D\u043E.");
+      if (!motor && required) throw Error("На моторном порту " + p + " нет подключённого мотора.");
       return motor;
     }
     motor(p, power, { regulated = false, brake = false } = {}) {
@@ -82078,20 +83549,54 @@ ${shader.vertexShader}`.replace("#include <project_vertex>", `
       motor.stopAt = Infinity;
     }
     motorReading(motor, speed = false) {
-      const wheel = this.craft.paddles[this.motors.indexOf(motor)];
+      if (motor.paddle == null && !motor.axis) return speed ? motor.speed : motor.angle - motor.offset;
+      if (motor.axis) {
+        const joint = this.manipulator[motor.axis];
+        return (speed ? joint.speed : joint.position) * waterManipulatorDegrees - (speed ? 0 : motor.offset);
+      }
+      const wheel = this.craft.paddles[motor.paddle];
       return (speed ? wheel.omega : wheel.rotation) * motor.gear * DEGREES - (speed ? 0 : motor.offset);
     }
-    prepareStep() {
+    setCargoServo(index, value) {
+      if (!Number.isFinite(value)) return;
+      this.manipulator[index ? "extension" : "grip"].servo = clamp11(value, 0, 1);
+    }
+    cargoCommand() {
+      const { extension, grip } = this.manipulator;
+      return { extension: extension.position, grip: grip.position };
+    }
+    prepareManipulator(dt) {
+      for (const [axis, joint] of Object.entries(this.manipulator)) {
+        const motor = this.motors.find((entry) => entry.axis === axis);
+        const travel = dt / waterManipulatorTravel[axis];
+        let next = joint.position;
+        if (this.operational && joint.servo !== null) {
+          next += clamp11(joint.servo - next, -travel, travel);
+        } else if (this.operational && motor?.power) {
+          const command = motor.power * (motor.reversed ? -0.01 : 0.01);
+          const encoderTarget = motor.target ?? this.targets[motor.port];
+          const limit = encoderTarget == null ? Number(command > 0) :
+            clamp11((encoderTarget + motor.offset) / waterManipulatorDegrees, 0, 1);
+          next = command > 0 ? Math.max(next, Math.min(next + travel * command, limit)) :
+            Math.min(next, Math.max(next + travel * command, limit));
+        }
+        joint.speed = (next - joint.position) / dt;
+        joint.position = next;
+      }
+    }
+    prepareStep(dt) {
       this.previousVelocity = this.chassis.velocity.clone();
+      this.prepareManipulator(dt);
       const operational = this.operational;
-      const [left, right] = this.motors.map((m, i) => {
-        if (!operational) return 0;
+      const paddles = this.motors.slice(0, this.driveCount);
+      const [left, right] = paddles.map((m, i) => {
+        if (!operational || !m.port) return 0;
         const drive = m.power * (m.reversed ? -0.01 : 0.01);
         const wheel = this.craft.paddles[i];
         const speed = wheel.omega * 30 / (Math.PI * wheel.spec.rpm);
         return m.regulated && drive ? clamp11(drive + 0.65 * (drive - speed), -1, 1) : drive;
       });
-      this.craft.setDrive(left, right, this.motors.map((m) => operational && m.brake));
+      this.craft.setDrive(left, right, paddles.map((m) => operational && m.port !== 0 && m.brake));
     }
     afterStep(dt) {
       this.time += dt;
@@ -82103,10 +83608,18 @@ ${shader.vertexShader}`.replace("#include <project_vertex>", `
         const a2 = this.chassis.velocity.vsub(this.previousVelocity).scale(1 / dt).vadd(new Vec3(0, 9.81, 0));
         this.acceleration = this.chassis.vectorToLocalFrame(a2);
       }
-      for (const [index, m] of this.motors.entries()) {
+      for (const m of this.motors) {
+        if (!m.port) continue;
         const target = m.target ?? this.targets[m.port], sign2 = Math.sign(m.power) * (m.reversed ? -1 : 1);
-        const stalled = this.craft.paddles[index].power <= 0;
-        if (stalled || this.time >= m.stopAt || target != null && (!sign2 || (this.motorReading(m) - target) * sign2 >= 0)) {
+        const joint = this.manipulator[m.axis];
+        if (!joint && m.paddle == null) {
+          m.speed = this.operational ? m.rpm * 6 * m.power / 100 * (m.reversed ? -1 : 1) : 0;
+          m.angle += m.speed * dt;
+        }
+        const stalled = joint ? !this.operational || sign2 !== 0 && joint.position === Number(sign2 > 0) :
+          !this.operational || (m.paddle != null && this.craft.paddles[m.paddle].power <= 0);
+        const reached = target != null && (!sign2 || (this.motorReading(m) - target) * sign2 >= (joint ? -1e-7 : 0));
+        if (stalled || this.time >= m.stopAt || reached) {
           m.stopAt = Infinity;
           m.target = null;
           m.power = 0;
@@ -82116,9 +83629,11 @@ ${shader.vertexShader}`.replace("#include <project_vertex>", `
     }
     stop() {
       for (const m of this.motors) {
+        if (!m.port) continue;
         this.motor(m.port, 0);
         delete this.targets[m.port];
       }
+      for (const joint of Object.values(this.manipulator)) joint.servo = null;
       this.craft.setDrive(0, 0);
     }
     sensor(p, kind) {
@@ -82135,14 +83650,10 @@ ${shader.vertexShader}`.replace("#include <project_vertex>", `
     ray(origin, direction, limit) {
       let result = { distance: limit, color: null };
       this.world.raycastAll(origin, origin.vadd(direction.scale(limit)), { skipBackfaces: true }, (hit) => {
-        if (hit.body !== this.chassis && hit.distance < result.distance && this.inAir(hit.hitPointWorld))
+        if (hit.body !== this.chassis && !hit.body.userData?.aquaRobotPart &&
+            !hit.body.userData?.aquaCargo && hit.distance < result.distance && this.inAir(hit.hitPointWorld))
           result = { distance: hit.distance, color: hit.body.userData?.aquaColor };
       });
-      for (const port of this.objects?.ports || []) {
-        const distance2 = rayFloat(origin, direction, result.distance, port);
-        if (distance2 < result.distance && this.inAir(origin.vadd(direction.scale(distance2))))
-          result = { distance: distance2, color: port.colorHex };
-      }
       return result;
     }
     inAir(point2) {
@@ -82276,6 +83787,7 @@ ${shader.vertexShader}`.replace("#include <project_vertex>", `
       if (op === "device") return this.device(...args);
       if (op === "get_bluetooth") return 0;
       if (op === "set_bluetooth") return null;
+      if (op === "initial_cells") return { ...this.cells };
       if (!["contains", "get", "get_default", "set"].includes(op)) throw Error("\u041A\u043E\u043C\u0430\u043D\u0434\u0430 \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u043D\u0430 \u0432 \u0432\u043E\u0434\u043D\u043E\u0439 \u043C\u043E\u0434\u0435\u043B\u0438: " + op);
       if (a2 === "encoders") {
         const m = this.drive(b2, op !== "contains");
@@ -82432,9 +83944,19 @@ ${shader.vertexShader}`.replace("#include <project_vertex>", `
         case "motor_speed_percent":
           this.motor(m.port, finite2(a2), { regulated: true });
           return true;
+        case "motor_speed_pair": {
+          const other = this.drive(b2);
+          if (args.length !== 4 || m === other)
+            throw Error("Выбери два разных порта с подключёнными моторами.");
+          const firstSpeed = finite2(a2), secondSpeed = finite2(c2);
+          this.motor(m.port, firstSpeed, { regulated: true });
+          this.motor(other.port, secondSpeed, { regulated: true });
+          return true;
+        }
         case "motor_speed": {
-          const wheel = this.craft.paddles[this.motors.indexOf(m)];
-          this.motor(m.port, finite2(a2) * 100 / (wheel.spec.rpm * m.gear * 6), { regulated: true });
+          const speed = m.axis ? waterManipulatorDegrees / waterManipulatorTravel[m.axis] :
+            (m.paddle == null ? m.rpm : this.craft.paddles[m.paddle].spec.rpm * m.gear) * 6;
+          this.motor(m.port, finite2(a2) * 100 / speed, { regulated: true });
           return true;
         }
         case "motor_stop":
@@ -82494,7 +84016,7 @@ ${shader.vertexShader}`.replace("#include <project_vertex>", `
         kind: d.kind,
         value: !this.operational ? null : d.kind === "sonar" ? Math.round(this.sonar(p, this.options.controller === "UNO" ? 4 : 2.55) * 100) : d.kind === "gyro" ? this.gyro(p).angle : this.colorId(p)
       }]));
-      const motors = this.motors.map((m) => ({ port: m.port, power: m.power, encoder: this.motorReading(m), hasEncoder: this.options.controller !== "UNO" }));
+      const motors = this.motors.filter((m) => m.port).map((m) => ({ port: m.port, power: m.power, encoder: this.motorReading(m), hasEncoder: this.options.controller !== "UNO" }));
       return {
         ...pose,
         time: this.time,
@@ -82516,6 +84038,7 @@ ${shader.vertexShader}`.replace("#include <project_vertex>", `
 
   // src/aqua-session.js
   var STEP4 = 1 / 240;
+  var AQUA_REGULATION = 3;
   var seed = (n) => Number.isInteger(n) && n >= 0 && n <= 4294967295 ? n : null;
   function randomAquaSeed() {
     return crypto.getRandomValues(new Uint32Array(1))[0];
@@ -82530,6 +84053,18 @@ ${shader.vertexShader}`.replace("#include <project_vertex>", `
       conditions: ["waves", "currents"].includes(value.conditions) ? value.conditions : "calm",
       ballast: Math.max(0, Math.min(5, Number(value.ballast) || 0))
     };
+  }
+  function aquaSeries(value = {}) {
+    const validResults = (entries) => (Array.isArray(entries) ? entries : []).filter((entry) => entry &&
+      ["finished", "disqualified"].includes(entry.status) && Number.isInteger(entry.attempt) &&
+      entry.attempt >= 0 && entry.attempt < 5 && Number.isFinite(entry.score) && Number.isFinite(entry.elapsed));
+    const results = validResults(value.results).slice(0, 5);
+    const previousResults = validResults(value.previousResults);
+    if (value.regulation !== AQUA_REGULATION) {
+      previousResults.push(...results.map((result) => ({ ...result, regulation: value.regulation ?? 2 })));
+      return { attemptIndex: 0, results: [], previousResults };
+    }
+    return { attemptIndex: Math.max(0, Math.min(4, Math.floor(Number(value.attemptIndex)) || 0)), results, previousResults };
   }
   function aquaWaterProfile(profile, settings) {
     const result = structuredClone(profile);
@@ -82574,6 +84109,7 @@ ${shader.vertexShader}`.replace("#include <project_vertex>", `
     createAquaColliders(world2, arena);
     const floatWaterVelocity = new Vec3();
     const objects = createAquaObjects(arena, {
+      world: world2,
       surface: (x, z, time2) => environment.surface(x, z, time2),
       waterVelocity: circulation ? (x, y, z, time2) => environment.velocity(x, y, z, time2, floatWaterVelocity) : null
     });
@@ -82588,14 +84124,19 @@ ${shader.vertexShader}`.replace("#include <project_vertex>", `
       position: [arena.start.x, null, arena.start.z],
       heading: arena.start.yaw
     });
+    const cargo = craft && createAquaCargo({ world: world2, craft, environment });
     const robot = craft && new WaterRobotRuntime({ craft, world: world2, profile: boatSpec, options: options2, objects, cells: slot.cells || {} });
     if (robot) robot.robotId = slot.id;
     const boatVisual = craft && createAquaRobotVisual(boatSpec);
+    const cargoVisual = boatVisual && createAquaCargoVisual(boatVisual.group, boatSpec.controller);
     let time = 0, accumulated = 0, boat2 = craft?.snapshot(), active = false, started = false;
+    let cargoOnRed = false;
     scene2.add(visual.group);
     if (boatVisual) {
       scene2.add(boatVisual.group);
+      scene2.add(cargoVisual.group);
       visual.applyWaterColor(boatVisual.group);
+      visual.applyWaterColor(cargoVisual.group);
     }
     function settleStopped(reason) {
       if (!active) return;
@@ -82608,24 +84149,34 @@ ${shader.vertexShader}`.replace("#include <project_vertex>", `
       while (accumulated >= STEP4 - 1e-9) {
         accumulated -= STEP4;
         time += STEP4;
+        objects.prepareStep(STEP4, time - STEP4);
         if (craft) {
           robot.prepareStep(STEP4);
+          cargo.prepareStep(STEP4, time - STEP4, robot.cargoCommand());
           craft.prepareStep(STEP4, time - STEP4);
         }
         world2.step(STEP4);
-        if (!craft) objects.update(STEP4, null, time);
-        if (craft) {
-          robot.afterStep(STEP4);
-          boat2 = craft.snapshot();
-          const impact = objects.update(STEP4, boat2, time);
-          for (const hit of impact.impulses) craft.applyImpulse(hit);
-          if (active && referee) {
-            referee.update(STEP4, { corners: boat2.corners, portContacts: impact.contacts, afloat: !boat2.sunk });
-            if (["finished", "disqualified"].includes(referee.getState().status)) {
-              active = false;
-              robot.stop();
-              onFinish?.(referee.getState());
-            }
+        if (!craft) {
+          objects.update(STEP4, null, time);
+          continue;
+        }
+        cargo.afterStep(STEP4, time);
+        robot.afterStep(STEP4);
+        boat2 = craft.snapshot();
+        const impact = objects.update(STEP4, boat2, time);
+        cargoOnRed = cargo.isDelivered(objects.ports);
+        if (active && referee) {
+          const result = referee.update(STEP4, {
+            corners: boat2.corners,
+            portContacts: impact.contacts,
+            buoyContacts: impact.buoyContacts,
+            cargoDelivered: cargoOnRed,
+            afloat: !boat2.sunk
+          });
+          if (result.status === "finished" || result.status === "disqualified") {
+            active = false;
+            robot.stop();
+            onFinish?.(result);
           }
         }
       }
@@ -82635,6 +84186,7 @@ ${shader.vertexShader}`.replace("#include <project_vertex>", `
         boatVisual.group.position.fromArray(boat2.position);
         boatVisual.group.quaternion.fromArray(boat2.quaternion);
         boatVisual.update(boat2, robot?.led, robot?.time);
+        cargoVisual.update(cargo.snapshot());
       }
       visual.update(dt, { boats: boat2 ? [boat2] : [], ports: objects.ports, time, camera: camera2 });
     }
@@ -82646,6 +84198,9 @@ ${shader.vertexShader}`.replace("#include <project_vertex>", `
       },
       get boat() {
         return boat2;
+      },
+      get cargoOnRed() {
+        return cargoOnRed;
       },
       surface: visual.surface,
       group: visual.group,
@@ -82666,14 +84221,18 @@ ${shader.vertexShader}`.replace("#include <project_vertex>", `
       finish: settleStopped,
       start() {
         if (!craft) throw Error("\u0414\u043E\u0431\u0430\u0432\u044C \u0432\u043E\u0434\u043D\u043E\u0433\u043E \u0440\u043E\u0431\u043E\u0442\u0430.");
-        const [length, height, width] = profile.dimensions;
-        if (referee && !referee.start(boat2.corners, { length, width, height }))
+        if (referee && !referee.start(boat2.corners, cargo.dimensions)) {
+          if (referee.getState().reason === "oversized")
+            throw Error("Робот с манипулятором превышает допустимые размеры 600 × 400 × 400 мм.");
           throw Error("\u0420\u043E\u0431\u043E\u0442 \u0434\u043E\u043B\u0436\u0435\u043D \u0446\u0435\u043B\u0438\u043A\u043E\u043C \u043D\u0430\u0445\u043E\u0434\u0438\u0442\u044C\u0441\u044F \u0432 \u0441\u0442\u0430\u0440\u0442\u043E\u0432\u043E\u0439 \u044F\u0447\u0435\u0439\u043A\u0435.");
+        }
         active = started = true;
       },
       dispose() {
         active = false;
         robot?.stop();
+        cargo?.dispose();
+        cargoVisual?.dispose();
         scene2.remove(visual.group);
         visual.dispose();
         if (boatVisual) {
@@ -82693,6 +84252,15 @@ ${shader.vertexShader}`.replace("#include <project_vertex>", `
     return Math.floor(total / 60) + ":" + String(total % 60).padStart(2, "0") + (precise ? "," + String(fractions).padStart(2, "0") : "");
   };
   var complete = (status2) => status2 === "finished" || status2 === "disqualified";
+  function aquaPortResult(visit, outcome) {
+    if (visit === "clean") return "15 · башня сбита";
+    if (visit !== "failed" && visit !== "spilled") return "—";
+    if (outcome?.fallen) return "5 · стакан упал";
+    if (visit === "spilled" || outcome?.spilled) return "5 · вода пролилась";
+    if (outcome?.cupMoved) return "5 · стакан сдвинулся";
+    if (outcome?.towerDownBeforeContact) return "5 · башня упала до касания";
+    return outcome ? "5 · башня стоит" : "5 · порт посещён неудачно";
+  }
   function installAquaPanel({ configure, changeAttempt, underwater, demonstrate }) {
     const $2 = (id) => document.getElementById(id);
     $2("aquaBelow").onclick = underwater;
@@ -82720,6 +84288,23 @@ ${shader.vertexShader}`.replace("#include <project_vertex>", `
       if (values.get(id) === text) return;
       $2(id).textContent = text;
       values.set(id, text);
+    }
+    function showPorts(ports, state) {
+      const outcomes = ports.map((port) => [colorLabels[port.color] || port.color,
+        aquaPortResult(state.visited?.[port.id], state.portOutcomes?.[port.id])]);
+      const summary = JSON.stringify(outcomes);
+      if (values.get("aquaPorts") === summary) return;
+      $2("aquaPorts").replaceChildren(...outcomes.map(([name, result]) => {
+        const row = document.createElement("p");
+        row.className = "aqua-port";
+        for (const text of [name, result]) {
+          const label = document.createElement("span");
+          label.textContent = text;
+          row.append(label);
+        }
+        return row;
+      }));
+      values.set("aquaPorts", summary);
     }
     return {
       lock({ on, busy, competition, canAdvance, hasRobot }) {
@@ -82766,6 +84351,8 @@ ${shader.vertexShader}`.replace("#include <project_vertex>", `
         }
         put("aquaConditionText", parts.join(" \xB7 "));
         if (training) {
+          put("aquaCargo", session.cargoOnRed ? "Груз на красном порту" : "");
+          put("aquaPenalty", "");
           put("aquaBest", "");
           put("aquaStatus", "");
           return;
@@ -82776,8 +84363,13 @@ ${shader.vertexShader}`.replace("#include <project_vertex>", `
         put("aquaPoints", state.score + " / 100");
         put("aquaTimer", timeText(state.elapsed, complete(status2)) + " / 5:00");
         put("aquaStages", (state.exit ? "\u2713 " : "\u25CB ") + "\u0412\u044B\u0445\u043E\u0434 \u0438\u0437 \u0437\u0430\u043B\u0438\u0432\u0430  \xB7  " + (state.returned ? "\u2713 " : "\u25CB ") + "\u0412\u043E\u0437\u0432\u0440\u0430\u0442  \xB7  " + (state.docked ? "\u2713 " : "\u25CB ") + "\u0428\u0432\u0430\u0440\u0442\u043E\u0432\u043A\u0430");
-        const portKeys = session.arena.ports.map((port) => (colorLabels[port.color] || port.color) + " " + (state.visited?.[port.id] === "clean" ? "20" : state.visited?.[port.id] === "spilled" ? "5" : "\u2014"));
-        put("aquaPorts", portKeys.join("  \xB7  "));
+        showPorts(session.arena.ports, state);
+        const cargoDelivered = state.exit && state.cargoDelivered;
+        put("aquaCargo", status2 === "disqualified" ? "" : status2 === "finished"
+          ? cargoDelivered ? "Груз доставлен · +15" : "Груз не доставлен"
+          : cargoDelivered ? "Груз на красном порту · зачёт в конце попытки" : "Доставь груз на красный порт");
+        const penalties = 2 * ((state.penalties?.portSides ?? 0) + (state.penalties?.buoys ?? 0));
+        put("aquaPenalty", penalties > 0 ? "Штрафные баллы −" + penalties : "");
         const best = results.filter((result) => result.status !== "disqualified" && result.attempt < settings.attemptLimit).sort((a2, b2) => b2.score - a2.score || a2.elapsed - b2.elapsed)[0];
         put("aquaBest", !best ? "" : "\u041B\u0443\u0447\u0448\u0438\u0439 \u0440\u0435\u0437\u0443\u043B\u044C\u0442\u0430\u0442 " + best.score + " / 100 \xB7 " + timeText(best.elapsed, true));
         const exhausted = attemptIndex >= settings.attemptLimit || attemptIndex + 1 === settings.attemptLimit && complete(status2);
@@ -82830,6 +84422,7 @@ var CameraFeatures = (() => {
     CAMERA_CARD_TYPES: () => CAMERA_CARD_TYPES,
     E7_MODES: () => E7_MODES,
     LEGACY_MODES: () => LEGACY_MODES,
+    ROAD_SIGN_NAMES: () => ROAD_SIGN_NAMES,
     VISION_MODELS: () => VISION_MODELS,
     VisionCamera: () => VisionCamera,
     cameraCard: () => cameraCard,
@@ -82842,6 +84435,7 @@ var CameraFeatures = (() => {
     rgbHex: () => rgbHex,
     rgbLab: () => rgbLab,
     roadFrame: () => roadFrame,
+    roadSignPreview: () => roadSignPreview,
     samplePixel: () => samplePixel,
     validateCameraCards: () => validateCameraCards,
     visibleTargets: () => visibleTargets,
@@ -82851,7 +84445,7 @@ var CameraFeatures = (() => {
     visionScreen: () => visionScreen
   });
 
-  // tools/camera-simulator/src/vision-optics.js
+  // full-source/tools/camera-simulator/src/vision-optics.js
   var import_cannon_es = __require("cannon-es");
   var VISION_MODELS = {
     "be-1743": { name: "BE-1743", width: 240, height: 240, horizontalFov: 80, interval: 0.08 },
@@ -82883,12 +84477,38 @@ var CameraFeatures = (() => {
     return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
   }
   var labDistance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-  function cameraPose(robot, port) {
-    const device = robot.devices[port], model = VISION_MODELS[device.cameraModel], body = robot.chassis;
+  function cameraPose(robot, port, model = VISION_MODELS[robot.devices[port].cameraModel]) {
+    const device = robot.devices[port], body = robot.chassis;
     const origin = robot.devicePosition(port), forward = body.vectorToWorldFrame(new import_cannon_es.Vec3(...device.axis));
     const up = body.vectorToWorldFrame(new import_cannon_es.Vec3(...device.up)), right = forward.cross(up);
     const tanX = Math.tan(model.horizontalFov * Math.PI / 360), tanY = tanX * model.height / model.width;
     return { origin, forward, up, right, tanX, tanY, fov: Math.atan(tanY) * 360 / Math.PI };
+  }
+  function vexCameraSnapshot(robot, port, mode) {
+    const model = robot.devices[port].vexDevice === "aivision"
+      ? { width: 320, height: 240, horizontalFov: 63 }
+      : { width: 316, height: 212, horizontalFov: 60 };
+    const settings = robot.vexOutputs?.[port] || {};
+    const tags = mode === "tags" || String(mode).startsWith("tag:");
+    if ((tags && settings.detectTags === false) || (mode === "ai" && settings.detectModel === false) ||
+        (mode === "colors" && settings.detectColors === false) || mode === "codes") return [];
+    return visibleTargets(robot, cameraPose(robot, port, model)).flatMap(target => {
+      if (tags) {
+        if (target.kind !== "apriltag" || (mode !== "tags" && mode !== "tag:" + target.value)) return [];
+      } else if (target.tagged || (mode === "ai" && target.kind !== "ball")) return [];
+      const [red,green,blue] = target.rgb;
+      const peak = Math.max(red,green,blue), spread = peak-Math.min(red,green,blue);
+      const hue = spread ? (360+60*(peak===red?(green-blue)/spread:peak===green?2+(blue-red)/spread:4+(red-green)/spread))%360 : 0;
+      const slot = !spread ? 4 : hue < 30 || hue >= 330 ? 1 : hue < 85 ? 4 : hue < 160 ? 2 : hue < 275 ? 3 : 4;
+      if (Number.isFinite(Number(mode)) && Number(mode) !== slot) return [];
+      const id = tags ? Number(target.value) : mode === "ai" ? (slot === 3 ? 0 : slot === 2 ? 1 : 2) : slot;
+      const width = Math.min(model.width, Math.round(target.width * model.width));
+      const height = Math.min(model.height, Math.round(target.height * model.height));
+      const centerX = Math.min(model.width - 1, Math.round(target.x * model.width));
+      const centerY = Math.min(model.height - 1, Math.round(target.y * model.height));
+      return [{ exists: true, id, centerX, centerY, width, height,
+        originX: Math.max(0,centerX - Math.round(width / 2)), originY: Math.max(0,centerY - Math.round(height / 2)), angle: 0 }];
+    }).sort((a,b) => b.width*b.height-a.width*a.height).slice(0,24);
   }
   function project(pose, point) {
     const delta = point.vsub(pose.origin), depth = delta.dot(pose.forward);
@@ -83037,7 +84657,7 @@ var CameraFeatures = (() => {
     return targets.sort((a, b) => a.x - b.x);
   }
 
-  // tools/camera-simulator/src/vision.js
+  // full-source/tools/camera-simulator/src/vision.js
   var LEGACY_MODES = {
     1: "\u0412\u044B\u043A\u043B\u044E\u0447\u0435\u043D\u043E",
     2: "\u041E\u0441\u043D\u043E\u0432\u043D\u044B\u0435 \u0446\u0432\u0435\u0442\u0430",
@@ -83296,12 +84916,11 @@ var CameraFeatures = (() => {
         return;
       }
       const expected = { 3: "qrcode", 4: "ball", 6: "face", 7: "image", 8: "tag", 10: "face", 11: "gesture", 13: "sign" }[this.mode];
-      frame.targets = list.filter((t) => this.mode === 12 ? ["object", "can", "cube", "ball", "image"].includes(t.kind) : t.kind === expected).map((t) => ({ ...t, id: kind ? this.findLearned(kind, t) : Number(t.value) })).filter((t) => this.mode === 3 ? /^\d+$/.test(t.value) && t.id <= 237 : this.mode === 4 ? this.parameter === 0 || colorSlot(t) + 1 === this.parameter : this.mode === 6 || this.mode === 10 || this.mode === 12 || integer(t.id, 1, { 7: 3, 8: 10, 11: 3, 13: 5 }[this.mode] || 255));
+      frame.targets = list.filter((t) => this.mode === 12 ? ["object", "can", "cube", "ball", "image"].includes(t.kind) : t.kind === expected).map((t) => ({ ...t, id: kind ? this.findLearned(kind, t) : Number(t.value) })).filter((t) => this.mode === 3 ? /^\d+$/.test(t.value) && t.id <= 237 : this.mode === 4 ? colorSlot(t) === this.parameter : this.mode === 6 || this.mode === 10 || this.mode === 12 || integer(t.id, 1, { 7: 3, 8: 10, 11: 3, 13: 5 }[this.mode] || 255));
       const target = frame.targets.sort((a, b) => b.width * b.height - a.width * a.height)[0];
       if (!target) return;
       const [x, y, , , size] = this.numeric(target);
-      if (this.mode === 4) frame.data = [x, y];
-      else if (this.mode === 6) frame.data = [x, y, size];
+      if (this.mode === 4 || this.mode === 6) frame.data = [x, y, size];
       else if (this.mode === 7) frame.data = [target.id];
       else if (this.mode === 12) frame.data = [target.id != null ? target.id - 1 : 0];
       else frame.data = [target.id ?? 0, x, y, this.mode === 8 ? Math.round(target.width * 240) : size];
@@ -83402,12 +85021,16 @@ var CameraFeatures = (() => {
     }
   }
 
-  // tools/camera-simulator/src/mounts.js
+  // full-source/tools/camera-simulator/src/mounts.js
   function isUnit(vector) {
     return Array.isArray(vector) && vector.length === 3 && vector.every(Number.isFinite) && Math.abs(Math.hypot(...vector) - 1) < 0.01;
   }
   function mountCameras(robot) {
     robot.vision = {};
+    if (/^IQ[12]$/.test(robot.options.controller)) {
+      robot.vexCameraSnapshot = (port, mode) => vexCameraSnapshot(robot, port, mode);
+      return;
+    }
     for (const [port, device] of Object.entries(robot.devices)) {
       if (device.kind !== "camera") continue;
       if (!Object.hasOwn(VISION_MODELS, device.cameraModel) || !cameraPorts(robot.options.controller, device.cameraModel).includes(+port)) {
@@ -83435,9 +85058,9 @@ var CameraFeatures = (() => {
     }
   }
 
-  // tools/camera-simulator/src/vision-screen.js
+  // full-source/tools/camera-simulator/src/vision-screen.js
   var T = __toESM(__require("three"), 1);
-  var legacyMenu = [2, 5, 6, 7, 8, 9, 10, 11, 12];
+  var legacyMenu = Object.keys(LEGACY_MODES).map(Number);
   var trainModes = [9, 10, 12, "color", "face", "detector", "classifier"];
   var voices = { 1025: "Forward", 1027: "Backward", 1029: "Turn left", 1030: "Turn right", 1031: "Stop running" };
   function el(tag, parent, text) {
@@ -83475,6 +85098,9 @@ var CameraFeatures = (() => {
     tools.className = "vision-controls";
     const modeLabel = el("label", tools, "\u0420\u0435\u0436\u0438\u043C \u043A\u0430\u043C\u0435\u0440\u044B");
     const modeSelect = el("select", modeLabel);
+    const ballColorLabel = el("label", tools, "\u0426\u0432\u0435\u0442 \u043C\u044F\u0447\u0430");
+    const ballColor = el("select", ballColorLabel);
+    for (const [color, name] of ["\u041A\u0440\u0430\u0441\u043D\u044B\u0439", "\u0417\u0435\u043B\u0451\u043D\u044B\u0439", "\u0421\u0438\u043D\u0438\u0439", "\u0416\u0451\u043B\u0442\u044B\u0439"].entries()) el("option", ballColor, name).value = color;
     const modeTitle = el("strong", tools);
     const action = el("div", tools);
     action.className = "vision-actions";
@@ -83540,7 +85166,11 @@ var CameraFeatures = (() => {
       else if (!trainModes.includes(v.mode)) menuOpen = true;
       else sampleId.selectedIndex = (sampleId.selectedIndex + step + sampleId.options.length) % sampleId.options.length;
     }
-    modeSelect.onchange = () => perform((v) => chooseMode(v, modeSelect.value));
+    modeSelect.onchange = () => perform((v) => chooseMode(v, v.legacy ? Number(modeSelect.value) : modeSelect.value));
+    ballColor.onchange = () => perform((v) => {
+      v.switchMode(4, Number(ballColor.value), { manual: true });
+      updateSaved();
+    });
     tolerance.oninput = () => {
       const v = current();
       if (!v) return;
@@ -83566,19 +85196,20 @@ var CameraFeatures = (() => {
     function showControls(force = false) {
       const v = current();
       if (!v) return;
-      const key = String(v.mode) + ":" + menuOpen + ":" + cursor;
+      const key = String(v.mode) + ":" + menuOpen + ":" + cursor + ":" + v.parameter;
       if (!force && key === modeKey && deviceRef === v) return;
       const modeChanged = deviceRef !== v || modeKey.split(":")[0] !== String(v.mode);
       modeKey = key;
       deviceRef = v;
       title.textContent = v.model.name + " \xB7 P" + port;
       intro.hidden = !v.legacy || !menuOpen;
-      modeLabel.hidden = v.legacy;
-      if (!v.legacy) {
+      if (modeChanged) {
         modeSelect.replaceChildren();
-        for (const [mode, name] of Object.entries(E7_MODES)) el("option", modeSelect, name).value = mode;
-        modeSelect.value = v.mode;
+        for (const [mode, name] of Object.entries(v.legacy ? LEGACY_MODES : E7_MODES)) el("option", modeSelect, name).value = mode;
       }
+      modeSelect.value = String(v.mode);
+      ballColorLabel.hidden = !v.legacy || v.mode !== 4 || menuOpen;
+      ballColor.value = String(v.parameter);
       voiceLabel.hidden = !v.legacy;
       voice.value = v.voice in voices ? String(v.voice) : "0";
       const learning = trainModes.includes(v.mode) && !menuOpen;
@@ -83776,7 +85407,7 @@ var CameraFeatures = (() => {
     };
   }
 
-  // tools/camera-simulator/src/vision-field.js
+  // full-source/tools/camera-simulator/src/vision-field.js
   function cameraCard({ id, x, z, type, value, width = 0.11, flat = false, heading = -Math.PI / 2 }) {
     return {
       id,
@@ -83811,7 +85442,7 @@ var CameraFeatures = (() => {
     return field;
   }
 
-  // tools/camera-simulator/src/vision-card-visual.js
+  // full-source/tools/camera-simulator/src/vision-card-visual.js
   var T2 = __toESM(__require("three"), 1);
 
   // qrcode-generator/dist/qrcode.mjs
@@ -85448,7 +87079,7 @@ var CameraFeatures = (() => {
   var qrcode_default = qrcode;
   var stringToBytes = qrcode.stringToBytes;
 
-  // tools/camera-simulator/media/apriltag36h11.json
+  // full-source/tools/camera-simulator/media/apriltag36h11.json
   var apriltag36h11_default = [
     "0000000000010000001101000000101000001100010111000101011000000000",
     "0000000001001000010110100000110000011110011101000011011000000000",
@@ -85708,8 +87339,15 @@ var CameraFeatures = (() => {
     "0000000001000100000100000111010000100010001100000011101000000000"
   ];
 
-  // tools/camera-simulator/src/vision-card-visual.js
+  // full-source/tools/camera-simulator/src/vision-card-visual.js
   qrcode_default.stringToBytes = (value) => Array.from(new TextEncoder().encode(value));
+  var ROAD_SIGN_NAMES = { 1: "\u041F\u0440\u044F\u043C\u043E", 2: "\u041D\u0430\u043F\u0440\u0430\u0432\u043E", 3: "\u041D\u0430\u043B\u0435\u0432\u043E", 4: "\u0420\u0430\u0437\u0432\u043E\u0440\u043E\u0442", 5: "STOP" };
+  function roadSignPreview(value) {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 256;
+    drawSymbol(canvas.getContext("2d"), "sign", value);
+    return canvas;
+  }
   function matrix(context, size, isLight) {
     const moduleWidth = Math.floor(224 / (size + 2)), pad = Math.floor((256 - size * moduleWidth) / 2);
     context.fillStyle = "#101010";
@@ -85832,6 +87470,8 @@ var CameraFeatures = (() => {
   var bench;
   var cameraScreen;
   var author;
+  let startMarkers = [];
+  const startConflictMessage = "На старте робот пересекается с препятствием. Измените стартовую позицию или выберите другую модель.";
   var fieldSurface;
   var fieldData;
   var fieldUpdating = false;
@@ -85841,6 +87481,7 @@ var CameraFeatures = (() => {
   var attemptSeed = 1;
   var obstacleSpecs = [];
   var visualCache = /* @__PURE__ */ new Map();
+  var vexCadSensors = /* @__PURE__ */ new Map();
   var world;
   var soundRing;
   var renderer;
@@ -85869,11 +87510,15 @@ var CameraFeatures = (() => {
   var generation = 0;
   var robots = [];
   var robotVisuals = [];
+  var heldModelActuator;
   var slots = [];
   var participantState;
   var activeIndex = 0;
   var multiWorld;
   var runClock;
+  var paceSingleProgram;
+  var runElapsed = 0;
+  var runTimeLabel = $("runElapsed");
   var followView;
   var loadingSlot = false;
   var robotScreens = /* @__PURE__ */ new Map();
@@ -85918,6 +87563,7 @@ var CameraFeatures = (() => {
   var landSlots = [];
   var landIndex = 0;
   var aquaResults = [];
+  var aquaPreviousResults = [];
   var aquaAttemptIndex = 0;
   var aquaPanel = typeof document !== "undefined" && $("aquaSettings") ? installAquaPanel({
     configure: configureAqua,
@@ -85982,8 +87628,12 @@ var CameraFeatures = (() => {
     if (profile !== "studio" && profile !== "mechanism" && !PROFILES[profile]) throw Error("\u041D\u0435\u0438\u0437\u0432\u0435\u0441\u0442\u043D\u0430\u044F \u043A\u043E\u043D\u0441\u0442\u0440\u0443\u043A\u0446\u0438\u044F.");
     const def = profile === "mechanism" ? { ...validateMechanics(o.geometry, { wheelPorts: o.ports }), geometry: o.geometry } : profile === "studio" ? studioProfile(o.studio, { wheelPorts: o.ports }) : PROFILES[profile];
     const result = { ...baseOptions, ...def, ...o, profile };
-    if (profile === "klann-e6" || Object.values(def.devices || {}).some((d) => d.kind === "camera")) {
+    if (!o.nativePortSetup && (profile === "klann-e6" || Object.values(def.devices || {}).some((d) => d.kind === "camera"))) {
       result.devices = assemblyDevices(def, o.devices);
+    }
+    if (def.vexCadMount) {
+      result.devices = !o.nativePortSetup && !Object.keys(result.devices || {}).length
+        ? def.devices : updateVexMount(def, result.devices);
     }
     if (result.controller === UNO) {
       result.arduinoPins = unoPins(o.arduinoPins);
@@ -85993,17 +87643,17 @@ var CameraFeatures = (() => {
     }
     if (PROFILES[profile]?.geometry) {
       result.geometry = boundMechanics(def.geometry, o);
-      result.motorModels = def.motorModels;
+      if (!o.nativePortSetup) result.motorModels = def.motorModels;
       result.rpm = def.rpm;
       result.torque = def.torque;
     }
-    return result;
+    return o.pendingPortDevices ? nativeScenePortOptions(result, o.pendingPortDevices, false) : mountedSensorPairs(result);
   }
   function options() {
     const o = slots.length ? collectOptions() : { ...baseOptions, profile: "robot1", controller: "E6", fieldData };
     saveActive();
     const land = aquaMode ? landSlots : slots;
-    return { ...o, robotBanks: robotBanks.snapshot(aquaMode ? land[landIndex]?.options : o), participants: structuredClone(slots), participantBanks: participantState?.snapshot(land), activeRobotId: slots[activeIndex]?.id, aqua: { ...waterSettings, active: aquaMode, slots: aquaMode ? void 0 : structuredClone(waterSlots), attemptIndex: aquaAttemptIndex, results: structuredClone(aquaResults) }, ...aquaMode ? { landParticipants: structuredClone(landSlots), landIndex } : {} };
+    return { ...o, robotBanks: robotBanks.snapshot(aquaMode ? land[landIndex]?.options : o), participants: structuredClone(slots), participantBanks: participantState?.snapshot(land), activeRobotId: slots[activeIndex]?.id, aqua: { ...waterSettings, active: aquaMode, slots: aquaMode ? void 0 : structuredClone(waterSlots), regulation: AQUA_REGULATION, attemptIndex: aquaAttemptIndex, results: structuredClone(aquaResults), previousResults: structuredClone(aquaPreviousResults) }, ...aquaMode ? { landParticipants: structuredClone(landSlots), landIndex } : {} };
   }
   function persist() {
     const o = options();
@@ -86054,6 +87704,7 @@ var CameraFeatures = (() => {
     loadingSlot = true;
     try {
       $("cells").value = JSON.stringify(slots[index].cells || {});
+      materializePendingPortDevices(slots[index]);
       bench.load(slots[index].options);
       showSlotBinding(slots[index].program);
       world = robots[index];
@@ -86083,19 +87734,21 @@ var CameraFeatures = (() => {
     }
     if (!o || Array.isArray(o) || typeof o !== "object") throw Error("\u041F\u0430\u043C\u044F\u0442\u044C: \u043D\u0443\u0436\u0435\u043D \u043E\u0431\u044A\u0435\u043A\u0442 \u0441 \u043D\u043E\u043C\u0435\u0440\u0430\u043C\u0438 \u044F\u0447\u0435\u0435\u043A.");
     for (const [key, value] of Object.entries(o)) {
-      if (!/^\d+$/.test(key) || +key < 1 || +key > 128 || !Number.isFinite(value) || Math.abs(value) > 1e9)
-        throw Error("Память: ячейки 1–128, числа от −1 000 000 000 до 1 000 000 000.");
+      if (!/^\d+$/.test(key) || +key < 1 || +key > ZM_MEMORY_CELL_COUNT || !Number.isFinite(value) || Math.abs(value) > 1e9)
+        throw Error("Память: ячейки 1–156, числа от −1 000 000 000 до 1 000 000 000.");
     }
     return o;
   }
   function robotTitle(o) {
-    return PROFILES[o.profile]?.title || o.studio?.descriptor?.title || o.geometry?.title || "\u0420\u043E\u0431\u043E\u0442";
+    const builtIn = robotModelTitle(o.profile);
+    if (builtIn) return globalThis.RoboMostTranslations?.[document.documentElement.lang]?.[builtIn] || builtIn;
+    return o.studio?.descriptor?.title || o.geometry?.title || "\u0420\u043E\u0431\u043E\u0442";
   }
   function runnableSlots() {
     const assigned = slots.filter((slot, i) => slot.program?.assigned && !controllerError(robots[i]?.options.controller));
     if (aquaMode) return assigned;
     const active = slots[activeIndex];
-    if (world?.options.controller === UNO || desktopProject && world?.options.controller === "EV3") {
+    if (world?.options.controller === UNO || /^IQ[12]$/.test(world?.options.controller) || desktopProject && world?.options.controller === "EV3") {
       return assigned.includes(active) ? [active] : [];
     }
     return assigned.filter((slot) => {
@@ -86105,6 +87758,8 @@ var CameraFeatures = (() => {
   }
   function ui() {
     const busy = running || starting || fieldUpdating || manual || !!aquaSession?.active, hasRobot = slots.length > 0, lego = LEGO_CONTROLLERS.includes(world?.options.controller), uno2 = world?.options.controller === UNO;
+    $("nativePortDevices").hidden = !desktopProject || !hasRobot;
+    $("nativePortDevices").disabled = busy || !ready;
     document.body.classList.toggle("busy", busy);
     $("robotEmpty").hidden = hasRobot;
     $("robotTabs").hidden = !hasRobot;
@@ -86117,22 +87772,28 @@ var CameraFeatures = (() => {
     $("memory").hidden = !hasMemory;
     if (!hasMemory && memoryTab.classList.contains("active")) activateTab("robot");
     $("arduinoManual").hidden = !uno2 || !manual;
-    $("programHint").textContent = aquaMode && lego ? "\u041E\u0442\u043A\u0440\u043E\u0439 \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u0443 EV3 \u043D\u0430 C++. \u041B\u0435\u0432\u043E\u0435 \u0433\u0440\u0435\u0431\u043D\u043E\u0435 \u043A\u043E\u043B\u0435\u0441\u043E \u2014 B, \u043F\u0440\u0430\u0432\u043E\u0435 \u2014 C." : uno2 ? "\u041E\u0442\u043A\u0440\u043E\u0439 \u0441\u043A\u0435\u0442\u0447 .ino \u0438\u043B\u0438 \u043F\u0440\u043E\u0435\u043A\u0442 .rmcircuit. RoboMostPins.h \u043F\u043E\u043B\u0443\u0447\u0430\u0435\u0442 \u043F\u0438\u043D\u044B \u0438\u0437 \u043D\u0430\u0441\u0442\u0440\u043E\u0435\u043A \u0440\u043E\u0431\u043E\u0442\u0430." : lego ? "\u041C\u043E\u0436\u043D\u043E \u043F\u043E\u0434\u0433\u043E\u0442\u043E\u0432\u0438\u0442\u044C \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u0443 \u0434\u043B\u044F \u044D\u0442\u043E\u0433\u043E \u0440\u043E\u0431\u043E\u0442\u0430. \u0412 3D \u0434\u043E\u0441\u0442\u0443\u043F\u043D\u043E \u0440\u0443\u0447\u043D\u043E\u0435 \u0443\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u0438\u0435." : "\u041C\u043E\u0436\u043D\u043E \u0441\u043E\u0437\u0434\u0430\u0442\u044C \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u0443 Python \u0438\u043B\u0438 \u043E\u0442\u043A\u0440\u044B\u0442\u044C .py \u0438\u043B\u0438 .zmblocks.";
+    $("programHint").textContent = uno2 ? "\u041E\u0442\u043A\u0440\u043E\u0439 \u0441\u043A\u0435\u0442\u0447 .ino \u0438\u043B\u0438 \u043F\u0440\u043E\u0435\u043A\u0442 .rmcircuit. RoboMostPins.h \u043F\u043E\u043B\u0443\u0447\u0430\u0435\u0442 \u043F\u0438\u043D\u044B \u0438\u0437 \u043D\u0430\u0441\u0442\u0440\u043E\u0435\u043A \u0440\u043E\u0431\u043E\u0442\u0430." : lego ? "\u041C\u043E\u0436\u043D\u043E \u043F\u043E\u0434\u0433\u043E\u0442\u043E\u0432\u0438\u0442\u044C \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u0443 \u0434\u043B\u044F \u044D\u0442\u043E\u0433\u043E \u0440\u043E\u0431\u043E\u0442\u0430. \u0412 3D \u0434\u043E\u0441\u0442\u0443\u043F\u043D\u043E \u0440\u0443\u0447\u043D\u043E\u0435 \u0443\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u0438\u0435." : "\u041C\u043E\u0436\u043D\u043E \u0441\u043E\u0437\u0434\u0430\u0442\u044C \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u0443 Python \u0438\u043B\u0438 \u043E\u0442\u043A\u0440\u044B\u0442\u044C .py \u0438\u043B\u0438 .zmblocks.";
     const landEv3 = desktopProject && !aquaMode && world?.options.controller === "EV3";
     if (landEv3) $("programHint").textContent = programAssigned ? "" : "Открой блок-схему EV3 или программу на C++.";
     if (desktopProject && hasMemory)
       $("programHint").textContent = programAssigned ? "" : "Открой блок-схему, программу на Python или проект .zmblocks.";
+    if (aquaMode && hasRobot)
+      $("programHint").textContent = lego ? "EV3 · порты по умолчанию. Гребные колёса B и C, вылет A, захват D."
+        : uno2 ? "Arduino Uno · серво вылета LIFT, серво захвата GRIP. Распиновка в RoboMostPins.h."
+        : "ZMROBO E6 · порты по умолчанию. Гребные колёса M1 и M3, вылет M2, захват M4.";
     $("programHint").hidden = !$("programHint").textContent;
     const competition = waterSettings.mode === "competition", programs = runnableSlots().length;
     const canAdvance = aquaAttemptIndex + 1 < waterSettings.attemptLimit;
     const spent = aquaMode && competition && (aquaAttemptIndex >= waterSettings.attemptLimit || aquaResults.some((result) => result.attempt === aquaAttemptIndex));
-    $("run").disabled = !ready || busy || !programs || spent || !aquaMode && teamField(fieldData) && programs !== 2;
+    const minimumPrograms = aquaMode ? 1 : requiredPrograms(fieldData, slots.length);
+    $("run").disabled = !ready || busy || spent || programs < minimumPrograms;
     $("run").title = aquaMode && !programs ? "\u0421\u043D\u0430\u0447\u0430\u043B\u0430 \u043D\u0430\u0437\u043D\u0430\u0447\u044C \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u0443" : spent ? canAdvance ? "\u041F\u0435\u0440\u0435\u0439\u0434\u0438 \u043A \u0441\u043B\u0435\u0434\u0443\u044E\u0449\u0435\u0439 \u043F\u043E\u043F\u044B\u0442\u043A\u0435 \u0438\u043B\u0438 \u0432\u044B\u0431\u0435\u0440\u0438 \u0442\u0440\u0435\u043D\u0438\u0440\u043E\u0432\u043A\u0443" : "\u0421\u0435\u0440\u0438\u044F \u0437\u0430\u0432\u0435\u0440\u0448\u0435\u043D\u0430. \u0412\u044B\u0431\u0435\u0440\u0438 \u0442\u0440\u0435\u043D\u0438\u0440\u043E\u0432\u043A\u0443 \u0438\u043B\u0438 \u043D\u043E\u0432\u044B\u0439 \u0432\u0430\u0440\u0438\u0430\u043D\u0442" : "\u0417\u0430\u043F\u0443\u0441\u0442\u0438\u0442\u044C \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u0443";
     const unavailable = controllerError(world?.options.controller);
     const spike = world?.options.controller === "SPIKE";
     if (spike) $("programHint").textContent = "Программы SPIKE Prime запускаются в 2D-модели. Для проверки сборки в 3D доступно ручное управление.";
     if (!programs && (unavailable || spike)) $("run").title = unavailable || "Запусти программу SPIKE Prime в 2D-модели.";
-    else if (landEv3 && teamField(fieldData)) $("run").title = "Запуск EV3 на командном полигоне пока недоступен.";
+    else if (landEv3 && minimumPrograms === 2) $("run").title = "Запуск EV3 на командном полигоне пока недоступен.";
+    else if (minimumPrograms === 2 && programs < minimumPrograms) $("run").title = "Назначь программы двум роботам.";
     else if (landEv3 && !programs) $("run").title = "Назначь программу выбранному роботу EV3.";
     $("run").setAttribute("aria-label", $("run").title);
     const noController = ORDER.every((controller) => controllerError(controller));
@@ -86149,7 +87810,6 @@ var CameraFeatures = (() => {
       $(id).title = unavailable;
       if (unavailable) $(id).disabled = true;
     }
-    $("skipProgram").hidden = programAssigned;
     $("manualControl").disabled = aquaMode || !ready || busy || !world || !!unavailable || world.driveCount === 0;
     $("follow").disabled = !hasRobot;
     $("manualControl").title = world?.driveCount === 0 ? "\u041F\u0440\u0438\u0432\u043E\u0434\u044B \u043D\u043E\u0433 \u0443\u043F\u0440\u0430\u0432\u043B\u044F\u044E\u0442\u0441\u044F \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u043E\u0439" : "\u0420\u0443\u0447\u043D\u043E\u0435 \u0443\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u0438\u0435";
@@ -86168,6 +87828,9 @@ var CameraFeatures = (() => {
   function updateProgram(m) {
     const index = m.robotId ? slots.findIndex((p) => p.id === m.robotId) : activeIndex;
     if (!slots[index]) return;
+    if (m.assigned && m.deviceConfiguration?.controller) {
+      applyScenePortConfiguration(index, m.deviceConfiguration);
+    }
     const before = slots[index].program;
     if (index >= 0 && before && (before.source !== (m.source || "") || before.reference?.path !== m.reference?.path || before.assigned !== (m.assigned === true))) variableReadouts.reset(slots[index].id);
     if (index >= 0) slots[index].program = { reference: m.reference || null, assigned: m.assigned === true, name: m.name || "\u041D\u0435 \u0432\u044B\u0431\u0440\u0430\u043D\u0430", source: m.source || "", embedded: !!m.embedded, ...m.snapshot ? { snapshot: m.snapshot } : {} };
@@ -86181,16 +87844,17 @@ var CameraFeatures = (() => {
   function aquaOptions(value) {
     const def = WATER_ROBOT_PROFILES[value.profile];
     if (!def) throw Error("\u042D\u0442\u0430 \u0441\u0431\u043E\u0440\u043A\u0430 \u043D\u0435 \u043F\u0440\u0435\u0434\u043D\u0430\u0437\u043D\u0430\u0447\u0435\u043D\u0430 \u0434\u043B\u044F \u0431\u0430\u0441\u0441\u0435\u0439\u043D\u0430.");
-    return {
+    const options2 = {
       ...def,
       ...value,
       water: true,
-      ports: def.ports,
-      devices: def.devices,
+      ports: value.nativePortSetup ? value.ports : def.ports,
+      devices: value.nativePortSetup ? value.devices : def.devices,
       sensorPorts: [1, 2],
-      reversed: [false, false],
-      ...def.controller === UNO ? { arduinoPins: unoPins(value.arduinoPins || def.arduinoPins) } : {}
+      reversed: value.nativePortSetup ? value.reversed : [false, false],
+      ...def.controller === UNO ? { arduinoPins: waterUnoPins(value.arduinoPins || def.arduinoPins) } : {}
     };
+    return value.pendingPortDevices ? nativeScenePortOptions(options2, value.pendingPortDevices, true) : options2;
   }
   function readAquaSlots(value) {
     if (!Array.isArray(value) || !WATER_ROBOT_PROFILES[value[0]?.options?.profile]) return [];
@@ -86199,8 +87863,7 @@ var CameraFeatures = (() => {
   }
   function readAquaEvent(value) {
     waterSettings = aquaSettings(value);
-    aquaAttemptIndex = Math.max(0, Math.min(4, Math.floor(Number(value?.attemptIndex) || 0)));
-    aquaResults = (Array.isArray(value?.results) ? value.results : []).filter((r) => r && ["finished", "disqualified"].includes(r.status) && Number.isInteger(r.attempt) && r.attempt >= 0 && r.attempt < 5 && Number.isFinite(r.score) && Number.isFinite(r.elapsed)).slice(0, 5);
+    ({ attemptIndex: aquaAttemptIndex, results: aquaResults, previousResults: aquaPreviousResults } = aquaSeries(value));
     aquaPanel?.settings(waterSettings);
   }
   function updateAqua() {
@@ -86329,6 +87992,7 @@ var CameraFeatures = (() => {
     waterSettings = { ...waterSettings, eventSeed: seed2 === waterSettings.eventSeed ? seed2 + 1 >>> 0 : seed2, attemptSeed: null };
     aquaAttemptIndex = 0;
     aquaResults = [];
+    aquaPreviousResults = [];
     try {
       rebuild();
       ui();
@@ -86358,7 +88022,7 @@ var CameraFeatures = (() => {
       rebuildAqua({ preserveView: true });
       aquaSession.start();
       ui();
-      status("\u0422\u0435\u0441\u0442 \u0431\u0435\u0437 \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u044B");
+      status("Тест полигона");
     } catch (e) {
       fail2(e);
     }
@@ -86372,9 +88036,19 @@ var CameraFeatures = (() => {
     d.objects = structuredClone(obstacleSpecs);
     return d;
   }
-  async function applyFieldData(data) {
+  async function applyFieldData(data, startsOnly = false) {
     if (aquaMode) return;
     if (running || starting || manual) throw Error("\u0421\u043D\u0430\u0447\u0430\u043B\u0430 \u043E\u0441\u0442\u0430\u043D\u043E\u0432\u0438 \u0443\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u0438\u0435 \u0440\u043E\u0431\u043E\u0442\u043E\u043C.");
+    if (startsOnly) {
+      const updatedField = validateField(data);
+      const markers = computeStartMarkers(updatedField, slots.map((slot) => fullOptions(slot.options)), 0, 0);
+      fieldData = updatedField;
+      startMarkers = markers;
+      $("startOffset").value = 0;
+      $("startAngle").value = 0;
+      persist();
+      return;
+    }
     const previous = options(), previousField = fieldData, previousSurface = fieldSurface, previousIndex = activeIndex, oldSlots = structuredClone(slots);
     fieldUpdating = true;
     ui();
@@ -86397,7 +88071,7 @@ var CameraFeatures = (() => {
       $("startOffset").value = 0;
       $("startAngle").value = 0;
       if (oldBank !== newBank) await loadVisual();
-      rebuild();
+      rebuild({ resetPose: oldBank !== newBank || courseId(previousField) !== courseId(data) });
       slotMenu();
       author?.sync();
       syncPrograms();
@@ -86429,8 +88103,28 @@ var CameraFeatures = (() => {
       }
     });
   }
-  function rebuild({ preserveView = false } = {}) {
+  function computeStartMarkers(data, specs, offset = +$("startOffset").value / 100, angle = +$("startAngle").value * Math.PI / 180) {
+    assignStartColors(slots);
+    const placed = [];
+    return specs.map((options2, index) => {
+      const radius = robotRadius(options2);
+      const pose = index === 0 || data.starts?.[index]
+        ? startPose(data, options2, { index, offset: index === activeIndex ? offset : 0, angle: index === activeIndex ? angle : 0 })
+        : freeStart(options2, placed, placed[0].position, data.start[2], data);
+      placed.push({ position: { x: pose[0], z: pose[1] }, radius });
+      return { pose, robotId: slots[index].id, color: slots[index].startColor, arrowLength: Math.max(0.09, Math.min(0.30, radius + 0.027)) };
+    });
+  }
+  function currentRobotPoses() {
+    return new Map(robots.filter((robot) => robot.chassis).map((robot) => {
+      const { position, quaternion } = robot.chassis;
+      const forward = new Vector3(1, 0, 0).applyQuaternion(quaternion);
+      return [robot.robotId, [position.x, position.z, Math.atan2(forward.z, forward.x)]];
+    }));
+  }
+  function rebuild({ preserveView = false, resetPose = false, poses = null } = {}) {
     if (running || starting || manual || !fieldData || !fieldSurface) return;
+    releaseModelActuator();
     saveActive();
     if (aquaMode) {
       rebuildAqua({ preserveView });
@@ -86438,20 +88132,19 @@ var CameraFeatures = (() => {
     }
     const specs = slots.map((p) => fullOptions(p.options));
     validateParticipants(fieldData, specs);
-    const placed = [];
+    startMarkers = computeStartMarkers(fieldData, specs);
+    const retainedPoses = resetPose ? null : poses ?? currentRobotPoses();
     robots = specs.map((o, i) => {
       const r = new Physics(o);
       r.surface = fieldSurface;
-      const pose = i === 0 || fieldData.starts?.[i] ? startPose(fieldData, o, { index: i, offset: i === activeIndex ? +$("startOffset").value / 100 : 0, angle: i === activeIndex ? +$("startAngle").value * Math.PI / 180 : 0 }) : freeStart(o, placed, placed[0].position);
-      r.setStart(...pose);
+      r.setStart(...(retainedPoses?.get(slots[i].id) ?? startMarkers[i].pose));
       r.cells = structuredClone(slots[i].cells || {});
       r.robotId = slots[i].id;
-      placed.push({ position: r.chassis.position, radius: robotRadius(o) });
       return r;
     });
     multiWorld = robots.length ? sharePhysicsWorld(robots) : new PhysicsField();
     for (const spec of fieldData.objects) multiWorld.addObject(spec);
-    multiWorld.settle();
+    multiWorld.settle({ validateStart: robots.length > 0 });
     world = robots[activeIndex];
     generation++;
     if (field) {
@@ -86468,6 +88161,7 @@ var CameraFeatures = (() => {
     scene.add(floorVisual);
     cameraRange();
     useVisual();
+    author?.sync();
     for (const [i, v] of robotVisuals.entries()) scaleVisualRoots(robotVisualRoots(v), specs[i]?.modelScale ?? 1);
     if (wallBatch) {
       scene.remove(wallBatch.group);
@@ -86486,7 +88180,7 @@ var CameraFeatures = (() => {
     syncDebug();
     retargetFollow(preserveView);
     persist();
-    status("\u0413\u043E\u0442\u043E\u0432 \u043A \u0437\u0430\u043F\u0443\u0441\u043A\u0443");
+    status(multiWorld.startConflict ? startConflictMessage : "\u0413\u043E\u0442\u043E\u0432 \u043A \u0437\u0430\u043F\u0443\u0441\u043A\u0443");
     lastTelemetry = -Infinity;
     needsRender = true;
     update();
@@ -86499,6 +88193,48 @@ var CameraFeatures = (() => {
     scene.add(m);
     obstacleVisuals.push(m);
     return b2;
+  }
+  function cloneVexPart(part) {
+    const copy = part.clone(true);
+    copy.traverse((node) => {
+      if (!node.isMesh) return;
+      node.geometry = node.geometry.clone();
+      node.material = Array.isArray(node.material) ? node.material.map((m) => m.clone()) : node.material.clone();
+      node.castShadow = node.receiveShadow = true;
+    });
+    return copy;
+  }
+  function vexSensorVisual(device, port) {
+    const node = new Group();
+    const type = device.vexDevice || {sonar:"sonar",laser:"distance",color:"optical",touch:"bumper",gyro:"gyro"}[device.kind];
+    const model = vexCadSensors.get(type);
+    if (model) {
+      const sensor = cloneVexPart(model);
+      sensor.position.set(0, 0, 0);
+      sensor.quaternion.identity();
+      node.add(sensor);
+      return node;
+    }
+    const housing = new Group();
+    // Align the end of the lens with the position read by the simulator.
+    housing.position.x = -.005;
+    node.add(housing);
+    const lenses = {sonar:2,distance:1,optical:1,color:2,vision:1,aivision:1};
+    const wide = type === "sonar" || device.kind === "camera" || type === "pneumatic";
+    const width = wide ? .044 : .027;
+    const body = standard(type === "touchled" ? 0x889da7 : 0x535f65);
+    box3(housing,"VEX IQ",[-.010,0,0],[.020,.022,width],body,.003);
+    const face = standard(type === "touchled" ? 0xe7f4ff : type === "bumper" ? 0x404547 : 0x232b30);
+    box3(housing,type || device.kind,[.0015,0,0],[.004,.016,width-.006],face,.0018);
+    for (let i=0;i<(lenses[type] || 0);i++) {
+      const z=lenses[type]===2 ? (i===0?-.009:.009) : 0;
+      cylinder2(housing,"Lens",[.004,0,z],type==="sonar"?.005:.0035,.002,standard(type==="sonar"?0x9ca7a9:0x28455e),"x");
+    }
+    if (type === "pneumatic") {
+      for (const z of [-.009,.009]) cylinder2(housing,"Air",[-.011,.012,z],.003,.005,standard(0x107db7));
+    }
+    topLabel(housing,String(port),-.010,.0115,0,.017,"#f0f3f7");
+    return node;
   }
   function syncDebug() {
     for (const d of sensorDots) {
@@ -86549,7 +88285,15 @@ var CameraFeatures = (() => {
     sensorDots = [];
     for (const [robotIndex, r] of robots.entries()) for (const key of Object.keys(r.devices)) {
       const i = Number(key), device = r.devices[i];
-      if (r !== world && !["line", "led"].includes(device.kind)) continue;
+      const vex = /^IQ[12]$/.test(r.options.controller);
+      if (r !== world && !vex && !["line", "led"].includes(device.kind)) continue;
+      if (vex) {
+        const node=vexSensorVisual(device,i);
+        node.userData = { port:i, robotIndex, vex:true };
+        scene.add(node);
+        sensorDots.push(node);
+        continue;
+      }
       for (let channel = 0; channel < (device.kind === "line" ? r.options.arduinoLineOffsets?.length ?? 7 : 1); channel++) {
         const dot = new Mesh(new SphereGeometry(3e-3, 12, 8), new MeshBasicMaterial({ color: i === r.options.sensorPorts[0] ? 1357966 : device.kind === "sonar" ? 4168675 : 15897659, depthTest: false }));
         dot.renderOrder = 10;
@@ -86579,14 +88323,74 @@ var CameraFeatures = (() => {
     scene.add(deviceMarker);
     needsRender = true;
   }
-  function selectDeviceAt(event) {
+  function pointerSceneRay(event) {
     const rect = renderer.domElement.getBoundingClientRect(), ray = new Raycaster();
+    camera.updateMatrixWorld(true);
     ray.setFromCamera(new Vector2((event.clientX - rect.left) / rect.width * 2 - 1, -(event.clientY - rect.top) / rect.height * 2 + 1), camera);
+    return ray.ray;
+  }
+  function pressModelActuator(event) {
+    if (event.button !== 0 || !ready || aquaMode || starting || !(running || manual) || heldModelActuator) return;
+    const ray = pointerSceneRay(event);
+    let nearest;
+    for (const robot of robots) {
+      const { position, quaternion } = robot.chassis;
+      const matrix = new Matrix4().compose(new Vector3().copy(position), new Quaternion().copy(quaternion), new Vector3(1, 1, 1));
+      const local = ray.clone().applyMatrix4(matrix.clone().invert());
+      const candidates = robot.modelActuators.slice();
+      for (const [port, device] of Object.entries(robot.devices)) {
+        if (device.kind !== "touch" || device.actuation) continue;
+        const center = [device.x, device.height - robot.radius, device.z];
+        const pickBounds = device.pickBounds ?? center.map((v, axis) => {
+          const half = robot.modelScale * (axis === 1 ? 0.012 : 0.014);
+          return [v - half, v + half];
+        });
+        candidates.push({ key: "sensor:" + port, pickBounds });
+      }
+      for (const { key, pickBounds } of candidates) {
+        const bounds = new Box3(new Vector3(...pickBounds.map(([lo]) => lo)), new Vector3(...pickBounds.map(([, hi]) => hi)));
+        const margin = (key.startsWith("controller:") ? 0.0005 : 0.002) * robot.modelScale;
+        const point = local.intersectBox(bounds.expandByScalar(margin), new Vector3());
+        if (!point) continue;
+        const distance = point.applyMatrix4(matrix).distanceTo(ray.origin);
+        if (!nearest || distance < nearest.distance) nearest = { robot, key, distance };
+      }
+    }
+    if (!nearest || modelPickOccluded(ray, nearest.distance, nearest.robot)) return;
+    event.stopImmediatePropagation();
+    event.preventDefault();
+    const canvas = renderer.domElement;
+    heldModelActuator = { robot: nearest.robot, key: nearest.key, pointer: event.pointerId };
+    if (event.isTrusted) canvas.setPointerCapture?.(event.pointerId);
+    nearest.robot.setMouseActuator(nearest.key, true);
+    needsRender = true;
+    update();
+  }
+  function releaseModelActuator(event) {
+    const held = heldModelActuator;
+    if (!held || (event?.pointerId != null && event.pointerId !== held.pointer)) return;
+    heldModelActuator = null;
+    held.robot.setMouseActuator(held.key, false);
+    const canvas = renderer?.domElement;
+    if (canvas?.hasPointerCapture?.(held.pointer)) canvas.releasePointerCapture(held.pointer);
+    if (event?.pointerId != null) {
+      event.stopImmediatePropagation();
+      event.preventDefault();
+    }
+    needsRender = true;
+  }
+  function modelPickOccluded(ray, distance, robot) {
+    const from = robot.chassis.position.clone().set(ray.origin.x, ray.origin.y, ray.origin.z);
+    const end = ray.at(Math.max(0, distance - 0.003), new Vector3());
+    const to = from.clone().set(end.x, end.y, end.z);
+    return robot.world.raycastAny(from, to, { collisionFilterMask: 1 | 4, skipBackfaces: true });
+  }
+  function selectDeviceAt(event) {
+    const ray = pointerSceneRay(event);
     const specs = slots.map((slot) => fullOptions(slot.options));
-    const found = pickDevice(ray.ray, robots, specs);
+    const found = pickDevice(ray, robots, specs);
     if (!found) return false;
-    const from = world.chassis.position.clone().set(ray.ray.origin.x, ray.ray.origin.y, ray.ray.origin.z), end = ray.ray.at(Math.max(0, found.distance - 3e-3), new Vector3()), to = from.clone().set(end.x, end.y, end.z);
-    if (world.world.raycastAny(from, to, { collisionFilterMask: 1 | 4, skipBackfaces: true })) return false;
+    if (modelPickOccluded(ray, found.distance, robots[found.index])) return false;
     if (found.index === activeIndex) {
       bench.showDevice(found.key);
       if (found.key.startsWith("sensor:")) cameraScreen?.open(Number(found.key.split(":")[1]));
@@ -86625,6 +88429,14 @@ var CameraFeatures = (() => {
       if (!r) continue;
       transform(v.body, r.chassis);
       if (v.ev3Led?.update(r.ev3State?.led, r.time)) needsRender = true;
+      for (const visual of v.actuators || []) {
+        const actuator = r.modelActuators.find(({ node }) => node === visual.node.name);
+        const pressed = Boolean(actuator && r.actuatorPressed(actuator.key));
+        if (pressed === visual.pressed) continue;
+        visual.pressed = pressed;
+        visual.node.position.copy(visual.rest).addScaledVector(visual.travel, Number(pressed));
+        needsRender = true;
+      }
       v.wheels.forEach((o, i) => {
         o.visible = !!r.wheels[i];
         transform(o, r.wheels[i]);
@@ -86638,10 +88450,11 @@ var CameraFeatures = (() => {
         link.node.visible = !!physical;
         if (physical) transform(link.node, physical);
       }
+      v.updateFlexibleParts?.();
       for (const { part, node } of v.motions) {
         if (v.boundPartIds?.has(part.id)) continue;
         const path = r.transmission.parts.get(part.id);
-        if (path && node) node.quaternion.setFromAxisAngle(new Vector3(...part.axis), -r.encoderRaw[r.options.ports[path.motor]] * Math.PI / 180 * path.gain * (r.options.reversed[path.motor] ? -1 : 1) * (part.axis[2] < -0.5 ? -1 : 1));
+        if (path && node) node.quaternion.setFromAxisAngle(new Vector3(...part.axis), -(r.encoderRaw[r.options.ports[path.motor]] ?? 0) * Math.PI / 180 * path.gain * (r.options.reversed[path.motor] ? -1 : 1) * (part.axis[2] < -0.5 ? -1 : 1));
       }
     }
     for (const g of debugGroup?.children || []) if (g.userData.body) transform(g, g.userData.body);
@@ -86649,6 +88462,13 @@ var CameraFeatures = (() => {
       const r = robots[dot.userData.robotIndex], port = dot.userData.port, device = r?.devices[port], channel = dot.userData.channel;
       if (!device) {
         dot.visible = false;
+        return;
+      }
+      if (dot.userData.vex) {
+        dot.visible = graphicsValue().sensors;
+        dot.position.copy(r.devicePosition(port));
+        dot.scale.setScalar(r.modelScale || 1);
+        dot.quaternion.copy(r.chassis.quaternion).multiply(new Quaternion().setFromUnitVectors(new Vector3(1, 0, 0), new Vector3().copy(r.deviceAxis(device))));
         return;
       }
       dot.visible = graphicsValue().sensors && (device.kind === "line" || device.kind === "led" || physicsDebug || ![...r.options.sensorPorts, r.options.sonarPort].includes(port));
@@ -86796,21 +88616,40 @@ var CameraFeatures = (() => {
     for (const slot of models) {
       const o = fullOptions(slot.options), def = o.profile === "studio" ? studioProfile(o.studio, { wheelPorts: o.ports }) : o.profile === "mechanism" ? { ...o.geometry, geometry: o.geometry } : PROFILES[o.profile] || PROFILES.robot1;
       const unavailable = desktopProject && !!controllerError(o.controller, false);
+      const proxy = unavailable || o.profile === "mechanism" || detail !== "full" && (def.geometry || def.studio?.descriptor || def.wheelPositions);
+      const generatedMecanum = o.drive === "mecanum" && !def.asset;
+      let model;
+      if (def.vexCadMount && !unavailable || !proxy && !generatedMecanum) {
+        const key = o.profile === "studio" ? "studio:" + o.studio.glb : o.profile;
+        if (!visualCache.has(key)) visualCache.set(key, o.profile === "studio" ? new GLTFLoader().parseAsync(studioBytes(o.studio, { wheelPorts: o.ports }), "") : new GLTFLoader().loadAsync(new URL(def.asset, assets).href));
+        model = (await visualCache.get(key)).scene;
+      }
+      if (def.vexCadMount && model) {
+        for (const port of Object.keys(def.devices)) {
+          const part = model.getObjectByName("vex-cad-sensor-" + port);
+          if (part && !vexCadSensors.has(part.userData.vexDevice)) vexCadSensors.set(part.userData.vexDevice, part);
+        }
+      }
       let v;
-      if (unavailable || o.profile === "mechanism" || detail !== "full" && (def.geometry || def.studio?.descriptor || def.wheelPositions)) v = proxyRobotVisual(def, detail === "full" ? "medium" : detail);
-      else if (o.drive === "mecanum" && !def.asset) {
+      if (proxy) {
+        v = proxyRobotVisual(def, detail === "full" ? "medium" : detail);
+        const mount = model?.getObjectByName("vex-cad-mount");
+        if (mount) v.body.add(cloneVexPart(mount));
+      } else if (generatedMecanum) {
         const model2 = mecanumVisual(o);
         v = { body: model2.body, wheels: model2.wheels, supports: [], motions: [] };
         v.body.userData.procedural = true;
       } else {
-        const key = o.profile === "studio" ? "studio:" + o.studio.glb : o.profile;
-        if (!visualCache.has(key)) visualCache.set(key, o.profile === "studio" ? new GLTFLoader().parseAsync(studioBytes(o.studio, { wheelPorts: o.ports }), "") : new GLTFLoader().loadAsync(new URL(def.asset, assets).href));
-        const gltf = await visualCache.get(key), body = gltf.scene.getObjectByName("body"), wheels = (o.profile === "studio" || def.geometry ? wheelNames(def) : ["wheel-left", "wheel-right"]).map((n) => gltf.scene.getObjectByName(n));
+        const body = model.getObjectByName("body"), wheels = (o.profile === "studio" || def.geometry ? wheelNames(def) : ["wheel-left", "wheel-right"]).map((n) => model.getObjectByName(n));
         if (!body || wheels.some((w) => !w)) throw Error("\u0412 \u043C\u043E\u0434\u0435\u043B\u0438 \u043E\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0443\u0435\u0442 \u043A\u043E\u0440\u043F\u0443\u0441 \u0438\u043B\u0438 \u043A\u043E\u043B\u0451\u0441\u0430.");
         const b2 = body.clone(true);
-        v = { body: b2, wheels: wheels.map((w) => w.clone(true)), supports: o.profile === "studio" || def.geometry ? (def.supports || []).map((s) => supportVisual(gltf.scene.clone(true), s).clone(true)) : [], motions: o.profile === "studio" || def.geometry ? (def.movingParts || []).map((part) => ({ part, node: b2.getObjectByName("motion-" + part.id) })) : [] };
+        // A standalone GLB shows its default sensors. In the simulator they follow the active port setup.
+        if (def.vexCadMount) for (const port of Object.keys(def.devices)) b2.getObjectByName("vex-cad-sensor-" + port)?.removeFromParent();
+        v = { body: b2, wheels: wheels.map((w) => w.clone(true)), supports: o.profile === "studio" || def.geometry ? (def.supports || []).map((s) => supportVisual(model.clone(true), s).clone(true)) : [], motions: o.profile === "studio" || def.geometry ? (def.movingParts || []).map((part) => ({ part, node: b2.getObjectByName("motion-" + part.id) })) : [] };
       }
       prepareArticulationVisual(v, def.geometry || def.studio?.descriptor || def, { procedural: unavailable || o.profile === "mechanism" || detail !== "full" });
+      bindFlexibleParts(v, def.geometry || def.studio?.descriptor || def);
+      bindVisualActuators(v, def.geometry || def.studio?.descriptor || def);
       if (detail === "full" && !unavailable) batchRobotVisual(v);
       if (o.controller === "EV3") addLandEv3Led(v, def.geometry || def.studio?.descriptor || def);
       for (const root of robotVisualRoots(v)) {
@@ -86840,6 +88679,7 @@ var CameraFeatures = (() => {
     robotVisuals = next;
     for (const v of next) scene.add(...robotVisualRoots(v));
     useVisual();
+    if (world && robots.some((robot) => /^IQ[12]$/.test(robot.options.controller))) syncDebug();
     needsRender = true;
     update();
     applyGraphicsStyle();
@@ -86875,7 +88715,8 @@ var CameraFeatures = (() => {
     scene.fog = new Fog(12504019, 40, 150);
     camera = new PerspectiveCamera(43, 1, 5e-3, 250);
     controls = new OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true;
+    controls.enableDamping = false;
+    controls.panSpeed = .65;
     controls.mouseButtons = { LEFT: -1, MIDDLE: MOUSE.ROTATE, RIGHT: MOUSE.PAN };
     controls.minDistance = 0.18;
     controls.maxDistance = 8;
@@ -86893,7 +88734,7 @@ var CameraFeatures = (() => {
     document.addEventListener("keydown", () => {
       needsRender = true;
     });
-    cursorOrbit({ camera, controls, element: renderer.domElement, getSurfaces: () => aquaMode ? [aquaSession?.surface, aquaSession?.boatGroup] : [field, floorVisual, ...robotVisuals.flatMap((v) => robotVisualRoots(v)), ...obstacleVisuals] });
+    cursorOrbit({ camera, controls, element: renderer.domElement, onChange: () => { needsRender = true; }, getSurfaces: () => aquaMode ? [aquaSession?.surface, aquaSession?.boatGroup] : [field, floorVisual, ...robotVisuals.flatMap((v) => robotVisualRoots(v)), ...obstacleVisuals] });
     followView = followCamera({ camera, controls, getRobot: () => world });
     scene.add(new HemisphereLight(15332863, 8687741, 2.5));
     const sun = new DirectionalLight(16775144, 3);
@@ -86906,6 +88747,12 @@ var CameraFeatures = (() => {
     soundRing.visible = false;
     scene.add(soundRing);
     $("showGrid").checked = saved.showGrid === true;
+    if(!savedAqua.active && saved.options && saved.options.realistic==null &&
+       typeof (saved.options.fieldData || saved.fieldData)?.modelRealism?.enabled==="boolean"){
+      const setting=(saved.options.fieldData || saved.fieldData).modelRealism;
+      saved.options.realistic=setting.enabled;
+      saved.options.realism??=Number.isFinite(setting.level)?Math.min(100,Math.max(0,setting.level)):75;
+    }
     bench.load(savedAqua.active ? saved.options?.landParticipants?.[saved.options.landIndex || 0]?.options || {} : saved.options || {});
     if (saved.options) {
       for (const k of ["mass", "rpm", "torque", "friction"]) if (saved.options[k] != null) $(k).value = saved.options[k];
@@ -86914,16 +88761,21 @@ var CameraFeatures = (() => {
       });
       ["reverseL", "reverseR"].forEach((id, i) => $(id).checked = !!saved.options.reversed?.[i]);
     }
-    author = fieldEditor({ pickDevice: selectDeviceAt, $, renderer, camera, scene, controls, busy: () => running || starting || fieldUpdating || manual || !!aquaSession?.active, getData: () => fieldData || blankField(), getWorld: () => world || multiWorld, change: applyFieldData, vscode, fit, status: (text) => status(text), legacy: legacyField, getRobotIndex: () => activeIndex, onSelectRobot: (id) => selectRobotIndex(slots.findIndex((slot) => slot.id === id)), aqua: !desktopProject && aquaPanel && { select: setAquaMode, newVariant: newAquaVariant } });
+    renderer.domElement.addEventListener("pointerdown", pressModelActuator, true);
+    renderer.domElement.addEventListener("lostpointercapture", releaseModelActuator, true);
+    window.addEventListener("pointerup", releaseModelActuator, true);
+    window.addEventListener("pointercancel", releaseModelActuator, true);
+    window.addEventListener("blur", releaseModelActuator);
+    author = fieldEditor({ pickDevice: selectDeviceAt, $, renderer, camera, scene, controls, busy: () => running || starting || fieldUpdating || manual || !!aquaSession?.active, getData: () => fieldData || blankField(), getWorld: () => world || multiWorld, change: applyFieldData, vscode, fit, status: (text) => status(text), legacy: legacyField, getRobotIndex: () => activeIndex, getStartMarkers: () => aquaMode ? [] : startMarkers, invalidate: () => { needsRender = true; }, onSelectRobot: (id) => selectRobotIndex(slots.findIndex((slot) => slot.id === id)), aqua: !desktopProject && aquaPanel && { select: setAquaMode, newVariant: newAquaVariant } });
     if (desktopProject) $("waterNewVariant").onclick = newAquaVariant;
-    manualDriver = manualControl({ window, document, canvas: renderer.domElement, getWorld: () => world, canStart: () => !aquaMode && !!world && ready && !running && !starting && !fieldUpdating && !bench.importActive, onChange: manualChanged, onError: fail2 });
-    $("manualControl").onclick = () => manualDriver.start();
+    manualDriver = manualControl({ window, document, canvas: renderer.domElement, getWorld: () => world, canStart: () => !aquaMode && !multiWorld?.startConflict && !!world && ready && !running && !starting && !fieldUpdating && !bench.importActive, onChange: manualChanged, onError: fail2 });
+    $("manualControl").onclick = () => multiWorld?.startConflict ? status(startConflictMessage) : manualDriver.start();
     $("manualSpeed").oninput = () => {
       $("manualSpeedValue").textContent = manualDriver.setSpeed($("manualSpeed").value) + "%";
     };
     $("applyField").onclick = () => {
       try {
-        rebuild();
+        rebuild({ resetPose: true });
       } catch (e) {
         fail2(e);
       }
@@ -86987,7 +88839,10 @@ var CameraFeatures = (() => {
     const elapsed = Math.min(0.05, Math.max(0, (t - frameTime) / 1e3));
     frameTime = t;
     if (aquaMode && aquaSession) {
-      if (!starting && (!running || aquaEv3) && (!aquaSession.craft || aquaSession.started)) aquaSession.step(elapsed);
+      if (!starting && (!running || aquaEv3) && (!aquaSession.craft || aquaSession.started)) {
+        if (running) stepProgram(elapsed);
+        else aquaSession.step(elapsed);
+      }
       if (aquaProgramEndedAt !== null && aquaSession.active && aquaSession.result().status === "armed" && t - aquaProgramEndedAt > 1e4) {
         aquaSession.finish("operator");
         recordAqua(aquaSession.result());
@@ -86995,7 +88850,7 @@ var CameraFeatures = (() => {
       }
       aquaSession.draw(elapsed, camera);
     } else if (running && landEv3RobotId && multiWorld) {
-      multiWorld.step(elapsed * Number($("rate").value));
+      stepProgram(elapsed * Number($("rate").value));
     } else if (!running && !starting && multiWorld) {
       const before = world?.time;
       manualDriver?.update();
@@ -87005,6 +88860,7 @@ var CameraFeatures = (() => {
     followView?.update();
     controls.update();
     update();
+    displayRunElapsed();
     if (needsRender && t - lastDraw >= 1e3 / graphicsValue().fps - 0.1) {
       cameraRange();
       if (world && graphicsValue().shadows !== "off") shadowTracker.update(world.chassis.position, robotVisuals.flatMap((v) => robotVisualRoots(v)), obstacleVisuals);
@@ -87014,6 +88870,15 @@ var CameraFeatures = (() => {
     }
     cameraScreen?.render(t);
     requestAnimationFrame(animate);
+  }
+  function stepProgram(duration) {
+    multiWorld.step(duration);
+    runElapsed += duration;
+  }
+  function displayRunElapsed() {
+    if (!runTimeLabel) return;
+    const time = runElapsed.toFixed(2).replace(".", ",") + " с";
+    if (runTimeLabel.textContent !== time) runTimeLabel.textContent = time;
   }
   function fail2(e) {
     status("\u041E\u0448\u0438\u0431\u043A\u0430");
@@ -87031,13 +88896,31 @@ var CameraFeatures = (() => {
   document.querySelector("aside").prepend(roster);
   $("activeRobot").onchange = () => void selectRobotIndex(Number($("activeRobot").value));
   var importTarget = "add";
+  var matchingProgramOffer = null;
   var gallery = createRobotGallery({
     assets,
-    onAdd: changeRoster,
+    onAdd: addGalleryRobot,
     onImport: () => requestImport("add"),
-    onCancelImport: () => bench.closeImport()
+    onCancelImport: () => bench.closeImport(),
+    onClose: () => finishMatchingProgramOffer(matchingProgramOffer)
   });
+  function finishMatchingProgramOffer(offer, name) {
+    if (!offer || offer !== matchingProgramOffer) return;
+    matchingProgramOffer = null;
+    vscode.postMessage({ kind: "desktopProgramResult", requestId: offer.requestId, name });
+  }
+  async function addGalleryRobot(newOptions) {
+    const offer = matchingProgramOffer;
+    if (offer && (aquaMode ? aquaOptions(newOptions) : fullOptions(newOptions)).controller !== offer.controller)
+      throw Error("Для этой программы выбери сборку с контроллером " + offer.controller + ".");
+    const added = await changeRoster(newOptions);
+    if (!added) return false;
+    if (offer && offer === matchingProgramOffer)
+      finishMatchingProgramOffer(offer, bindDesktopProgram(offer, added));
+    return true;
+  }
   function openGallery(profile = slots[activeIndex]?.options.profile, notice) {
+    finishMatchingProgramOffer(matchingProgramOffer);
     gallery.open(robotChoices(bench.robotLibrary, profile, aquaMode), profile, true, notice, { canImport: !aquaMode });
   }
   $("addRobot").onclick = () => openGallery();
@@ -87111,7 +88994,7 @@ var CameraFeatures = (() => {
         persist();
         variableReadouts.clearAll();
         if (newOptions) activateTab("program");
-        return true;
+        return newOptions ? slots[0] : true;
       } catch (e) {
         slots = previous;
         activeIndex = previousIndex;
@@ -87120,18 +89003,18 @@ var CameraFeatures = (() => {
         return false;
       }
     }
-    const next = structuredClone(slots), data = structuredClone(fieldData);
+    const next = structuredClone(slots), data = structuredClone(fieldData), previousPoses = currentRobotPoses();
+    let poses = previousPoses;
     data.starts = next.map((_, i) => {
       if (fieldData.starts?.[i] || i === 0) return (fieldData.starts?.[i] || fieldData.start).slice();
-      const robot = robots[i];
-      return [robot.chassis.position.x, robot.chassis.position.z, robot.yawContinuous * Math.PI / 180];
+      return startMarkers[i].pose.slice();
     });
     data.manualStarts = next.map((_, i) => !!fieldData.manualStarts?.[i] || i > 0 && !fieldData.starts?.[i]);
     try {
       if (newOptions) {
         if (next.length >= (teamField(data) ? 2 : MAX_ROBOTS)) return false;
         const desired = fieldData.starts?.[next.length] || fieldData.start;
-        const obstacles = robots.map((r, i) => ({ position: r.chassis.position, radius: robotRadius(fullOptions(slots[i].options)) }));
+        const obstacles = startMarkers.map(({ pose: [x, z] }, i) => ({ position: { x, z }, radius: robotRadius(fullOptions(slots[i].options)) }));
         const start = freeStart(definition, obstacles, { x: desired[0], z: desired[1] }, desired[2]);
         data.starts.push(start);
         data.manualStarts.push(true);
@@ -87140,6 +89023,7 @@ var CameraFeatures = (() => {
       } else {
         if (!next.length) return false;
         next.splice(activeIndex, 1);
+        poses = new Map(next.map((slot, i) => ["robot-" + (i + 1), previousPoses.get(slot.id)]));
         data.starts.splice(activeIndex, 1);
         data.manualStarts.splice(activeIndex, 1);
         activeIndex = Math.max(0, Math.min(activeIndex, next.length - 1));
@@ -87150,12 +89034,13 @@ var CameraFeatures = (() => {
       }
       if (data.starts.length) data.start = data.starts[0].slice();
       slots = next;
+      const added = newOptions ? slots[activeIndex] : null;
       fieldData = data;
       ready = false;
       ui();
       loadActiveSlot();
       await loadVisual();
-      rebuild({ preserveView: true });
+      rebuild({ preserveView: true, poses });
       ready = true;
       slotMenu();
       syncPrograms();
@@ -87169,14 +89054,14 @@ var CameraFeatures = (() => {
       robotWaits.clear();
       for (const screen of screenReplicas.values()) screen.destroy();
       screenReplicas.clear();
-      return true;
+      return newOptions ? added : true;
     } catch (e) {
       slots = previous;
       activeIndex = previousIndex;
       fieldData = previousField;
       loadActiveSlot();
       await loadVisual();
-      rebuild({ preserveView: true });
+      rebuild({ preserveView: true, poses: previousPoses });
       ready = true;
       slotMenu();
       syncPrograms();
@@ -87187,11 +89072,24 @@ var CameraFeatures = (() => {
     }
   }
   function loadActiveSlot() {
+    // An explicit choice, including off, has priority over the task default.
+    if(!aquaMode && typeof fieldData?.modelRealism?.enabled==="boolean"){
+      for(const slot of slots){
+        const o=slot.options;
+        if(!o || typeof o.realistic==="boolean")continue;
+        o.realistic=fieldData.modelRealism.enabled;
+        const level=fieldData.modelRealism.level;
+        if(o.realism==null)o.realism=Number.isFinite(level)?Math.max(0,Math.min(100,level)):75;
+      }
+    }
     loadingSlot = true;
     try {
       const slot = slots[activeIndex];
       $("cells").value = JSON.stringify(slot?.cells || {});
-      if (slot) bench.load(aquaMode ? aquaOptions(slot.options) : slot.options);
+      if (slot) {
+        materializePendingPortDevices(slot);
+        bench.load(aquaMode ? aquaOptions(slot.options) : slot.options);
+      }
       showSlotBinding(slot?.program || {});
     } finally {
       loadingSlot = false;
@@ -87201,9 +89099,9 @@ var CameraFeatures = (() => {
     const [a2, b2, c2, d] = footprintBounds(o);
     return Math.hypot(Math.max(Math.abs(a2), Math.abs(c2)), Math.max(Math.abs(b2), Math.abs(d)));
   }
-  function freeStart(o, others, base, heading = fieldData.start[2]) {
-    const [x, z, w, h] = fieldData.bounds, margin = robotRadius(o) + 0.015;
-    const occupied = (xx, zz) => others.some(({ position: p, radius }) => Math.hypot(p.x - xx, p.z - zz) < margin + radius) || fieldData.objects.some((ob) => {
+  function freeStart(o, others, base, heading = fieldData.start[2], data = fieldData) {
+    const [x, z, w, h] = data.bounds, margin = robotRadius(o) + 0.015;
+    const occupied = (xx, zz) => others.some(({ position: p, radius }) => Math.hypot(p.x - xx, p.z - zz) < margin + radius) || data.objects.some((ob) => {
       if (ob.kind === "ramp" || ob.kind === "platform" || ob.kind === "hill") return false;
       const dx = xx - ob.x, dz = zz - ob.z;
       if (ob.radius) return Math.hypot(dx, dz) < margin + ob.radius;
@@ -87226,12 +89124,13 @@ var CameraFeatures = (() => {
   bench = workbench({
     $,
     vscode,
+    nativePortEditor: desktopProject,
     studioMount: gallery.importPanel,
     onMemoryEdit: publishMemoryEdit,
     onImportRequest: requestImport,
     onInsertStudio: async (options2) => {
       if (importTarget !== "add") return false;
-      if (!await changeRoster(options2)) throw Error("\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043F\u043E\u0441\u0442\u0430\u0432\u0438\u0442\u044C \u0441\u0431\u043E\u0440\u043A\u0443 \u043D\u0430 \u043F\u043E\u043B\u0435.");
+      if (!await addGalleryRobot(options2)) throw Error("\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043F\u043E\u0441\u0442\u0430\u0432\u0438\u0442\u044C \u0441\u0431\u043E\u0440\u043A\u0443 \u043D\u0430 \u043F\u043E\u043B\u0435.");
       return true;
     },
     onImportClose: (accepted) => gallery.backFromImport(accepted),
@@ -87335,8 +89234,14 @@ var CameraFeatures = (() => {
   }
   $("choose").onclick = () => programAction("chooseProgram");
   $("createProgram").onclick = () => programAction("createProgram");
-  $("skipProgram").onclick = () => activateTab("robot");
   $("openBound").onclick = () => programAction("openProgram");
+  $("nativePortDevices").onclick = () => {
+    if (!sceneBusy() && slots[activeIndex]) {
+      persist();
+      vscode.postMessage({ kind: "desktopRobotDevices", robotId: slots[activeIndex].id,
+        controller: world?.options.controller, device: selectedDeviceKey });
+    }
+  };
   $("clearProgram").onclick = () => vscode.postMessage({ kind: "clearProgram" });
   $("extractProgram").onclick = () => programAction("extractProgram");
   $("run").onclick = () => {
@@ -87344,7 +89249,10 @@ var CameraFeatures = (() => {
     try {
       saveActive();
       const candidates = runnableSlots();
-      if (!candidates.length || !aquaMode && teamField(fieldData) && candidates.length !== 2) throw Error("\u041D\u0430\u0437\u043D\u0430\u0447\u044C \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u0443 \u0434\u043B\u044F \u0432\u044B\u0431\u0440\u0430\u043D\u043D\u043E\u0433\u043E \u0440\u043E\u0431\u043E\u0442\u0430.");
+      const minimumPrograms = aquaMode ? 1 : requiredPrograms(fieldData, slots.length);
+      if (candidates.length < minimumPrograms) {
+        throw Error(minimumPrograms === 2 ? "Назначь программы двум роботам." : "Назначь программу роботу.");
+      }
       bench.resetScreen();
       robotScreens.clear();
       variableReadouts.clearAll();
@@ -87352,9 +89260,12 @@ var CameraFeatures = (() => {
       screenReplicas.clear();
       if (!aquaMode && $("realistic").checked) attemptSeed = (Date.now() ^ Math.floor(Math.random() * 4294967295)) >>> 0;
       const landEv3 = !aquaMode && robots[slots.indexOf(candidates[0])]?.options.controller === "EV3";
-      rebuild({ preserveView: aquaMode || landEv3 });
+      rebuild({ preserveView: true, resetPose: true });
+      if (!aquaMode && multiWorld?.startConflict) throw Error(startConflictMessage);
       persist();
       aquaProgramEndedAt = null;
+      runElapsed = 0;
+      displayRunElapsed();
       starting = true;
       ui();
       status("\u0427\u0438\u0442\u0430\u0435\u043C \u043D\u0430\u0437\u043D\u0430\u0447\u0435\u043D\u043D\u044B\u0435 \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u044B\u2026");
@@ -87373,8 +89284,10 @@ var CameraFeatures = (() => {
         for (const key of ["fieldData", "obstacles", "studio", "robotBanks", "participants", "participantBanks"]) delete o[key];
         return { id: slot.id, options: o, cells: r.cells };
       });
-      if (request[0].options.controller === UNO) vscode.postMessage({ kind: "runArduino", robotId: request[0].id, pins: request[0].options.arduinoPins, ...aquaMode ? { water: true } : {} });
-      else vscode.postMessage({ kind: "run", options: request[0].options, cells: request[0].cells, ...slots.length > 1 ? { robots: request } : {} });
+      if (/^IQ[12]$/.test(request[0].options.controller))
+        vscode.postMessage({kind:"run",robotId:request[0].id,options:request[0].options,cells:request[0].cells});
+      else if (request[0].options.controller === UNO) vscode.postMessage({ kind: "runArduino", robotId: request[0].id, pins: request[0].options.arduinoPins, ...aquaMode ? { water: true } : {} });
+      else vscode.postMessage({ kind: "run", options: request[0].options, cells: request[0].cells, ...slots.length > 1 && request[0].options.controller !== "IQ2" ? { robots: request } : {} });
     } catch (e) {
       starting = false;
       ui();
@@ -87382,6 +89295,7 @@ var CameraFeatures = (() => {
     }
   };
   $("stop").onclick = () => {
+    releaseModelActuator();
     if (manual) {
       manualDriver.stop();
       return;
@@ -87397,13 +89311,16 @@ var CameraFeatures = (() => {
     status("\u041E\u0441\u0442\u0430\u043D\u0430\u0432\u043B\u0438\u0432\u0430\u0435\u043C\u2026");
     generation++;
     runClock?.stop();
+    arduinoRun = false;
+    aquaEv3 = false;
     landEv3RobotId = null;
+    displayRunElapsed();
     multiWorld?.stop();
     vscode.postMessage({ kind: "stop" });
   };
   $("reset").onclick = () => {
     try {
-      rebuild();
+      rebuild({ preserveView: true, resetPose: true });
     } catch (e) {
       fail2(e);
     }
@@ -87419,6 +89336,7 @@ var CameraFeatures = (() => {
   function manualChanged(active, reason) {
     manual = active;
     if (!active || reason === "blur") {
+      releaseModelActuator();
       world?.device("controller_input", "release");
       bench?.releaseScreen();
     }
@@ -87516,7 +89434,7 @@ var CameraFeatures = (() => {
       ready = false;
       ui();
       await loadVisual();
-      rebuild();
+      rebuild({ resetPose: !m.keepField });
       ready = true;
       slotMenu();
       activateTab("program");
@@ -87535,7 +89453,7 @@ var CameraFeatures = (() => {
     }
   }
   function sceneBusy() {
-    return running || starting || manual || fieldUpdating || !!aquaSession?.active;
+    return !ready || running || starting || manual || fieldUpdating || !!aquaSession?.active;
   }
   function projectOptionsInSection(options2, water) {
     const o = { ...options2 };
@@ -87564,6 +89482,8 @@ var CameraFeatures = (() => {
   async function restoreDesktopProject(message) {
     let success = false;
     try {
+      finishMatchingProgramOffer(matchingProgramOffer);
+      gallery.close();
       if (running || starting || manual || aquaSession?.active) $("stop").onclick();
       const deadline = performance.now() + 5000;
       while (sceneBusy() && performance.now() < deadline)
@@ -87574,7 +89494,7 @@ var CameraFeatures = (() => {
       if (aquaMode !== desktopWaterOnly && !await setAquaMode(desktopWaterOnly))
         throw Error("Не удалось открыть выбранный раздел моделирования.");
       const o = projectOptionsInSection(state.options || {}, desktopWaterOnly);
-      if (document.querySelector("#robotGallery[open]")) $("robotGallery").close();
+      gallery.close();
       for (const screen of screenReplicas.values()) screen.destroy();
       screenReplicas.clear();
       robotScreens.clear();
@@ -87595,6 +89515,22 @@ var CameraFeatures = (() => {
     } finally {
       vscode.postMessage({ kind: "desktopProjectRestored", requestId: message.requestId, success });
     }
+  }
+  function bindDesktopProgram(message, slot) {
+    if (sceneBusy() || !slots.includes(slot) || fullOptions(slot.options).controller !== message.controller || slot.program?.assigned) {
+      fail2(Error("Модель изменилась. Выбери робота ещё раз."));
+      return;
+    }
+    try {
+      updateProgram({ robotId: slot.id, assigned: true, reference: { path: message.path }, name: message.name,
+        deviceConfiguration: message.deviceConfiguration });
+    } catch (error) {
+      fail2(error);
+      return;
+    }
+    syncPrograms();
+    status("Программа назначена: " + slot.name);
+    return slot.name;
   }
   function desktopProgramAction(message) {
     const controller = message.controller;
@@ -87617,26 +89553,31 @@ var CameraFeatures = (() => {
       return;
     }
     if (message.kind === "desktopOfferMatchingRobot") {
-      if ($("addRobot").disabled) return;
-      const reason = controllerError(controller);
+      finishMatchingProgramOffer(matchingProgramOffer);
+      matchingProgramOffer = message;
+      const reason = $("addRobot").disabled ? "Сейчас нельзя добавить робота на поле." : controllerError(controller);
       if (reason) {
         fail2(Error(reason));
+        finishMatchingProgramOffer(message);
         return;
       }
       const entries = robotChoices(bench.robotLibrary, slots[activeIndex]?.options.profile, aquaMode)
         .filter((entry) => entry.controller === controller);
       if (entries.length) gallery.open(entries, entries[0].id, true, undefined, { canImport: !aquaMode });
-      else fail2(Error("На этом полигоне нет готовой сборки с контроллером " + controller + "."));
+      else {
+        fail2(Error("На этом полигоне нет готовой сборки с контроллером " + controller + "."));
+        finishMatchingProgramOffer(message);
+      }
       return;
     }
-    let name;
-    const slot = slots.find((item) => item.id === message.robotId);
-    if (!sceneBusy() && slot && compatible(slot) && !slot.program?.assigned) {
-      updateProgram({ robotId: slot.id, assigned: true, reference: { path: message.path }, name: message.name });
-      syncPrograms();
-      name = slot.name;
-      status("Программа назначена: " + name);
-    } else fail2(Error("Модель изменилась. Выбери робота ещё раз."));
+    if (message.kind === "desktopCancelProgramOffer") {
+      if (matchingProgramOffer?.requestId === message.requestId) {
+        finishMatchingProgramOffer(matchingProgramOffer);
+        gallery.close();
+      }
+      return;
+    }
+    const name = bindDesktopProgram(message, slots.find((item) => item.id === message.robotId));
     vscode.postMessage({ kind: "desktopProgramResult", requestId: message.requestId, name });
   }
   function replica(id) {
@@ -87656,7 +89597,9 @@ var CameraFeatures = (() => {
       if (!ready || running || starting || fieldUpdating || manual || aquaSession?.active)
         throw Error("\u041E\u0441\u0442\u0430\u043D\u043E\u0432\u0438 \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u0443 \u043F\u0435\u0440\u0435\u0434 \u0438\u0437\u043C\u0435\u043D\u0435\u043D\u0438\u0435\u043C \u043F\u043E\u0434\u043A\u043B\u044E\u0447\u0435\u043D\u0438\u0439.");
       saveActive();
-      const index = boundPortSlot(slots, robots, message, aquaMode);
+      const index = message.path ? boundPortSlot(slots, robots, message, aquaMode)
+        : message.water === aquaMode ? slots.findIndex((slot, i) => slot.id === message.robotId &&
+            robots[i]?.options.controller === message.controller) : -1;
       if (index < 0) throw Error("\u042D\u0442\u0430 \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u0430 \u0441\u0435\u0439\u0447\u0430\u0441 \u043D\u0435 \u043F\u0440\u0438\u0432\u044F\u0437\u0430\u043D\u0430 \u043A \u0440\u043E\u0431\u043E\u0442\u0443 \u043D\u0430 \u0442\u0435\u043A\u0443\u0449\u0435\u043C 3D-\u043F\u043E\u043B\u0438\u0433\u043E\u043D\u0435.");
       const slot = slots[index], configuration = aquaMode ? aquaOptions(slot.options) : fullOptions(slot.options);
       const devices = configuration.devices ?? defaultRobotDevices(configuration);
@@ -87683,6 +89626,29 @@ var CameraFeatures = (() => {
     }
     vscode.postMessage(reply);
   }
+  function materializePendingPortDevices(slot) {
+    if (!slot.options.pendingPortDevices) return;
+    const next = aquaMode ? aquaOptions(slot.options) : fullOptions(slot.options);
+    delete next.pendingPortDevices;
+    slot.options = robotOptions(next);
+  }
+  function applyScenePortConfiguration(index, configuration) {
+    if (sceneBusy()) throw Error("Останови программу перед изменением подключений.");
+    saveActive();
+    const slot = slots[index], previous = slot.options;
+    const options2 = aquaMode ? aquaOptions(previous) : fullOptions(previous);
+    const next = nativeScenePortOptions(options2, configuration, aquaMode);
+    delete next.pendingPortDevices;
+    try {
+      slot.options = robotOptions(next);
+      if (index === activeIndex) loadActiveSlot();
+      rebuild({ preserveView: true });
+    } catch (error) {
+      slot.options = previous;
+      if (index === activeIndex) loadActiveSlot();
+      throw error;
+    }
+  }
   window.addEventListener("message", (event) => {
     const raw = event.data;
     if (!raw || typeof raw !== "object") return;
@@ -87701,7 +89667,20 @@ var CameraFeatures = (() => {
       applyProgramCells(m);
       return;
     }
-    if (desktopProject && ["desktopCompatibleRobots", "desktopOfferMatchingRobot", "desktopAssignProgram", "desktopFocusProgram"].includes(m.kind)) {
+    if (desktopProject && m.kind === "desktopApplyRobotDevices") {
+      const reply = { kind: "desktopRobotDevicesApplied", requestId: m.requestId };
+      try {
+        const index = m.path ? boundPortSlot(slots, robots, { ...m, controller: m.configuration?.controller }, aquaMode)
+          : m.water === aquaMode ? slots.findIndex((slot) => slot.id === m.robotId) : -1;
+        if (index < 0) throw Error("Привязка робота изменилась. Открой настройки ещё раз.");
+        applyScenePortConfiguration(index, m.configuration);
+      } catch (error) {
+        reply.error = error.message || String(error);
+      }
+      vscode.postMessage(reply);
+      return;
+    }
+    if (desktopProject && ["desktopCompatibleRobots", "desktopOfferMatchingRobot", "desktopCancelProgramOffer", "desktopAssignProgram", "desktopFocusProgram"].includes(m.kind)) {
       desktopProgramAction(m);
       return;
     }
@@ -87714,18 +89693,22 @@ var CameraFeatures = (() => {
       if (!arduinoRun || !running || !robot || robot.options.controller !== UNO) return;
       const dt = Math.min(0.016, m.cycles / 16e6);
       for (const [i, power] of m.motors.entries()) robot.motor(robot.options.ports[i], power);
-      if (!aquaMode) for (const [i, value] of m.servos.entries()) setArduinoServo(robot, i, value);
-      multiWorld.step(dt);
+      for (const [i, value] of m.servos.entries()) {
+        if (aquaMode) robot.setCargoServo(i, value);
+        else setArduinoServo(robot, i, value);
+      }
+      stepProgram(dt);
       update();
       vscode.postMessage({ kind: "arduinoFrameReply", robotId: m.robotId, id: m.id, ...robot.arduinoSensors() });
       return;
     }
     if (m.kind === "call") {
-      if (m.op === "ev3") {
+      if (m.op === "ev3" || m.op === "vex_native") {
         if (!running || !landEv3RobotId || m.robotId !== landEv3RobotId) return;
         const robot = robots[slots.findIndex((slot) => slot.id === landEv3RobotId)];
         try {
-          const result = robot.call(m.op, m.args);
+          const result = m.op === "vex_native"
+            ? globalThis.RoboMostVexPhysics.nativeCall(robot, m.args) : robot.call(m.op, m.args);
           vscode.postMessage({ kind: "reply", id: m.id, robotId: m.robotId, result: result ?? null });
           update();
         } catch (error) {
@@ -87740,9 +89723,9 @@ var CameraFeatures = (() => {
           if (running && gen2 === generation) vscode.postMessage({ kind: "reply", id: m.id, robotId: m.robotId, ...error ? { error: error.message || String(error) } : { result: result ?? null } });
         };
         try {
-          if (m.op === "advance") runClock.advance(m.robotId, m.args?.[0]).then((result) => respond(result), (error) => respond(null, error));
+          if (m.op === "control_scan") respond(null);
+          else if (m.op === "advance") runClock.advance(m.robotId, m.args?.[0]).then((result) => respond(result), (error) => respond(null, error));
           else respond(robot.call(m.op, m.args));
-          update();
         } catch (error) {
           respond(null, error);
         }
@@ -87753,21 +89736,27 @@ var CameraFeatures = (() => {
         if (!running || gen !== generation) return;
         try {
           let result = null;
-          if (m.op === "advance") {
+          if (m.op === "control_scan") {
+            if (!aquaMode && robots.length===1 && ["E6","M6","E7"].includes(world.options.controller)) {
+              const before=performance.now();
+              result=runControlScans(world,m.args,stepProgram);
+              if(result!==null) {
+                const delay=paceSingleProgram(m.args[0]*m.args[1] / +$("rate").value,before,100);
+                if(delay) await delay;
+              }
+            }
+          } else if (m.op === "advance") {
             let remaining = m.args?.[0];
             if (typeof remaining !== "number" || !Number.isFinite(remaining) || remaining < 0 || remaining > 3600) throw Error("\u041E\u0436\u0438\u0434\u0430\u043D\u0438\u0435: \u043E\u0442 0 \u0434\u043E 3600 \u0441\u0435\u043A\u0443\u043D\u0434.");
             while (remaining > 1e-9 && running && gen === generation) {
               const dt = Math.min(0.02, remaining), before = performance.now();
-              if (aquaMode) multiWorld.step(dt);
-              else world.step(dt);
+              stepProgram(dt);
               remaining -= dt;
-              update();
-              const delay = dt * 1e3 / (aquaMode ? 1 : +$("rate").value) - (performance.now() - before);
-              await new Promise((r) => setTimeout(r, Math.max(0, delay)));
+              const wait = paceSingleProgram(dt / (aquaMode ? 1 : +$("rate").value), before);
+              if (wait) await wait;
             }
           } else {
             result = world.call(m.op, m.args);
-            update();
           }
           if (running && gen === generation) vscode.postMessage({ kind: "reply", id: m.id, result });
         } catch (e) {
@@ -87783,6 +89772,7 @@ var CameraFeatures = (() => {
       starting = false;
       running = true;
       generation++;
+      paceSingleProgram = simulationPacer();
       if (aquaMode) try {
         aquaSession.start();
       } catch (e) {
@@ -87790,16 +89780,18 @@ var CameraFeatures = (() => {
         fail2(e);
         return;
       }
-      if (Array.isArray(m.robotIds) && m.robotIds.length) runClock = sceneClock({ ids: m.robotIds, step: (dt) => multiWorld.step(dt), rate: () => aquaMode ? 1 : +$("rate").value, onStep: update });
+      if (Array.isArray(m.robotIds) && m.robotIds.length) runClock = sceneClock({ ids: m.robotIds, step: stepProgram, rate: () => aquaMode ? 1 : +$("rate").value });
       ui();
       status("\u041F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u0430 \u0432\u044B\u043F\u043E\u043B\u043D\u044F\u0435\u0442\u0441\u044F");
     } else if (m.kind === "robotFinished") {
       const index = slots.findIndex((p) => p.id === m.robotId);
+      if (heldModelActuator?.robot === robots[index]) releaseModelActuator();
       robots[index]?.stop();
       robots[index]?.device("controller_input", "release");
       runClock?.finish(m.robotId);
       if (index === activeIndex) bench.releaseScreen();
     } else if (m.kind === "stopped" || m.kind === "finished") {
+      releaseModelActuator();
       generation++;
       runClock?.stop();
       runClock = null;
@@ -87808,6 +89800,7 @@ var CameraFeatures = (() => {
       landEv3RobotId = null;
       running = false;
       starting = false;
+      displayRunElapsed();
       multiWorld?.stop();
       for (const r of robots) r.device("controller_input", "release");
       bench.releaseScreen();
@@ -87828,7 +89821,9 @@ var CameraFeatures = (() => {
         persist();
       }
     } else if (m.kind === "project3d") {
-      if (!running && !starting && !manual && !aquaSession?.active) {
+      if (!sceneBusy()) {
+        finishMatchingProgramOffer(matchingProgramOffer);
+        gallery.close();
         applyProject(m);
       }
     } else if (m.kind === "offerRobot") {
@@ -87837,7 +89832,13 @@ var CameraFeatures = (() => {
       void attachArduinoSketch(m.reference, m.pins).catch(fail2);
     } else if (m.kind === "program") {
       if (!running) {
-        updateProgram(m);
+        try {
+          updateProgram(m);
+        } catch (error) {
+          fail2(error);
+          syncPrograms();
+          return;
+        }
         if (!starting && !manual) status(programAssigned ? "\u041F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u0430 \u043D\u0430\u0437\u043D\u0430\u0447\u0435\u043D\u0430 \u0444\u0430\u0439\u043B\u043E\u043C" : "\u0414\u043E\u0431\u0430\u0432\u044C \u0444\u0430\u0439\u043B \u043F\u0440\u043E\u0433\u0440\u0430\u043C\u043C\u044B");
       }
     } else if (m.kind === "studioLoading") {

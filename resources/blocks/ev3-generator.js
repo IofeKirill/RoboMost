@@ -286,11 +286,39 @@
                     }
                 });
             }
+            function motorSpeedPair(first, second, ctx, indent) {
+                const speedBlock = block => block?.type === 'command' && block.id === 'SetMotorSpeed' &&
+                    block.args?.length === 2 && block.args[0]?.type === 'enum' &&
+                    block.args[0].enumType === 'MotorPort' &&
+                    ['literal', 'variable'].includes(block.args[1]?.type);
+                if (!speedBlock(first) || !speedBlock(second)) return '';
+                const firstPorts = catalog.parseMotorPorts(first.args[0].value);
+                const secondPorts = catalog.parseMotorPorts(second.args[0].value);
+                if (firstPorts?.length !== 1 || secondPorts?.length !== 1) return '';
+                const firstPort = motorAliases[firstPorts[0]] || firstPorts[0];
+                const secondPort = motorAliases[secondPorts[0]] || secondPorts[0];
+                if (firstPort === secondPort || !/^[A-D]$/.test(firstPort) || !/^[A-D]$/.test(secondPort)) return '';
+                const firstSpeed = number(expr(first.args[1], ctx));
+                const secondSpeed = visit(second, () => number(expr(second.args[1], ctx)));
+                used.add('SetMotorSpeed');
+                // Both targets reach the 2D model together, before its next physics step.
+                return indent + '{\n' +
+                    indent + '    const double rm_firstSpeed = ' + firstSpeed + ';\n' +
+                    indent + '    const double rm_secondSpeed = ' + secondSpeed + ';\n' +
+                    indent + '    ::SetMotorSpeedPair(::' + firstPorts[0] + ', rm_firstSpeed, ::' + secondPorts[0] + ', rm_secondSpeed);\n' +
+                    indent + '}\n';
+            }
             function body(rows,depth,ctx,loop=0) {
                 if(!Array.isArray(rows))throw Error('Некорректное тело блока.');
                 if(depth>80)throw Error('Слишком большая вложенность блоков.');
                 const p='    '.repeat(depth);
-                return rows.map(n=>visit(n,()=>{
+                let pairedIndex = -1;
+                return rows.map((n,index)=>index === pairedIndex ? '' : visit(n,()=>{
+                    const pair = motorSpeedPair(n, rows[index + 1], ctx, p);
+                    if (pair) {
+                        pairedIndex = index + 1;
+                        return pair;
+                    }
                     const expression=x=>expr(x,ctx),num=x=>number(expression(x)),test=x=>boolean(expression(x));
                     const nested=r=>body(r,depth+1,ctx,loop),inLoop=r=>body(r,depth+1,ctx,loop+1);
                     switch(n.type) {

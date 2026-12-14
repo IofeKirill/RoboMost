@@ -33,6 +33,7 @@ let navigation=null, editingProcedure=null, loading=false, loadError=false, time
 let initialized=!bridge.embedded, busy=false, revision='0';
 const actionButtons=['compile','upload'];
 const status=(text,error=false)=>{$('status').textContent=text;$('status').classList.toggle('error',error);};
+const ev3Preview = RoboMostEv3CodeLanguage($('ev3CodeLanguage'), $('code'), message=>bridge.send(message), ()=>publish());
 function project(){return {...metadata,format:'robomost-blocks',version:1,platform:'ev3',language:'cpp',controller,workspace:{xml:Blockly.Xml.domToText(Blockly.Xml.workspaceToDom(workspace))}};}
 function generatorOptions(){
     const motorAliases={},sensorAliases={};
@@ -52,8 +53,13 @@ function diagnosticText(value){return typeof value==='string'?value:value?.messa
 function render(){
     try{lastResult=compile();}
     catch(error){lastResult={code:'',errors:[{message:error.message,blockId:error.blockId}],warnings:[]};}
-    $('code').innerHTML=RoboMostCppHighlight(lastResult.code);
     const errors=lastResult.errors.map(diagnosticText),warnings=lastResult.warnings.map(diagnosticText);
+    const selectable=bridge.embedded && controller==='EV3';
+    $('defaultCodeLanguage').hidden=selectable;
+    $('uploadLanguage').hidden=!selectable;
+    $('uploadLanguage').disabled=busy||!!errors.length;
+    if (!ev3Preview.display(lastResult.code,revision,selectable,!$('codePane').hidden,!!errors.length))
+        $('code').innerHTML=RoboMostCppHighlight(lastResult.code);
     $('compatibility').textContent=[...errors,...warnings].join('\n');
     $('compatibility').classList.toggle('error',!!errors.length);
     for(const id of actionButtons)$(id).disabled=busy||!!errors.length||(id==='upload'&&controller!=='EV3');
@@ -193,8 +199,10 @@ function action(kind){
 }
 for(const kind of ['new','open','save','saveAs','compile','upload','stop','connect'])$(kind).onclick=()=>action(kind);
 $('simulate').onclick=()=>action('open2d');$('export').onclick=()=>action('exportCpp');
+$('uploadLanguage').onclick=()=>bridge.send({type:'ev3-upload-menu',revision});
+$('toggleCode').addEventListener('click',()=>render());
 $('copyCode').onclick=()=>{
-    if(bridge.embedded){publish();bridge.send({type:'copy-code'});status('Код скопирован');}
+    if(bridge.embedded){publish();bridge.send({type:'copy-code',language:ev3Preview.language()});status('Код скопирован');}
     else if(navigator.clipboard)navigator.clipboard.writeText(lastResult.code).then(()=>status('Код скопирован')).catch(()=>status('Выдели и скопируй текст C++.'));
 };
 document.addEventListener('keydown',event=>{
@@ -210,7 +218,8 @@ document.addEventListener('keydown',event=>{
 });
 function incoming(message){
     try{
-        if(message.type==='initialize'||message.type==='load'){
+        if(message.type==='ev3-preview')ev3Preview.receive(message);
+        else if(message.type==='initialize'||message.type==='load'){
             if(workspace.isDragging?.())workspace.cancelCurrentGesture?.();
             revision=String(message.revision??'0');
             robot=message.robot||robot;if(robot.controller&&robot.controller!=='EV3')throw Error('Выбери программу для '+robot.controller+'.');RoboMostBlocks.setOptions({...generatorOptions(),icon:RoboBlocks.icon});

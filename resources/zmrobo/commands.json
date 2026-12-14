@@ -20,7 +20,7 @@
     "signature": "sensor.SetNFC(1)",
     "description": "Запустить операцию NFC. Параметры: Порт датчика (1–8). Пример: sensor.SetNFC(1)",
     "snippet": "sensor.SetNFC(${1:1})",
-    "example": "sensor.SetNFC(1)",
+    "example": "import sensor\n\nsensor.SetNFC(1)",
     "category": "Датчики / NFC метка",
     "controllers": [
       "E6",
@@ -43,7 +43,7 @@
     "signature": "sensor.GetNFCStatus(1)",
     "description": "Получить статус операции NFC. Параметры: Порт датчика (1–8). Пример: sensor.SetNFC(1)\nstatus = sensor.GetNFCStatus(1)\nif status == 1:\n    print(\"NFC: успешно\")",
     "snippet": "sensor.GetNFCStatus(${1:1})",
-    "example": "sensor.SetNFC(1)\nstatus = sensor.GetNFCStatus(1)\nif status == 1:\n    print(\"NFC: успешно\")",
+    "example": "import sensor\n\nsensor.SetNFC(1)\nstatus = sensor.GetNFCStatus(1)\nif status == 1:\n    print(\"NFC: успешно\")",
     "category": "Датчики / NFC метка",
     "controllers": [
       "E6",
@@ -66,7 +66,7 @@
     "signature": "sensor.GetRainfall(1)",
     "description": "Считать значение датчика дождя. Параметры: Порт датчика (1–8). Пример: value = sensor.GetRainfall(1)\nprint(value)",
     "snippet": "sensor.GetRainfall(${1:1})",
-    "example": "value = sensor.GetRainfall(1)\nprint(value)",
+    "example": "import sensor\n\nvalue = sensor.GetRainfall(1)\nprint(value)",
     "category": "Датчики / Датчик дождя",
     "controllers": [
       "E6",
@@ -89,7 +89,7 @@
     "signature": "sensor.GetAirQuality(1)",
     "description": "Считать значение датчика качества воздуха. Параметры: Порт датчика (1–8). Пример: value = sensor.GetAirQuality(1)\nprint(value)",
     "snippet": "sensor.GetAirQuality(${1:1})",
-    "example": "value = sensor.GetAirQuality(1)\nprint(value)",
+    "example": "import sensor\n\nvalue = sensor.GetAirQuality(1)\nprint(value)",
     "category": "Датчики / Датчик качества воздуха",
     "controllers": [
       "E6",
@@ -112,7 +112,7 @@
     "signature": "display.SetDisplayLatticePic(1, \"00003c3c6666424242420000000000000000000004200c301818f00f00000000\", 10)",
     "description": "Показать изображение на матричном экране. Параметры: Порт; строка изображения в шестнадцатеричном формате; яркость. Пример: display.SetDisplayLatticePic(1, \"00003c3c6666424242420000000000000000000004200c301818f00f00000000\", 10)",
     "snippet": "display.SetDisplayLatticePic(${1:1}, ${2:\"00003c3c6666424242420000000000000000000004200c301818f00f00000000\"}, ${3:10})",
-    "example": "display.SetDisplayLatticePic(1, \"00003c3c6666424242420000000000000000000004200c301818f00f00000000\", 10)",
+    "example": "import display\n\ndisplay.SetDisplayLatticePic(1, \"00003c3c6666424242420000000000000000000004200c301818f00f00000000\", 10)",
     "category": "Матричный экран",
     "controllers": [
       "E6",
@@ -135,7 +135,7 @@
     "signature": "display.SetDisplayLattice(1, \"A\", 10)",
     "description": "Показать текст на матричном экране. Параметры: Порт; строка; яркость. Пример: display.SetDisplayLattice(1, \"A\", 10)",
     "snippet": "display.SetDisplayLattice(${1:1}, ${2:\"A\"}, ${3:10})",
-    "example": "display.SetDisplayLattice(1, \"A\", 10)",
+    "example": "import display\n\ndisplay.SetDisplayLattice(1, \"A\", 10)",
     "category": "Матричный экран",
     "controllers": [
       "E6",
@@ -158,7 +158,7 @@
     "signature": "display.SetDisplayLatticeXY(1, 10, 10, 1, 10)",
     "description": "Управлять точкой матричного экрана. Параметры: Порт; координата X; координата Y; состояние точки; яркость. Пример использует состояние 1. Пример: display.SetDisplayLatticeXY(1, 10, 10, 1, 10)",
     "snippet": "display.SetDisplayLatticeXY(${1:1}, ${2:10}, ${3:10}, ${4:1}, ${5:10})",
-    "example": "display.SetDisplayLatticeXY(1, 10, 10, 1, 10)",
+    "example": "import display\n\ndisplay.SetDisplayLatticeXY(1, 10, 10, 1, 10)",
     "category": "Матричный экран",
     "controllers": [
       "E6",
@@ -181,7 +181,7 @@
     "signature": "display.SetDisplayLatticeString(1, \"hello\", 0, 100, 10)",
     "description": "Показать движущуюся строку на матричном экране. Параметры: Порт; текст; направление (0 — влево, 1 — вправо, 2 — вверх, 3 — вниз); скорость; яркость. Пример: display.SetDisplayLatticeString(1, \"hello\", 0, 100, 10)",
     "snippet": "display.SetDisplayLatticeString(${1:1}, ${2:\"hello\"}, ${3:0}, ${4:100}, ${5:10})",
-    "example": "display.SetDisplayLatticeString(1, \"hello\", 0, 100, 10)",
+    "example": "import display\n\ndisplay.SetDisplayLatticeString(1, \"hello\", 0, 100, 10)",
     "category": "Матричный экран",
     "controllers": [
       "E6",
@@ -204,7 +204,7 @@
     "signature": "display.SetDisplayLatticeClear(1)",
     "description": "Очистить матричный экран. Параметры: Порт экрана. Пример: display.SetDisplayLatticeClear(1)",
     "snippet": "display.SetDisplayLatticeClear(${1:1})",
-    "example": "display.SetDisplayLatticeClear(1)",
+    "example": "import display\n\ndisplay.SetDisplayLatticeClear(1)",
     "category": "Матричный экран",
     "controllers": [
       "E6",
@@ -227,7 +227,7 @@
     "signature": "actuator.SetPump(1, 1)",
     "description": "Управлять насосом. Параметры: Порт; состояние (пример: 1 — включение). Пример: actuator.SetPump(1, 1)",
     "snippet": "actuator.SetPump(${1:1}, ${2:1})",
-    "example": "actuator.SetPump(1, 1)",
+    "example": "import actuator\n\nactuator.SetPump(1, 1)",
     "category": "Исполнительные устройства",
     "controllers": [
       "E6",
@@ -250,7 +250,7 @@
     "signature": "actuator.SetElectromagnet(1, 1)",
     "description": "Включить или выключить электромагнит. Параметры: Порт; состояние: 1 — включить, 0 — выключить. Пример: actuator.SetElectromagnet(1, 1)\n# Для выключения:\nactuator.SetElectromagnet(1, 0)",
     "snippet": "actuator.SetElectromagnet(${1:1}, ${2:1})",
-    "example": "actuator.SetElectromagnet(1, 1)\n# Для выключения:\nactuator.SetElectromagnet(1, 0)",
+    "example": "import actuator\n\nactuator.SetElectromagnet(1, 1)\n# Для выключения:\nactuator.SetElectromagnet(1, 0)",
     "category": "Исполнительные устройства",
     "controllers": [
       "E6",
@@ -273,7 +273,7 @@
     "signature": "actuator.SetElectromagnet(1, 100)",
     "description": "Установить мощность электромагнита. Параметры: Порт; мощность в процентах (0–100). Пример: actuator.SetElectromagnet(1, 100)",
     "snippet": "actuator.SetElectromagnet(${1:1}, ${2:100})",
-    "example": "actuator.SetElectromagnet(1, 100)",
+    "example": "import actuator\n\nactuator.SetElectromagnet(1, 100)",
     "category": "Исполнительные устройства",
     "controllers": [
       "E6",
@@ -296,7 +296,7 @@
     "signature": "rf.GetRFModuleRemoteBit(1, 1)",
     "description": "Проверить кнопку радиопульта. Параметры: Порт; номер кнопки. Пример: pressed = rf.GetRFModuleRemoteBit(1, 1)\nif pressed == 1:\n    print(\"Кнопка нажата\")",
     "snippet": "rf.GetRFModuleRemoteBit(${1:1}, ${2:1})",
-    "example": "pressed = rf.GetRFModuleRemoteBit(1, 1)\nif pressed == 1:\n    print(\"Кнопка нажата\")",
+    "example": "import rf\n\npressed = rf.GetRFModuleRemoteBit(1, 1)\nif pressed == 1:\n    print(\"Кнопка нажата\")",
     "category": "Радиосвязь",
     "controllers": [
       "E6",
@@ -319,7 +319,7 @@
     "signature": "rf.GetRFModuleRemoteButton(1)",
     "description": "Получить значение кнопки радиопульта. Параметры: Порт. Пример: button = rf.GetRFModuleRemoteButton(1)",
     "snippet": "rf.GetRFModuleRemoteButton(${1:1})",
-    "example": "button = rf.GetRFModuleRemoteButton(1)",
+    "example": "import rf\n\nbutton = rf.GetRFModuleRemoteButton(1)",
     "category": "Радиосвязь",
     "controllers": [
       "E6",
@@ -342,7 +342,7 @@
     "signature": "rf.GetRFModuleRemoteCode(1)",
     "description": "Получить код кнопок радиопульта. Параметры: Порт. Пример: code = rf.GetRFModuleRemoteCode(1)",
     "snippet": "rf.GetRFModuleRemoteCode(${1:1})",
-    "example": "code = rf.GetRFModuleRemoteCode(1)",
+    "example": "import rf\n\ncode = rf.GetRFModuleRemoteCode(1)",
     "category": "Радиосвязь",
     "controllers": [
       "E6",
@@ -365,7 +365,7 @@
     "signature": "rf.GetRFModuleRemoteGravity(1, 0)",
     "description": "Считать компоненту наклона радиопульта. Параметры: Порт; ось: X — 0, Y — 1, Z — 2. Пример: x = rf.GetRFModuleRemoteGravity(1, 0)",
     "snippet": "rf.GetRFModuleRemoteGravity(${1:1}, ${2:0})",
-    "example": "x = rf.GetRFModuleRemoteGravity(1, 0)",
+    "example": "import rf\n\nx = rf.GetRFModuleRemoteGravity(1, 0)",
     "category": "Радиосвязь",
     "controllers": [
       "E6",
@@ -388,7 +388,7 @@
     "signature": "rf.GetRFModuleRemoteRocker(1, 0, 0)",
     "description": "Получить значение оси джойстика радиопульта. Параметры: Порт; джойстик: 0 — левый, 1 — правый; ось: 0 — X, 1 — Y. Пример: left_x = rf.GetRFModuleRemoteRocker(1, 0, 0)\nleft_y = rf.GetRFModuleRemoteRocker(1, 0, 1)\nright_x = rf.GetRFModuleRemoteRocker(1, 1, 0)\nright_y = rf.GetRFModuleRemoteRocker(1, 1, 1)",
     "snippet": "rf.GetRFModuleRemoteRocker(${1:1}, ${2:0}, ${3:0})",
-    "example": "left_x = rf.GetRFModuleRemoteRocker(1, 0, 0)\nleft_y = rf.GetRFModuleRemoteRocker(1, 0, 1)\nright_x = rf.GetRFModuleRemoteRocker(1, 1, 0)\nright_y = rf.GetRFModuleRemoteRocker(1, 1, 1)",
+    "example": "import rf\n\nleft_x = rf.GetRFModuleRemoteRocker(1, 0, 0)\nleft_y = rf.GetRFModuleRemoteRocker(1, 0, 1)\nright_x = rf.GetRFModuleRemoteRocker(1, 1, 0)\nright_y = rf.GetRFModuleRemoteRocker(1, 1, 1)",
     "category": "Радиосвязь",
     "controllers": [
       "E6",
@@ -411,7 +411,7 @@
     "signature": "rf.GetRFModuleRemoteKnob(1)",
     "description": "Получить значение энкодера радиопульта. Параметры: Порт. Пример: value = rf.GetRFModuleRemoteKnob(1)",
     "snippet": "rf.GetRFModuleRemoteKnob(${1:1})",
-    "example": "value = rf.GetRFModuleRemoteKnob(1)",
+    "example": "import rf\n\nvalue = rf.GetRFModuleRemoteKnob(1)",
     "category": "Радиосвязь",
     "controllers": [
       "E6",
@@ -434,7 +434,7 @@
     "signature": "rf.GetRFModuleByte(1)",
     "description": "Получить данные от радиомодуля. Параметры: Порт. Пример: value = rf.GetRFModuleByte(1)",
     "snippet": "rf.GetRFModuleByte(${1:1})",
-    "example": "value = rf.GetRFModuleByte(1)",
+    "example": "import rf\n\nvalue = rf.GetRFModuleByte(1)",
     "category": "Радиосвязь",
     "controllers": [
       "E6",
@@ -457,7 +457,7 @@
     "signature": "rf.SetRFPassWord(1, 1234567)",
     "description": "Задать пароль радиомодуля. Параметры: Порт; пароль. Пример: rf.SetRFPassWord(1, 1234567)",
     "snippet": "rf.SetRFPassWord(${1:1}, ${2:1234567})",
-    "example": "rf.SetRFPassWord(1, 1234567)",
+    "example": "import rf\n\nrf.SetRFPassWord(1, 1234567)",
     "category": "Радиосвязь",
     "controllers": [
       "E6",
@@ -480,7 +480,7 @@
     "signature": "rf.SetRFModuleByte(1, 255)",
     "description": "Отправить данные через радиомодуль. Параметры: Порт; передаваемое значение. Пример: rf.SetRFModuleByte(1, 255)",
     "snippet": "rf.SetRFModuleByte(${1:1}, ${2:255})",
-    "example": "rf.SetRFModuleByte(1, 255)",
+    "example": "import rf\n\nrf.SetRFModuleByte(1, 255)",
     "category": "Радиосвязь",
     "controllers": [
       "E6",
@@ -503,7 +503,7 @@
     "signature": "rf.SetRFModuleRemoteKnob(1, 0)",
     "description": "Установить значение энкодера радиопульта. Параметры: Порт; новое значение. Пример: rf.SetRFModuleRemoteKnob(1, 0)",
     "snippet": "rf.SetRFModuleRemoteKnob(${1:1}, ${2:0})",
-    "example": "rf.SetRFModuleRemoteKnob(1, 0)",
+    "example": "import rf\n\nrf.SetRFModuleRemoteKnob(1, 0)",
     "category": "Радиосвязь",
     "controllers": [
       "E6",
@@ -526,21 +526,19 @@
     "signature": "iot.SetIOTConfig(1, \"\", \"\", \"\", \"\", \"iot.zmrobo.com\")",
     "description": "Настроить подключение модуля IoT. Параметры: Порт; имя Wi-Fi (SSID); пароль Wi-Fi; Iot_id; Iot_pwd; сервер. Пример: iot.SetIOTConfig(1, \"WIFI_NAME\", \"WIFI_PASSWORD\", \"IOT_ID\", \"IOT_PASSWORD\", \"iot.zmrobo.com\")",
     "snippet": "iot.SetIOTConfig(${1:1}, ${2:\"\"}, ${3:\"\"}, ${4:\"\"}, ${5:\"\"}, ${6:\"iot.zmrobo.com\"})",
-    "example": "iot.SetIOTConfig(1, \"WIFI_NAME\", \"WIFI_PASSWORD\", \"IOT_ID\", \"IOT_PASSWORD\", \"iot.zmrobo.com\")",
+    "example": "import iot\n\niot.SetIOTConfig(1, \"WIFI_NAME\", \"WIFI_PASSWORD\", \"IOT_ID\", \"IOT_PASSWORD\", \"iot.zmrobo.com\")",
     "category": "IoT",
     "controllers": [
       "E6",
       "M6",
       "M5",
-      "C6",
-      "E7"
+      "C6"
     ],
     "categories": {
       "E6": "IoT",
       "M6": "IoT",
       "M5": "IoT",
-      "C6": "IoT",
-      "E7": "IoT"
+      "C6": "IoT"
     }
   },
   {
@@ -549,21 +547,19 @@
     "signature": "iot.SetIOTTopic(1, \"topic\")",
     "description": "Задать тему обмена IoT. Параметры: Порт; строка темы. Topic_0–Topic_9 в Робокоде — слоты настройки; в Python передаётся строка темы. Пример: iot.SetIOTTopic(1, \"class/robot\")",
     "snippet": "iot.SetIOTTopic(${1:1}, ${2:\"topic\"})",
-    "example": "iot.SetIOTTopic(1, \"class/robot\")",
+    "example": "import iot\n\niot.SetIOTTopic(1, \"class/robot\")",
     "category": "IoT",
     "controllers": [
       "E6",
       "M6",
       "M5",
-      "C6",
-      "E7"
+      "C6"
     ],
     "categories": {
       "E6": "IoT",
       "M6": "IoT",
       "M5": "IoT",
-      "C6": "IoT",
-      "E7": "IoT"
+      "C6": "IoT"
     }
   },
   {
@@ -572,21 +568,19 @@
     "signature": "iot.SetIOTData(1, \"topic\", 10)",
     "description": "Отправить число в тему IoT. Параметры: Порт; строка темы; число. Пример: iot.SetIOTData(1, \"class/robot\", 10)",
     "snippet": "iot.SetIOTData(${1:1}, ${2:\"topic\"}, ${3:10})",
-    "example": "iot.SetIOTData(1, \"class/robot\", 10)",
+    "example": "import iot\n\niot.SetIOTData(1, \"class/robot\", 10)",
     "category": "IoT",
     "controllers": [
       "E6",
       "M6",
       "M5",
-      "C6",
-      "E7"
+      "C6"
     ],
     "categories": {
       "E6": "IoT",
       "M6": "IoT",
       "M5": "IoT",
-      "C6": "IoT",
-      "E7": "IoT"
+      "C6": "IoT"
     }
   },
   {
@@ -595,21 +589,19 @@
     "signature": "iot.SetIOTDataStr(1, \"topic\", \"hello\")",
     "description": "Отправить строку в тему IoT. Параметры: Порт; строка темы; строка сообщения. Пример: iot.SetIOTDataStr(1, \"class/robot\", \"hello\")",
     "snippet": "iot.SetIOTDataStr(${1:1}, ${2:\"topic\"}, ${3:\"hello\"})",
-    "example": "iot.SetIOTDataStr(1, \"class/robot\", \"hello\")",
+    "example": "import iot\n\niot.SetIOTDataStr(1, \"class/robot\", \"hello\")",
     "category": "IoT",
     "controllers": [
       "E6",
       "M6",
       "M5",
-      "C6",
-      "E7"
+      "C6"
     ],
     "categories": {
       "E6": "IoT",
       "M6": "IoT",
       "M5": "IoT",
-      "C6": "IoT",
-      "E7": "IoT"
+      "C6": "IoT"
     }
   },
   {
@@ -618,21 +610,19 @@
     "signature": "iot.GetIOTData(1, \"topic\", \"run\")",
     "description": "Проверить получение указанного сообщения IoT. Параметры: Порт; строка темы; ожидаемая строка сообщения. Пример: if iot.GetIOTData(1, \"class/robot\", \"run\"):\n    print(\"Получено run\")",
     "snippet": "iot.GetIOTData(${1:1}, ${2:\"topic\"}, ${3:\"run\"})",
-    "example": "if iot.GetIOTData(1, \"class/robot\", \"run\"):\n    print(\"Получено run\")",
+    "example": "import iot\n\nif iot.GetIOTData(1, \"class/robot\", \"run\"):\n    print(\"Получено run\")",
     "category": "IoT",
     "controllers": [
       "E6",
       "M6",
       "M5",
-      "C6",
-      "E7"
+      "C6"
     ],
     "categories": {
       "E6": "IoT",
       "M6": "IoT",
       "M5": "IoT",
-      "C6": "IoT",
-      "E7": "IoT"
+      "C6": "IoT"
     }
   },
   {
@@ -728,10 +718,10 @@
   {
     "id": "control.sgn",
     "title": "Знак числа (sgn)",
-    "signature": "def sgn(value):\n\tif value > 0:\n\t\treturn 1\n\tif value < 0:\n\t\treturn -1\n\treturn 0",
+    "signature": "def sgn(value):\n    if value > 0:\n        return 1\n    if value < 0:\n        return -1\n    return 0",
     "description": "Вставить определение функции знака: положительное число → 1, отрицательное → -1, ноль → 0. Определите функцию один раз перед её использованием.",
-    "snippet": "def sgn(${1:value}):\n\tif ${1:value} > 0:\n\t\treturn 1\n\tif ${1:value} < 0:\n\t\treturn -1\n\treturn 0",
-    "example": "",
+    "snippet": "def sgn(${1:value}):\n    if ${1:value} > 0:\n        return 1\n    if ${1:value} < 0:\n        return -1\n    return 0",
+    "example": "def sgn(value):\n    if value > 0:\n        return 1\n    if value < 0:\n        return -1\n    return 0",
     "category": "Циклы, условия и функции",
     "controllers": [
       "E6",
@@ -752,9 +742,9 @@
     "id": "motor.SetMotor",
     "title": "Вращать мотор",
     "signature": "motor.SetMotor(port, speed)",
-    "description": "Установка скорости мотора. Параметры: номер мотора, скорость в %. Пример: SetMotor(1, 100)",
+    "description": "Установка скорости мотора. Параметры: номер мотора, скорость в %. Пример: motor.SetMotor(1, 100)",
     "snippet": "motor.SetMotor(${1:port}, ${2:speed})",
-    "example": "SetMotor(1, 100)",
+    "example": "import motor\n\nmotor.SetMotor(1, 100)",
     "category": "Моторы",
     "controllers": [
       "E6",
@@ -777,7 +767,7 @@
     "signature": "motor.SetMotorStop(port)",
     "description": "Остановка выбранного мотора",
     "snippet": "motor.SetMotorStop(${1:port})",
-    "example": "",
+    "example": "import motor\n\nmotor.SetMotorStop(1)",
     "category": "Моторы",
     "controllers": [
       "E6",
@@ -798,9 +788,9 @@
     "id": "motor.SetMotorCode",
     "title": "Сбросить энкодер мотора",
     "signature": "motor.SetMotorCode(port)",
-    "description": "Обнуление энкодера. Параметр — номер мотора. Пример: SetMotorCode(1)",
+    "description": "Обнуление энкодера. Параметр — номер мотора. Пример: motor.SetMotorCode(1)",
     "snippet": "motor.SetMotorCode(${1:port})",
-    "example": "SetMotorCode(1)",
+    "example": "import motor\n\nmotor.SetMotorCode(1)",
     "category": "Моторы",
     "controllers": [
       "E6",
@@ -821,9 +811,9 @@
     "id": "motor.GetMotorCode",
     "title": "Энкодер мотора",
     "signature": "motor.GetMotorCode(port)",
-    "description": "Получение показаний с энкодера. Параметр — номер мотора. Пример: GetMotorCode(1)",
+    "description": "Получение показаний с энкодера. Параметр — номер мотора. Пример: motor.GetMotorCode(1)",
     "snippet": "motor.GetMotorCode(${1:port})",
-    "example": "GetMotorCode(1)",
+    "example": "import motor\n\nmotor.GetMotorCode(1)",
     "category": "Моторы",
     "controllers": [
       "E6",
@@ -844,9 +834,9 @@
     "id": "motor.SetMotorSecond",
     "title": "Вращать мотор заданное время",
     "signature": "motor.SetMotorSecond(port, speed, secs)",
-    "description": "Включение мотора с указанной скоростью на определённое время. Параметры: номер мотора, скорость, время. Пример: SetMotorSecond(1, 50, 2)",
+    "description": "Включение мотора с указанной скоростью на определённое время. Параметры: номер мотора, скорость, время. Пример: motor.SetMotorSecond(1, 50, 2)",
     "snippet": "motor.SetMotorSecond(${1:port}, ${2:speed}, ${3:secs})",
-    "example": "SetMotorSecond(1, 50, 2)",
+    "example": "import motor\n\nmotor.SetMotorSecond(1, 50, 2)",
     "category": "Моторы",
     "controllers": [
       "E6",
@@ -867,9 +857,9 @@
     "id": "motor.SetMotorAngleDelay",
     "title": "Повернуть мотор и ждать",
     "signature": "motor.SetMotorAngleDelay(port, speed, angle)",
-    "description": "Включение мотора с указанной скоростью до определённого угла поворота с ожиданием достижения заданного угла. Параметры: номер мотора, скорость, угол. Пример: SetMotorAngleDelay(1, 50, 180)",
+    "description": "Включение мотора с указанной скоростью до определённого угла поворота с ожиданием достижения заданного угла. Параметры: номер мотора, скорость, угол. Пример: motor.SetMotorAngleDelay(1, 50, 180)",
     "snippet": "motor.SetMotorAngleDelay(${1:port}, ${2:speed}, ${3:angle})",
-    "example": "SetMotorAngleDelay(1, 50, 180)",
+    "example": "import motor\n\nmotor.SetMotorAngleDelay(1, 50, 180)",
     "category": "Моторы",
     "controllers": [
       "E6",
@@ -890,9 +880,9 @@
     "id": "motor.SetMotorConstSpeed",
     "title": "Задать постоянную скорость мотора",
     "signature": "motor.SetMotorConstSpeed(port, speed)",
-    "description": "Установка неизменной скорости мотора. Параметры: номер мотора, скорость в %. Пример: SetMotorConstSpeed(1, 100)",
+    "description": "Установка неизменной скорости мотора. Параметры: номер мотора, скорость в %. Пример: motor.SetMotorConstSpeed(1, 100)",
     "snippet": "motor.SetMotorConstSpeed(${1:port}, ${2:speed})",
-    "example": "SetMotorConstSpeed(1, 100)",
+    "example": "import motor\n\nmotor.SetMotorConstSpeed(1, 100)",
     "category": "Моторы",
     "controllers": [
       "E6",
@@ -913,9 +903,9 @@
     "id": "motor.SetMotorAngle",
     "title": "Повернуть мотор на угол",
     "signature": "motor.SetMotorAngle(port, speed, angle)",
-    "description": "Включение мотора с указанной скоростью до определённого угла поворота. Параметры: номер мотора, скорость, угол. Пример: SetMotorAngle(1, 50, 180)",
+    "description": "Включение мотора с указанной скоростью до определённого угла поворота. Параметры: номер мотора, скорость, угол. Пример: motor.SetMotorAngle(1, 50, 180)",
     "snippet": "motor.SetMotorAngle(${1:port}, ${2:speed}, ${3:angle})",
-    "example": "SetMotorAngle(1, 50, 180)",
+    "example": "import motor\n\nmotor.SetMotorAngle(1, 50, 180)",
     "category": "Моторы",
     "controllers": [
       "E6",
@@ -936,9 +926,9 @@
     "id": "motor.SetMotorDirection",
     "title": "Выбрать направление мотора",
     "signature": "motor.SetMotorDirection(port, direction)",
-    "description": "Установка вращения мотора в конкретную сторону. Параметры: номер мотора, сторона. Пример: SetMotorDirection(1,0)",
+    "description": "Установка вращения мотора в конкретную сторону. Параметры: номер мотора, сторона. Пример: motor.SetMotorDirection(1,0)",
     "snippet": "motor.SetMotorDirection(${1:port}, ${2:direction})",
-    "example": "SetMotorDirection(1,0)",
+    "example": "import motor\n\nmotor.SetMotorDirection(1,0)",
     "category": "Моторы",
     "controllers": [
       "E6",
@@ -959,9 +949,9 @@
     "id": "move.SetMoveRunSecond",
     "title": "Двигаться заданное время",
     "signature": "move.SetMoveRunSecond(\"forward\", speed, secs)",
-    "description": "Запуск двух моторов в указанную сторону с выбранной скоростью на определённое время. Пример: SetMoveRunSecond(\"forward\", 50, 1)",
+    "description": "Запуск двух моторов в указанную сторону с выбранной скоростью на определённое время. Пример: move.SetMoveRunSecond(\"forward\", 50, 1)",
     "snippet": "move.SetMoveRunSecond(${1:\"forward\"}, ${2:speed}, ${3:secs})",
-    "example": "SetMoveRunSecond(\"forward\", 50, 1)",
+    "example": "import move\n\nmove.SetMoveRunSecond(\"forward\", 50, 1)",
     "category": "Колёсная база",
     "controllers": [
       "E6",
@@ -982,9 +972,9 @@
     "id": "move.SetMoveRunAngle",
     "title": "Двигаться на заданный угол моторов",
     "signature": "move.SetMoveRunAngle(\"forward\", speed, angle)",
-    "description": "Запуск двух моторов в указанную сторону с выбранной скоростью на определённый градус поворота. Пример: SetMoveRunAngle(\"forward\", 50, 180)",
+    "description": "Запуск двух моторов в указанную сторону с выбранной скоростью на определённый градус поворота. Пример: move.SetMoveRunAngle(\"forward\", 50, 180)",
     "snippet": "move.SetMoveRunAngle(${1:\"forward\"}, ${2:speed}, ${3:angle})",
-    "example": "SetMoveRunAngle(\"forward\", 50, 180)",
+    "example": "import move\n\nmove.SetMoveRunAngle(\"forward\", 50, 180)",
     "category": "Колёсная база",
     "controllers": [
       "E6",
@@ -1005,9 +995,9 @@
     "id": "move.SetMoveRun",
     "title": "Двигаться в выбранном направлении",
     "signature": "move.SetMoveRun(\"forward\", speed)",
-    "description": "Запуск двух моторов в указанную сторону с выбранной скоростью. Пример: SetMoveRun(\"forward\", 50)",
+    "description": "Запуск двух моторов в указанную сторону с выбранной скоростью. Пример: move.SetMoveRun(\"forward\", 50)",
     "snippet": "move.SetMoveRun(${1:\"forward\"}, ${2:speed})",
-    "example": "SetMoveRun(\"forward\", 50)",
+    "example": "import move\n\nmove.SetMoveRun(\"forward\", 50)",
     "category": "Колёсная база",
     "controllers": [
       "E6",
@@ -1028,9 +1018,9 @@
     "id": "move.SetMoveStop",
     "title": "Остановить движение",
     "signature": "move.SetMoveStop()",
-    "description": "Остановка моторов. Пример: SetMoveStop( )",
+    "description": "Остановка моторов. Пример: move.SetMoveStop( )",
     "snippet": "move.SetMoveStop()",
-    "example": "SetMoveStop( )",
+    "example": "import move\n\nmove.SetMoveStop( )",
     "category": "Колёсная база",
     "controllers": [
       "E6",
@@ -1051,9 +1041,9 @@
     "id": "move.SetMoveSpeedSecond",
     "title": "Вращать два мотора заданное время",
     "signature": "move.SetMoveSpeedSecond(speedLeft, speedRight, secs)",
-    "description": "Запуск двух моторов с разной скоростью на определённое время. Пример: SetMoveSpeedSecond(30, 50, 1)",
+    "description": "Запуск двух моторов с разной скоростью на определённое время. Пример: move.SetMoveSpeedSecond(30, 50, 1)",
     "snippet": "move.SetMoveSpeedSecond(${1:speedLeft}, ${2:speedRight}, ${3:secs})",
-    "example": "SetMoveSpeedSecond(30, 50, 1)",
+    "example": "import move\n\nmove.SetMoveSpeedSecond(30, 50, 1)",
     "category": "Колёсная база",
     "controllers": [
       "E6",
@@ -1074,9 +1064,9 @@
     "id": "move.SetMoveSpeed",
     "title": "Задать скорости двух моторов",
     "signature": "move.SetMoveSpeed(speedLeft, speedRight)",
-    "description": "Запуск двух моторов с разной скоростью. Пример: SetMoveSpeed(30, 50)",
+    "description": "Запуск двух моторов с разной скоростью. Пример: move.SetMoveSpeed(30, 50)",
     "snippet": "move.SetMoveSpeed(${1:speedLeft}, ${2:speedRight})",
-    "example": "SetMoveSpeed(30, 50)",
+    "example": "import move\n\nmove.SetMoveSpeed(30, 50)",
     "category": "Колёсная база",
     "controllers": [
       "E6",
@@ -1097,9 +1087,9 @@
     "id": "move.SetMovePower",
     "title": "Задать мощность двух моторов",
     "signature": "move.SetMovePower(powerLeft, powerRight)",
-    "description": "Запуск двух моторов с разной мощностью. Пример: SetMovePower(10, 80)",
+    "description": "Запуск двух моторов с разной мощностью. Пример: move.SetMovePower(10, 80)",
     "snippet": "move.SetMovePower(${1:powerLeft}, ${2:powerRight})",
-    "example": "SetMovePower(10, 80)",
+    "example": "import move\n\nmove.SetMovePower(10, 80)",
     "category": "Колёсная база",
     "controllers": [
       "E6",
@@ -1120,32 +1110,30 @@
     "id": "move.SetMotorPower",
     "title": "Задать мощность четырёх моторов",
     "signature": "move.SetMotorPower(power1, power2, power3, power4)",
-    "description": "Запуск четырёх моторов с разной мощностью. Пример: SetMotorPower(10, 80, 20, 70)",
+    "description": "Запуск четырёх моторов с разной мощностью. Пример: move.SetMotorPower(10, 80, 20, 70)",
     "snippet": "move.SetMotorPower(${1:power1}, ${2:power2}, ${3:power3}, ${4:power4})",
-    "example": "SetMotorPower(10, 80, 20, 70)",
+    "example": "import move\n\nmove.SetMotorPower(10, 80, 20, 70)",
     "category": "Колёсная база",
     "controllers": [
       "E6",
       "M6",
       "M5",
-      "C6",
-      "E7"
+      "C6"
     ],
     "categories": {
       "E6": "Колёсная база",
       "M6": "Колёсная база",
       "M5": "Колёсная база",
-      "C6": "Колёсная база",
-      "E7": "Колёсная база"
+      "C6": "Колёсная база"
     }
   },
   {
     "id": "move.SetMoveInitialize",
     "title": "Настроить моторы шасси",
     "signature": "move.SetMoveInitialize(portLeft, portRight, reversMotors)",
-    "description": "Инициализация моторов для использования остальных команд этого раздела. Ставится в начале программы. Параметры: № левого мотора, № правого мотора, реверс. Пример: SetMoveInitialize(1, 2, \"no_reversal\")",
+    "description": "Инициализация моторов для использования остальных команд этого раздела. Ставится в начале программы. Параметры: № левого мотора, № правого мотора, реверс. Пример: move.SetMoveInitialize(1, 2, \"no_reversal\")",
     "snippet": "move.SetMoveInitialize(${1:portLeft}, ${2:portRight}, ${3:reversMotors})",
-    "example": "SetMoveInitialize(1, 2, \"no_reversal\")",
+    "example": "import move\n\nmove.SetMoveInitialize(1, 2, \"no_reversal\")",
     "category": "Колёсная база",
     "controllers": [
       "E6",
@@ -1168,7 +1156,7 @@
     "signature": "servo.SetSeeringEngine(channel, angle)",
     "description": "Установить маленький сервопривод в указанное положение. Параметры: канал, угол.",
     "snippet": "servo.SetSeeringEngine(${1:channel}, ${2:angle})",
-    "example": "",
+    "example": "import servo\n\nservo.SetSeeringEngine(1, 90)",
     "category": "Сервоприводы / Малый сервопривод",
     "controllers": [
       "E6",
@@ -1191,7 +1179,7 @@
     "signature": "servo.SetSeeringEngineTime(channel, angle, time)",
     "description": "Установить маленький сервопривод в указанное положение по времени. Параметры: канал, угол, время.",
     "snippet": "servo.SetSeeringEngineTime(${1:channel}, ${2:angle}, ${3:time})",
-    "example": "",
+    "example": "import servo\n\nservo.SetSeeringEngineTime(1, 90, 0)",
     "category": "Сервоприводы / Малый сервопривод",
     "controllers": [
       "E6",
@@ -1214,7 +1202,7 @@
     "signature": "servo.SetServoMotor(channel, angle)",
     "description": "Повернуть маленький сервопривод на определённый угол. Параметры: канал, угол.",
     "snippet": "servo.SetServoMotor(${1:channel}, ${2:angle})",
-    "example": "",
+    "example": "import servo\n\nservo.SetServoMotor(1, 90)",
     "category": "Сервоприводы / Малый сервопривод",
     "controllers": [
       "E6",
@@ -1237,7 +1225,7 @@
     "signature": "servo.SetServo(channel, angle)",
     "description": "Установить обычный сервопривод в указанное положение. Параметры: канал, угол.",
     "snippet": "servo.SetServo(${1:channel}, ${2:angle})",
-    "example": "",
+    "example": "import servo\n\nservo.SetServo(1, 90)",
     "category": "Сервоприводы / Обычный сервопривод",
     "controllers": [
       "E6",
@@ -1260,7 +1248,7 @@
     "signature": "servo.SetServoTime(channel, angle, time)",
     "description": "Установить обычный сервопривод в указанное положение по времени. Параметры: канал, угол, время.",
     "snippet": "servo.SetServoTime(${1:channel}, ${2:angle}, ${3:time})",
-    "example": "",
+    "example": "import servo\n\nservo.SetServoTime(1, 90, 0)",
     "category": "Сервоприводы / Обычный сервопривод",
     "controllers": [
       "E6",
@@ -1283,7 +1271,7 @@
     "signature": "servo.SetMagneticServoSoftReset(port)",
     "description": "Мягкая перезагрузка сервопривода. Параметры: порт",
     "snippet": "servo.SetMagneticServoSoftReset(${1:port})",
-    "example": "",
+    "example": "import servo\n\nservo.SetMagneticServoSoftReset(1)",
     "category": "Сервоприводы / Многофункциональный сервопривод",
     "controllers": [
       "E6",
@@ -1303,10 +1291,10 @@
   {
     "id": "servo.SetMagneticServoState",
     "title": "Настроить состояние сервопривода",
-    "signature": "servo.SetMagneticServoState(port, res?, speed, angle)",
+    "signature": "servo.SetMagneticServoState(port, reset, speed, angle)",
     "description": "Установка состояния сервопривода. Параметры: порт, перезапуск при включении(1/0), начальная скорость, начальный угол",
-    "snippet": "servo.SetMagneticServoState(${1:port}, ${2:res?}, ${3:speed}, ${4:angle})",
-    "example": "",
+    "snippet": "servo.SetMagneticServoState(${1:port}, ${2:0}, ${3:speed}, ${4:angle})",
+    "example": "import servo\n\nservo.SetMagneticServoState(1, 0, 50, 90)",
     "category": "Сервоприводы / Многофункциональный сервопривод",
     "controllers": [
       "E6",
@@ -1329,7 +1317,7 @@
     "signature": "servo.SetMagneticServoDegreeTime(port, angle, time)",
     "description": "Режим сервопривода. Параметры: порт, угол, время.",
     "snippet": "servo.SetMagneticServoDegreeTime(${1:port}, ${2:angle}, ${3:time})",
-    "example": "",
+    "example": "import servo\n\nservo.SetMagneticServoDegreeTime(1, 90, 0)",
     "category": "Сервоприводы / Многофункциональный сервопривод",
     "controllers": [
       "E6",
@@ -1352,7 +1340,7 @@
     "signature": "servo.SetMagneticServoDegreeSpeed(port, angle, speed)",
     "description": "Режим сервопривода. Параметры: порт, угол, скорость.",
     "snippet": "servo.SetMagneticServoDegreeSpeed(${1:port}, ${2:angle}, ${3:speed})",
-    "example": "",
+    "example": "import servo\n\nservo.SetMagneticServoDegreeSpeed(1, 90, 50)",
     "category": "Сервоприводы / Многофункциональный сервопривод",
     "controllers": [
       "E6",
@@ -1375,7 +1363,7 @@
     "signature": "servo.SetMagneticServoCodeMotor(port, angle, speed)",
     "description": "Режим управления по энкодеру. Параметры: порт, угол, скорость.",
     "snippet": "servo.SetMagneticServoCodeMotor(${1:port}, ${2:angle}, ${3:speed})",
-    "example": "",
+    "example": "import servo\n\nservo.SetMagneticServoCodeMotor(1, 90, 50)",
     "category": "Сервоприводы / Многофункциональный сервопривод",
     "controllers": [
       "E6",
@@ -1398,7 +1386,7 @@
     "signature": "servo.SetMagneticServoMotor(port, speed)",
     "description": "Режим мотор-редуктора. Параметры: порт, скорость.",
     "snippet": "servo.SetMagneticServoMotor(${1:port}, ${2:speed})",
-    "example": "",
+    "example": "import servo\n\nservo.SetMagneticServoMotor(1, 50)",
     "category": "Сервоприводы / Многофункциональный сервопривод",
     "controllers": [
       "E6",
@@ -1421,7 +1409,7 @@
     "signature": "servo.SetMagneticServoPowerDown(port)",
     "description": "Остановка выходного крутящего момента. Параметры: порт.",
     "snippet": "servo.SetMagneticServoPowerDown(${1:port})",
-    "example": "",
+    "example": "import servo\n\nservo.SetMagneticServoPowerDown(1)",
     "category": "Сервоприводы / Многофункциональный сервопривод",
     "controllers": [
       "E6",
@@ -1444,7 +1432,7 @@
     "signature": "servo.GetMagneticServoDegree(port)",
     "description": "Считать угол сервопривода. Параметры: порт.",
     "snippet": "servo.GetMagneticServoDegree(${1:port})",
-    "example": "",
+    "example": "import servo\n\nvalue = servo.GetMagneticServoDegree(1)\nprint(value)",
     "category": "Сервоприводы / Многофункциональный сервопривод",
     "controllers": [
       "E6",
@@ -1467,7 +1455,7 @@
     "signature": "servo.SetMagneticServoEncoder(port)",
     "description": "Сбросить показания энкодера. Параметры: порт.",
     "snippet": "servo.SetMagneticServoEncoder(${1:port})",
-    "example": "",
+    "example": "import servo\n\nservo.SetMagneticServoEncoder(1)",
     "category": "Сервоприводы / Многофункциональный сервопривод",
     "controllers": [
       "E6",
@@ -1490,7 +1478,7 @@
     "signature": "servo.GetMagneticServoEncoder(port)",
     "description": "Прочитать показания энкодера. Параметры: порт.",
     "snippet": "servo.GetMagneticServoEncoder(${1:port})",
-    "example": "",
+    "example": "import servo\n\nvalue = servo.GetMagneticServoEncoder(1)\nprint(value)",
     "category": "Сервоприводы / Многофункциональный сервопривод",
     "controllers": [
       "E6",
@@ -1513,7 +1501,7 @@
     "signature": "rcu.SetWaitForTime(time)",
     "description": "Подождать. Вызов API: rcu.SetWaitForTime. Параметры: время, с.",
     "snippet": "rcu.SetWaitForTime(${1:time})",
-    "example": "",
+    "example": "import rcu\n\nrcu.SetWaitForTime(0.5)",
     "category": "Контроллер",
     "controllers": [
       "E6",
@@ -1534,9 +1522,9 @@
     "id": "rcu.GetLeftButton",
     "title": "Левая кнопка нажата?",
     "signature": "rcu.GetLeftButton()",
-    "description": "Чтение состояния левой кнопки. Пример: GetLeftButton()",
+    "description": "Чтение состояния левой кнопки. Пример: rcu.GetLeftButton()",
     "snippet": "rcu.GetLeftButton()",
-    "example": "GetLeftButton()",
+    "example": "import rcu\n\nrcu.GetLeftButton()",
     "category": "Контроллер",
     "controllers": [
       "E6",
@@ -1557,9 +1545,9 @@
     "id": "rcu.GetRightButton",
     "title": "Правая кнопка нажата?",
     "signature": "rcu.GetRightButton()",
-    "description": "Чтение состояния правой кнопки. Пример: GetRightButton()",
+    "description": "Чтение состояния правой кнопки. Пример: rcu.GetRightButton()",
     "snippet": "rcu.GetRightButton()",
-    "example": "GetRightButton()",
+    "example": "import rcu\n\nrcu.GetRightButton()",
     "category": "Контроллер",
     "controllers": [
       "E6",
@@ -1580,9 +1568,9 @@
     "id": "rcu.WaitLeftButtonPressed",
     "title": "Дождаться нажатия левой кнопки",
     "signature": "rcu.WaitLeftButtonPressed()",
-    "description": "Ожидание нажатия левой кнопки. Пример: WaitLeftButtonPressed()",
+    "description": "Ожидание нажатия левой кнопки. Пример: rcu.WaitLeftButtonPressed()",
     "snippet": "rcu.WaitLeftButtonPressed()",
-    "example": "WaitLeftButtonPressed()",
+    "example": "import rcu\n\nrcu.WaitLeftButtonPressed()",
     "category": "Контроллер",
     "controllers": [
       "E6",
@@ -1597,15 +1585,24 @@
       "M5": "Контроллер",
       "C6": "Контроллер",
       "E7": "Контроллер"
+    },
+    "controllerOverrides": {
+      "E7": {
+        "signature": "while not rcu.GetLeftButton():",
+        "description": "Дождаться нажатия левой кнопки",
+        "snippet": "while not rcu.GetLeftButton():\n    rcu.SetWaitForTime(0.01)",
+        "example": "import rcu\n\nwhile not rcu.GetLeftButton():\n    rcu.SetWaitForTime(0.01)",
+        "referenceId": "rcu.WaitLeftButtonPressedE7"
+      }
     }
   },
   {
     "id": "rcu.WaitRightButtonPressed",
     "title": "Дождаться нажатия правой кнопки",
     "signature": "rcu.WaitRightButtonPressed()",
-    "description": "Ожидание нажатия правой кнопки. Пример: WaitRightButtonPressed()",
+    "description": "Ожидание нажатия правой кнопки. Пример: rcu.WaitRightButtonPressed()",
     "snippet": "rcu.WaitRightButtonPressed()",
-    "example": "WaitRightButtonPressed()",
+    "example": "import rcu\n\nrcu.WaitRightButtonPressed()",
     "category": "Контроллер",
     "controllers": [
       "E6",
@@ -1620,15 +1617,24 @@
       "M5": "Контроллер",
       "C6": "Контроллер",
       "E7": "Контроллер"
+    },
+    "controllerOverrides": {
+      "E7": {
+        "signature": "while not rcu.GetRightButton():",
+        "description": "Дождаться нажатия правой кнопки",
+        "snippet": "while not rcu.GetRightButton():\n    rcu.SetWaitForTime(0.01)",
+        "example": "import rcu\n\nwhile not rcu.GetRightButton():\n    rcu.SetWaitForTime(0.01)",
+        "referenceId": "rcu.WaitRightButtonPressedE7"
+      }
     }
   },
   {
     "id": "rcu.WaitRightButtonReleased",
     "title": "Дождаться отпускания правой кнопки",
     "signature": "rcu.WaitRightButtonReleased()",
-    "description": "Ожидание отпускания правой кнопки. Пример: WaitRightButtonReleased()",
+    "description": "Ожидание отпускания правой кнопки. Пример: rcu.WaitRightButtonReleased()",
     "snippet": "rcu.WaitRightButtonReleased()",
-    "example": "WaitRightButtonReleased()",
+    "example": "import rcu\n\nrcu.WaitRightButtonReleased()",
     "category": "Контроллер",
     "controllers": [
       "E6",
@@ -1643,15 +1649,24 @@
       "M5": "Контроллер",
       "C6": "Контроллер",
       "E7": "Контроллер"
+    },
+    "controllerOverrides": {
+      "E7": {
+        "signature": "while rcu.GetRightButton():",
+        "description": "Дождаться отпускания правой кнопки",
+        "snippet": "while rcu.GetRightButton():\n    rcu.SetWaitForTime(0.01)",
+        "example": "import rcu\n\nwhile rcu.GetRightButton():\n    rcu.SetWaitForTime(0.01)",
+        "referenceId": "rcu.WaitRightButtonReleasedE7"
+      }
     }
   },
   {
     "id": "rcu.WaitLeftButtonReleased",
     "title": "Дождаться отпускания левой кнопки",
     "signature": "rcu.WaitLeftButtonReleased()",
-    "description": "Ожидание отпускания левой кнопки. Пример: WaitLeftButtonReleased()",
+    "description": "Ожидание отпускания левой кнопки. Пример: rcu.WaitLeftButtonReleased()",
     "snippet": "rcu.WaitLeftButtonReleased()",
-    "example": "WaitLeftButtonReleased()",
+    "example": "import rcu\n\nrcu.WaitLeftButtonReleased()",
     "category": "Контроллер",
     "controllers": [
       "E6",
@@ -1666,6 +1681,15 @@
       "M5": "Контроллер",
       "C6": "Контроллер",
       "E7": "Контроллер"
+    },
+    "controllerOverrides": {
+      "E7": {
+        "signature": "while rcu.GetLeftButton():",
+        "description": "Дождаться отпускания левой кнопки",
+        "snippet": "while rcu.GetLeftButton():\n    rcu.SetWaitForTime(0.01)",
+        "example": "import rcu\n\nwhile rcu.GetLeftButton():\n    rcu.SetWaitForTime(0.01)",
+        "referenceId": "rcu.WaitLeftButtonReleasedE7"
+      }
     }
   },
   {
@@ -1674,7 +1698,7 @@
     "signature": "rcu.SetRcuStop()",
     "description": "Остановка всех функций",
     "snippet": "rcu.SetRcuStop()",
-    "example": "",
+    "example": "import rcu\n\nrcu.SetRcuStop()",
     "category": "Контроллер",
     "controllers": [
       "E6",
@@ -1697,7 +1721,7 @@
     "signature": "rcu.GetRandom(min, max)",
     "description": "Генерация случайного числа в указанном диапазоне",
     "snippet": "rcu.GetRandom(${1:min}, ${2:max})",
-    "example": "",
+    "example": "import rcu\n\nvalue = rcu.GetRandom(1, 10)\nprint(value)",
     "category": "Контроллер",
     "controllers": [
       "E6",
@@ -1720,7 +1744,7 @@
     "signature": "rcu.GetRGB(red, green, blue)",
     "description": "Создаёт код цвета из красного, зелёного и синего каналов. Каждый канал задаётся от 0 до 255.",
     "snippet": "rcu.GetRGB(${1:red}, ${2:green}, ${3:blue})",
-    "example": "",
+    "example": "import rcu\n\ncolor = rcu.GetRGB(255, 0, 0)",
     "category": "Контроллер",
     "controllers": [
       "E6",
@@ -1743,7 +1767,7 @@
     "signature": "rcu.GetMcuID()",
     "description": "Получить идентификатор чипа контроллера",
     "snippet": "rcu.GetMcuID()",
-    "example": "",
+    "example": "import rcu\n\nvalue = rcu.GetMcuID()\nprint(value)",
     "category": "Контроллер",
     "controllers": [
       "E6",
@@ -1766,7 +1790,7 @@
     "signature": "rcu.GetSysVersion()",
     "description": "Получить номер версии прошивки контроллера",
     "snippet": "rcu.GetSysVersion()",
-    "example": "",
+    "example": "import rcu\n\nvalue = rcu.GetSysVersion()\nprint(value)",
     "category": "Контроллер",
     "controllers": [
       "E6",
@@ -1789,7 +1813,7 @@
     "signature": "rcu.GetSysLanguage()",
     "description": "Получить язык системы контроллера",
     "snippet": "rcu.GetSysLanguage()",
-    "example": "",
+    "example": "import rcu\n\nvalue = rcu.GetSysLanguage()\nprint(value)",
     "category": "Контроллер",
     "controllers": [
       "E6",
@@ -1810,9 +1834,9 @@
     "id": "rcu.SetSysTime",
     "title": "Сбросить таймер",
     "signature": "rcu.SetSysTime()",
-    "description": "Обнуление встроенного таймера программы. Пример: SetSysTime()",
+    "description": "Обнуление встроенного таймера программы. Пример: rcu.SetSysTime()",
     "snippet": "rcu.SetSysTime()",
-    "example": "SetSysTime()",
+    "example": "import rcu\n\nrcu.SetSysTime()",
     "category": "Контроллер",
     "controllers": [
       "E6",
@@ -1833,9 +1857,9 @@
     "id": "rcu.GetSysTime",
     "title": "Таймер, мс",
     "signature": "rcu.GetSysTime()",
-    "description": "Чтение времени от начала программы. Пример: GetSysTime()",
+    "description": "Чтение времени от начала программы. Пример: rcu.GetSysTime()",
     "snippet": "rcu.GetSysTime()",
-    "example": "GetSysTime()",
+    "example": "import rcu\n\nelapsed_ms = rcu.GetSysTime()\nprint(elapsed_ms)",
     "category": "Контроллер",
     "controllers": [
       "E6",
@@ -1856,9 +1880,9 @@
     "id": "rcu.GetInMic",
     "title": "Уровень звука микрофона",
     "signature": "rcu.GetInMic()",
-    "description": "Чтение уровня громкости микрофона. Пример: GetInMic()",
+    "description": "Чтение уровня громкости микрофона. Пример: rcu.GetInMic()",
     "snippet": "rcu.GetInMic()",
-    "example": "GetInMic()",
+    "example": "import rcu\n\nrcu.GetInMic()",
     "category": "Контроллер",
     "controllers": [
       "E6",
@@ -1879,9 +1903,9 @@
     "id": "rcu.SetData",
     "title": "Записать данные по адресу",
     "signature": "rcu.SetData(address, data)",
-    "description": "Запись данных по адресу. Параметры: адрес, данные. Пример: SetData(50, 50)",
+    "description": "Записывает число в выбранную ячейку памяти контроллера. Данные сохраняются при смене программы.",
     "snippet": "rcu.SetData(${1:address}, ${2:data})",
-    "example": "SetData(50, 50)",
+    "example": "import rcu\n\nrcu.SetData(1, 50)\nprint(rcu.GetData(1))",
     "category": "Контроллер",
     "controllers": [
       "E6",
@@ -1902,9 +1926,9 @@
     "id": "rcu.GetData",
     "title": "Прочитать данные по адресу",
     "signature": "rcu.GetData(address)",
-    "description": "Чтение данных по адресу. Параметр: адрес. Пример: GetData(50)",
+    "description": "Читает число из памяти контроллера по номеру ячейки.",
     "snippet": "rcu.GetData(${1:address})",
-    "example": "GetData(50)",
+    "example": "import rcu\n\nvalue = rcu.GetData(1)\nprint(value)",
     "category": "Контроллер",
     "controllers": [
       "E6",
@@ -1925,55 +1949,51 @@
     "id": "rcu.SetUartData",
     "title": "Отправить данные по UART",
     "signature": "rcu.SetUartData(port, speed)",
-    "description": "Отправка Serial-данных. Параметры: данные, скорость в бод. Пример: SetUartData(255, 9600)",
+    "description": "Отправка Serial-данных. Параметры: данные, скорость в бод. Пример: rcu.SetUartData(255, 9600)",
     "snippet": "rcu.SetUartData(${1:port}, ${2:speed})",
-    "example": "SetUartData(255, 9600)",
+    "example": "import rcu\n\nrcu.SetUartData(255, 9600)",
     "category": "Контроллер",
     "controllers": [
       "E6",
       "M6",
       "M5",
-      "C6",
-      "E7"
+      "C6"
     ],
     "categories": {
       "E6": "Контроллер",
       "M6": "Контроллер",
       "M5": "Контроллер",
-      "C6": "Контроллер",
-      "E7": "Контроллер"
+      "C6": "Контроллер"
     }
   },
   {
     "id": "rcu.GetUartData",
     "title": "Получить данные по UART",
     "signature": "rcu.GetUartData(speed)",
-    "description": "Получение Serial-данных. Параметр: скорость в бод. Пример: GetUartData(9600)",
+    "description": "Получение Serial-данных. Параметр: скорость в бод. Пример: rcu.GetUartData(9600)",
     "snippet": "rcu.GetUartData(${1:speed})",
-    "example": "GetUartData(9600)",
+    "example": "import rcu\n\nrcu.GetUartData(9600)",
     "category": "Контроллер",
     "controllers": [
       "E6",
       "M6",
       "M5",
-      "C6",
-      "E7"
+      "C6"
     ],
     "categories": {
       "E6": "Контроллер",
       "M6": "Контроллер",
       "M5": "Контроллер",
-      "C6": "Контроллер",
-      "E7": "Контроллер"
+      "C6": "Контроллер"
     }
   },
   {
     "id": "rcu.GetInVotage",
     "title": "Напряжение батареи",
     "signature": "rcu.GetInVotage()",
-    "description": "Чтение уровня напряжения батареи. Пример: GetInVoltage()",
+    "description": "Измеряет напряжение батареи в десятых долях вольта. У команды нет параметров.",
     "snippet": "rcu.GetInVotage()",
-    "example": "GetInVoltage()",
+    "example": "import rcu\n\nvoltage = rcu.GetInVotage() / 10\nprint(voltage)",
     "category": "Контроллер",
     "controllers": [
       "E6",
@@ -1994,32 +2014,30 @@
     "id": "rcu.SetInSound",
     "title": "Воспроизвести тон",
     "signature": "rcu.SetInSound(1047, 5)",
-    "description": "Установка частоты звука в Гц. Параметры: частота в Гц, длительность в секундах. Пример: SetInSound(512, 0.5)",
+    "description": "Установка частоты звука в Гц. Параметры: частота в Гц, длительность в секундах. Пример: rcu.SetInSound(512, 0.5)",
     "snippet": "rcu.SetInSound(${1:1047}, ${2:5})",
-    "example": "SetInSound(512, 0.5)",
+    "example": "import rcu\n\nrcu.SetInSound(512, 0.5)",
     "category": "Звуки",
     "controllers": [
       "E6",
       "M6",
       "M5",
-      "C6",
-      "E7"
+      "C6"
     ],
     "categories": {
       "E6": "Звуки",
       "M6": "Звуки",
       "M5": "Звуки",
-      "C6": "Звуки",
-      "E7": "Звуки"
+      "C6": "Звуки"
     }
   },
   {
     "id": "rcu.SetInBeep",
     "title": "Включить или выключить зуммер",
     "signature": "rcu.SetInBeep(0)",
-    "description": "Включение/выключение зуммера. Параметр: 0 - выключить, 1 - включить. Пример: SetInBeep(1)",
+    "description": "Включение/выключение зуммера. Параметр: 0 - выключить, 1 - включить. Пример: rcu.SetInBeep(1)",
     "snippet": "rcu.SetInBeep(${1:0})",
-    "example": "SetInBeep(1)",
+    "example": "import rcu\n\nrcu.SetInBeep(1)",
     "category": "Звуки",
     "controllers": [
       "E6",
@@ -2042,7 +2060,7 @@
     "signature": "rcu.SoundStartBeep(1)",
     "description": "Воспроизводит встроенный сигнал: 1 — короткий (light), 2 — сирена (siren), 3 — низкий (deep).",
     "snippet": "rcu.SoundStartBeep(${1:1})",
-    "example": "",
+    "example": "import rcu\n\nrcu.SoundStartBeep(1)",
     "category": "Звуки",
     "controllers": [
       "E6",
@@ -2063,23 +2081,21 @@
     "id": "rcu.SetMp3Play",
     "title": "Воспроизвести выбранный звук",
     "signature": "rcu.SetMp3Play(folder, file)",
-    "description": "Включение конкретного звука. Параметры: папка, файл. В папке 1 есть 14 встроенных звуков. Можно создавать свои папки и загружать свои звуки. Пример: SetMp3Play(2, 3)",
+    "description": "Включение конкретного звука. Параметры: папка, файл. В папке 1 есть 14 встроенных звуков. Можно создавать свои папки и загружать свои звуки. Пример: rcu.SetMp3Play(2, 3)",
     "snippet": "rcu.SetMp3Play(${1:folder}, ${2:file})",
-    "example": "SetMp3Play(2, 3)",
+    "example": "import rcu\n\nrcu.SetMp3Play(2, 3)",
     "category": "Звуки",
     "controllers": [
       "E6",
       "M6",
       "M5",
-      "C6",
-      "E7"
+      "C6"
     ],
     "categories": {
       "E6": "Звуки",
       "M6": "Звуки",
       "M5": "Звуки",
-      "C6": "Звуки",
-      "E7": "Звуки"
+      "C6": "Звуки"
     }
   },
   {
@@ -2088,30 +2104,28 @@
     "signature": "rcu.SoundMp3(folder, file, secs)",
     "description": "Включение конкретного звука на указанное время. Параметры: папка, файл, время в секундах",
     "snippet": "rcu.SoundMp3(${1:folder}, ${2:file}, ${3:secs})",
-    "example": "",
+    "example": "import rcu\n\nrcu.SoundMp3(0, 0, 1)",
     "category": "Звуки",
     "controllers": [
       "E6",
       "M6",
       "M5",
-      "C6",
-      "E7"
+      "C6"
     ],
     "categories": {
       "E6": "Звуки",
       "M6": "Звуки",
       "M5": "Звуки",
-      "C6": "Звуки",
-      "E7": "Звуки"
+      "C6": "Звуки"
     }
   },
   {
     "id": "rcu.SetMp3Suspend",
     "title": "Остановить музыку",
     "signature": "rcu.SetMp3Suspend()",
-    "description": "Остановить музыку. Пример: SetMp3Suspend()",
+    "description": "Остановить музыку. Пример: rcu.SetMp3Suspend()",
     "snippet": "rcu.SetMp3Suspend()",
-    "example": "SetMp3Suspend()",
+    "example": "import rcu\n\nrcu.SetMp3Suspend()",
     "category": "Звуки",
     "controllers": [
       "E6",
@@ -2132,9 +2146,9 @@
     "id": "rcu.SetMp3Sound",
     "title": "Задать громкость",
     "signature": "rcu.SetMp3Sound(volume)",
-    "description": "Установка громкости. Параметр: громкость (0-28). Пример: SetMp3Sound(28)",
+    "description": "Установка громкости. Параметр: громкость (0-28). Пример: rcu.SetMp3Sound(28)",
     "snippet": "rcu.SetMp3Sound(${1:volume})",
-    "example": "SetMp3Sound(28)",
+    "example": "import rcu\n\nrcu.SetMp3Sound(28)",
     "category": "Звуки",
     "controllers": [
       "E6",
@@ -2155,9 +2169,9 @@
     "id": "sensor.Set3CLed",
     "title": "Задать цвет лампы",
     "signature": "sensor.Set3CLed(port, color)",
-    "description": "Управление лампой. Параметры: порт, цвет (0-7). Цвета: Выкл, Красный, Зеленый, Синий, Жёлтый, Фиолетовый, Голубой, Белый. Пример: Set3CLED(4, 6)",
+    "description": "Управление лампой. Параметры: порт, цвет (0-7). Цвета: Выкл, Красный, Зеленый, Синий, Жёлтый, Фиолетовый, Голубой, Белый. Пример: sensor.Set3CLed(4, 6)",
     "snippet": "sensor.Set3CLed(${1:port}, ${2:color})",
-    "example": "Set3CLED(4, 6)",
+    "example": "import sensor\n\nsensor.Set3CLed(4, 6)",
     "category": "Датчики / Датчики света/цвета",
     "controllers": [
       "E6",
@@ -2177,10 +2191,10 @@
   {
     "id": "sensor.SetLightSensorLed",
     "title": "Включить или выключить подсветку датчика света",
-    "signature": "sensor.SetLightSensorLed(port, ${2|0,1|})",
+    "signature": "sensor.SetLightSensorLed(port, state)",
     "description": "Включить или выключить подсветку датчика света. Вызов API: sensor.SetLightSensorLed. Параметры: порт, состояние.",
-    "snippet": "sensor.SetLightSensorLed(${1:port}, ${2|0,1|})",
-    "example": "SetLightSensorLED(3, 1)",
+    "snippet": "sensor.SetLightSensorLed(${1:port}, ${2:1})",
+    "example": "import sensor\n\nsensor.SetLightSensorLed(3, 1)",
     "category": "Датчики / Датчики света/цвета",
     "controllers": [
       "E6",
@@ -2201,9 +2215,9 @@
     "id": "sensor.GetLightSensorData",
     "title": "Проверить порог датчика света",
     "signature": "sensor.GetLightSensorData(port)",
-    "description": "Получение показаний датчика света ниже порогового значения. Параметр: порт. Пример: GetLightSensorData(4)",
+    "description": "Получение показаний датчика света ниже порогового значения. Параметр: порт. Пример: sensor.GetLightSensorData(4)",
     "snippet": "sensor.GetLightSensorData(${1:port})",
-    "example": "GetLightSensorData(4)",
+    "example": "import sensor\n\nsensor.GetLightSensorData(4)",
     "category": "Датчики / Датчики света/цвета",
     "controllers": [
       "E6",
@@ -2224,9 +2238,9 @@
     "id": "sensor.GetLightSensor",
     "title": "Освещённость",
     "signature": "sensor.GetLightSensor(port)",
-    "description": "Получение показаний с датчика света. Параметр: порт. Пример: GetLightSensor(4)",
+    "description": "Получение показаний с датчика света. Параметр: порт. Пример: sensor.GetLightSensor(4)",
     "snippet": "sensor.GetLightSensor(${1:port})",
-    "example": "GetLightSensor(4)",
+    "example": "import sensor\n\nsensor.GetLightSensor(4)",
     "category": "Датчики / Датчики света/цвета",
     "controllers": [
       "E6",
@@ -2247,9 +2261,9 @@
     "id": "sensor.GetColorSensor",
     "title": "Показание датчика цвета",
     "signature": "sensor.GetColorSensor(port, mode)",
-    "description": "Получение показаний с датчика цвета. Параметры: порт, режим. Режимы: 1-G, 2-R, 3-B, 4-Color, 9-Light, 15-Hue, 16-Saturation, 17-Luminance. Пример: GetColorSensor(5, 1)",
+    "description": "Получение показаний с датчика цвета. Параметры: порт, режим. Режимы: 1-G, 2-R, 3-B, 4-Color, 9-Light, 15-Hue, 16-Saturation, 17-Luminance. Пример: sensor.GetColorSensor(5, 1)",
     "snippet": "sensor.GetColorSensor(${1:port}, ${2:mode})",
-    "example": "GetColorSensor(5, 1)",
+    "example": "import sensor\n\nsensor.GetColorSensor(5, 1)",
     "category": "Датчики / Датчики света/цвета",
     "controllers": [
       "E6",
@@ -2270,9 +2284,9 @@
     "id": "sensor.GetTouch",
     "title": "Датчик касания",
     "signature": "sensor.GetTouch(port)",
-    "description": "Проверка нажатия кнопки. Параметр: порт. Пример: GetTouch(2)",
+    "description": "Проверка нажатия кнопки. Параметр: порт. Пример: sensor.GetTouch(2)",
     "snippet": "sensor.GetTouch(${1:port})",
-    "example": "GetTouch(2)",
+    "example": "import sensor\n\nsensor.GetTouch(2)",
     "category": "Датчики / Датчики расстояния",
     "controllers": [
       "E6",
@@ -2293,9 +2307,9 @@
     "id": "sensor.GetUltrasound",
     "title": "Расстояние, см",
     "signature": "sensor.GetUltrasound(port)",
-    "description": "Получение показаний с ультразвукового датчика расстояния (в см). Параметр: порт. Пример: GetUltrasound(5)",
+    "description": "Получение показаний с ультразвукового датчика расстояния (в см). Параметр: порт. Пример: sensor.GetUltrasound(5)",
     "snippet": "sensor.GetUltrasound(${1:port})",
-    "example": "GetUltrasound(5)",
+    "example": "import sensor\n\nsensor.GetUltrasound(5)",
     "category": "Датчики / Датчики расстояния",
     "controllers": [
       "E6",
@@ -2316,9 +2330,9 @@
     "id": "sensor.SetUltrasoundled",
     "title": "Задать подсветку ультразвукового датчика",
     "signature": "sensor.SetUltrasoundled(port, mode)",
-    "description": "Установка цвета ультразвукового датчика расстояния. Параметр: порт, цвет. Пример: SetUltrasoundled(1, 1)",
+    "description": "Установка цвета ультразвукового датчика расстояния. Параметр: порт, цвет. Пример: sensor.SetUltrasoundled(1, 1)",
     "snippet": "sensor.SetUltrasoundled(${1:port}, ${2:mode})",
-    "example": "SetUltrasoundled(1, 1)",
+    "example": "import sensor\n\nsensor.SetUltrasoundled(1, 1)",
     "category": "Датчики / Датчики расстояния",
     "controllers": [
       "E6",
@@ -2339,9 +2353,9 @@
     "id": "sensor.GetShortIRDist",
     "title": "Расстояние ИК-датчика",
     "signature": "sensor.GetShortIRDist(port)",
-    "description": "Получение показаний с ИК-датчика расстояния. Параметр: порт. Пример: GetShortIRDist(8)",
+    "description": "Получение показаний с ИК-датчика расстояния. Параметр: порт. Пример: sensor.GetShortIRDist(8)",
     "snippet": "sensor.GetShortIRDist(${1:port})",
-    "example": "GetShortIRDist(8)",
+    "example": "import sensor\n\nsensor.GetShortIRDist(8)",
     "category": "Датчики / Датчики расстояния",
     "controllers": [
       "E6",
@@ -2362,32 +2376,38 @@
     "id": "sensor.GetLaserDist",
     "title": "Расстояние лазерного датчика, мм",
     "signature": "sensor.GetLaserDist(port, mode)",
-    "description": "Получение показаний с лазерного датчика расстояния (в мм). Параметры: порт, режим (обычный/большая дальность). Пример: GetLaserDist(7)",
-    "snippet": "sensor.GetLaserDist(${1:port}, ${2:mode})",
-    "example": "GetLaserDist(7)",
+    "description": "Расстояние в миллиметрах. В симуляторе режим 1 измеряет до 2000 мм, режим 2 до 4000 мм. При пропуске режима используется 1.",
+    "snippet": "sensor.GetLaserDist(${1:1}, ${2:1})",
+    "example": "import sensor\n\nprint(sensor.GetLaserDist(1, 1))",
+    "controllerOverrides": {
+      "E6": {
+        "description": "Расстояние в миллиметрах. Режим 0 — до 1200 мм, 1 — до 2000 мм. Вне дальности возвращается 8888. При пропуске режима в симуляторе используется 0. Режим 2 сохранён для старых проектов симулятора.",
+        "snippet": "sensor.GetLaserDist(${1:1}, ${2:0})",
+        "example": "import sensor\n\ndistance_mm = sensor.GetLaserDist(1, 0)\nif distance_mm != 8888:\n    print(distance_mm)",
+        "referenceId": "sensor.GetLaserDistE6"
+      }
+    },
     "category": "Датчики / Датчики расстояния",
     "controllers": [
       "E6",
       "M6",
       "M5",
-      "C6",
-      "E7"
+      "C6"
     ],
     "categories": {
       "E6": "Датчики / Датчики расстояния",
       "M6": "Датчики / Датчики расстояния",
       "M5": "Датчики / Датчики расстояния",
-      "C6": "Датчики / Датчики расстояния",
-      "E7": "Датчики / Датчики расстояния"
+      "C6": "Датчики / Датчики расстояния"
     }
   },
   {
     "id": "sensor.SetAHRS",
     "title": "Калибровать гироскоп",
     "signature": "sensor.SetAHRS(port, mode)",
-    "description": "Калибровка гироскопа. Параметры: порт, режим (1/2). Пример: SetAHRS(2, 1)",
+    "description": "Калибровка гироскопа. Параметры: порт, режим (1/2). Пример: sensor.SetAHRS(2, 1)",
     "snippet": "sensor.SetAHRS(${1:port}, ${2:mode})",
-    "example": "SetAHRS(2, 1)",
+    "example": "import sensor\n\nsensor.SetAHRS(2, 1)",
     "category": "Датчики / Гироскоп",
     "controllers": [
       "E6",
@@ -2408,9 +2428,9 @@
     "id": "sensor.GetAHRS",
     "title": "Показание гироскопа",
     "signature": "sensor.GetAHRS(port, mode, axis)",
-    "description": "Получение показаний с гироскопа. Параметры: порт, режим, пустой. Режимы: 1-крен, 2-наклон, 3-рыскание, 4-aX, 5-aY, 6-aZ, 7-gX, 8-gY, 9-gZ. Пример: GetAHRS(2, 3, 0)",
+    "description": "Получение показаний с гироскопа. Параметры: порт, режим, пустой. Режимы: 1-крен, 2-наклон, 3-рыскание, 4-aX, 5-aY, 6-aZ, 7-gX, 8-gY, 9-gZ. Пример: sensor.GetAHRS(2, 3, 0)",
     "snippet": "sensor.GetAHRS(${1:port}, ${2:mode}, ${3:axis})",
-    "example": "GetAHRS(2, 3, 0)",
+    "example": "import sensor\n\nsensor.GetAHRS(2, 3, 0)",
     "category": "Датчики / Гироскоп",
     "controllers": [
       "E6",
@@ -2432,8 +2452,8 @@
     "title": "Создать и калибровать гироскоп",
     "signature": "# === Инициализация гироскопа ===\ngyro = gyro_lib.Gyro(port)\ngyro.CalibrateGyro()\n# ================================\n",
     "description": "Создание объекта для управления гироскопом и калибровка гироскопа",
-    "snippet": "# === Инициализация гироскопа ===\ngyro = gyro_lib.Gyro(${1:port})\ngyro.CalibrateGyro()\n# ================================\n$0",
-    "example": "",
+    "snippet": "# === Инициализация гироскопа ===\ngyro = gyro_lib.Gyro(${1:port})\ngyro.CalibrateGyro()\n# ================================\n",
+    "example": "import gyro_lib\n\ngyro = gyro_lib.Gyro(1)\ngyro.CalibrateGyro()",
     "category": "Датчики / Gyro",
     "controllers": [
       "E6",
@@ -2456,7 +2476,7 @@
     "signature": "gyro.ReadGyro()",
     "description": "Получение показаний с гироскопа",
     "snippet": "gyro.ReadGyro()",
-    "example": "",
+    "example": "import gyro_lib\n\ngyro = gyro_lib.Gyro(1)\ngyro.CalibrateGyro()\nangle = gyro.ReadGyro()\nprint(angle)",
     "category": "Датчики / Gyro",
     "controllers": [
       "E6",
@@ -2479,7 +2499,7 @@
     "signature": "sensor.GetGesture(port)",
     "description": "Определяет жесты и возвращает соответствующее значение.",
     "snippet": "sensor.GetGesture(${1:port})",
-    "example": "",
+    "example": "import sensor\n\nvalue = sensor.GetGesture(1)\nprint(value)",
     "category": "Датчики / Датчик жестов",
     "controllers": [
       "E6",
@@ -2502,7 +2522,7 @@
     "signature": "sensor.GetAirPressure(port)",
     "description": "Измеряет давление окружающего воздуха и возвращает соответствующее значение",
     "snippet": "sensor.GetAirPressure(${1:port})",
-    "example": "",
+    "example": "import sensor\n\nvalue = sensor.GetAirPressure(1)\nprint(value)",
     "category": "Датчики / Барометр",
     "controllers": [
       "E6",
@@ -2525,7 +2545,7 @@
     "signature": "sensor.GetSht30(port, mode)",
     "description": "Измеряет температуру и влажность окружающей среды и возвращает соответствующее значение",
     "snippet": "sensor.GetSht30(${1:port}, ${2:mode})",
-    "example": "",
+    "example": "import sensor\n\nvalue = sensor.GetSht30(1, 1)\nprint(value)",
     "category": "Датчики / Датчик температуры и влажности",
     "controllers": [
       "E6",
@@ -2548,7 +2568,7 @@
     "signature": "sensor.GetMagnetic(port, mode)",
     "description": "Возвращает силу и направление магнитного поля",
     "snippet": "sensor.GetMagnetic(${1:port}, ${2:mode})",
-    "example": "",
+    "example": "import sensor\n\nvalue = sensor.GetMagnetic(1, 1)\nprint(value)",
     "category": "Датчики / Датчик магнитного поля",
     "controllers": [
       "E6",
@@ -2571,7 +2591,7 @@
     "signature": "sensor.SetSmartEyeMode(port, mode, color)",
     "description": "Установка режима работы Умного глаза",
     "snippet": "sensor.SetSmartEyeMode(${1:port}, ${2:mode}, ${3:color})",
-    "example": "",
+    "example": "import sensor\n\nsensor.SetSmartEyeMode(1, 1, 1)",
     "category": "Датчики / Умный глаз",
     "controllers": [
       "E6",
@@ -2594,7 +2614,7 @@
     "signature": "sensor.SetSmartEyeAllLed(port, color1, color2, color3, color4, color5, color6, color7, color8)",
     "description": "Ручная установка цветов на Умном глазе",
     "snippet": "sensor.SetSmartEyeAllLed(${1:port}, ${2:color1}, ${3:color2}, ${4:color3}, ${5:color4}, ${6:color5}, ${7:color6}, ${8:color7}, ${9:color8})",
-    "example": "",
+    "example": "import sensor\n\nsensor.SetSmartEyeAllLed(1, 0, 0, 0, 0, 0, 0, 0, 0)",
     "category": "Датчики / Умный глаз",
     "controllers": [
       "E6",
@@ -2617,7 +2637,7 @@
     "signature": "sensor.SetSmartEyeIRcode(port, code)",
     "description": "Передача ИК-сигнала через Умный глаз",
     "snippet": "sensor.SetSmartEyeIRcode(${1:port}, ${2:code})",
-    "example": "",
+    "example": "import sensor\n\nsensor.SetSmartEyeIRcode(1, 0)",
     "category": "Датчики / Умный глаз",
     "controllers": [
       "E6",
@@ -2640,7 +2660,7 @@
     "signature": "sensor.GetSmartEyeIRcode(port)",
     "description": "Получение ИК-сигнала через Умный глаз",
     "snippet": "sensor.GetSmartEyeIRcode(${1:port})",
-    "example": "",
+    "example": "import sensor\n\nvalue = sensor.GetSmartEyeIRcode(1)\nprint(value)",
     "category": "Датчики / Умный глаз",
     "controllers": [
       "E6",
@@ -2663,7 +2683,7 @@
     "signature": "sensor.GetSmartEyeDist(port)",
     "description": "Получение расстояния до объекта, испускающего или получающего ИК-сигнал",
     "snippet": "sensor.GetSmartEyeDist(${1:port})",
-    "example": "",
+    "example": "import sensor\n\nvalue = sensor.GetSmartEyeDist(1)\nprint(value)",
     "category": "Датчики / Умный глаз",
     "controllers": [
       "E6",
@@ -2684,9 +2704,9 @@
     "id": "trace.GetTraceV2I2C",
     "title": "Показание датчика линейки",
     "signature": "trace.GetTraceV2I2C(port, sensor)",
-    "description": "Получение показаний с линейки датчиков света. Параметры: порт, целевой датчик  (1-7). Пример: GetTraceV2I2C(7, 1)",
+    "description": "Получение показаний с линейки датчиков света. Параметры: порт, целевой датчик  (1-7). Пример: trace.GetTraceV2I2C(7, 1)",
     "snippet": "trace.GetTraceV2I2C(${1:port}, ${2:sensor})",
-    "example": "GetTraceV2I2C(7, 1)",
+    "example": "import trace\n\ntrace.GetTraceV2I2C(7, 1)",
     "category": "Датчики / Модуль линии",
     "controllers": [
       "E6",
@@ -2707,9 +2727,9 @@
     "id": "trace.GetTraceV2I2CState",
     "title": "Состояние датчика линейки",
     "signature": "trace.GetTraceV2I2CState(port, sensor)",
-    "description": "Проверка состояний с линейки датчиков. Параметры: порт, целевой датчик (1-7). Пример: GetTraceV2I2CState(7, 2)",
+    "description": "Проверка состояний с линейки датчиков. Параметры: порт, целевой датчик (1-7). Пример: trace.GetTraceV2I2CState(7, 2)",
     "snippet": "trace.GetTraceV2I2CState(${1:port}, ${2:sensor})",
-    "example": "GetTraceV2I2CState(7, 2)",
+    "example": "import trace\n\ntrace.GetTraceV2I2CState(7, 2)",
     "category": "Датчики / Модуль линии",
     "controllers": [
       "E6",
@@ -2730,9 +2750,9 @@
     "id": "trace.GetTraceV2I2CChxState",
     "title": "Проверить чёрную линию",
     "signature": "trace.GetTraceV2I2CChxState(port, state)",
-    "description": "Проверка обнаружения чёрной линии различными датчиками. Параметры: порт, состояния. Пример: GetTraceV2I2CChxState(7, 1)",
+    "description": "Проверка обнаружения чёрной линии различными датчиками. Параметры: порт, состояния. Пример: trace.GetTraceV2I2CChxState(7, 1)",
     "snippet": "trace.GetTraceV2I2CChxState(${1:port}, ${2:state})",
-    "example": "GetTraceV2I2CChxState(7, 1)",
+    "example": "import trace\n\ntrace.GetTraceV2I2CChxState(7, 1)",
     "category": "Датчики / Модуль линии",
     "controllers": [
       "E6",
@@ -2753,9 +2773,9 @@
     "id": "trace.SetTraceV2I2AllColor",
     "title": "Задать подсветку всей линейки",
     "signature": "trace.SetTraceV2I2AllColor(port, color)",
-    "description": "Включение подсветки на всей линейке датчиков. Параметры: порт, цвет. Пример: SetTraceV2I2AllColor(7, 3)",
+    "description": "Включение подсветки на всей линейке датчиков. Параметры: порт, цвет. Пример: trace.SetTraceV2I2AllColor(7, 3)",
     "snippet": "trace.SetTraceV2I2AllColor(${1:port}, ${2:color})",
-    "example": "SetTraceV2I2AllColor(7, 3)",
+    "example": "import trace\n\ntrace.SetTraceV2I2AllColor(7, 3)",
     "category": "Датчики / Модуль линии",
     "controllers": [
       "E6",
@@ -2776,9 +2796,9 @@
     "id": "trace.SetTraceV2I2Color",
     "title": "Задать подсветку датчиков линейки",
     "signature": "trace.SetTraceV2I2Color(port, color1, color2, color3, color4, color5, color6, color7)",
-    "description": "Включение подсветки на каждом из датчиков линейки. Параметры: порт, цвета для каждого датчика. Пример: SetTraceV2I2Color(7, 1, 2, 4, 4, 3, 2, 1)",
+    "description": "Включение подсветки на каждом из датчиков линейки. Параметры: порт, цвета для каждого датчика. Пример: trace.SetTraceV2I2Color(7, 1, 2, 4, 4, 3, 2, 1)",
     "snippet": "trace.SetTraceV2I2Color(${1:port}, ${2:color1}, ${3:color2}, ${4:color3}, ${5:color4}, ${6:color5}, ${7:color6}, ${8:color7})",
-    "example": "SetTraceV2I2Color(7, 1, 2, 4, 4, 3, 2, 1)",
+    "example": "import trace\n\ntrace.SetTraceV2I2Color(7, 1, 2, 4, 4, 3, 2, 1)",
     "category": "Датчики / Модуль линии",
     "controllers": [
       "E6",
@@ -2799,9 +2819,9 @@
     "id": "trace.SetTraceV2I2Threshold",
     "title": "Настроить порог линейки",
     "signature": "trace.SetTraceV2I2Threshold(port, time)",
-    "description": "Автоматическая установка порога на заданное время. Параметры: порт, время (сек). Пример: SetTraceV2I2Threshold(7, 5)",
+    "description": "Автоматическая установка порога на заданное время. Параметры: порт, время (сек). Пример: trace.SetTraceV2I2Threshold(7, 5)",
     "snippet": "trace.SetTraceV2I2Threshold(${1:port}, ${2:time})",
-    "example": "SetTraceV2I2Threshold(7, 5)",
+    "example": "import trace\n\ntrace.SetTraceV2I2Threshold(7, 5)",
     "category": "Датчики / Модуль линии",
     "controllers": [
       "E6",
@@ -2822,9 +2842,9 @@
     "id": "trace.LineSetInitialize",
     "title": "Настроить линейку датчиков",
     "signature": "trace.LineSetInitialize(port, \"black\", \"wheeledchassis\")",
-    "description": "Инициализация линейки датчиков света. Устанавливается в начале программы. Параметры: порт, цвет линии, тип колёс. Пример: LineSetInitialize(1,\"black\",\"wheeledchassis\")",
+    "description": "Инициализация линейки датчиков света. Устанавливается в начале программы. Параметры: порт, цвет линии, тип колёс. Пример: trace.LineSetInitialize(1,\"black\",\"wheeledchassis\")",
     "snippet": "trace.LineSetInitialize(${1:port}, ${2:\"black\"}, ${3:\"wheeledchassis\"})",
-    "example": "LineSetInitialize(1,\"black\",\"wheeledchassis\")",
+    "example": "import trace\n\ntrace.LineSetInitialize(1,\"black\",\"wheeledchassis\")",
     "category": "Датчики / Модуль линии",
     "controllers": [
       "E6",
@@ -2845,9 +2865,9 @@
     "id": "trace.LineIntersectionStop",
     "title": "Двигаться по линии до перекрёстка",
     "signature": "trace.LineIntersectionStop(speed, intersectionType)",
-    "description": "Движение по линии на заданной скорости до перекрёстка определённого типа. Пример: LineIntersectionStop(70, 17)",
+    "description": "Движение по линии на заданной скорости до перекрёстка определённого типа. Пример: trace.LineIntersectionStop(70, 17)",
     "snippet": "trace.LineIntersectionStop(${1:speed}, ${2:intersectionType})",
-    "example": "LineIntersectionStop(70, 17)",
+    "example": "import trace\n\ntrace.LineIntersectionStop(70, 17)",
     "category": "Датчики / Модуль линии",
     "controllers": [
       "E6",
@@ -2868,9 +2888,9 @@
     "id": "trace.LineMillisecond",
     "title": "Двигаться по линии заданное время",
     "signature": "trace.LineMillisecond(speed, time)",
-    "description": "Движение по линии на заданной скорости определённое время. Пример: LineMillisecond(70, 1500)",
+    "description": "Движение по линии на заданной скорости определённое время. Пример: trace.LineMillisecond(70, 1500)",
     "snippet": "trace.LineMillisecond(${1:speed}, ${2:time})",
-    "example": "LineMillisecond(70, 1500)",
+    "example": "import trace\n\ntrace.LineMillisecond(70, 1500)",
     "category": "Датчики / Модуль линии",
     "controllers": [
       "E6",
@@ -2891,9 +2911,9 @@
     "id": "trace.LineForBmp",
     "title": "Двигаться по линии до угла энкодера",
     "signature": "trace.LineForBmp(speed, encoder)",
-    "description": "Движение по линии на заданной скорости до угла поворота энкодера. Пример: LineForBmp(70, 360)",
+    "description": "Движение по линии на заданной скорости до угла поворота энкодера. Пример: trace.LineForBmp(70, 360)",
     "snippet": "trace.LineForBmp(${1:speed}, ${2:encoder})",
-    "example": "LineForBmp(70, 360)",
+    "example": "import trace\n\ntrace.LineForBmp(70, 360)",
     "category": "Датчики / Модуль линии",
     "controllers": [
       "E6",
@@ -2914,9 +2934,9 @@
     "id": "trace.LineTurnEncounterline",
     "title": "Повернуть до обнаружения линии",
     "signature": "trace.LineTurnEncounterline(speedLeft, speedRight, sensorNumber)",
-    "description": "Поворот по линейке датчиков, пока конкретный датчик не увидит линию. Параметры: скорость слева, скорость справа, № датчика. Пример: LineTurnEncounterline(70, 20, 7)",
+    "description": "Поворот по линейке датчиков, пока конкретный датчик не увидит линию. Параметры: скорость слева, скорость справа, № датчика. Пример: trace.LineTurnEncounterline(70, 20, 7)",
     "snippet": "trace.LineTurnEncounterline(${1:speedLeft}, ${2:speedRight}, ${3:sensorNumber})",
-    "example": "LineTurnEncounterline(70, 20, 7)",
+    "example": "import trace\n\ntrace.LineTurnEncounterline(70, 20, 7)",
     "category": "Датчики / Модуль линии",
     "controllers": [
       "E6",
@@ -2937,9 +2957,9 @@
     "id": "trace.LineBasis",
     "title": "Двигаться по линии",
     "signature": "trace.LineBasis(speed)",
-    "description": "Движение по линии на заданной скорости. Параметры: скорость. Пример: LineBasis(70)",
+    "description": "Движение по линии на заданной скорости. Параметры: скорость. Пример: trace.LineBasis(70)",
     "snippet": "trace.LineBasis(${1:speed})",
-    "example": "LineBasis(70)",
+    "example": "import trace\n\ntrace.LineBasis(70)",
     "category": "Датчики / Модуль линии",
     "controllers": [
       "E6",
@@ -2962,7 +2982,7 @@
     "signature": "ai.SetAICamData(mode, 0)",
     "description": "Выбирает числовой режим камеры BE-1743. Для дороги укажи (5, 0), для пятиканальной линии — (14, 0).",
     "snippet": "ai.SetAICamData(${1:mode}, ${2:0})",
-    "example": "",
+    "example": "import ai\n\nai.SetAICamData(1, 0)",
     "category": "Датчики / Камера BE-1743",
     "controllers": [
       "E6",
@@ -2985,7 +3005,7 @@
     "signature": "ai.SetWaitForAICamData(mode, 0)",
     "description": "Ожидает переключения камеры BE-1743 в числовой режим с указанным параметром.",
     "snippet": "ai.SetWaitForAICamData(${1:mode}, ${2:0})",
-    "example": "",
+    "example": "import ai\n\nai.SetWaitForAICamData(1, 0)",
     "category": "Датчики / Камера BE-1743",
     "controllers": [
       "E6",
@@ -3008,7 +3028,7 @@
     "signature": "ai.SetAICamLED(1)",
     "description": "Включает (1) или выключает (0) подсветку камеры BE-1743.",
     "snippet": "ai.SetAICamLED(${1:1})",
-    "example": "SetAICamLED(1)",
+    "example": "import ai\n\nai.SetAICamLED(1)",
     "category": "Датчики / Камера BE-1743",
     "controllers": [
       "E6",
@@ -3031,7 +3051,7 @@
     "signature": "ai.GetAICamData(mode)",
     "description": "Читает выбранное поле результата с камеры BE-1743. В режиме 5 поле 1 — X линии, 120 соответствует центру. В режиме 14 поля 1–5 — показания пяти каналов.",
     "snippet": "ai.GetAICamData(${1:mode})",
-    "example": "",
+    "example": "import ai\n\nvalue = ai.GetAICamData(1)\nprint(value)",
     "category": "Датчики / Камера BE-1743",
     "controllers": [
       "E6",
@@ -3054,7 +3074,7 @@
     "signature": "ai.GetAICamVoice(commandNumber)",
     "description": "Проверяет распознавание команды по её коду. В 3D код команды можно подать вручную с экрана виртуальной камеры.",
     "snippet": "ai.GetAICamVoice(${1:commandNumber})",
-    "example": "GetAICamVoice(1023)",
+    "example": "import ai\n\nai.GetAICamVoice(1023)",
     "category": "Датчики / Камера BE-1743",
     "controllers": [
       "E6",
@@ -3075,9 +3095,9 @@
     "id": "rcu.GetTouchScreen",
     "title": "Экран нажат?",
     "signature": "rcu.GetTouchScreen()",
-    "description": "Проверка касания экрана. Пример: GetTouchScreen()",
+    "description": "Проверка касания экрана. Пример: rcu.GetTouchScreen()",
     "snippet": "rcu.GetTouchScreen()",
-    "example": "GetTouchScreen()",
+    "example": "import rcu\n\nrcu.GetTouchScreen()",
     "category": "Экран",
     "controllers": [
       "E6",
@@ -3098,9 +3118,9 @@
     "id": "rcu.GetTouchScreenX",
     "title": "Координата X касания экрана",
     "signature": "rcu.GetTouchScreenX()",
-    "description": "Получение X-координаты касания экрана. Пример: GetTouchScreenX()",
+    "description": "Получение X-координаты касания экрана. Пример: rcu.GetTouchScreenX()",
     "snippet": "rcu.GetTouchScreenX()",
-    "example": "GetTouchScreenX()",
+    "example": "import rcu\n\nrcu.GetTouchScreenX()",
     "category": "Экран",
     "controllers": [
       "E6",
@@ -3121,9 +3141,9 @@
     "id": "rcu.GetTouchScreenY",
     "title": "Координата Y касания экрана",
     "signature": "rcu.GetTouchScreenY()",
-    "description": "Получение Y-координаты касания экрана. Пример: GetTouchScreenY()",
+    "description": "Получение Y-координаты касания экрана. Пример: rcu.GetTouchScreenY()",
     "snippet": "rcu.GetTouchScreenY()",
-    "example": "GetTouchScreenY()",
+    "example": "import rcu\n\nrcu.GetTouchScreenY()",
     "category": "Экран",
     "controllers": [
       "E6",
@@ -3144,9 +3164,9 @@
     "id": "rcu.SetLCDClear",
     "title": "Очистить экран выбранным цветом",
     "signature": "rcu.SetLCDClear(0x0000)",
-    "description": "Очистка экрана выбранным цветом. Параметр: цвет в шестнадцатеричной системе. Пример: SetLCDClear(0x0000)",
+    "description": "Очистка экрана выбранным цветом. Параметр: цвет в шестнадцатеричной системе. Пример: rcu.SetLCDClear(0x0000)",
     "snippet": "rcu.SetLCDClear(${1:0x0000})",
-    "example": "SetLCDClear(0x0000)",
+    "example": "import rcu\n\nrcu.SetLCDClear(0x0000)",
     "category": "Экран",
     "controllers": [
       "E6",
@@ -3167,9 +3187,9 @@
     "id": "rcu.SetFontSize",
     "title": "Выбрать размер шрифта",
     "signature": "rcu.SetFontSize(0)",
-    "description": "Установка размера шрифта. Параметр: размер (0-4). Пример: SetFontSize(2)",
+    "description": "Установка размера шрифта. Параметр: размер (0-4). Пример: rcu.SetFontSize(2)",
     "snippet": "rcu.SetFontSize(${1:0})",
-    "example": "SetFontSize(2)",
+    "example": "import rcu\n\nrcu.SetFontSize(2)",
     "category": "Экран",
     "controllers": [
       "E6",
@@ -3190,9 +3210,9 @@
     "id": "rcu.SetDisplayVar",
     "title": "Показать число в строке",
     "signature": "rcu.SetDisplayVar(line, number, textColor, bgColor)",
-    "description": "Вывод числа в строке. Параметры: строка, число, цвет текста, цвет фона. Пример: SetDisplayVar(1, 10, 0xFFE0, 0x0000)",
+    "description": "Вывод числа в строке. Параметры: строка, число, цвет текста, цвет фона. Пример: rcu.SetDisplayVar(1, 10, 0xFFE0, 0x0000)",
     "snippet": "rcu.SetDisplayVar(${1:line}, ${2:number}, ${3:textColor}, ${4:bgColor})",
-    "example": "SetDisplayVar(1, 10, 0xFFE0, 0x0000)",
+    "example": "import rcu\n\nrcu.SetDisplayVar(1, 10, 0xFFE0, 0x0000)",
     "category": "Экран",
     "controllers": [
       "E6",
@@ -3215,7 +3235,7 @@
     "signature": "rcu.SetDisplayString(1, \"text = \" + str(var), 0xFFE0, 0x0000)",
     "description": "Вывод текста в строке. Параметры: строка, \"текст\", цвет текста, цвет фона. Вместо текста могут быть и числа. Пример: rcu.SetDisplayString(1,str(5 + 3),0xFFE0,0x0000). Пример2 : rcu.SetDisplayString(1,str(\"\".join((\"Speed = \",str(50)))),0xFFE0,0x0000)",
     "snippet": "rcu.SetDisplayString(${1:1}, ${2:\"text = \" + str(var)}, ${3:0xFFE0}, ${4:0x0000})",
-    "example": "rcu.SetDisplayString(1,str(5 + 3),0xFFE0,0x0000). Пример2 : rcu.SetDisplayString(1,str(\"\".join((\"Speed = \",str(50)))),0xFFE0,0x0000)",
+    "example": "import rcu\n\nrcu.SetDisplayString(1, str(5 + 3), 0xFFE0, 0x0000)\nrcu.SetDisplayString(1, \"Speed = \" + str(50), 0xFFE0, 0x0000)",
     "category": "Экран",
     "controllers": [
       "E6",
@@ -3235,10 +3255,10 @@
   {
     "id": "rcu.SetDisplayPicture",
     "title": "Показать изображение",
-    "signature": "rcu.SetDisplayPicture(x, y, \"image.jpg\", scale)",
-    "description": "Вывод картинки на экран в заданных координатах. Параметры: x, y, картинка, масштаб. Пример: SetDisplayPicture(10, 10, \"a.jpg\", 0)",
+    "signature": "rcu.SetDisplayPicture(x, y, filename, scale)",
+    "description": "Показывает изображение из памяти контроллера. Поддерживаются обычные JPEG и 16-битные BMP. Сначала скопируй файл на контроллер.",
     "snippet": "rcu.SetDisplayPicture(${1:x}, ${2:y}, ${3:\"image.jpg\"}, ${4:scale})",
-    "example": "SetDisplayPicture(10, 10, \"a.jpg\", 0)",
+    "example": "import rcu\n\nrcu.SetDisplayPicture(10, 10, \"photo.jpg\", 1)",
     "category": "Экран",
     "controllers": [
       "E6",
@@ -3259,9 +3279,9 @@
     "id": "rcu.SetDisplayVarXY",
     "title": "Показать число по координатам",
     "signature": "rcu.SetDisplayVarXY(x, y, number, textColor, bgColor)",
-    "description": "Вывод числа на экран в заданных координатах. Параметры: x, y, число, цвет текста, цвет фона. Пример: SetDisplayVarXY(1, 1, 10, 0xFFE0, 0x0000)",
+    "description": "Вывод числа на экран в заданных координатах. Параметры: x, y, число, цвет текста, цвет фона. Пример: rcu.SetDisplayVarXY(1, 1, 10, 0xFFE0, 0x0000)",
     "snippet": "rcu.SetDisplayVarXY(${1:x}, ${2:y}, ${3:number}, ${4:textColor}, ${5:bgColor})",
-    "example": "SetDisplayVarXY(1, 1, 10, 0xFFE0, 0x0000)",
+    "example": "import rcu\n\nrcu.SetDisplayVarXY(1, 1, 10, 0xFFE0, 0x0000)",
     "category": "Экран",
     "controllers": [
       "E6",
@@ -3281,10 +3301,10 @@
   {
     "id": "rcu.SetDisplayStringXY",
     "title": "Показать текст по координатам",
-    "signature": "rcu.SetDisplayStringXY(x, y, \"text\", textColor, bgColor, scale)",
-    "description": "Вывод текста на экран в заданных координатах. Параметры: x, y, \"текст\", цвет текста, цвет фона. Пример: SetDisplayStringXY(1, 1, \"Hello\", 0xFFE0, 0x0000, 1)",
-    "snippet": "rcu.SetDisplayStringXY(${1:x}, ${2:y}, ${3:\"text\"}, ${4:textColor}, ${5:bgColor}, ${6:scale})",
-    "example": "SetDisplayStringXY(1, 1, \"Hello\", 0xFFE0, 0x0000, 1)",
+    "signature": "rcu.SetDisplayStringXY(x, y, text, text_color, background_color, lucency)",
+    "description": "Показывает строку на экране в заданных координатах. Если включена прозрачность, экран под буквами сохраняет прежний фон.",
+    "snippet": "rcu.SetDisplayStringXY(${1:x}, ${2:y}, ${3:\"Hello\"}, ${4:0xFFE0}, ${5:0x0000}, ${6:0})",
+    "example": "import rcu\n\nrcu.SetDisplayStringXY(10, 20, \"Hello\", 0xFFE0, 0x0000, 0)",
     "category": "Экран",
     "controllers": [
       "E6",
@@ -3305,9 +3325,9 @@
     "id": "rcu.SetDisplayVarU32",
     "title": "Показать длинное целое число",
     "signature": "rcu.SetDisplayVarU32(line, number, textColor, bgColor)",
-    "description": "Вывод 10-значного числа на экран в строке. Параметры: строка, число, цвет текста, цвет фона. Пример: SetDisplayVarU32(1, 1234567890, 0xFFE0, 0x0000)",
+    "description": "Вывод 10-значного числа на экран в строке. Параметры: строка, число, цвет текста, цвет фона. Пример: rcu.SetDisplayVarU32(1, 1234567890, 0xFFE0, 0x0000)",
     "snippet": "rcu.SetDisplayVarU32(${1:line}, ${2:number}, ${3:textColor}, ${4:bgColor})",
-    "example": "SetDisplayVarU32(1, 1234567890, 0xFFE0, 0x0000)",
+    "example": "import rcu\n\nrcu.SetDisplayVarU32(1, 1234567890, 0xFFE0, 0x0000)",
     "category": "Экран",
     "controllers": [
       "E6",
@@ -3328,9 +3348,9 @@
     "id": "rcu.SetLCDDot",
     "title": "Нарисовать точку по координатам",
     "signature": "rcu.SetLCDDot(x, y, color)",
-    "description": "Нарисовать точку по координатам. Параметры: x, y, цвет. Пример: SetLCDDot(10, 10, 0xFFE0)",
+    "description": "Нарисовать точку по координатам x, y в пикселях. Цвет задаётся в формате RGB565. Пример: rcu.SetLCDDot(10, 10, 0xFFE0)",
     "snippet": "rcu.SetLCDDot(${1:x}, ${2:y}, ${3:color})",
-    "example": "SetLCDDot(10, 10, 0xFFE0)",
+    "example": "import rcu\n\nrcu.SetLCDDot(10, 10, 0xFFE0)",
     "category": "Экран",
     "controllers": [
       "E6",
@@ -3351,9 +3371,9 @@
     "id": "rcu.SetLCDSolidCircle",
     "title": "Нарисовать круг по координатам",
     "signature": "rcu.SetLCDSolidCircle(x, y, radius, color)",
-    "description": "Нарисовать круг по координатам. Параметры: x, y, радиус, цвет. Пример: SetLCDSolidCircle(10, 10, 5, 0xFFE0)",
+    "description": "Нарисовать круг по координатам. Параметры: x, y, радиус, цвет. Пример: rcu.SetLCDSolidCircle(10, 10, 5, 0xFFE0)",
     "snippet": "rcu.SetLCDSolidCircle(${1:x}, ${2:y}, ${3:radius}, ${4:color})",
-    "example": "SetLCDSolidCircle(10, 10, 5, 0xFFE0)",
+    "example": "import rcu\n\nrcu.SetLCDSolidCircle(10, 10, 5, 0xFFE0)",
     "category": "Экран",
     "controllers": [
       "E6",
@@ -3374,9 +3394,9 @@
     "id": "rcu.SetLCDLine",
     "title": "Нарисовать линию по координатам",
     "signature": "rcu.SetLCDLine(x1, y1, angle, length, color)",
-    "description": "Нарисовать линию по координатам. Параметры: x, y, угол, длина, цвет. Пример: SetLCDLine(10, 10, 45, 10, 0xFFE0)",
+    "description": "Нарисовать линию от точки x, y. Угол задаётся в градусах, длина в пикселях, цвет в формате RGB565. Пример: rcu.SetLCDLine(10, 10, 45, 10, 0xFFE0)",
     "snippet": "rcu.SetLCDLine(${1:x1}, ${2:y1}, ${3:angle}, ${4:length}, ${5:color})",
-    "example": "SetLCDLine(10, 10, 45, 10, 0xFFE0)",
+    "example": "import rcu\n\nrcu.SetLCDLine(10, 10, 45, 10, 0xFFE0)",
     "category": "Экран",
     "controllers": [
       "E6",
@@ -3397,9 +3417,9 @@
     "id": "rcu.SetLCDFilledRectangle2",
     "title": "Нарисовать сплошной прямоугольник по координатам",
     "signature": "rcu.SetLCDFilledRectangle2(x, y, width, height, color)",
-    "description": "Нарисовать сплошной прямоугольник по координатам. Параметры: x, y, ширина, высота, цвет. Пример: SetLCDFilledRectangle2(10, 10, 50, 50, 0xFFE0)",
+    "description": "Нарисовать сплошной прямоугольник по координатам. Параметры: x, y, ширина, высота, цвет. Пример: rcu.SetLCDFilledRectangle2(10, 10, 50, 50, 0xFFE0)",
     "snippet": "rcu.SetLCDFilledRectangle2(${1:x}, ${2:y}, ${3:width}, ${4:height}, ${5:color})",
-    "example": "SetLCDFilledRectangle2(10, 10, 50, 50, 0xFFE0)",
+    "example": "import rcu\n\nrcu.SetLCDFilledRectangle2(10, 10, 50, 50, 0xFFE0)",
     "category": "Экран",
     "controllers": [
       "E6",
@@ -3420,9 +3440,9 @@
     "id": "rcu.SetLCDRectangle2",
     "title": "Нарисовать прямоугольник по координатам",
     "signature": "rcu.SetLCDRectangle2(x, y, width, height, thickness, color)",
-    "description": "Нарисовать прямоугольник по координатам. Параметры: x, y, ширина, высота, толщина линии, цвет. Пример: SetLCDRectangle2(10, 10, 50, 50, 2, 0xFFE0)",
+    "description": "Нарисовать прямоугольник по координатам. Параметры: x, y, ширина, высота, толщина линии, цвет. Пример: rcu.SetLCDRectangle2(10, 10, 50, 50, 2, 0xFFE0)",
     "snippet": "rcu.SetLCDRectangle2(${1:x}, ${2:y}, ${3:width}, ${4:height}, ${5:thickness}, ${6:color})",
-    "example": "SetLCDRectangle2(10, 10, 50, 50, 2, 0xFFE0)",
+    "example": "import rcu\n\nrcu.SetLCDRectangle2(10, 10, 50, 50, 2, 0xFFE0)",
     "category": "Экран",
     "controllers": [
       "E6",
@@ -3443,9 +3463,9 @@
     "id": "rcu.SetBluetoothData",
     "title": "Передать данные с контроллера",
     "signature": "rcu.SetBluetoothData(data)",
-    "description": "Передать данные с контроллера. Параметр: данные. Пример: SetBluetoothData(50)",
+    "description": "Передать данные с контроллера. Параметр: данные. Пример: rcu.SetBluetoothData(50)",
     "snippet": "rcu.SetBluetoothData(${1:data})",
-    "example": "SetBluetoothData(50)",
+    "example": "import rcu\n\nrcu.SetBluetoothData(50)",
     "category": "Bluetooth",
     "controllers": [
       "E6",
@@ -3466,9 +3486,9 @@
     "id": "rcu.GetBluetoothData",
     "title": "Получить данные по Bluetooth",
     "signature": "rcu.GetBluetoothData()",
-    "description": "Получить данные по Bluetooth. Пример: GetBluetoothData()",
+    "description": "Получить данные по Bluetooth. Пример: rcu.GetBluetoothData()",
     "snippet": "rcu.GetBluetoothData()",
-    "example": "GetBluetoothData()",
+    "example": "import rcu\n\nrcu.GetBluetoothData()",
     "category": "Bluetooth",
     "controllers": [
       "E6",
@@ -3489,9 +3509,9 @@
     "id": "rcu.GetBluetoothControl",
     "title": "Код кнопки Bluetooth-пульта",
     "signature": "rcu.GetBluetoothControl()",
-    "description": "Получить код ключа. Пример: GetBluetoothControl()",
+    "description": "Получить код ключа. Пример: rcu.GetBluetoothControl()",
     "snippet": "rcu.GetBluetoothControl()",
-    "example": "GetBluetoothControl()",
+    "example": "import rcu\n\nrcu.GetBluetoothControl()",
     "category": "Bluetooth",
     "controllers": [
       "E6",
@@ -3512,9 +3532,9 @@
     "id": "rcu.GetBluetoothControlData",
     "title": "Данные кнопки Bluetooth-пульта",
     "signature": "rcu.GetBluetoothControlData()",
-    "description": "Получить ключ телефона. Пример: GetBluetoothControlData()",
+    "description": "Получить ключ телефона. Пример: rcu.GetBluetoothControlData()",
     "snippet": "rcu.GetBluetoothControlData()",
-    "example": "GetBluetoothControlData()",
+    "example": "import rcu\n\nrcu.GetBluetoothControlData()",
     "category": "Bluetooth",
     "controllers": [
       "E6",
@@ -3535,9 +3555,9 @@
     "id": "rcu.GetBTModuleRemoteButton",
     "title": "Номер кнопки Bluetooth-пульта",
     "signature": "rcu.GetBTModuleRemoteButton()",
-    "description": "Получить значение ключа Bluetooth-пульта. Пример: GetBTModuleRemoteButton()",
+    "description": "Получить значение ключа Bluetooth-пульта. Пример: rcu.GetBTModuleRemoteButton()",
     "snippet": "rcu.GetBTModuleRemoteButton()",
-    "example": "GetBTModuleRemoteButton()",
+    "example": "import rcu\n\nrcu.GetBTModuleRemoteButton()",
     "category": "Bluetooth",
     "controllers": [
       "E6",
@@ -3558,9 +3578,9 @@
     "id": "rcu.GetBTModuleRemoteCode",
     "title": "Код кнопок Bluetooth-пульта",
     "signature": "rcu.GetBTModuleRemoteCode()",
-    "description": "Получить код ключа Bluetooth-пульта. Пример: GetBTModuleRemoteCode()",
+    "description": "Получить код ключа Bluetooth-пульта. Пример: rcu.GetBTModuleRemoteCode()",
     "snippet": "rcu.GetBTModuleRemoteCode()",
-    "example": "GetBTModuleRemoteCode()",
+    "example": "import rcu\n\nrcu.GetBTModuleRemoteCode()",
     "category": "Bluetooth",
     "controllers": [
       "E6",
@@ -3581,9 +3601,9 @@
     "id": "rcu.GetBTModuleRemoteRocker",
     "title": "Направление джойстика Bluetooth-пульта",
     "signature": "rcu.GetBTModuleRemoteRocker(direction, axis)",
-    "description": "Получить направление джойстика Bluetooth-пульта. Параметры: джойстик (0/1), ось (0/1). Пример: GetBTModuleRemoteRocker(0, 1)",
+    "description": "Получить направление джойстика Bluetooth-пульта. Параметры: джойстик (0/1), ось (0/1). Пример: rcu.GetBTModuleRemoteRocker(0, 1)",
     "snippet": "rcu.GetBTModuleRemoteRocker(${1:direction}, ${2:axis})",
-    "example": "GetBTModuleRemoteRocker(0, 1)",
+    "example": "import rcu\n\nrcu.GetBTModuleRemoteRocker(0, 1)",
     "category": "Bluetooth",
     "controllers": [
       "E6",
@@ -3604,9 +3624,9 @@
     "id": "rcu.GetComVoice",
     "title": "Голосовая команда",
     "signature": "rcu.GetComVoice(\"text\")",
-    "description": "Голосовая команда. Параметр: текст. Пример: GetComVoice(\"Hello\")",
+    "description": "Голосовая команда. Параметр: текст. Пример: rcu.GetComVoice(\"Hello\")",
     "snippet": "rcu.GetComVoice(${1:\"text\"})",
-    "example": "GetComVoice(\"Hello\")",
+    "example": "import rcu\n\nrcu.GetComVoice(\"Hello\")",
     "category": "Bluetooth",
     "controllers": [
       "E6",
@@ -3659,10 +3679,10 @@
   {
     "id": "control.if",
     "title": "Если",
-    "signature": "if condition:\n\tpass",
+    "signature": "if condition:\n    pass",
     "description": "Выполняет блок, если условие истинно.",
-    "snippet": "if ${1:condition}:\n\t${2:pass}",
-    "example": "",
+    "snippet": "if ${1:condition}:\n    ${2:pass}",
+    "example": "condition = True\nif condition:\n    pass",
     "category": "Циклы, условия и функции",
     "controllers": [
       "E6",
@@ -3682,10 +3702,10 @@
   {
     "id": "control.ifelse",
     "title": "Если — иначе",
-    "signature": "if condition:\n\tpass\nelse:\n\tpass",
+    "signature": "if condition:\n    pass\nelse:\n    pass",
     "description": "Выбирает один из двух блоков по условию.",
-    "snippet": "if ${1:condition}:\n\t${2:pass}\nelse:\n\t${3:pass}",
-    "example": "",
+    "snippet": "if ${1:condition}:\n    ${2:pass}\nelse:\n    ${3:pass}",
+    "example": "condition = True\nif condition:\n    pass\nelse:\n    pass",
     "category": "Циклы, условия и функции",
     "controllers": [
       "E6",
@@ -3705,10 +3725,10 @@
   {
     "id": "control.ifelifelse",
     "title": "Цепочка условий",
-    "signature": "if condition:\n\tpass\nelif condition:\n\tpass\nelse:\n\tpass",
+    "signature": "if condition:\n    pass\nelif condition:\n    pass\nelse:\n    pass",
     "description": "Проверяет условия по порядку и выполняет первый подходящий блок.",
-    "snippet": "if ${1:condition}:\n\t${2:pass}\nelif ${3:condition}:\n\t${4:pass}\nelse:\n\t${5:pass}",
-    "example": "",
+    "snippet": "if ${1:condition}:\n    ${2:pass}\nelif ${3:condition}:\n    ${4:pass}\nelse:\n    ${5:pass}",
+    "example": "value = 1\nif value > 0:\n    pass\nelif value < 0:\n    pass\nelse:\n    pass",
     "category": "Циклы, условия и функции",
     "controllers": [
       "E6",
@@ -3728,10 +3748,10 @@
   {
     "id": "control.while",
     "title": "Пока условие истинно",
-    "signature": "while condition:\n\tpass",
+    "signature": "while condition:\n    pass",
     "description": "Повторяет блок, пока условие истинно.",
-    "snippet": "while ${1:condition}:\n\t${2:pass}",
-    "example": "",
+    "snippet": "while ${1:condition}:\n    ${2:pass}",
+    "example": "count = 0\nwhile count < 10:\n    count += 1",
     "category": "Циклы, условия и функции",
     "controllers": [
       "E6",
@@ -3751,10 +3771,10 @@
   {
     "id": "control.whiletrue",
     "title": "Бесконечный цикл",
-    "signature": "while True:\n\tpass",
+    "signature": "while True:\n    pass",
     "description": "Повторяет блок до явного выхода из цикла.",
-    "snippet": "while True:\n\t${1:pass}",
-    "example": "",
+    "snippet": "while True:\n    ${1:pass}",
+    "example": "while True:\n    pass",
     "category": "Циклы, условия и функции",
     "controllers": [
       "E6",
@@ -3774,10 +3794,10 @@
   {
     "id": "control.for",
     "title": "Цикл по диапазону",
-    "signature": "for count in range(10):\n\tpass",
+    "signature": "for count in range(10):\n    pass",
     "description": "Перебирает значения диапазона.",
-    "snippet": "for ${1:count} in range(${2:10}):\n\t${3:pass}",
-    "example": "",
+    "snippet": "for ${1:count} in range(${2:10}):\n    ${3:pass}",
+    "example": "for count in range(10):\n    pass",
     "category": "Циклы, условия и функции",
     "controllers": [
       "E6",
@@ -3792,6 +3812,186 @@
       "M5": "Циклы, условия и функции",
       "C6": "Циклы, условия и функции",
       "E7": "Циклы, условия и функции"
+    }
+  },
+  {
+    "id": "rcu.SetUartDataE7",
+    "title": "Отправить байт по UART",
+    "signature": "rcu.SetUartData(port, data, baudrate)",
+    "description": "Отправляет байт через выбранный последовательный порт E7.",
+    "snippet": "rcu.SetUartData(${1:7}, ${2:255}, ${3:9600})",
+    "example": "import rcu\n\nrcu.SetUartData(7, 255, 9600)",
+    "category": "Контроллер",
+    "controllers": [
+      "E7"
+    ],
+    "categories": {
+      "E7": "Контроллер"
+    }
+  },
+  {
+    "id": "rcu.GetUartDataE7",
+    "title": "Получить данные по UART",
+    "signature": "rcu.GetUartData(port, baudrate)",
+    "description": "Читает данные с выбранного последовательного порта E7.",
+    "snippet": "rcu.GetUartData(${1:7}, ${2:9600})",
+    "example": "import rcu\n\ndata = rcu.GetUartData(7, 9600)",
+    "category": "Контроллер",
+    "controllers": [
+      "E7"
+    ],
+    "categories": {
+      "E7": "Контроллер"
+    }
+  },
+  {
+    "id": "move.SetMotorPowerE7",
+    "title": "Ограничить мощность восьми моторов",
+    "signature": "move.SetMotorPower(power1, power2, power3, power4, power5, power6, power7, power8)",
+    "description": "Задаёт верхний предел мощности каждого мотора E7 от M1 до M8.",
+    "snippet": "move.SetMotorPower(${1:100}, ${2:100}, ${3:100}, ${4:100}, ${5:100}, ${6:100}, ${7:100}, ${8:100})",
+    "example": "import move\n\nmove.SetMotorPower(80, 80, 100, 100, 100, 100, 100, 100)",
+    "category": "Колёсная база",
+    "controllers": [
+      "E7"
+    ],
+    "categories": {
+      "E7": "Колёсная база"
+    }
+  },
+  {
+    "id": "rcu.SetMp3PlayE7",
+    "title": "Воспроизвести файл MP3",
+    "signature": "rcu.SetMp3Play(filename)",
+    "description": "Запускает MP3-файл из корня памяти E7.",
+    "snippet": "rcu.SetMp3Play(${1:\"start.mp3\"})",
+    "example": "import rcu\n\nrcu.SetMp3Play(\"start.mp3\")",
+    "category": "Звуки",
+    "controllers": [
+      "E7"
+    ],
+    "categories": {
+      "E7": "Звуки"
+    }
+  },
+  {
+    "id": "sensor.SetLightSensorThreshold",
+    "title": "Установить порог датчика света",
+    "signature": "sensor.SetLightSensorThreshold(port, threshold)",
+    "description": "Задаёт порог, с которым датчик света сравнивает измеренное значение.",
+    "snippet": "sensor.SetLightSensorThreshold(${1:1}, ${2:1000})",
+    "example": "import sensor\n\nsensor.SetLightSensorThreshold(1, 1000)",
+    "category": "Датчики / Датчики света",
+    "controllers": [
+      "E7"
+    ],
+    "categories": {
+      "E7": "Датчики / Датчики света"
+    }
+  },
+  {
+    "id": "sensor.GetLightSensorThreshold",
+    "title": "Прочитать порог датчика света",
+    "signature": "sensor.GetLightSensorThreshold(port)",
+    "description": "Читает значение порога, установленное для датчика света.",
+    "snippet": "sensor.GetLightSensorThreshold(${1:1})",
+    "example": "import sensor\n\nthreshold = sensor.GetLightSensorThreshold(1)",
+    "category": "Датчики / Датчики света",
+    "controllers": [
+      "E7"
+    ],
+    "categories": {
+      "E7": "Датчики / Датчики света"
+    }
+  },
+  {
+    "id": "motor.SetMotorConstSpeedValue",
+    "title": "Настроить регулятор скорости мотора",
+    "signature": "motor.SetMotorConstSpeedValue(port, encoder_counts, kp, ki, kd)",
+    "description": "Задаёт число отсчётов энкодера за оборот и коэффициенты PID для поддержания скорости.",
+    "snippet": "motor.SetMotorConstSpeedValue(${1:1}, ${2:360}, ${3:1.5}, ${4:1}, ${5:0.001})",
+    "example": "import motor\n\nmotor.SetMotorConstSpeedValue(1, 360, 1.5, 1, 0.001)\nmotor.SetMotorConstSpeed(1, 50)",
+    "category": "Моторы",
+    "controllers": [
+      "E7"
+    ],
+    "categories": {
+      "E7": "Моторы"
+    }
+  },
+  {
+    "id": "rcu.SetInSoundE7",
+    "title": "Воспроизвести тон",
+    "signature": "rcu.SetInSound(frequency, duration_ms)",
+    "description": "Воспроизводит тон заданной частоты и длительности.",
+    "snippet": "rcu.SetInSound(${1:1047}, ${2:500})",
+    "example": "import rcu\n\nrcu.SetInSound(1047, 500)",
+    "category": "Звуки",
+    "controllers": [
+      "E7"
+    ],
+    "categories": {
+      "E7": "Звуки"
+    }
+  },
+  {
+    "id": "sensor.GetLaserDistE7",
+    "title": "Расстояние лазерного датчика, мм",
+    "signature": "sensor.GetLaserDist(port, mode)",
+    "description": "Измеряет расстояние до препятствия в миллиметрах. Выбери обычный режим или режим увеличенной дальности.",
+    "snippet": "sensor.GetLaserDist(${1:1}, ${2:0})",
+    "example": "import sensor\n\ndistance_mm = sensor.GetLaserDist(1, 1)\nif distance_mm != 8888:\n    print(distance_mm)",
+    "category": "Датчики / Датчики расстояния",
+    "controllers": [
+      "E7"
+    ],
+    "categories": {
+      "E7": "Датчики / Датчики расстояния"
+    }
+  },
+  {
+    "id": "trace.SetTraceV2Threshold",
+    "title": "Задать порог одного канала линейки",
+    "signature": "trace.SetTraceV2Threshold(port, channel, threshold)",
+    "description": "Вручную устанавливает порог срабатывания отдельного канала модуля линии.",
+    "snippet": "trace.SetTraceV2Threshold(${1:1}, ${2:1}, ${3:100})",
+    "example": "import trace\n\ntrace.SetTraceV2Threshold(1, 3, 100)",
+    "category": "Датчики / Модуль линии",
+    "controllers": [
+      "E7"
+    ],
+    "categories": {
+      "E7": "Датчики / Модуль линии"
+    }
+  },
+  {
+    "id": "sensor.GetComStrCompare",
+    "title": "QR-код совпадает с текстом?",
+    "signature": "sensor.GetComStrCompare(text)",
+    "description": "Проверяет, совпадает ли текст QR-кода, прочитанного сканером BE-1747, с ожидаемой строкой.",
+    "snippet": "sensor.GetComStrCompare(${1:\"start\"})",
+    "example": "import sensor\n\nif sensor.GetComStrCompare(\"start\"):\n    print(\"Code matched\")",
+    "category": "Датчики / Сканер QR-кодов",
+    "controllers": [
+      "E7"
+    ],
+    "categories": {
+      "E7": "Датчики / Сканер QR-кодов"
+    }
+  },
+  {
+    "id": "sensor.GetScanCamera",
+    "title": "Прочитать текст QR-кода",
+    "signature": "sensor.GetScanCamera()",
+    "description": "Считывает текст QR-кода со сканера BE-1747, подключённого к P8.",
+    "snippet": "sensor.GetScanCamera()",
+    "example": "import sensor\n\ntext = sensor.GetScanCamera()\nprint(text)",
+    "category": "Датчики / Сканер QR-кодов",
+    "controllers": [
+      "E7"
+    ],
+    "categories": {
+      "E7": "Датчики / Сканер QR-кодов"
     }
   }
 ]

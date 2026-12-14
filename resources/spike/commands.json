@@ -7,7 +7,7 @@
     "label": "Вращать мотор",
     "signature": "motor.run(port, velocity)",
     "snippet": "motor.run(port.A, 360)",
-    "example": "motor.run(port.A, 360)",
+    "example": "import motor\nfrom hub import port\nimport runloop\n\nasync def main():\n    motor.run(port.A, 360)\n    await runloop.sleep_ms(1000)\n    motor.stop(port.A)\n\nrunloop.run(main())",
     "description": "Запускает мотор с заданной скоростью в градусах в секунду. Отрицательная скорость меняет направление. Мотор работает до новой команды или остановки.",
     "category": "motors",
     "controllers": [
@@ -34,7 +34,8 @@
     ],
     "output": false,
     "returnType": "Void",
-    "sim": true
+    "sim": true,
+    "notes": "Укажи реальный порт мотора. Скорость измеряется в градусах в секунду. Для движения с ожиданием окончания команды используй await в async def."
   },
   {
     "id": "motor.stop",
@@ -44,7 +45,7 @@
     "label": "Остановить мотор",
     "signature": "motor.stop(port)",
     "snippet": "motor.stop(port.A)",
-    "example": "motor.stop(port.A)",
+    "example": "import motor\nfrom hub import port\n\nmotor.stop(port.A)",
     "description": "Останавливает мотор на выбранном порту; по умолчанию включает торможение.",
     "category": "motors",
     "controllers": [
@@ -63,7 +64,8 @@
     ],
     "output": false,
     "returnType": "Void",
-    "sim": true
+    "sim": true,
+    "notes": "Укажи реальный порт мотора. Скорость измеряется в градусах в секунду. Для движения с ожиданием окончания команды используй await в async def."
   },
   {
     "id": "motor.run_for_degrees",
@@ -73,7 +75,7 @@
     "label": "Повернуть мотор на угол",
     "signature": "await motor.run_for_degrees(port, degrees, velocity)",
     "snippet": "await motor.run_for_degrees(port.A, 360, 360)",
-    "example": "await motor.run_for_degrees(port.A, 360, 360)",
+    "example": "import motor\nfrom hub import port\nimport runloop\n\nasync def main():\n    await motor.run_for_degrees(port.A, 360, 360)\n\nrunloop.run(main())",
     "description": "Поворачивает вал мотора на заданный угол в градусах с указанной скоростью. await ждёт завершения движения.",
     "category": "motors",
     "controllers": [
@@ -108,7 +110,8 @@
     ],
     "output": false,
     "returnType": "Void",
-    "sim": true
+    "sim": true,
+    "notes": "Укажи реальный порт мотора. Скорость измеряется в градусах в секунду. Для движения с ожиданием окончания команды используй await в async def."
   },
   {
     "id": "motor.run_for_time",
@@ -118,7 +121,7 @@
     "label": "Вращать мотор заданное время",
     "signature": "await motor.run_for_time(port, duration, velocity)",
     "snippet": "await motor.run_for_time(port.A, 1000, 360)",
-    "example": "await motor.run_for_time(port.A, 1000, 360)",
+    "example": "import motor\nfrom hub import port\nimport runloop\n\nasync def main():\n    await motor.run_for_time(port.A, 1000, 360)\n\nrunloop.run(main())",
     "description": "Вращает мотор с заданной скоростью в течение указанного времени в миллисекундах. await ждёт завершения движения.",
     "category": "motors",
     "controllers": [
@@ -153,7 +156,8 @@
     ],
     "output": false,
     "returnType": "Void",
-    "sim": true
+    "sim": true,
+    "notes": "Укажи реальный порт мотора. Скорость измеряется в градусах в секунду. Для движения с ожиданием окончания команды используй await в async def."
   },
   {
     "id": "motor.run_to_absolute_position",
@@ -163,7 +167,7 @@
     "label": "Повернуть к абсолютному углу",
     "signature": "await motor.run_to_absolute_position(port, position, velocity)",
     "snippet": "await motor.run_to_absolute_position(port.A, 90, 360)",
-    "example": "await motor.run_to_absolute_position(port.A, 90, 360)",
+    "example": "import motor\nfrom hub import port\nimport runloop\n\nasync def main():\n    await motor.run_to_absolute_position(port.A, 90, 360)\n\nrunloop.run(main())",
     "description": "Поворачивает мотор к абсолютному положению в градусах. await ждёт достижения заданного положения.",
     "category": "motors",
     "controllers": [
@@ -198,7 +202,8 @@
     ],
     "output": false,
     "returnType": "Void",
-    "sim": true
+    "sim": true,
+    "notes": "Укажи реальный порт мотора. Скорость измеряется в градусах в секунду. Для движения с ожиданием окончания команды используй await в async def."
   },
   {
     "id": "motor.run_to_relative_position",
@@ -208,7 +213,7 @@
     "label": "Повернуть к относительному углу",
     "signature": "await motor.run_to_relative_position(port, position, velocity)",
     "snippet": "await motor.run_to_relative_position(port.A, 90, 360)",
-    "example": "await motor.run_to_relative_position(port.A, 90, 360)",
+    "example": "import motor\nfrom hub import port\nimport runloop\n\nasync def main():\n    await motor.run_to_relative_position(port.A, 90, 360)\n\nrunloop.run(main())",
     "description": "Поворачивает мотор к показанию относительного энкодера в градусах. await ждёт достижения заданного положения.",
     "category": "motors",
     "controllers": [
@@ -243,7 +248,8 @@
     ],
     "output": false,
     "returnType": "Void",
-    "sim": true
+    "sim": true,
+    "notes": "Укажи реальный порт мотора. Скорость измеряется в градусах в секунду. Для движения с ожиданием окончания команды используй await в async def."
   },
   {
     "id": "motor.absolute_position",
@@ -253,7 +259,7 @@
     "label": "Абсолютный угол мотора",
     "signature": "motor.absolute_position(port)",
     "snippet": "motor.absolute_position(port.A)",
-    "example": "motor.absolute_position(port.A)",
+    "example": "import motor\nfrom hub import port\n\nmotor.absolute_position(port.A)",
     "description": "Возвращает абсолютное положение вала мотора в градусах в пределах одного оборота.",
     "category": "motors",
     "controllers": [
@@ -272,7 +278,9 @@
     ],
     "output": true,
     "returnType": "Number",
-    "sim": true
+    "sim": true,
+    "notes": "Укажи реальный порт мотора. Скорость измеряется в градусах в секунду. Для движения с ожиданием окончания команды используй await в async def.",
+    "returns": "Абсолютный угол вала в градусах."
   },
   {
     "id": "motor.relative_position",
@@ -282,7 +290,7 @@
     "label": "Относительный угол мотора",
     "signature": "motor.relative_position(port)",
     "snippet": "motor.relative_position(port.A)",
-    "example": "motor.relative_position(port.A)",
+    "example": "import motor\nfrom hub import port\n\nmotor.relative_position(port.A)",
     "description": "Возвращает накопленный угол мотора в градусах относительно заданного начала отсчёта.",
     "category": "motors",
     "controllers": [
@@ -301,7 +309,9 @@
     ],
     "output": true,
     "returnType": "Number",
-    "sim": true
+    "sim": true,
+    "notes": "Укажи реальный порт мотора. Скорость измеряется в градусах в секунду. Для движения с ожиданием окончания команды используй await в async def.",
+    "returns": "Угол вала в градусах от заданного нуля энкодера."
   },
   {
     "id": "motor.velocity",
@@ -311,7 +321,7 @@
     "label": "Скорость мотора, град/с",
     "signature": "motor.velocity(port)",
     "snippet": "motor.velocity(port.A)",
-    "example": "motor.velocity(port.A)",
+    "example": "import motor\nfrom hub import port\n\nmotor.velocity(port.A)",
     "description": "Возвращает скорость вращения моторного вала в градусах в секунду.",
     "category": "motors",
     "controllers": [
@@ -330,18 +340,20 @@
     ],
     "output": true,
     "returnType": "Number",
-    "sim": true
+    "sim": true,
+    "notes": "Укажи реальный порт мотора. Скорость измеряется в градусах в секунду. Для движения с ожиданием окончания команды используй await в async def.",
+    "returns": "Текущая скорость в градусах в секунду."
   },
   {
     "id": "motor.get_duty_cycle",
     "name": "motor.get_duty_cycle",
     "type": "spike_motor_get_duty_cycle",
-    "title": "Мощность мотора, %",
-    "label": "Мощность мотора, %",
+    "title": "ШИМ мотора",
+    "label": "ШИМ мотора",
     "signature": "motor.get_duty_cycle(port)",
     "snippet": "motor.get_duty_cycle(port.A)",
-    "example": "motor.get_duty_cycle(port.A)",
-    "description": "Возвращает коэффициент заполнения ШИМ мотора в процентах со знаком направления. Это мощность управления, а не измеренная скорость.",
+    "example": "import motor\nfrom hub import port\n\nmotor.get_duty_cycle(port.A)",
+    "description": "Возвращает числовое значение широтно-импульсной модуляции мотора.",
     "category": "motors",
     "controllers": [
       "SPIKE"
@@ -359,7 +371,9 @@
     ],
     "output": true,
     "returnType": "Number",
-    "sim": true
+    "sim": true,
+    "notes": "Укажи реальный порт мотора. Скорость измеряется в градусах в секунду. Для движения с ожиданием окончания команды используй await в async def.",
+    "returns": "Текущее значение скважности мотора."
   },
   {
     "id": "motor.reset_relative_position",
@@ -369,7 +383,7 @@
     "label": "Задать показание относительного энкодера",
     "signature": "motor.reset_relative_position(port, position)",
     "snippet": "motor.reset_relative_position(port.A, 0)",
-    "example": "motor.reset_relative_position(port.A, 0)",
+    "example": "import motor\nfrom hub import port\n\nmotor.reset_relative_position(port.A, 0)",
     "description": "Присваивает относительному энкодеру выбранное показание в градусах. Вал мотора при этом не поворачивается.",
     "category": "motors",
     "controllers": [
@@ -396,7 +410,8 @@
     ],
     "output": false,
     "returnType": "Void",
-    "sim": true
+    "sim": true,
+    "notes": "Укажи реальный порт мотора. Скорость измеряется в градусах в секунду. Для движения с ожиданием окончания команды используй await в async def."
   },
   {
     "id": "motor_pair.pair",
@@ -406,7 +421,7 @@
     "label": "Назначить моторы пары",
     "signature": "motor_pair.pair(pair, left_motor, right_motor)",
     "snippet": "motor_pair.pair(motor_pair.PAIR_1, port.B, port.C)",
-    "example": "motor_pair.pair(motor_pair.PAIR_1, port.B, port.C)",
+    "example": "import motor_pair\nfrom hub import port\n\nmotor_pair.pair(motor_pair.PAIR_1, port.B, port.C)",
     "description": "Связывает выбранные левый и правый моторы с номером пары для последующих команд движения.",
     "category": "drive",
     "controllers": [
@@ -441,7 +456,8 @@
     ],
     "output": false,
     "returnType": "Void",
-    "sim": true
+    "sim": true,
+    "notes": "Колёсную пару нужно создать через motor_pair.pair перед первой командой движения. Полный пример включает создание пары."
   },
   {
     "id": "motor_pair.unpair",
@@ -451,7 +467,7 @@
     "label": "Удалить пару моторов",
     "signature": "motor_pair.unpair(pair)",
     "snippet": "motor_pair.unpair(motor_pair.PAIR_1)",
-    "example": "motor_pair.unpair(motor_pair.PAIR_1)",
+    "example": "import motor_pair\nfrom hub import port\n\nmotor_pair.pair(motor_pair.PAIR_1, port.A, port.B)\nmotor_pair.unpair(motor_pair.PAIR_1)",
     "description": "Удаляет назначение моторов выбранной паре.",
     "category": "drive",
     "controllers": [
@@ -470,7 +486,8 @@
     ],
     "output": false,
     "returnType": "Void",
-    "sim": true
+    "sim": true,
+    "notes": "Колёсную пару нужно создать через motor_pair.pair перед первой командой движения. Полный пример включает создание пары."
   },
   {
     "id": "motor_pair.move",
@@ -480,7 +497,7 @@
     "label": "Двигаться с поворотом",
     "signature": "motor_pair.move(pair, steering, velocity=360)",
     "snippet": "motor_pair.move(motor_pair.PAIR_1, 0, velocity=360)",
-    "example": "motor_pair.move(motor_pair.PAIR_1, 0, velocity=360)",
+    "example": "import motor_pair\nfrom hub import port\nimport runloop\n\nasync def main():\n    motor_pair.pair(motor_pair.PAIR_1, port.A, port.B)\n    motor_pair.move(motor_pair.PAIR_1, 0, velocity=360)\n    await runloop.sleep_ms(1000)\n    motor_pair.stop(motor_pair.PAIR_1)\n\nrunloop.run(main())",
     "description": "Запускает пару моторов с заданной скоростью и поворотом. Параметр steering задаёт поворот, velocity — скорость в градусах в секунду.",
     "category": "drive",
     "controllers": [
@@ -516,7 +533,8 @@
     ],
     "output": false,
     "returnType": "Void",
-    "sim": true
+    "sim": true,
+    "notes": "Колёсную пару нужно создать через motor_pair.pair перед первой командой движения. Полный пример включает создание пары."
   },
   {
     "id": "motor_pair.move_tank",
@@ -526,7 +544,7 @@
     "label": "Задать скорости двух моторов",
     "signature": "motor_pair.move_tank(pair, left_velocity, right_velocity)",
     "snippet": "motor_pair.move_tank(motor_pair.PAIR_1, 360, 360)",
-    "example": "motor_pair.move_tank(motor_pair.PAIR_1, 360, 360)",
+    "example": "import motor_pair\nfrom hub import port\nimport runloop\n\nasync def main():\n    motor_pair.pair(motor_pair.PAIR_1, port.A, port.B)\n    motor_pair.move_tank(motor_pair.PAIR_1, 360, 360)\n    await runloop.sleep_ms(1000)\n    motor_pair.stop(motor_pair.PAIR_1)\n\nrunloop.run(main())",
     "description": "Запускает два мотора пары с независимо заданными скоростями в градусах в секунду.",
     "category": "drive",
     "controllers": [
@@ -561,7 +579,8 @@
     ],
     "output": false,
     "returnType": "Void",
-    "sim": true
+    "sim": true,
+    "notes": "Колёсную пару нужно создать через motor_pair.pair перед первой командой движения. Полный пример включает создание пары."
   },
   {
     "id": "motor_pair.stop",
@@ -571,7 +590,7 @@
     "label": "Остановить пару моторов",
     "signature": "motor_pair.stop(pair)",
     "snippet": "motor_pair.stop(motor_pair.PAIR_1)",
-    "example": "motor_pair.stop(motor_pair.PAIR_1)",
+    "example": "import motor_pair\nfrom hub import port\n\nmotor_pair.pair(motor_pair.PAIR_1, port.A, port.B)\nmotor_pair.stop(motor_pair.PAIR_1)",
     "description": "Останавливает оба мотора выбранной пары.",
     "category": "drive",
     "controllers": [
@@ -590,7 +609,8 @@
     ],
     "output": false,
     "returnType": "Void",
-    "sim": true
+    "sim": true,
+    "notes": "Колёсную пару нужно создать через motor_pair.pair перед первой командой движения. Полный пример включает создание пары."
   },
   {
     "id": "motor_pair.move_for_degrees",
@@ -600,7 +620,7 @@
     "label": "Двигаться на заданный угол моторов",
     "signature": "await motor_pair.move_for_degrees(pair, degrees, steering, velocity=360)",
     "snippet": "await motor_pair.move_for_degrees(motor_pair.PAIR_1, 360, 0, velocity=360)",
-    "example": "await motor_pair.move_for_degrees(motor_pair.PAIR_1, 360, 0, velocity=360)",
+    "example": "import motor_pair\nfrom hub import port\nimport runloop\n\nasync def main():\n    motor_pair.pair(motor_pair.PAIR_1, port.A, port.B)\n    await motor_pair.move_for_degrees(motor_pair.PAIR_1, 360, 0, velocity=360)\n\nrunloop.run(main())",
     "description": "Двигает пару моторов на заданный угол энкодеров с выбранным поворотом. await ждёт завершения движения.",
     "category": "drive",
     "controllers": [
@@ -644,7 +664,8 @@
     ],
     "output": false,
     "returnType": "Void",
-    "sim": true
+    "sim": true,
+    "notes": "Колёсную пару нужно создать через motor_pair.pair перед первой командой движения. Полный пример включает создание пары."
   },
   {
     "id": "motor_pair.move_for_time",
@@ -654,7 +675,7 @@
     "label": "Ехать заданное время",
     "signature": "await motor_pair.move_for_time(pair, duration, steering, velocity=360)",
     "snippet": "await motor_pair.move_for_time(motor_pair.PAIR_1, 1000, 0, velocity=360)",
-    "example": "await motor_pair.move_for_time(motor_pair.PAIR_1, 1000, 0, velocity=360)",
+    "example": "import motor_pair\nfrom hub import port\nimport runloop\n\nasync def main():\n    motor_pair.pair(motor_pair.PAIR_1, port.A, port.B)\n    await motor_pair.move_for_time(motor_pair.PAIR_1, 1000, 0, velocity=360)\n\nrunloop.run(main())",
     "description": "Двигает пару моторов с выбранным поворотом в течение заданного времени в миллисекундах. await ждёт завершения движения.",
     "category": "drive",
     "controllers": [
@@ -698,7 +719,8 @@
     ],
     "output": false,
     "returnType": "Void",
-    "sim": true
+    "sim": true,
+    "notes": "Колёсную пару нужно создать через motor_pair.pair перед первой командой движения. Полный пример включает создание пары."
   },
   {
     "id": "motor_pair.move_tank_for_degrees",
@@ -708,7 +730,7 @@
     "label": "Вращать два мотора на заданный угол",
     "signature": "await motor_pair.move_tank_for_degrees(pair, degrees, left_velocity, right_velocity)",
     "snippet": "await motor_pair.move_tank_for_degrees(motor_pair.PAIR_1, 360, 360, 360)",
-    "example": "await motor_pair.move_tank_for_degrees(motor_pair.PAIR_1, 360, 360, 360)",
+    "example": "import motor_pair\nfrom hub import port\nimport runloop\n\nasync def main():\n    motor_pair.pair(motor_pair.PAIR_1, port.A, port.B)\n    await motor_pair.move_tank_for_degrees(motor_pair.PAIR_1, 360, 360, 360)\n\nrunloop.run(main())",
     "description": "Поворачивает моторы пары на заданный угол с независимыми скоростями. await ждёт завершения движения.",
     "category": "drive",
     "controllers": [
@@ -751,7 +773,8 @@
     ],
     "output": false,
     "returnType": "Void",
-    "sim": true
+    "sim": true,
+    "notes": "Колёсную пару нужно создать через motor_pair.pair перед первой командой движения. Полный пример включает создание пары."
   },
   {
     "id": "motor_pair.move_tank_for_time",
@@ -759,9 +782,9 @@
     "type": "spike_motor_pair_move_tank_for_time",
     "title": "Вращать два мотора заданное время",
     "label": "Вращать два мотора заданное время",
-    "signature": "await motor_pair.move_tank_for_time(pair, duration, left_velocity, right_velocity)",
-    "snippet": "await motor_pair.move_tank_for_time(motor_pair.PAIR_1, 1000, 360, 360)",
-    "example": "await motor_pair.move_tank_for_time(motor_pair.PAIR_1, 1000, 360, 360)",
+    "signature": "await motor_pair.move_tank_for_time(pair, left_velocity, right_velocity, duration)",
+    "snippet": "await motor_pair.move_tank_for_time(motor_pair.PAIR_1, 360, 360, 1000)",
+    "example": "import motor_pair\nfrom hub import port\nimport runloop\n\nasync def main():\n    motor_pair.pair(motor_pair.PAIR_1, port.A, port.B)\n    await motor_pair.move_tank_for_time(motor_pair.PAIR_1, 360, 360, 1000)\n\nrunloop.run(main())",
     "description": "Вращает моторы пары с независимыми скоростями в течение заданного времени в миллисекундах. await ждёт завершения движения.",
     "category": "drive",
     "controllers": [
@@ -778,14 +801,6 @@
         "value": "motor_pair.PAIR_1"
       },
       {
-        "name": "duration",
-        "key": "DURATION",
-        "label": "время, мс",
-        "type": "Number",
-        "default": 1000,
-        "value": 1000
-      },
-      {
         "name": "left_velocity",
         "key": "LEFT_VELOCITY",
         "label": "скорость слева, град/с",
@@ -800,11 +815,20 @@
         "type": "Number",
         "default": 360,
         "value": 360
+      },
+      {
+        "name": "duration",
+        "key": "DURATION",
+        "label": "время, мс",
+        "type": "Number",
+        "default": 1000,
+        "value": 1000
       }
     ],
     "output": false,
     "returnType": "Void",
-    "sim": true
+    "sim": true,
+    "notes": "Колёсную пару нужно создать через motor_pair.pair перед первой командой движения. Полный пример включает создание пары."
   },
   {
     "id": "color_sensor.reflection",
@@ -814,7 +838,7 @@
     "label": "Отражённый свет, %",
     "signature": "color_sensor.reflection(port)",
     "snippet": "color_sensor.reflection(port.F)",
-    "example": "color_sensor.reflection(port.F)",
+    "example": "import color_sensor\nfrom hub import port\n\ncolor_sensor.reflection(port.F)",
     "description": "Возвращает уровень отражённого света от 0 до 100 %. Порог линии подбирают на своей поверхности.",
     "category": "sensors",
     "controllers": [
@@ -833,7 +857,9 @@
     ],
     "output": true,
     "returnType": "Number",
-    "sim": true
+    "sim": true,
+    "notes": "Подключи нужный датчик к порту, перечисленному в примере. При переносе меняй букву порта.",
+    "returns": "Уровень отражённого света по шкале от 0 до 100."
   },
   {
     "id": "color_sensor.color",
@@ -843,7 +869,7 @@
     "label": "Номер цвета (ID)",
     "signature": "color_sensor.color(port)",
     "snippet": "color_sensor.color(port.F)",
-    "example": "color_sensor.color(port.F)",
+    "example": "import color_sensor\nfrom hub import port\n\ncolor_sensor.color(port.F)",
     "description": "Возвращает числовой код распознанного цвета из модуля color; значение color.UNKNOWN означает, что цвет не определён.",
     "category": "sensors",
     "controllers": [
@@ -862,7 +888,9 @@
     ],
     "output": true,
     "returnType": "Number",
-    "sim": true
+    "sim": true,
+    "notes": "Подключи нужный датчик к порту, перечисленному в примере. При переносе меняй букву порта.",
+    "returns": "Код распознанного цвета. Сравнивай с константами модуля color."
   },
   {
     "id": "color_sensor.rgbi",
@@ -872,7 +900,7 @@
     "label": "RGB и яркость датчика цвета",
     "signature": "color_sensor.rgbi(port)",
     "snippet": "color_sensor.rgbi(port.F)",
-    "example": "color_sensor.rgbi(port.F)",
+    "example": "import color_sensor\nfrom hub import port\n\ncolor_sensor.rgbi(port.F)",
     "description": "Возвращает четыре значения: красный, зелёный, синий каналы и интенсивность отражённого света.",
     "category": "sensors",
     "controllers": [
@@ -891,7 +919,9 @@
     ],
     "output": true,
     "returnType": "Any",
-    "sim": true
+    "sim": true,
+    "notes": "Подключи нужный датчик к порту, перечисленному в примере. При переносе меняй букву порта.",
+    "returns": "Четыре компоненты измерения цвета и интенсивности."
   },
   {
     "id": "distance_sensor.distance",
@@ -901,7 +931,7 @@
     "label": "Расстояние, мм (−1 — вне диапазона)",
     "signature": "distance_sensor.distance(port)",
     "snippet": "distance_sensor.distance(port.D)",
-    "example": "distance_sensor.distance(port.D)",
+    "example": "import distance_sensor\nfrom hub import port\n\ndistance_sensor.distance(port.D)",
     "description": "Возвращает расстояние в миллиметрах. Значение −1 означает, что объект находится вне рабочего диапазона.",
     "category": "sensors",
     "controllers": [
@@ -920,7 +950,9 @@
     ],
     "output": true,
     "returnType": "Number",
-    "sim": true
+    "sim": true,
+    "notes": "Подключи нужный датчик к порту, перечисленному в примере. При переносе меняй букву порта.",
+    "returns": "Расстояние в миллиметрах. При отсутствии надёжного измерения возвращается −1."
   },
   {
     "id": "force_sensor.pressed",
@@ -930,7 +962,7 @@
     "label": "Датчик силы нажат?",
     "signature": "force_sensor.pressed(port)",
     "snippet": "force_sensor.pressed(port.E)",
-    "example": "force_sensor.pressed(port.E)",
+    "example": "import force_sensor\nfrom hub import port\n\nforce_sensor.pressed(port.E)",
     "description": "Возвращает true, если датчик силы нажат, и false, если отпущен.",
     "category": "sensors",
     "controllers": [
@@ -949,18 +981,20 @@
     ],
     "output": true,
     "returnType": "Boolean",
-    "sim": true
+    "sim": true,
+    "notes": "Подключи нужный датчик к порту, перечисленному в примере. При переносе меняй букву порта.",
+    "returns": "True при нажатии, иначе False."
   },
   {
     "id": "force_sensor.force",
     "name": "force_sensor.force",
     "type": "spike_force_sensor_force",
-    "title": "Усилие датчика, 0–100",
-    "label": "Усилие датчика, 0–100",
+    "title": "Усилие датчика, дН",
+    "label": "Усилие датчика, дН",
     "signature": "force_sensor.force(port)",
     "snippet": "force_sensor.force(port.E)",
-    "example": "force_sensor.force(port.E)",
-    "description": "Возвращает показание усилия датчика в диапазоне 0–100.",
+    "example": "import force_sensor\nfrom hub import port\n\nforce_sensor.force(port.E)",
+    "description": "Возвращает усилие в дециньютонах от 0 до 100. Значение 10 соответствует одному ньютону.",
     "category": "sensors",
     "controllers": [
       "SPIKE"
@@ -978,7 +1012,9 @@
     ],
     "output": true,
     "returnType": "Number",
-    "sim": true
+    "sim": true,
+    "notes": "Подключи нужный датчик к порту, перечисленному в примере. При переносе меняй букву порта.",
+    "returns": "Сила нажатия в десятых долях ньютона."
   },
   {
     "id": "button.pressed",
@@ -988,7 +1024,7 @@
     "label": "Время удерживания кнопки, мс",
     "signature": "button.pressed(button)",
     "snippet": "button.pressed(button.LEFT)",
-    "example": "button.pressed(button.LEFT)",
+    "example": "from hub import button\n\nbutton.pressed(button.LEFT)",
     "description": "Возвращает длительность текущего удерживания выбранной кнопки хаба в миллисекундах; 0 означает, что кнопка отпущена.",
     "category": "hub",
     "controllers": [
@@ -1007,7 +1043,9 @@
     ],
     "output": true,
     "returnType": "Number",
-    "sim": true
+    "sim": true,
+    "notes": "Встроенные устройства хаба доступны через модуль hub.",
+    "returns": "Длительность нажатия кнопки в миллисекундах. Ноль означает, что кнопка отпущена."
   },
   {
     "id": "motion_sensor.tilt_angles",
@@ -1017,7 +1055,7 @@
     "label": "Углы хаба: рыскание, тангаж, крен",
     "signature": "motion_sensor.tilt_angles()",
     "snippet": "motion_sensor.tilt_angles()",
-    "example": "motion_sensor.tilt_angles()",
+    "example": "from hub import motion_sensor\n\nmotion_sensor.tilt_angles()",
     "description": "Три угла хаба в десятых долях градуса. Элементы списка нумеруются с 1 в блоках.",
     "category": "hub",
     "controllers": [
@@ -1027,7 +1065,9 @@
     "args": [],
     "output": true,
     "returnType": "Any",
-    "sim": true
+    "sim": true,
+    "notes": "Встроенные устройства хаба доступны через модуль hub.",
+    "returns": "Три угла ориентации в десятых долях градуса."
   },
   {
     "id": "motion_sensor.reset_yaw",
@@ -1037,7 +1077,7 @@
     "label": "Задать угол рыскания хаба",
     "signature": "motion_sensor.reset_yaw(angle)",
     "snippet": "motion_sensor.reset_yaw(0)",
-    "example": "motion_sensor.reset_yaw(0)",
+    "example": "from hub import motion_sensor\n\nmotion_sensor.reset_yaw(0)",
     "description": "Присваивает текущему направлению хаба заданное значение рыскания в десятых долях градуса. Значение 0 обнуляет угол.",
     "category": "hub",
     "controllers": [
@@ -1056,7 +1096,8 @@
     ],
     "output": false,
     "returnType": "Void",
-    "sim": true
+    "sim": true,
+    "notes": "Встроенные устройства хаба доступны через модуль hub."
   },
   {
     "id": "light.color",
@@ -1066,7 +1107,7 @@
     "label": "Задать цвет индикатора питания",
     "signature": "light.color(light, color)",
     "snippet": "light.color(light.POWER, color.RED)",
-    "example": "light.color(light.POWER, color.RED)",
+    "example": "import color\nfrom hub import light\n\nlight.color(light.POWER, color.RED)",
     "description": "Устанавливает цвет индикатора питания хаба из модуля color.",
     "category": "hub",
     "controllers": [
@@ -1093,7 +1134,8 @@
     ],
     "output": false,
     "returnType": "Void",
-    "sim": true
+    "sim": true,
+    "notes": "Встроенные устройства хаба доступны через модуль hub."
   },
   {
     "id": "device.id",
@@ -1103,7 +1145,7 @@
     "label": "Тип подключённого устройства",
     "signature": "device.id(port)",
     "snippet": "device.id(port.A)",
-    "example": "device.id(port.A)",
+    "example": "import device\nfrom hub import port\n\ndevice.id(port.A)",
     "description": "Возвращает числовой идентификатор типа устройства, подключённого к выбранному порту.",
     "category": "sensors",
     "controllers": [
@@ -1122,7 +1164,9 @@
     ],
     "output": true,
     "returnType": "Number",
-    "sim": true
+    "sim": true,
+    "notes": "Подключи нужный датчик к порту, перечисленному в примере. При переносе меняй букву порта.",
+    "returns": "Числовой идентификатор подключённого устройства."
   },
   {
     "id": "light_matrix.show_image",
@@ -1132,7 +1176,7 @@
     "label": "Показать значок на матрице",
     "signature": "light_matrix.show_image(image)",
     "snippet": "light_matrix.show_image(1)",
-    "example": "light_matrix.show_image(1)",
+    "example": "from hub import light_matrix\n\nlight_matrix.show_image(1)",
     "description": "Показывает встроенный значок с выбранным кодом на светодиодной матрице 5×5.",
     "category": "display",
     "controllers": [
@@ -1151,7 +1195,8 @@
     ],
     "output": false,
     "returnType": "Void",
-    "sim": true
+    "sim": true,
+    "notes": "На матрице 5×5 допустимы координаты от 0 до 4. Яркость задаётся в процентах."
   },
   {
     "id": "light_matrix.write",
@@ -1161,7 +1206,7 @@
     "label": "Показать бегущую строку",
     "signature": "await light_matrix.write(text)",
     "snippet": "await light_matrix.write(\"Hello\")",
-    "example": "await light_matrix.write(\"Hello\")",
+    "example": "from hub import light_matrix\nimport runloop\n\nasync def main():\n    await light_matrix.write(\"Hello\")\n\nrunloop.run(main())",
     "description": "Прокручивает текст на матрице 5×5. await ждёт окончания показа.",
     "category": "display",
     "controllers": [
@@ -1180,7 +1225,8 @@
     ],
     "output": false,
     "returnType": "Void",
-    "sim": true
+    "sim": true,
+    "notes": "На матрице 5×5 допустимы координаты от 0 до 4. Яркость задаётся в процентах."
   },
   {
     "id": "light_matrix.clear",
@@ -1190,7 +1236,7 @@
     "label": "Очистить матрицу",
     "signature": "light_matrix.clear()",
     "snippet": "light_matrix.clear()",
-    "example": "light_matrix.clear()",
+    "example": "from hub import light_matrix\n\nlight_matrix.clear()",
     "description": "Гасит все светодиоды матрицы 5×5.",
     "category": "display",
     "controllers": [
@@ -1200,7 +1246,8 @@
     "args": [],
     "output": false,
     "returnType": "Void",
-    "sim": true
+    "sim": true,
+    "notes": "На матрице 5×5 допустимы координаты от 0 до 4. Яркость задаётся в процентах."
   },
   {
     "id": "light_matrix.set_pixel",
@@ -1210,7 +1257,7 @@
     "label": "Задать яркость светодиода",
     "signature": "light_matrix.set_pixel(x, y, intensity)",
     "snippet": "light_matrix.set_pixel(2, 2, 100)",
-    "example": "light_matrix.set_pixel(2, 2, 100)",
+    "example": "from hub import light_matrix\n\nlight_matrix.set_pixel(2, 2, 100)",
     "description": "Устанавливает яркость выбранного светодиода от 0 до 100. Координаты X и Y задаются от 0 до 4.",
     "category": "display",
     "controllers": [
@@ -1245,7 +1292,8 @@
     ],
     "output": false,
     "returnType": "Void",
-    "sim": true
+    "sim": true,
+    "notes": "На матрице 5×5 допустимы координаты от 0 до 4. Яркость задаётся в процентах."
   },
   {
     "id": "light_matrix.get_pixel",
@@ -1255,7 +1303,7 @@
     "label": "Яркость светодиода",
     "signature": "light_matrix.get_pixel(x, y)",
     "snippet": "light_matrix.get_pixel(2, 2)",
-    "example": "light_matrix.get_pixel(2, 2)",
+    "example": "from hub import light_matrix\n\nlight_matrix.get_pixel(2, 2)",
     "description": "Возвращает яркость выбранного светодиода от 0 до 100. Координаты X и Y задаются от 0 до 4.",
     "category": "display",
     "controllers": [
@@ -1282,7 +1330,9 @@
     ],
     "output": true,
     "returnType": "Number",
-    "sim": true
+    "sim": true,
+    "notes": "На матрице 5×5 допустимы координаты от 0 до 4. Яркость задаётся в процентах.",
+    "returns": "Яркость пикселя от 0 до 100."
   },
   {
     "id": "light_matrix.show",
@@ -1292,7 +1342,7 @@
     "label": "Показать изображение из 25 яркостей",
     "signature": "light_matrix.show(pixels)",
     "snippet": "light_matrix.show([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])",
-    "example": "light_matrix.show([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])",
+    "example": "from hub import light_matrix\n\nlight_matrix.show([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])",
     "description": "Показывает изображение на матрице 5×5 по списку из 25 значений яркости от 0 до 100.",
     "category": "display",
     "controllers": [
@@ -1363,7 +1413,8 @@
     ],
     "output": false,
     "returnType": "Void",
-    "sim": true
+    "sim": true,
+    "notes": "На матрице 5×5 допустимы координаты от 0 до 4. Яркость задаётся в процентах."
   },
   {
     "id": "sound.beep",
@@ -1371,9 +1422,9 @@
     "type": "spike_sound_beep",
     "title": "Воспроизвести тон",
     "label": "Воспроизвести тон",
-    "signature": "await sound.beep(frequency, duration, volume=100)",
-    "snippet": "await sound.beep(440, 500, volume=100)",
-    "example": "await sound.beep(440, 500, volume=100)",
+    "signature": "await sound.beep(freq, duration, volume=100)",
+    "snippet": "await sound.beep(440, 500, 100)",
+    "example": "from hub import sound\nimport runloop\n\nasync def main():\n    await sound.beep(440, 500, 100)\n\nrunloop.run(main())",
     "description": "Воспроизводит тон: частота в герцах, длительность в миллисекундах, громкость от 0 до 100 %. await ждёт окончания звука.",
     "category": "sound",
     "controllers": [
@@ -1382,7 +1433,7 @@
     "async": true,
     "args": [
       {
-        "name": "frequency",
+        "name": "freq",
         "key": "FREQUENCY",
         "label": "частота, Гц",
         "type": "Number",
@@ -1403,13 +1454,13 @@
         "label": "громкость, %",
         "type": "Number",
         "default": 100,
-        "value": 100,
-        "keyword": true
+        "value": 100
       }
     ],
     "output": false,
     "returnType": "Void",
-    "sim": true
+    "sim": true,
+    "notes": "Частота задаётся в герцах, длительность — в миллисекундах."
   },
   {
     "id": "runloop.sleep_ms",
@@ -1419,7 +1470,7 @@
     "label": "Подождать",
     "signature": "await runloop.sleep_ms(duration)",
     "snippet": "await runloop.sleep_ms(1000)",
-    "example": "await runloop.sleep_ms(1000)",
+    "example": "import runloop\n\nasync def main():\n    await runloop.sleep_ms(1000)\n\nrunloop.run(main())",
     "description": "Приостанавливает текущую задачу на заданное время в миллисекундах. Другие задачи runloop продолжают работу.",
     "category": "time",
     "controllers": [
@@ -1438,6 +1489,7 @@
     ],
     "output": false,
     "returnType": "Void",
-    "sim": true
+    "sim": true,
+    "notes": "Секунда равна 1000 миллисекундам. Вызывай ожидание с await внутри асинхронной функции."
   }
 ]

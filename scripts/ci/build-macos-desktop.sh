@@ -37,7 +37,8 @@ set -eu
 bin=\$(CDPATH='' cd -- "\$(dirname -- "\$0")" && pwd)
 exec "\$bin/../zig/zig" c++ -target $zig_arch-macos.12.0 "\$@"
 WRAPPER
-chmod 755 "$toolchain/bin/clang++"
+sed 's|/zig" c++ |/zig" cc |' "$toolchain/bin/clang++" > "$toolchain/bin/clang"
+chmod 755 "$toolchain/bin/clang" "$toolchain/bin/clang++"
 
 compiler="$toolchain/bin/clang++"
 for argument in -print-prog-name=cc1plus -print-prog-name=as -print-prog-name=ld \

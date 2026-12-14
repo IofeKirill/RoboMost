@@ -60,6 +60,10 @@ bash scripts/ci/stage-macos-ev3.sh "$dependencies/toolchains"
 
 version="$(sed -nE 's/^project\(EV3Studio VERSION ([0-9.]+).*/\1/p' CMakeLists.txt)"
 test -n "$version"
+case "$TARGET_ARCH" in
+    x86_64) download_arch=x64 ;;
+    arm64) download_arch=arm64 ;;
+esac
 mkdir -p dist
 python3 scripts/package-macos.py \
     --build build-macos \
@@ -69,4 +73,4 @@ python3 scripts/package-macos.py \
     --spike-compilers "$dependencies/spike-compilers" \
     --arduino-sdk "$dependencies/arduino-sdk" \
     --toolchains "$dependencies/toolchains" \
-    --output "dist/RoboMost-$version-alpha-macOS-$TARGET_ARCH.dmg"
+    --output "dist/RoboMost-$version-macOS-$download_arch.dmg"

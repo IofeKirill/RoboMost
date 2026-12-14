@@ -539,7 +539,6 @@
     "output": false,
     "sets": {
       "E6": "IoT",
-      "E7": "IoT",
       "M6": "IoT"
     },
     "sim": false
@@ -562,7 +561,6 @@
     "output": false,
     "sets": {
       "E6": "IoT",
-      "E7": "IoT",
       "M6": "IoT"
     },
     "sim": false
@@ -589,7 +587,6 @@
     "output": false,
     "sets": {
       "E6": "IoT",
-      "E7": "IoT",
       "M6": "IoT"
     },
     "sim": false
@@ -616,7 +613,6 @@
     "output": false,
     "sets": {
       "E6": "IoT",
-      "E7": "IoT",
       "M6": "IoT"
     },
     "sim": false
@@ -643,7 +639,6 @@
     "output": true,
     "sets": {
       "E6": "IoT",
-      "E7": "IoT",
       "M6": "IoT"
     },
     "sim": false
@@ -792,7 +787,7 @@
     "id": "motor.SetMotor",
     "name": "motor.SetMotor",
     "label": "Вращать мотор",
-    "description": "Установка скорости мотора. Параметры: номер мотора, скорость в %. Пример: SetMotor(1, 100)",
+    "description": "Установка скорости мотора. Параметры: номер мотора, скорость в %. Пример: motor.SetMotor(1, 100)",
     "args": [
       {
         "label": "порт",
@@ -834,7 +829,7 @@
     "id": "motor.SetMotorCode",
     "name": "motor.SetMotorCode",
     "label": "Сбросить энкодер мотора",
-    "description": "Обнуление энкодера. Параметр — номер мотора. Пример: SetMotorCode(1)",
+    "description": "Обнуление энкодера. Параметр — номер мотора. Пример: motor.SetMotorCode(1)",
     "args": [
       {
         "label": "порт",
@@ -853,7 +848,7 @@
     "id": "motor.GetMotorCode",
     "name": "motor.GetMotorCode",
     "label": "Энкодер мотора",
-    "description": "Получение показаний с энкодера. Параметр — номер мотора. Пример: GetMotorCode(1)",
+    "description": "Получение показаний с энкодера. Параметр — номер мотора. Пример: motor.GetMotorCode(1)",
     "args": [
       {
         "label": "порт",
@@ -872,7 +867,7 @@
     "id": "motor.SetMotorSecond",
     "name": "motor.SetMotorSecond",
     "label": "Вращать мотор заданное время",
-    "description": "Включение мотора с указанной скоростью на определённое время. Параметры: номер мотора, скорость, время. Пример: SetMotorSecond(1, 50, 2)",
+    "description": "Включение мотора с указанной скоростью на определённое время. Параметры: номер мотора, скорость, время. Пример: motor.SetMotorSecond(1, 50, 2)",
     "args": [
       {
         "label": "порт",
@@ -899,7 +894,7 @@
     "id": "motor.SetMotorAngleDelay",
     "name": "motor.SetMotorAngleDelay",
     "label": "Повернуть мотор и ждать",
-    "description": "Включение мотора с указанной скоростью до определённого угла поворота с ожиданием достижения заданного угла. Параметры: номер мотора, скорость, угол. Пример: SetMotorAngleDelay(1, 50, 180)",
+    "description": "Включение мотора с указанной скоростью до определённого угла поворота с ожиданием достижения заданного угла. Параметры: номер мотора, скорость, угол. Пример: motor.SetMotorAngleDelay(1, 50, 180)",
     "args": [
       {
         "label": "порт",
@@ -926,7 +921,7 @@
     "id": "motor.SetMotorConstSpeed",
     "name": "motor.SetMotorConstSpeed",
     "label": "Задать постоянную скорость мотора",
-    "description": "Установка неизменной скорости мотора. Параметры: номер мотора, скорость в %. Пример: SetMotorConstSpeed(1, 100)",
+    "description": "Установка неизменной скорости мотора. Параметры: номер мотора, скорость в %. Пример: motor.SetMotorConstSpeed(1, 100)",
     "args": [
       {
         "label": "порт",
@@ -949,7 +944,7 @@
     "id": "motor.SetMotorAngle",
     "name": "motor.SetMotorAngle",
     "label": "Повернуть мотор на угол",
-    "description": "Включение мотора с указанной скоростью до определённого угла поворота. Параметры: номер мотора, скорость, угол. Пример: SetMotorAngle(1, 50, 180)",
+    "description": "Включение мотора с указанной скоростью до определённого угла поворота. Параметры: номер мотора, скорость, угол. Пример: motor.SetMotorAngle(1, 50, 180)",
     "args": [
       {
         "label": "порт",
@@ -976,7 +971,7 @@
     "id": "motor.SetMotorDirection",
     "name": "motor.SetMotorDirection",
     "label": "Выбрать направление мотора",
-    "description": "Установка вращения мотора в конкретную сторону. Параметры: номер мотора, сторона. Пример: SetMotorDirection(1,0)",
+    "description": "Установка вращения мотора в конкретную сторону. Параметры: номер мотора, сторона. Пример: motor.SetMotorDirection(1,0)",
     "args": [
       {
         "label": "порт",
@@ -999,7 +994,7 @@
     "id": "move.SetMoveRunSecond",
     "name": "move.SetMoveRunSecond",
     "label": "Двигаться заданное время",
-    "description": "Запуск двух моторов в указанную сторону с выбранной скоростью на определённое время. Пример: SetMoveRunSecond(\"forward\", 50, 1)",
+    "description": "Запуск двух моторов в указанную сторону с выбранной скоростью на определённое время. Пример: move.SetMoveRunSecond(\"forward\", 50, 1)",
     "args": [
       {
         "label": "направление",
@@ -1026,7 +1021,7 @@
     "id": "move.SetMoveRunAngle",
     "name": "move.SetMoveRunAngle",
     "label": "Двигаться на заданный угол моторов",
-    "description": "Запуск двух моторов в указанную сторону с выбранной скоростью на определённый градус поворота. Пример: SetMoveRunAngle(\"forward\", 50, 180)",
+    "description": "Запуск двух моторов в указанную сторону с выбранной скоростью на определённый градус поворота. Пример: move.SetMoveRunAngle(\"forward\", 50, 180)",
     "args": [
       {
         "label": "направление",
@@ -1053,7 +1048,7 @@
     "id": "move.SetMoveRun",
     "name": "move.SetMoveRun",
     "label": "Двигаться в выбранном направлении",
-    "description": "Запуск двух моторов в указанную сторону с выбранной скоростью. Пример: SetMoveRun(\"forward\", 50)",
+    "description": "Запуск двух моторов в указанную сторону с выбранной скоростью. Пример: move.SetMoveRun(\"forward\", 50)",
     "args": [
       {
         "label": "направление",
@@ -1076,7 +1071,7 @@
     "id": "move.SetMoveStop",
     "name": "move.SetMoveStop",
     "label": "Остановить движение",
-    "description": "Остановка моторов. Пример: SetMoveStop( )",
+    "description": "Остановка моторов. Пример: move.SetMoveStop( )",
     "args": [],
     "output": false,
     "sets": {
@@ -1090,7 +1085,7 @@
     "id": "move.SetMoveSpeedSecond",
     "name": "move.SetMoveSpeedSecond",
     "label": "Вращать два мотора заданное время",
-    "description": "Запуск двух моторов с разной скоростью на определённое время. Пример: SetMoveSpeedSecond(30, 50, 1)",
+    "description": "Запуск двух моторов с разной скоростью на определённое время. Пример: move.SetMoveSpeedSecond(30, 50, 1)",
     "args": [
       {
         "label": "слева",
@@ -1117,7 +1112,7 @@
     "id": "move.SetMoveSpeed",
     "name": "move.SetMoveSpeed",
     "label": "Задать скорости двух моторов",
-    "description": "Запуск двух моторов с разной скоростью. Пример: SetMoveSpeed(30, 50)",
+    "description": "Запуск двух моторов с разной скоростью. Пример: move.SetMoveSpeed(30, 50)",
     "args": [
       {
         "label": "слева",
@@ -1140,7 +1135,7 @@
     "id": "move.SetMovePower",
     "name": "move.SetMovePower",
     "label": "Задать мощность двух моторов",
-    "description": "Запуск двух моторов с разной мощностью. Пример: SetMovePower(10, 80)",
+    "description": "Запуск двух моторов с разной мощностью. Пример: move.SetMovePower(10, 80)",
     "args": [
       {
         "label": "мощность слева, %",
@@ -1163,7 +1158,7 @@
     "id": "move.SetMotorPower",
     "name": "move.SetMotorPower",
     "label": "Задать мощность четырёх моторов",
-    "description": "Запуск четырёх моторов с разной мощностью. Пример: SetMotorPower(10, 80, 20, 70)",
+    "description": "Запуск четырёх моторов с разной мощностью. Пример: move.SetMotorPower(10, 80, 20, 70)",
     "args": [
       {
         "label": "мощность мотора 1, %",
@@ -1185,7 +1180,6 @@
     "output": false,
     "sets": {
       "E6": "Колёсная база",
-      "E7": "Колёсная база",
       "M6": "Колёсная база"
     },
     "sim": false
@@ -1194,7 +1188,7 @@
     "id": "move.SetMoveInitialize",
     "name": "move.SetMoveInitialize",
     "label": "Настроить моторы шасси",
-    "description": "Инициализация моторов для использования остальных команд этого раздела. Ставится в начале программы. Параметры: № левого мотора, № правого мотора, реверс. Пример: SetMoveInitialize(1, 2, \"no_reversal\")",
+    "description": "Инициализация моторов для использования остальных команд этого раздела. Ставится в начале программы. Параметры: № левого мотора, № правого мотора, реверс. Пример: move.SetMoveInitialize(1, 2, \"no_reversal\")",
     "args": [
       {
         "label": "левый мотор",
@@ -1593,7 +1587,7 @@
     "id": "rcu.GetLeftButton",
     "name": "rcu.GetLeftButton",
     "label": "Левая кнопка нажата?",
-    "description": "Чтение состояния левой кнопки. Пример: GetLeftButton()",
+    "description": "Чтение состояния левой кнопки. Пример: rcu.GetLeftButton()",
     "args": [],
     "output": true,
     "sets": {
@@ -1607,7 +1601,7 @@
     "id": "rcu.GetRightButton",
     "name": "rcu.GetRightButton",
     "label": "Правая кнопка нажата?",
-    "description": "Чтение состояния правой кнопки. Пример: GetRightButton()",
+    "description": "Чтение состояния правой кнопки. Пример: rcu.GetRightButton()",
     "args": [],
     "output": true,
     "sets": {
@@ -1621,7 +1615,7 @@
     "id": "rcu.WaitLeftButtonPressed",
     "name": "rcu.WaitLeftButtonPressed",
     "label": "Дождаться нажатия левой кнопки",
-    "description": "Ожидание нажатия левой кнопки. Пример: WaitLeftButtonPressed()",
+    "description": "Ожидание нажатия левой кнопки. Пример: rcu.WaitLeftButtonPressed()",
     "args": [],
     "output": false,
     "sets": {
@@ -1629,13 +1623,14 @@
       "E7": "Контроллер",
       "M6": "Контроллер"
     },
-    "sim": false
+    "sim": false,
+    "e7ButtonWait": "not rcu.GetLeftButton()"
   },
   {
     "id": "rcu.WaitRightButtonPressed",
     "name": "rcu.WaitRightButtonPressed",
     "label": "Дождаться нажатия правой кнопки",
-    "description": "Ожидание нажатия правой кнопки. Пример: WaitRightButtonPressed()",
+    "description": "Ожидание нажатия правой кнопки. Пример: rcu.WaitRightButtonPressed()",
     "args": [],
     "output": false,
     "sets": {
@@ -1643,13 +1638,14 @@
       "E7": "Контроллер",
       "M6": "Контроллер"
     },
-    "sim": false
+    "sim": false,
+    "e7ButtonWait": "not rcu.GetRightButton()"
   },
   {
     "id": "rcu.WaitRightButtonReleased",
     "name": "rcu.WaitRightButtonReleased",
     "label": "Дождаться отпускания правой кнопки",
-    "description": "Ожидание отпускания правой кнопки. Пример: WaitRightButtonReleased()",
+    "description": "Ожидание отпускания правой кнопки. Пример: rcu.WaitRightButtonReleased()",
     "args": [],
     "output": false,
     "sets": {
@@ -1657,13 +1653,14 @@
       "E7": "Контроллер",
       "M6": "Контроллер"
     },
-    "sim": false
+    "sim": false,
+    "e7ButtonWait": "rcu.GetRightButton()"
   },
   {
     "id": "rcu.WaitLeftButtonReleased",
     "name": "rcu.WaitLeftButtonReleased",
     "label": "Дождаться отпускания левой кнопки",
-    "description": "Ожидание отпускания левой кнопки. Пример: WaitLeftButtonReleased()",
+    "description": "Ожидание отпускания левой кнопки. Пример: rcu.WaitLeftButtonReleased()",
     "args": [],
     "output": false,
     "sets": {
@@ -1671,7 +1668,8 @@
       "E7": "Контроллер",
       "M6": "Контроллер"
     },
-    "sim": false
+    "sim": false,
+    "e7ButtonWait": "rcu.GetLeftButton()"
   },
   {
     "id": "rcu.SetRcuStop",
@@ -1783,7 +1781,7 @@
     "id": "rcu.SetSysTime",
     "name": "rcu.SetSysTime",
     "label": "Сбросить таймер",
-    "description": "Обнуление встроенного таймера программы. Пример: SetSysTime()",
+    "description": "Обнуление встроенного таймера программы. Пример: rcu.SetSysTime()",
     "args": [],
     "output": false,
     "sets": {
@@ -1797,7 +1795,7 @@
     "id": "rcu.GetSysTime",
     "name": "rcu.GetSysTime",
     "label": "Таймер, мс",
-    "description": "Чтение времени от начала программы. Пример: GetSysTime()",
+    "description": "Чтение времени от начала программы. Пример: rcu.GetSysTime()",
     "args": [],
     "output": true,
     "sets": {
@@ -1811,7 +1809,7 @@
     "id": "rcu.GetInMic",
     "name": "rcu.GetInMic",
     "label": "Уровень звука микрофона",
-    "description": "Чтение уровня громкости микрофона. Пример: GetInMic()",
+    "description": "Чтение уровня громкости микрофона. Пример: rcu.GetInMic()",
     "args": [],
     "output": true,
     "sets": {
@@ -1825,7 +1823,7 @@
     "id": "rcu.SetData",
     "name": "rcu.SetData",
     "label": "Записать данные по адресу",
-    "description": "Запись данных по адресу. Параметры: адрес, данные. Пример: SetData(50, 50)",
+    "description": "Записывает число в выбранную ячейку памяти контроллера. Данные сохраняются при смене программы.",
     "args": [
       {
         "label": "адрес",
@@ -1848,7 +1846,7 @@
     "id": "rcu.GetData",
     "name": "rcu.GetData",
     "label": "Прочитать данные по адресу",
-    "description": "Чтение данных по адресу. Параметр: адрес. Пример: GetData(50)",
+    "description": "Читает число из памяти контроллера по номеру ячейки.",
     "args": [
       {
         "label": "адрес",
@@ -1867,7 +1865,7 @@
     "id": "rcu.SetUartData",
     "name": "rcu.SetUartData",
     "label": "Отправить данные по UART",
-    "description": "Отправка Serial-данных. Параметры: данные, скорость в бод. Пример: SetUartData(255, 9600)",
+    "description": "Отправка Serial-данных. Параметры: данные, скорость в бод. Пример: rcu.SetUartData(255, 9600)",
     "args": [
       {
         "label": "данные",
@@ -1881,7 +1879,6 @@
     "output": false,
     "sets": {
       "E6": "Контроллер",
-      "E7": "Контроллер",
       "M6": "Контроллер"
     },
     "sim": false
@@ -1890,7 +1887,7 @@
     "id": "rcu.GetUartData",
     "name": "rcu.GetUartData",
     "label": "Получить данные по UART",
-    "description": "Получение Serial-данных. Параметр: скорость в бод. Пример: GetUartData(9600)",
+    "description": "Получение Serial-данных. Параметр: скорость в бод. Пример: rcu.GetUartData(9600)",
     "args": [
       {
         "label": "скорость, бод",
@@ -1900,7 +1897,6 @@
     "output": true,
     "sets": {
       "E6": "Контроллер",
-      "E7": "Контроллер",
       "M6": "Контроллер"
     },
     "sim": false
@@ -1909,7 +1905,7 @@
     "id": "rcu.GetInVotage",
     "name": "rcu.GetInVotage",
     "label": "Напряжение батареи",
-    "description": "Чтение уровня напряжения батареи. Пример: GetInVoltage()",
+    "description": "Измеряет напряжение батареи в десятых долях вольта. У команды нет параметров.",
     "args": [],
     "output": true,
     "sets": {
@@ -1923,7 +1919,7 @@
     "id": "rcu.SetInSound",
     "name": "rcu.SetInSound",
     "label": "Воспроизвести тон",
-    "description": "Установка частоты звука в Гц. Параметры: частота в Гц, длительность в секундах. Пример: SetInSound(512, 0.5)",
+    "description": "Установка частоты звука в Гц. Параметры: частота в Гц, длительность в секундах. Пример: rcu.SetInSound(512, 0.5)",
     "args": [
       {
         "label": "частота, Гц",
@@ -1937,7 +1933,6 @@
     "output": false,
     "sets": {
       "E6": "Звуки",
-      "E7": "Звуки",
       "M6": "Звуки"
     },
     "sim": true
@@ -1946,7 +1941,7 @@
     "id": "rcu.SetInBeep",
     "name": "rcu.SetInBeep",
     "label": "Включить или выключить зуммер",
-    "description": "Включение/выключение зуммера. Параметр: 0 - выключить, 1 - включить. Пример: SetInBeep(1)",
+    "description": "Включение/выключение зуммера. Параметр: 0 - выключить, 1 - включить. Пример: rcu.SetInBeep(1)",
     "args": [
       {
         "label": "состояние",
@@ -1984,7 +1979,7 @@
     "id": "rcu.SetMp3Play",
     "name": "rcu.SetMp3Play",
     "label": "Воспроизвести выбранный звук",
-    "description": "Включение конкретного звука. Параметры: папка, файл. В папке 1 есть 14 встроенных звуков. Можно создавать свои папки и загружать свои звуки. Пример: SetMp3Play(2, 3)",
+    "description": "Включение конкретного звука. Параметры: папка, файл. В папке 1 есть 14 встроенных звуков. Можно создавать свои папки и загружать свои звуки. Пример: rcu.SetMp3Play(2, 3)",
     "args": [
       {
         "label": "папка",
@@ -1998,7 +1993,6 @@
     "output": false,
     "sets": {
       "E6": "Звуки",
-      "E7": "Звуки",
       "M6": "Звуки"
     },
     "sim": true
@@ -2025,7 +2019,6 @@
     "output": false,
     "sets": {
       "E6": "Звуки",
-      "E7": "Звуки",
       "M6": "Звуки"
     },
     "sim": true
@@ -2034,7 +2027,7 @@
     "id": "rcu.SetMp3Suspend",
     "name": "rcu.SetMp3Suspend",
     "label": "Остановить музыку",
-    "description": "Остановить музыку. Пример: SetMp3Suspend()",
+    "description": "Остановить музыку. Пример: rcu.SetMp3Suspend()",
     "args": [],
     "output": false,
     "sets": {
@@ -2048,7 +2041,7 @@
     "id": "rcu.SetMp3Sound",
     "name": "rcu.SetMp3Sound",
     "label": "Задать громкость",
-    "description": "Установка громкости. Параметр: громкость (0-28). Пример: SetMp3Sound(28)",
+    "description": "Установка громкости. Параметр: громкость (0-28). Пример: rcu.SetMp3Sound(28)",
     "args": [
       {
         "label": "громкость",
@@ -2067,7 +2060,7 @@
     "id": "sensor.Set3CLed",
     "name": "sensor.Set3CLed",
     "label": "Задать цвет лампы",
-    "description": "Управление лампой. Параметры: порт, цвет (0-7). Цвета: Выкл, Красный, Зеленый, Синий, Жёлтый, Фиолетовый, Голубой, Белый. Пример: Set3CLED(4, 6)",
+    "description": "Управление лампой. Параметры: порт, цвет (0-7). Цвета: Выкл, Красный, Зеленый, Синий, Жёлтый, Фиолетовый, Голубой, Белый. Пример: sensor.Set3CLed(4, 6)",
     "args": [
       {
         "label": "порт",
@@ -2090,7 +2083,7 @@
     "id": "sensor.GetLightSensorData",
     "name": "sensor.GetLightSensorData",
     "label": "Проверить порог датчика света",
-    "description": "Получение показаний датчика света ниже порогового значения. Параметр: порт. Пример: GetLightSensorData(4)",
+    "description": "Получение показаний датчика света ниже порогового значения. Параметр: порт. Пример: sensor.GetLightSensorData(4)",
     "args": [
       {
         "label": "порт",
@@ -2109,7 +2102,7 @@
     "id": "sensor.GetLightSensor",
     "name": "sensor.GetLightSensor",
     "label": "Освещённость",
-    "description": "Получение показаний с датчика света. Параметр: порт. Пример: GetLightSensor(4)",
+    "description": "Получение показаний с датчика света. Параметр: порт. Пример: sensor.GetLightSensor(4)",
     "args": [
       {
         "label": "порт",
@@ -2128,7 +2121,7 @@
     "id": "sensor.GetColorSensor",
     "name": "sensor.GetColorSensor",
     "label": "Показание датчика цвета",
-    "description": "Получение показаний с датчика цвета. Параметры: порт, режим. Режимы: 1-G, 2-R, 3-B, 4-Color, 9-Light, 15-Hue, 16-Saturation, 17-Luminance. Пример: GetColorSensor(5, 1)",
+    "description": "Получение показаний с датчика цвета. Параметры: порт, режим. Режимы: 1-G, 2-R, 3-B, 4-Color, 9-Light, 15-Hue, 16-Saturation, 17-Luminance. Пример: sensor.GetColorSensor(5, 1)",
     "args": [
       {
         "label": "порт",
@@ -2151,7 +2144,7 @@
     "id": "sensor.GetTouch",
     "name": "sensor.GetTouch",
     "label": "Датчик касания",
-    "description": "Проверка нажатия кнопки. Параметр: порт. Пример: GetTouch(2)",
+    "description": "Проверка нажатия кнопки. Параметр: порт. Пример: sensor.GetTouch(2)",
     "args": [
       {
         "label": "порт",
@@ -2170,7 +2163,7 @@
     "id": "sensor.GetUltrasound",
     "name": "sensor.GetUltrasound",
     "label": "Расстояние, см",
-    "description": "Получение показаний с ультразвукового датчика расстояния (в см). Параметр: порт. Пример: GetUltrasound(5)",
+    "description": "Получение показаний с ультразвукового датчика расстояния (в см). Параметр: порт. Пример: sensor.GetUltrasound(5)",
     "args": [
       {
         "label": "порт",
@@ -2189,7 +2182,7 @@
     "id": "sensor.SetUltrasoundled",
     "name": "sensor.SetUltrasoundled",
     "label": "Задать подсветку ультразвукового датчика",
-    "description": "Установка цвета ультразвукового датчика расстояния. Параметр: порт, цвет. Пример: SetUltrasoundled(1, 1)",
+    "description": "Установка цвета ультразвукового датчика расстояния. Параметр: порт, цвет. Пример: sensor.SetUltrasoundled(1, 1)",
     "args": [
       {
         "label": "порт",
@@ -2212,7 +2205,7 @@
     "id": "sensor.GetShortIRDist",
     "name": "sensor.GetShortIRDist",
     "label": "Расстояние ИК-датчика",
-    "description": "Получение показаний с ИК-датчика расстояния. Параметр: порт. Пример: GetShortIRDist(8)",
+    "description": "Получение показаний с ИК-датчика расстояния. Параметр: порт. Пример: sensor.GetShortIRDist(8)",
     "args": [
       {
         "label": "порт",
@@ -2231,7 +2224,7 @@
     "id": "sensor.GetLaserDist",
     "name": "sensor.GetLaserDist",
     "label": "Расстояние лазерного датчика, мм",
-    "description": "Получение показаний с лазерного датчика расстояния (в мм). Параметры: порт, режим (обычный/большая дальность). Пример: GetLaserDist(7)",
+    "description": "Расстояние в миллиметрах. E6: режим 0 до 1200 мм, режим 1 до 2000 мм, 8888 вне дальности. Режим 2 сохранён в симуляторе E6 для старых проектов. В симуляторе M6: режим 1 до 2000 мм, режим 2 до 4000 мм.",
     "args": [
       {
         "label": "порт",
@@ -2239,13 +2232,12 @@
       },
       {
         "label": "режим",
-        "value": 1
+        "value": 0
       }
     ],
     "output": true,
     "sets": {
       "E6": "Датчики",
-      "E7": "Датчики",
       "M6": "Датчики"
     },
     "sim": true
@@ -2254,7 +2246,7 @@
     "id": "sensor.SetAHRS",
     "name": "sensor.SetAHRS",
     "label": "Калибровать гироскоп",
-    "description": "Калибровка гироскопа. Параметры: порт, режим (1/2). Пример: SetAHRS(2, 1)",
+    "description": "Калибровка гироскопа. Параметры: порт, режим (1/2). Пример: sensor.SetAHRS(2, 1)",
     "args": [
       {
         "label": "порт",
@@ -2277,7 +2269,7 @@
     "id": "sensor.GetAHRS",
     "name": "sensor.GetAHRS",
     "label": "Показание гироскопа",
-    "description": "Получение показаний с гироскопа. Параметры: порт, режим, пустой. Режимы: 1-крен, 2-наклон, 3-рыскание, 4-aX, 5-aY, 6-aZ, 7-gX, 8-gY, 9-gZ. Пример: GetAHRS(2, 3, 0)",
+    "description": "Получение показаний с гироскопа. Параметры: порт, режим, пустой. Режимы: 1-крен, 2-наклон, 3-рыскание, 4-aX, 5-aY, 6-aZ, 7-gX, 8-gY, 9-gZ. Пример: sensor.GetAHRS(2, 3, 0)",
     "args": [
       {
         "label": "порт",
@@ -2541,7 +2533,7 @@
     "id": "trace.GetTraceV2I2C",
     "name": "trace.GetTraceV2I2C",
     "label": "Показание датчика линейки",
-    "description": "Получение показаний с линейки датчиков света. Параметры: порт, целевой датчик  (1-7). Пример: GetTraceV2I2C(7, 1)",
+    "description": "Получение показаний с линейки датчиков света. Параметры: порт, целевой датчик  (1-7). Пример: trace.GetTraceV2I2C(7, 1)",
     "args": [
       {
         "label": "порт",
@@ -2564,7 +2556,7 @@
     "id": "trace.GetTraceV2I2CState",
     "name": "trace.GetTraceV2I2CState",
     "label": "Состояние датчика линейки",
-    "description": "Проверка состояний с линейки датчиков. Параметры: порт, целевой датчик (1-7). Пример: GetTraceV2I2CState(7, 2)",
+    "description": "Проверка состояний с линейки датчиков. Параметры: порт, целевой датчик (1-7). Пример: trace.GetTraceV2I2CState(7, 2)",
     "args": [
       {
         "label": "порт",
@@ -2587,7 +2579,7 @@
     "id": "trace.GetTraceV2I2CChxState",
     "name": "trace.GetTraceV2I2CChxState",
     "label": "Проверить чёрную линию",
-    "description": "Проверка обнаружения чёрной линии различными датчиками. Параметры: порт, состояния. Пример: GetTraceV2I2CChxState(7, 1)",
+    "description": "Проверка обнаружения чёрной линии различными датчиками. Параметры: порт, состояния. Пример: trace.GetTraceV2I2CChxState(7, 1)",
     "args": [
       {
         "label": "порт",
@@ -2610,7 +2602,7 @@
     "id": "trace.SetTraceV2I2AllColor",
     "name": "trace.SetTraceV2I2AllColor",
     "label": "Задать подсветку всей линейки",
-    "description": "Включение подсветки на всей линейке датчиков. Параметры: порт, цвет. Пример: SetTraceV2I2AllColor(7, 3)",
+    "description": "Включение подсветки на всей линейке датчиков. Параметры: порт, цвет. Пример: trace.SetTraceV2I2AllColor(7, 3)",
     "args": [
       {
         "label": "порт",
@@ -2633,7 +2625,7 @@
     "id": "trace.SetTraceV2I2Color",
     "name": "trace.SetTraceV2I2Color",
     "label": "Задать подсветку датчиков линейки",
-    "description": "Включение подсветки на каждом из датчиков линейки. Параметры: порт, цвета для каждого датчика. Пример: SetTraceV2I2Color(7, 1, 2, 4, 4, 3, 2, 1)",
+    "description": "Включение подсветки на каждом из датчиков линейки. Параметры: порт, цвета для каждого датчика. Пример: trace.SetTraceV2I2Color(7, 1, 2, 4, 4, 3, 2, 1)",
     "args": [
       {
         "label": "порт",
@@ -2680,7 +2672,7 @@
     "id": "trace.SetTraceV2I2Threshold",
     "name": "trace.SetTraceV2I2Threshold",
     "label": "Настроить порог линейки",
-    "description": "Автоматическая установка порога на заданное время. Параметры: порт, время (сек). Пример: SetTraceV2I2Threshold(7, 5)",
+    "description": "Автоматическая установка порога на заданное время. Параметры: порт, время (сек). Пример: trace.SetTraceV2I2Threshold(7, 5)",
     "args": [
       {
         "label": "порт",
@@ -2703,7 +2695,7 @@
     "id": "trace.LineSetInitialize",
     "name": "trace.LineSetInitialize",
     "label": "Настроить линейку датчиков",
-    "description": "Инициализация линейки датчиков света. Устанавливается в начале программы. Параметры: порт, цвет линии, тип колёс. Пример: LineSetInitialize(1,\"black\",\"wheeledchassis\")",
+    "description": "Инициализация линейки датчиков света. Устанавливается в начале программы. Параметры: порт, цвет линии, тип колёс. Пример: trace.LineSetInitialize(1,\"black\",\"wheeledchassis\")",
     "args": [
       {
         "label": "порт",
@@ -2730,7 +2722,7 @@
     "id": "trace.LineIntersectionStop",
     "name": "trace.LineIntersectionStop",
     "label": "Двигаться по линии до перекрёстка",
-    "description": "Движение по линии на заданной скорости до перекрёстка определённого типа. Пример: LineIntersectionStop(70, 17)",
+    "description": "Движение по линии на заданной скорости до перекрёстка определённого типа. Пример: trace.LineIntersectionStop(70, 17)",
     "args": [
       {
         "label": "скорость",
@@ -2753,7 +2745,7 @@
     "id": "trace.LineMillisecond",
     "name": "trace.LineMillisecond",
     "label": "Двигаться по линии заданное время",
-    "description": "Движение по линии на заданной скорости определённое время. Пример: LineMillisecond(70, 1500)",
+    "description": "Движение по линии на заданной скорости определённое время. Пример: trace.LineMillisecond(70, 1500)",
     "args": [
       {
         "label": "скорость",
@@ -2776,7 +2768,7 @@
     "id": "trace.LineForBmp",
     "name": "trace.LineForBmp",
     "label": "Двигаться по линии до угла энкодера",
-    "description": "Движение по линии на заданной скорости до угла поворота энкодера. Пример: LineForBmp(70, 360)",
+    "description": "Движение по линии на заданной скорости до угла поворота энкодера. Пример: trace.LineForBmp(70, 360)",
     "args": [
       {
         "label": "скорость",
@@ -2799,7 +2791,7 @@
     "id": "trace.LineTurnEncounterline",
     "name": "trace.LineTurnEncounterline",
     "label": "Повернуть до обнаружения линии",
-    "description": "Поворот по линейке датчиков, пока конкретный датчик не увидит линию. Параметры: скорость слева, скорость справа, № датчика. Пример: LineTurnEncounterline(70, 20, 7)",
+    "description": "Поворот по линейке датчиков, пока конкретный датчик не увидит линию. Параметры: скорость слева, скорость справа, № датчика. Пример: trace.LineTurnEncounterline(70, 20, 7)",
     "args": [
       {
         "label": "слева",
@@ -2826,7 +2818,7 @@
     "id": "trace.LineBasis",
     "name": "trace.LineBasis",
     "label": "Двигаться по линии",
-    "description": "Движение по линии на заданной скорости. Параметры: скорость. Пример: LineBasis(70)",
+    "description": "Движение по линии на заданной скорости. Параметры: скорость. Пример: trace.LineBasis(70)",
     "args": [
       {
         "label": "скорость",
@@ -2953,7 +2945,7 @@
     "id": "rcu.GetTouchScreen",
     "name": "rcu.GetTouchScreen",
     "label": "Экран нажат?",
-    "description": "Проверка касания экрана. Пример: GetTouchScreen()",
+    "description": "Проверка касания экрана. Пример: rcu.GetTouchScreen()",
     "args": [],
     "output": true,
     "sets": {
@@ -2967,7 +2959,7 @@
     "id": "rcu.GetTouchScreenX",
     "name": "rcu.GetTouchScreenX",
     "label": "Координата X касания экрана",
-    "description": "Получение X-координаты касания экрана. Пример: GetTouchScreenX()",
+    "description": "Получение X-координаты касания экрана. Пример: rcu.GetTouchScreenX()",
     "args": [],
     "output": true,
     "sets": {
@@ -2981,7 +2973,7 @@
     "id": "rcu.GetTouchScreenY",
     "name": "rcu.GetTouchScreenY",
     "label": "Координата Y касания экрана",
-    "description": "Получение Y-координаты касания экрана. Пример: GetTouchScreenY()",
+    "description": "Получение Y-координаты касания экрана. Пример: rcu.GetTouchScreenY()",
     "args": [],
     "output": true,
     "sets": {
@@ -2995,7 +2987,7 @@
     "id": "rcu.SetLCDClear",
     "name": "rcu.SetLCDClear",
     "label": "Очистить экран выбранным цветом",
-    "description": "Очистка экрана выбранным цветом. Параметр: цвет в шестнадцатеричной системе. Пример: SetLCDClear(0x0000)",
+    "description": "Очистка экрана выбранным цветом. Параметр: цвет в шестнадцатеричной системе. Пример: rcu.SetLCDClear(0x0000)",
     "args": [
       {
         "label": "цвет",
@@ -3008,13 +3000,13 @@
       "E7": "Экран",
       "M6": "Экран"
     },
-    "sim": false
+    "sim": true
   },
   {
     "id": "rcu.SetFontSize",
     "name": "rcu.SetFontSize",
     "label": "Выбрать размер шрифта",
-    "description": "Установка размера шрифта. Параметр: размер (0-4). Пример: SetFontSize(2)",
+    "description": "Установка размера шрифта. Параметр: размер (0-4). Пример: rcu.SetFontSize(2)",
     "args": [
       {
         "label": "размер",
@@ -3027,13 +3019,13 @@
       "E7": "Экран",
       "M6": "Экран"
     },
-    "sim": false
+    "sim": true
   },
   {
     "id": "rcu.SetDisplayVar",
     "name": "rcu.SetDisplayVar",
     "label": "Показать число в строке",
-    "description": "Вывод числа в строке. Параметры: строка, число, цвет текста, цвет фона. Пример: SetDisplayVar(1, 10, 0xFFE0, 0x0000)",
+    "description": "Вывод числа в строке. Параметры: строка, число, цвет текста, цвет фона. Пример: rcu.SetDisplayVar(1, 10, 0xFFE0, 0x0000)",
     "args": [
       {
         "label": "строка",
@@ -3095,7 +3087,7 @@
     "id": "rcu.SetDisplayPicture",
     "name": "rcu.SetDisplayPicture",
     "label": "Показать изображение",
-    "description": "Вывод картинки на экран в заданных координатах. Параметры: x, y, картинка, масштаб. Пример: SetDisplayPicture(10, 10, \"a.jpg\", 0)",
+    "description": "Показывает изображение из памяти контроллера. Поддерживаются обычные JPEG и 16-битные BMP. Сначала скопируй файл на контроллер.",
     "args": [
       {
         "label": "X",
@@ -3126,7 +3118,7 @@
     "id": "rcu.SetDisplayVarXY",
     "name": "rcu.SetDisplayVarXY",
     "label": "Показать число по координатам",
-    "description": "Вывод числа на экран в заданных координатах. Параметры: x, y, число, цвет текста, цвет фона. Пример: SetDisplayVarXY(1, 1, 10, 0xFFE0, 0x0000)",
+    "description": "Вывод числа на экран в заданных координатах. Параметры: x, y, число, цвет текста, цвет фона. Пример: rcu.SetDisplayVarXY(1, 1, 10, 0xFFE0, 0x0000)",
     "args": [
       {
         "label": "X",
@@ -3155,13 +3147,13 @@
       "E7": "Экран",
       "M6": "Экран"
     },
-    "sim": false
+    "sim": true
   },
   {
     "id": "rcu.SetDisplayStringXY",
     "name": "rcu.SetDisplayStringXY",
     "label": "Показать текст по координатам",
-    "description": "Вывод текста на экран в заданных координатах. Параметры: x, y, \"текст\", цвет текста, цвет фона. Пример: SetDisplayStringXY(1, 1, \"Hello\", 0xFFE0, 0x0000, 1)",
+    "description": "Показывает строку на экране в заданных координатах. Если включена прозрачность, экран под буквами сохраняет прежний фон.",
     "args": [
       {
         "label": "X",
@@ -3184,7 +3176,7 @@
         "value": 0
       },
       {
-        "label": "масштаб",
+        "label": "прозрачность фона",
         "value": 0
       }
     ],
@@ -3194,13 +3186,13 @@
       "E7": "Экран",
       "M6": "Экран"
     },
-    "sim": false
+    "sim": true
   },
   {
     "id": "rcu.SetDisplayVarU32",
     "name": "rcu.SetDisplayVarU32",
     "label": "Показать длинное целое число",
-    "description": "Вывод 10-значного числа на экран в строке. Параметры: строка, число, цвет текста, цвет фона. Пример: SetDisplayVarU32(1, 1234567890, 0xFFE0, 0x0000)",
+    "description": "Вывод 10-значного числа на экран в строке. Параметры: строка, число, цвет текста, цвет фона. Пример: rcu.SetDisplayVarU32(1, 1234567890, 0xFFE0, 0x0000)",
     "args": [
       {
         "label": "строка",
@@ -3231,7 +3223,7 @@
     "id": "rcu.SetLCDDot",
     "name": "rcu.SetLCDDot",
     "label": "Нарисовать точку по координатам",
-    "description": "Нарисовать точку по координатам. Параметры: x, y, цвет. Пример: SetLCDDot(10, 10, 0xFFE0)",
+    "description": "Нарисовать точку по координатам x, y в пикселях. Цвет задаётся в формате RGB565. Пример: rcu.SetLCDDot(10, 10, 0xFFE0)",
     "args": [
       {
         "label": "X",
@@ -3252,13 +3244,13 @@
       "E7": "Экран",
       "M6": "Экран"
     },
-    "sim": false
+    "sim": true
   },
   {
     "id": "rcu.SetLCDSolidCircle",
     "name": "rcu.SetLCDSolidCircle",
     "label": "Нарисовать круг по координатам",
-    "description": "Нарисовать круг по координатам. Параметры: x, y, радиус, цвет. Пример: SetLCDSolidCircle(10, 10, 5, 0xFFE0)",
+    "description": "Нарисовать круг по координатам. Параметры: x, y, радиус, цвет. Пример: rcu.SetLCDSolidCircle(10, 10, 5, 0xFFE0)",
     "args": [
       {
         "label": "X",
@@ -3289,7 +3281,7 @@
     "id": "rcu.SetLCDLine",
     "name": "rcu.SetLCDLine",
     "label": "Нарисовать линию по координатам",
-    "description": "Нарисовать линию по координатам. Параметры: x, y, угол, длина, цвет. Пример: SetLCDLine(10, 10, 45, 10, 0xFFE0)",
+    "description": "Нарисовать линию от точки x, y. Угол задаётся в градусах, длина в пикселях, цвет в формате RGB565. Пример: rcu.SetLCDLine(10, 10, 45, 10, 0xFFE0)",
     "args": [
       {
         "label": "X1",
@@ -3318,13 +3310,13 @@
       "E7": "Экран",
       "M6": "Экран"
     },
-    "sim": false
+    "sim": true
   },
   {
     "id": "rcu.SetLCDFilledRectangle2",
     "name": "rcu.SetLCDFilledRectangle2",
     "label": "Нарисовать сплошной прямоугольник по координатам",
-    "description": "Нарисовать сплошной прямоугольник по координатам. Параметры: x, y, ширина, высота, цвет. Пример: SetLCDFilledRectangle2(10, 10, 50, 50, 0xFFE0)",
+    "description": "Нарисовать сплошной прямоугольник по координатам. Параметры: x, y, ширина, высота, цвет. Пример: rcu.SetLCDFilledRectangle2(10, 10, 50, 50, 0xFFE0)",
     "args": [
       {
         "label": "X",
@@ -3359,7 +3351,7 @@
     "id": "rcu.SetLCDRectangle2",
     "name": "rcu.SetLCDRectangle2",
     "label": "Нарисовать прямоугольник по координатам",
-    "description": "Нарисовать прямоугольник по координатам. Параметры: x, y, ширина, высота, толщина линии, цвет. Пример: SetLCDRectangle2(10, 10, 50, 50, 2, 0xFFE0)",
+    "description": "Нарисовать прямоугольник по координатам. Параметры: x, y, ширина, высота, толщина линии, цвет. Пример: rcu.SetLCDRectangle2(10, 10, 50, 50, 2, 0xFFE0)",
     "args": [
       {
         "label": "X",
@@ -3398,7 +3390,7 @@
     "id": "rcu.SetBluetoothData",
     "name": "rcu.SetBluetoothData",
     "label": "Передать данные с контроллера",
-    "description": "Передать данные с контроллера. Параметр: данные. Пример: SetBluetoothData(50)",
+    "description": "Передать данные с контроллера. Параметр: данные. Пример: rcu.SetBluetoothData(50)",
     "args": [
       {
         "label": "данные",
@@ -3417,7 +3409,7 @@
     "id": "rcu.GetBluetoothData",
     "name": "rcu.GetBluetoothData",
     "label": "Получить данные по Bluetooth",
-    "description": "Получить данные по Bluetooth. Пример: GetBluetoothData()",
+    "description": "Получить данные по Bluetooth. Пример: rcu.GetBluetoothData()",
     "args": [],
     "output": true,
     "sets": {
@@ -3431,7 +3423,7 @@
     "id": "rcu.GetBluetoothControl",
     "name": "rcu.GetBluetoothControl",
     "label": "Код кнопки Bluetooth-пульта",
-    "description": "Получить код ключа. Пример: GetBluetoothControl()",
+    "description": "Получить код ключа. Пример: rcu.GetBluetoothControl()",
     "args": [],
     "output": true,
     "sets": {
@@ -3445,7 +3437,7 @@
     "id": "rcu.GetBluetoothControlData",
     "name": "rcu.GetBluetoothControlData",
     "label": "Данные кнопки Bluetooth-пульта",
-    "description": "Получить ключ телефона. Пример: GetBluetoothControlData()",
+    "description": "Получить ключ телефона. Пример: rcu.GetBluetoothControlData()",
     "args": [],
     "output": true,
     "sets": {
@@ -3459,7 +3451,7 @@
     "id": "rcu.GetBTModuleRemoteButton",
     "name": "rcu.GetBTModuleRemoteButton",
     "label": "Номер кнопки Bluetooth-пульта",
-    "description": "Получить значение ключа Bluetooth-пульта. Пример: GetBTModuleRemoteButton()",
+    "description": "Получить значение ключа Bluetooth-пульта. Пример: rcu.GetBTModuleRemoteButton()",
     "args": [],
     "output": true,
     "sets": {
@@ -3473,7 +3465,7 @@
     "id": "rcu.GetBTModuleRemoteCode",
     "name": "rcu.GetBTModuleRemoteCode",
     "label": "Код кнопок Bluetooth-пульта",
-    "description": "Получить код ключа Bluetooth-пульта. Пример: GetBTModuleRemoteCode()",
+    "description": "Получить код ключа Bluetooth-пульта. Пример: rcu.GetBTModuleRemoteCode()",
     "args": [],
     "output": true,
     "sets": {
@@ -3487,7 +3479,7 @@
     "id": "rcu.GetBTModuleRemoteRocker",
     "name": "rcu.GetBTModuleRemoteRocker",
     "label": "Направление джойстика Bluetooth-пульта",
-    "description": "Получить направление джойстика Bluetooth-пульта. Параметры: джойстик (0/1), ось (0/1). Пример: GetBTModuleRemoteRocker(0, 1)",
+    "description": "Получить направление джойстика Bluetooth-пульта. Параметры: джойстик (0/1), ось (0/1). Пример: rcu.GetBTModuleRemoteRocker(0, 1)",
     "args": [
       {
         "label": "джойстик",
@@ -3510,7 +3502,7 @@
     "id": "rcu.GetComVoice",
     "name": "rcu.GetComVoice",
     "label": "Голосовая команда",
-    "description": "Голосовая команда. Параметр: текст. Пример: GetComVoice(\"Hello\")",
+    "description": "Голосовая команда. Параметр: текст. Пример: rcu.GetComVoice(\"Hello\")",
     "args": [
       {
         "label": "текст команды",
@@ -3550,15 +3542,16 @@
   {
     "id": "sensor.GetScanCamera",
     "name": "sensor.GetScanCamera",
-    "label": "Результат сканирования камеры",
-    "description": "Результат сканирования камеры. Вызов API: sensor.GetScanCamera. Аргументов нет.",
+    "label": "Прочитать текст QR-кода",
+    "description": "Считывает текст QR-кода со сканера BE-1747, подключённого к P8.",
     "args": [],
     "sets": {
       "E6": "Дополнительные датчики",
-      "E7": "Дополнительные датчики",
-      "M6": "Дополнительные датчики"
+      "M6": "Дополнительные датчики",
+      "E7": "Дополнительные датчики"
     },
-    "sim": false
+    "sim": false,
+    "output": true
   },
   {
     "id": "sensor.WriteRFID522",
@@ -3689,6 +3682,269 @@
       "E6": "Дополнительные датчики",
       "E7": "Дополнительные датчики",
       "M6": "Дополнительные датчики"
+    },
+    "sim": false
+  },
+  {
+    "id": "rcu.SetUartDataE7",
+    "name": "rcu.SetUartData",
+    "label": "Отправить байт по UART",
+    "description": "Отправляет байт через выбранный последовательный порт E7.",
+    "args": [
+      {
+        "label": "порт",
+        "value": 7
+      },
+      {
+        "label": "байт",
+        "value": 255
+      },
+      {
+        "label": "скорость, бод",
+        "value": 9600
+      }
+    ],
+    "output": false,
+    "sets": {
+      "E7": "Контроллер"
+    },
+    "sim": false
+  },
+  {
+    "id": "rcu.GetUartDataE7",
+    "name": "rcu.GetUartData",
+    "label": "Получить данные по UART",
+    "description": "Читает данные с выбранного последовательного порта E7.",
+    "args": [
+      {
+        "label": "порт",
+        "value": 7
+      },
+      {
+        "label": "скорость, бод",
+        "value": 9600
+      }
+    ],
+    "output": true,
+    "sets": {
+      "E7": "Контроллер"
+    },
+    "sim": false
+  },
+  {
+    "id": "move.SetMotorPowerE7",
+    "name": "move.SetMotorPower",
+    "label": "Ограничить мощность восьми моторов",
+    "description": "Задаёт верхний предел мощности каждого мотора E7 от M1 до M8.",
+    "args": [
+      {
+        "label": "мощность M1",
+        "value": 100
+      },
+      {
+        "label": "мощность M2",
+        "value": 100
+      },
+      {
+        "label": "мощность M3",
+        "value": 100
+      },
+      {
+        "label": "мощность M4",
+        "value": 100
+      },
+      {
+        "label": "мощность M5",
+        "value": 100
+      },
+      {
+        "label": "мощность M6",
+        "value": 100
+      },
+      {
+        "label": "мощность M7",
+        "value": 100
+      },
+      {
+        "label": "мощность M8",
+        "value": 100
+      }
+    ],
+    "output": false,
+    "sets": {
+      "E7": "Колёсная база"
+    },
+    "sim": false
+  },
+  {
+    "id": "rcu.SetMp3PlayE7",
+    "name": "rcu.SetMp3Play",
+    "label": "Воспроизвести файл MP3",
+    "description": "Запускает MP3-файл из корня памяти E7.",
+    "args": [
+      {
+        "label": "имя файла",
+        "value": "start.mp3"
+      }
+    ],
+    "output": false,
+    "sets": {
+      "E7": "Звуки"
+    },
+    "sim": true
+  },
+  {
+    "id": "sensor.SetLightSensorThreshold",
+    "name": "sensor.SetLightSensorThreshold",
+    "label": "Установить порог датчика света",
+    "description": "Задаёт порог, с которым датчик света сравнивает измеренное значение.",
+    "args": [
+      {
+        "label": "порт",
+        "value": 1
+      },
+      {
+        "label": "порог",
+        "value": 1000
+      }
+    ],
+    "output": false,
+    "sets": {
+      "E7": "Датчики"
+    },
+    "sim": true
+  },
+  {
+    "id": "sensor.GetLightSensorThreshold",
+    "name": "sensor.GetLightSensorThreshold",
+    "label": "Прочитать порог датчика света",
+    "description": "Читает значение порога, установленное для датчика света.",
+    "args": [
+      {
+        "label": "порт",
+        "value": 1
+      }
+    ],
+    "output": true,
+    "sets": {
+      "E7": "Датчики"
+    },
+    "sim": true
+  },
+  {
+    "id": "motor.SetMotorConstSpeedValue",
+    "name": "motor.SetMotorConstSpeedValue",
+    "label": "Настроить регулятор скорости мотора",
+    "description": "Задаёт число отсчётов энкодера за оборот и коэффициенты PID для поддержания скорости.",
+    "args": [
+      {
+        "label": "порт мотора",
+        "value": 1
+      },
+      {
+        "label": "отсчётов за оборот",
+        "value": 360
+      },
+      {
+        "label": "P",
+        "value": 1.5
+      },
+      {
+        "label": "I",
+        "value": 1
+      },
+      {
+        "label": "D",
+        "value": 0.001
+      }
+    ],
+    "output": false,
+    "sets": {
+      "E7": "Моторы"
+    },
+    "sim": false
+  },
+  {
+    "id": "rcu.SetInSoundE7",
+    "name": "rcu.SetInSound",
+    "label": "Воспроизвести тон",
+    "description": "Воспроизводит тон заданной частоты и длительности.",
+    "args": [
+      {
+        "label": "частота, Гц",
+        "value": 1047
+      },
+      {
+        "label": "длительность, мс",
+        "value": 500
+      }
+    ],
+    "output": false,
+    "sets": {
+      "E7": "Звуки"
+    },
+    "sim": true
+  },
+  {
+    "id": "sensor.GetLaserDistE7",
+    "name": "sensor.GetLaserDist",
+    "label": "Расстояние лазерного датчика, мм",
+    "description": "Измеряет расстояние до препятствия в миллиметрах. Выбери обычный режим или режим увеличенной дальности.",
+    "args": [
+      {
+        "label": "порт",
+        "value": 1
+      },
+      {
+        "label": "режим",
+        "value": 0
+      }
+    ],
+    "output": true,
+    "sets": {
+      "E7": "Датчики"
+    },
+    "sim": true
+  },
+  {
+    "id": "trace.SetTraceV2Threshold",
+    "name": "trace.SetTraceV2Threshold",
+    "label": "Задать порог одного канала линейки",
+    "description": "Вручную устанавливает порог срабатывания отдельного канала модуля линии.",
+    "args": [
+      {
+        "label": "порт",
+        "value": 1
+      },
+      {
+        "label": "канал",
+        "value": 1
+      },
+      {
+        "label": "порог",
+        "value": 100
+      }
+    ],
+    "output": false,
+    "sets": {
+      "E7": "Датчики"
+    },
+    "sim": false
+  },
+  {
+    "id": "sensor.GetComStrCompare",
+    "name": "sensor.GetComStrCompare",
+    "label": "QR-код совпадает с текстом?",
+    "description": "Проверяет, совпадает ли текст QR-кода, прочитанного сканером BE-1747, с ожидаемой строкой.",
+    "args": [
+      {
+        "label": "ожидаемый текст",
+        "value": "start"
+      }
+    ],
+    "output": true,
+    "sets": {
+      "E7": "Дополнительные датчики"
     },
     "sim": false
   }

@@ -1,0 +1,210 @@
+[
+  {
+    "version": "1.0.0",
+    "ru": [
+      "Для E6, M6 и E7 доступны C и C++ в редакторе кода, блоках и блок-схемах.",
+      "Блок-схемы открываются и при установке без VEX IQ. В панели команд VEX IQ виден синтаксис выбранного языка.",
+      "Проекты из прежних папок переносятся в «Документы/RoboMost». В сообщении об ошибке можно оставить адрес электронной почты для ответа."
+    ],
+    "en": [
+      "C and C++ are available for E6, M6 and E7 in the code, block and flowchart editors.",
+      "Flowcharts open without VEX IQ installed. The VEX IQ command panel shows the syntax of the selected language.",
+      "Existing projects move to Documents/RoboMost. Bug reports can include a reply email address."
+    ]
+  },
+  {
+    "version": "0.8.1 Beta",
+    "ru": [
+      "В 3D-модели VEX IQ стойки подъёмного захвата закреплены на корпусе. Две тяги поворачиваются вокруг своих осей и удерживают площадку захвата параллельно корпусу.",
+      "Формы столкновений губок захвата VEX IQ соответствуют балкам и накладкам. Банка реагирует при контакте с деталями.",
+      "В симуляции ZMROBO чтение датчиков и таймера в одном проходе цикла использует одно время модели. Короткие ожидания сохраняют заданную длительность."
+    ],
+    "en": [
+      "The VEX IQ lift uprights stay on the chassis in 3D. A four-bar linkage keeps the claw carrier parallel to the chassis.",
+      "VEX IQ claw colliders follow the jaws and rubber pads. Cans react when they contact those parts.",
+      "ZMROBO sensor and timer reads within a scan share the same simulation time. Short waits keep their requested duration."
+    ]
+  },
+  {
+    "version": "0.8.0 Beta",
+    "ru": [
+      "Добавлены проекты VEX IQ. Первое поколение поддерживает C++, второе — C++ и Python. При создании проекта выбран IQ 2.",
+      "Добавлены команды устройств VEX IQ, включая камеры, пневматику и встроенный гироскоп IQ 2. Устройства настраиваются на портах 1–12.",
+      "Блоки и блок-схемы VEX IQ работают в 2D и 3D. В IQ 2 можно выбрать C++ или Python для генерации кода.",
+      "Добавлены стандартный робот в 2D, стандартный робот и роботы с захватом и подъёмным захватом в 3D, миниатюры сборок и презентация VEX IQ.",
+      "На готовых сборках VEX IQ установлены два датчика линии и передний датчик расстояния своего поколения.",
+      "Для загрузки на VEX IQ 2 RoboMost сам определяет Brain или сопряжённый пульт по USB. Для IQ 1 доступен экспорт проекта VEXcode IQ.",
+      "Стартовый шаблон VEX IQ на C++ сокращён до подключения vex.h и функции main(). Объявления устройств формируются при сборке.",
+      "Команды VEX IQ сгруппированы по действиям. Имена моторов и датчиков подставляются из настройки портов. Во всех текстовых режимах добавлены шаблоны циклов и условий.",
+      "В «Устройствах и портах» появилась карта разъёмов контроллера с назначением порта и обменом подключений.",
+      "В 2D лазер рисует узкий луч, ультразвуковой датчик — широкий сектор. Видны рабочие окна датчиков линии и пятна подсветки. Delete удаляет датчик, Ctrl+Z восстанавливает его.",
+      "Исправлены крепления передних датчиков VEX IQ из штатных деталей. Ультразвуковой датчик IQ 1 поднят к контроллеру.",
+      "Переработаны зум и сдвиг камеры 3D. Главная страница подстраивает размеры карточек, изображений и кнопок под окно.",
+      "В настройках появилась ссылка на RoboMost. При первом запуске используется язык, выбранный в установщике.",
+      "Можно подключить один мотор и назначить ему роль «Другой». Левое и правое колесо назначаются независимо.",
+      "Блок EV3 «Записать в файл» принимает показания датчиков, переменные и выражения. В BASIC добавлено чтение компаса HiTechnic и исправлен сброс энкодеров в симуляторе.",
+      "В 2D уточнён список сборок ZMROBO для каждого контроллера. Обновлено изображение карточки VEX IQ.",
+      "Исправлено крепление захвата и кабеля на роботе с подъёмным захватом. В режиме COAST на стрелу действуют её вес и натяжение резинок. В режиме HOLD мотор удерживает угол."
+    ],
+    "en": [
+      "Added VEX IQ projects with C++ for the first generation, and C++ and Python for the second. New projects default to IQ 2.",
+      "Added VEX IQ device commands, including vision, pneumatics, and the IQ 2 built-in gyroscope. Devices can be configured on ports 1–12.",
+      "VEX IQ blocks and flowcharts run in 2D and 3D. IQ 2 can generate C++ or Python.",
+      "Added the standard robot to 2D and the standard, gripper, and lifting gripper robots to 3D, with thumbnails and a VEX IQ presentation.",
+      "VEX IQ robot presets include two line sensors and a front-facing distance sensor for their generation.",
+      "RoboMost detects the VEX IQ 2 Brain or a paired Controller over USB. IQ 1 projects can be exported to VEXcode IQ.",
+      "The VEX IQ C++ template starts with an include and a main function. Device definitions are generated at build time.",
+      "VEX IQ commands are grouped by action and take device names from the port configuration. Condition and loop snippets are available in every text editor.",
+      "The Devices and Ports dialog shows a port map for assigning ports and swapping connections.",
+      "The 2D laser uses a narrow beam and the ultrasonic sensor uses a wide sector. Line sensor windows and light spots are visible. Delete removes a sensor and Ctrl+Z restores it.",
+      "The front sensor mounts use stock VEX IQ parts. The IQ 1 ultrasonic sensor is mounted higher near the Brain.",
+      "Updated 3D camera zoom and panning. Home cards, images, and buttons adapt to the window size.",
+      "Settings has a RoboMost link. The app starts in the installer language on first launch.",
+      "You can configure a single motor as Other. The left and right wheel roles are optional and assigned independently.",
+      "The EV3 Write to file block accepts sensor readings, variables, and expressions. EV3 BASIC can read the HiTechnic compass and reset motor encoders in simulation.",
+      "2D ZMROBO models are filtered by controller. Updated the VEX IQ card image.",
+      "Fixed the lifting gripper and its cable. In COAST mode gravity and the rubber bands act on the lift arm. In HOLD mode the motor maintains its angle."
+    ]
+  },
+  {
+    "version": "0.7.2 Beta",
+    "ru": [
+      "Команды вставляются в код и при открытой справке.",
+      "В 3D доступны все 14 режимов камеры BE-1743. Дорожные знаки можно выбрать по миниатюрам.",
+      "Команда «Сохранить проект как…» создаёт отдельную копию проекта с текущими изменениями."
+    ],
+    "en": [
+      "Commands can be inserted into code while Help is open.",
+      "All 14 BE-1743 camera modes are available in 3D. Road signs can be selected by thumbnail.",
+      "Save Project As creates a separate project copy with the current edits."
+    ]
+  },
+  {
+    "version": "0.7.1 Beta",
+    "ru": [
+      "Добавлен C для ZMROBO E6 со сборкой и загрузкой по USB и Bluetooth.",
+      "В блоках и блок-схемах E6 доступна генерация Python и C. Программы C можно запускать в 2D и 3D.",
+      "В редакторе схем Arduino обновлены изображения 11 компонентов.",
+      "При сохранении нового языка в настройках появляется сообщение о перезапуске."
+    ],
+    "en": [
+      "Added C for ZMROBO E6 with compilation and USB and Bluetooth upload.",
+      "E6 blocks and flowcharts generate Python and C. C programs run in 2D and 3D.",
+      "Updated artwork for 11 components in the Arduino circuit editor.",
+      "Saving a new interface language in Settings shows a restart message."
+    ]
+  },
+  {
+    "version": "0.7.0 Beta",
+    "ru": [
+      "Добавлены Python и BASIC для LEGO EV3.",
+      "В каталог 3D добавлен робот E6 «Большое путешествие» из RoboBuilder.",
+      "Китайский, белорусский и казахский доступны в приложении и установщике.",
+      "Исправлены переводы параметров и примеров в справке. В блок-схемы Pybricks добавлен блок мощности мотора."
+    ],
+    "en": [
+      "Added Python and BASIC for LEGO EV3.",
+      "Added the E6 BigTravel assembly from RoboBuilder to the 3D robot catalog.",
+      "Chinese, Belarusian, and Kazakh are available in the app and installer.",
+      "Fixed translations of parameters and examples in Help. Pybricks flowcharts now have a motor power block."
+    ]
+  },
+  {
+    "version": "0.6.0 Beta",
+    "ru": [
+      "Во всех текстовых языках редактор показывает параметры вызова, включая свои функции, конструкторы и методы. Исправлены размещение списка команд и ввод закрывающей скобки.",
+      "Блок-схемы LEGO SPIKE поддерживают профили SPIKE App 3 и Pybricks. Python генерируется под выбранную прошивку.",
+      "В 2D можно удалять свои полигоны и возвращать вид на поле после сброса. Блоки EV3 принимают числовые переменные в полях скорости.",
+      "После успешной отправки сообщения об ошибке форма закрывается, а вверху окна появляется подтверждение."
+    ],
+    "en": [
+      "All text languages show call parameters, including for user-defined functions, constructors, and methods. Completion placement and closing brackets have been improved.",
+      "LEGO SPIKE flowcharts support SPIKE App 3 and Pybricks and generate Python for the selected firmware.",
+      "You can delete personal 2D fields and return to the field overview on reset. EV3 blocks accept numeric variables in motor speed inputs.",
+      "Submitting a feedback report closes the form and shows a confirmation at the top of the window."
+    ]
+  },
+  {
+    "version": "0.5.4 Beta",
+    "ru": [
+      "В небольшом окне недавние проекты видны сразу под кнопками создания и открытия. В синем оформлении главного экрана используется бирюзовый оттенок эмблемы.",
+      "Проекты 2D-симулятора ZMROBO доступны в окне «Открыть проект». Рабочую папку из VS Code можно импортировать и сохранить как проект RoboMost.",
+      "Поддерживаемые блочные проекты ZMROBO в формате Scratch 3 (.sb3) открываются как редактируемые блоки. При сохранении проекта 3D из .zm3d его программы можно перенести вместе с проектом.",
+      "В 3D добавлена готовая модель ZMROBO E6-RCU для полигона «Большое путешествие» с настроенными портами.",
+      "Загрязнение полигона видно на поверхности. Оно ускоряет загрязнение колёс и влияет на показания датчиков света и цвета."
+    ],
+    "en": [
+      "On smaller windows, recent projects are shown just below the main project buttons. The blue home theme now uses the turquoise from the logo.",
+      "Open ZMROBO 2D simulator projects from Open Project. Import a VS Code workspace folder and save it as a RoboMost project.",
+      "Open supported ZMROBO Scratch 3 projects (.sb3) as editable blocks. When saving a 3D project imported from .zm3d, its programs can be saved with the project.",
+      "3D now includes a ZMROBO E6-RCU model with configured ports for the Big Journey course.",
+      "Field dirt is visible on the surface. It makes wheels accumulate dirt faster and affects light and color sensor readings."
+    ]
+  },
+  {
+    "version": "0.5.3 Beta",
+    "ru": [
+      "Автокомпоновка принципиальных схем учитывает расстояния между проводами и компонентами, сокращает лишние изгибы и по возможности убирает пересечения.",
+      "В окне просмотра можно повторить автокомпоновку, а из редактора копии вернуться к исходной схеме. Обозначения и номиналы расположены рядом с символами.",
+      "При изменении масштаба во время прокладки провода рабочий участок остаётся под курсором, а соединение можно продолжить."
+    ],
+    "en": [
+      "Schematic auto-layout respects spacing between wires and components, reduces unnecessary bends, and avoids crossings where possible.",
+      "Run auto-layout again in the preview and return to the original schematic from the copy editor. Component designators and values are placed next to their symbols.",
+      "Zooming while routing a wire keeps the working area under the pointer so you can continue the connection."
+    ]
+  },
+  {
+    "version": "0.5.2 Beta",
+    "ru": [
+      "Новые проекты Arduino содержат код и схему. Сохранённые проекты доступны через «Открыть проект» и из списка недавних проектов.",
+      "В редакторе Arduino Ctrl+C копирует компоненты и провода в буфер, Ctrl+V вставляет их. В сохранённой принципиальной схеме можно заново выполнить автокомпоновку и отменить её при необходимости.",
+      "Обновили главный экран. Карточки стали выше, а на иллюстрациях появились робот на 3D-полигоне и акваробот с рябью на воде.",
+      "Программу можно перенести одним файлом .robomost и открыть на другом компьютере в новом проекте.",
+      "Упростили прокладку и редактирование проводов в Arduino и в редакторе принципиальных схем, а также переподключение стрелок в блок-схемах.",
+      "Улучшили автоматическую компоновку принципиальных схем Arduino. Детали одной ветви располагаются рядом, а провода реже пересекаются.",
+      "Ускорили повторную сборку в редакторе схем Arduino, когда код, плата и библиотеки не менялись.",
+      "Осциллограф Arduino получил настройки захвата и триггера. В симуляторе видно время моделирования и можно наблюдать ШИМ.",
+      "Светодиоды Arduino гаснут после остановки симуляции, а графики измерений остаются доступными.",
+      "Улучшили повторное подключение контроллера E6 и сообщения при сбоях Bluetooth."
+    ],
+    "en": [
+      "New Arduino projects include both code and a circuit. Saved Arduino projects can be opened from Open Project or Recent Projects.",
+      "In the Arduino editor, Ctrl+C copies components and wires and Ctrl+V pastes them. You can apply auto-layout to a saved schematic and undo it if needed.",
+      "The home screen has taller cards, including a robot on the 3D course and a water robot with ripples.",
+      "Transfer a program in a single .robomost file and open it as a new project on another computer.",
+      "Wire routing and editing are easier in Arduino and in the schematic editor. Flowchart arrows are easier to reconnect.",
+      "Improved Arduino schematic auto-layout. Components in the same branch stay together and wires cross less often.",
+      "Repeat builds in the Arduino circuit editor are faster when the code, board, and libraries are unchanged.",
+      "The Arduino oscilloscope has capture and trigger settings. The simulator shows elapsed time and can display PWM signals.",
+      "Arduino LEDs turn off when simulation stops, while measurement traces remain available.",
+      "Improved E6 reconnection and Bluetooth error messages."
+    ]
+  },
+  {
+    "version": "0.5.1 Beta",
+    "ru": [
+      "Новый проект открывается в редакторе сразу. Имя можно указать при первом сохранении.",
+      "Подпрограммы блок-схем можно сохранять в библиотеку и переносить отдельными файлами.",
+      "Редактор принципиальных схем доступен из Arduino. Презентации открываются кнопкой «?»."
+    ],
+    "en": [
+      "New projects open directly in the editor. Choose a name when you first save.",
+      "Save flowchart subroutines in a library or transfer them as individual files.",
+      "The schematic editor is accessible from Arduino. The question-mark button opens presentations."
+    ]
+  },
+  {
+    "version": "0.5.0 Beta",
+    "ru": [
+      "Добавили подсказки при первом запуске и обновили встроенные презентации.",
+      "Поиск в редакторе стал удобнее. Совпадения и вложенные скобки подсвечиваются.",
+      "При обновлении с Alpha сохраняются настройки и список недавних проектов."
+    ],
+    "en": [
+      "Added first-run guidance and updated the built-in presentations.",
+      "Improved code search and added highlighting for selected words and nested brackets.",
+      "Upgrading from Alpha preserves settings and the recent projects list."
+    ]
+  }
+]

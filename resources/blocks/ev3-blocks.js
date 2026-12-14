@@ -69,6 +69,15 @@
     }
     function register(B, settings = {}) {
         Blockly=B; config={...settings};
+        const variable = B.Blocks.data_variable;
+        if (variable) {
+            const initVariable = variable.init;
+            variable.init = function () {
+                initVariable.call(this);
+                // Scratch labels this reporter as String, but its value can be numeric.
+                this.outputConnection.setCheck(null);
+            };
+        }
         for (const command of catalog.commands) {
             B.Blocks[command.type] = {init() {
                 const first=this.appendDummyInput('TITLE');

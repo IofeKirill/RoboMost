@@ -4,12 +4,14 @@
     const $ = id => document.getElementById(id);
     const ev3Catalog = globalThis.RoboMostCatalog;
     const zmCatalog = globalThis.RoboMostZmDiagramCatalog;
+    const spikeCatalog = globalThis.RoboMostSpikeDiagramCatalog;
     const bridge = globalThis.RoboMostNative;
     $('diagramToolbar').hidden = bridge.embedded;
     const canvasType = globalThis.Ev3DiagramCanvas;
     const generator = globalThis.RoboMostDiagramGenerator;
     const icons = globalThis.RoboMostDiagramIcons;
     const commandReference = globalThis.RoboMostDiagramReference;
+    const subprograms = globalThis.RoboMostDiagramSubprograms;
     const copy = object => JSON.parse(JSON.stringify(object));
     const newId = () => globalThis.crypto?.randomUUID?.() || Math.random().toString(36).slice(2);
     const storageKey = 'robomost-ev3-diagram';
@@ -80,6 +82,9 @@
         compass:'Компас',irseeker:'ИК-сикер',i2c:'I²C',nxt_i2c:'I²C NXT',energy:'Измеритель энергии',
         none:'Не подключён'
     };
+    const spikeSensorTitles = {
+        color:'Цвет SPIKE', ultrasonic:'Расстояние SPIKE', touch:'Датчик силы SPIKE', none:'Не подключён'
+    };
     const zmSensorTitles = {
         light:'Датчик света',color:'Датчик цвета',line:'Модуль линии',led:'Светодиод',touch:'Касание',
         sonar:'Ультразвук',laser:'Лазерный датчик',ir:'ИК-датчик расстояния',eye:'Умный глаз',gyro:'Гироскоп',
@@ -118,10 +123,15 @@
             edges:[{id:prefix+'-entry',from:prefix+'-start',to:prefix+'-end',output:'next'}]
         };
     }
-    function emptyProject(controller='EV3') {
+    // Optional controller modules are absent in a partial installation.
+    // The shared editor first constructs an EV3 document, even for SPIKE.
+    const isVexController = id => id === 'IQ1' || id === 'IQ2';
+    function emptyProject(controller='EV3', spikeProfile='lego-prime') {
         const zm=['E6','M6','E7'].includes(controller);
+        const spike=controller==='SPIKE', vex=isVexController(controller);
         return {
-            format:'robomost-diagram',version:1,platform:zm?'zmrobo':'ev3',controller:zm?controller:'EV3',language:zm?'python':'cpp',
+            format:'robomost-diagram',version:1,platform:zm?'zmrobo':vex?'vex':'ev3',controller:zm||spike||vex?controller:'EV3',language:zm||spike?'python':'cpp',
+            ...(spike ? {spikeProfile} : {}),
             main:{id:'main',...newGraph('main')},functions:[],tasks:[]
         };
     }
@@ -129,17 +139,59 @@
     let ready = !bridge.embedded, revision = '0', busy = false, timer = null, frame = null;
     let scene3D = new URLSearchParams(location.search).get('scene') === '3d';
     let result = {code:'',errors:[],warnings:[],sourceMap:[]}, statusText = '', selectionPanel = 'properties';
+    let renderedCode = null;
+    const ev3Preview = RoboMostEv3CodeLanguage($('ev3CodeLanguage'), $('code'), message=>bridge.send(message),
+        ()=>{publish();updateCodeToggle();});
+    const e6Preview = RoboMostE6CodeLanguage($('e6CodeLanguage'), $('code'), message=>bridge.send(message), language=>{
+        project.codeLanguage=language;
+        publish();updateCodeToggle();
+    });
     let definitionKind = 'function';
     let showAll = false, inlineEditor = null;
     let undoStack = [], redoStack = [];
     let clipboard = null;
     let paletteMenuAnchor = null;
+    let subprogramExportAction = '';
     const groupState = new Map();
     let view = {showGrid:true,snapToGrid:true,showLabels:true};
 
     const isZm = () => project.platform==='zmrobo';
-    const commandCatalog = () => isZm() ? zmCatalog.forController(project.controller) : ev3Catalog;
-    const waitProfile = () => isZm() ? zmWait : ev3Wait;
+    const isSpike = () => project.controller==='SPIKE';
+    const isVex = () => isVexController(project.controller);
+    const isPython = () => project.language==='python' || (project.controller==='IQ2' && project.codeLanguage==='python');
+    const vexLanguage = $('vexCodeLanguage');
+    function syncVexLanguage() {
+        vexLanguage.hidden=project.controller!=='IQ2';
+        if (!isVex()) return;
+        if (!globalThis.RoboMostVexCode || !globalThis.RoboMostVexDiagram) {
+            const lang = new URLSearchParams(location.search).get('robomostLanguage');
+            const missing = {en:'Install VEX IQ to open this diagram.',
+                be:'Каб адкрыць гэту блок-схему, усталюйце VEX IQ.',
+                kk:'Бұл блок-схеманы ашу үшін VEX IQ орнатыңыз.',
+                'zh-Hans':'请安装 VEX IQ 组件以打开此流程图。'};
+            throw Error(missing[lang] || 'Для этой блок-схемы установите компонент VEX IQ.');
+        }
+        vexLanguage.value=RoboMostVexCode.languageFor(project.controller,project.codeLanguage);
+        const language=isPython()?'Python':'C++';
+        $('codeLanguage').textContent=language;
+        $('exportDiagramCode').textContent='Экспорт '+language+'…';
+        $('exportDiagramCode').dataset.action=isPython()?'exportPython':'exportCpp';
+    }
+    vexLanguage.addEventListener('change',()=>{
+        if (project.controller!=='IQ2') return;
+        project.codeLanguage=vexLanguage.value;
+        syncVexLanguage();
+        refresh();
+        updateCodeToggle();
+        publish();
+    });
+    const commandCatalog = () => isVex() ? RoboMostVexDiagram.catalogue(project.controller,isPython()?'python':'cpp') : isSpike() ? spikeCatalog.forProfile(project.spikeProfile,robot.spikeCommands)
+        : isZm() ? zmCatalog.forController(project.controller) : ev3Catalog;
+    const spikeWait = {
+        'lego-prime':makeWaitProfile({}, {time:'runloop.sleep_ms'}, []),
+        pybricks:makeWaitProfile({}, {time:'pybricks.wait'}, [])
+    };
+    const waitProfile = () => isVex() ? makeWaitProfile({}, {time:'vex.wait'}, []) : isSpike() ? spikeWait[project.spikeProfile] || spikeWait.pybricks : isZm() ? zmWait : ev3Wait;
 
     const definitions = () => [...project.functions,...project.tasks];
     const getGraph = id => id === 'main' ? project.main : definitions().find(graph=>graph.id===id);
@@ -204,10 +256,14 @@
         if (meta.type === 'Task' || meta.type === 'Function') return '';
         return String(meta.default ?? '');
     }
+    function initialCommandArgs(command) {
+        if (!isSpike() && !isVex() && command.id === waitProfile().commands.time) return ['1'];
+        return command.args.map((arg,index)=>namedTaskCommands.has(command.id)&&index===0?'':argDefault(arg));
+    }
     function argTitle(meta,timeUnit) {
         return meta.unit === 'seconds' && timeUnit!=='seconds' ? meta.label.replace(/,\s*с$/, ', мс') : meta.label;
     }
-    const portTypes=new Set(['MotorPort','SensorPort']);
+    const portTypes=new Set(['MotorPort','SensorPort','Port']);
     const shortArguments={
         ScreenText:['text'], ScreenTextLine:['text','line'], ScreenCenteredTextLine:['text','line'],
         ScreenInverseText:['text'], ScreenBigTextLine:['text','line'], ScreenCenteredBigTextLine:['text','line'],
@@ -228,7 +284,7 @@
         const data=command.args.map((argument,index)=>{
             const port=portTypes.has(argument.type);
             const fallback=argDefault(argument);
-            const motorPorts=!isZm() && argument.motorPorts;
+            const motorPorts=!isPython() && argument.motorPorts;
             const label=motorPorts ? 'Порты' : argTitle(argument,fields.timeUnit);
             const value=fields.args?.[index] ?? fallback;
             return {
@@ -249,9 +305,10 @@
     }
     function formatArgument(value,argument,timeUnit) {
         if (!value) return '';
-        if (!isZm() && argument.motorPorts) {
+        if (!isPython() && argument.motorPorts) {
             return ev3Catalog.parseMotorPorts(value)?.join(', ') ?? value;
         }
+        if (isSpike() && argument.type==='Port') return value.split('.').at(-1);
         if (portTypes.has(argument.type)) return isZm() && /^\d+$/.test(value)
             ? (argument.type==='MotorPort'?'M':'P')+value : value;
         if (argument.type==='Boolean') return value==='true'?'Да':value==='false'?'Нет':value;
@@ -275,7 +332,7 @@
         const preset=presets[mode];
         const command=commandCatalog().byId[commands[mode]];
         node.kind=command?'command':'waitUntil';
-        const fallback=command?{commandId:command.id,args:command.args.map(argDefault)}:
+        const fallback=command?{commandId:command.id,args:initialCommandArgs(command)}:
             preset?{preset:mode,port:preset.port,operator:preset.operator,target:preset.target}:{condition:'true'};
         node.fields={...(settings[mode] || fallback),waitSettings:settings};
         if (preset) updateWait(node.fields);
@@ -307,7 +364,7 @@
             key:'arg:'+index,label:parameter.name,value:fields.args?.[index] ?? '',
             set(value){(fields.args ||= [])[index]=value;},inline:index<2
         }));
-        if (fn.returnType!=='Void') data.push(resultProperty(fields));
+        if (fn.returnType && fn.returnType!=='Void') data.push({...resultProperty(fields),position:'top'});
         return data;
     }
     function propertiesFor(node) {
@@ -316,7 +373,18 @@
         if (node.kind==='command') return commandProperties(node);
         if (node.kind==='call') return callProperties(node);
         switch (node.kind) {
-            case 'text': return [keyProperty(fields,'text','Код',{area:true,inline:true,placeholder:'speed = 70\nx[5] = {1, 4, 2, 3, 0}'})];
+            case 'text': {
+                const nativeLabel=isPython()?'Код Python':'Код C++';
+                const native=fields.mode==='native';
+                return [
+                    keyProperty(fields,'mode','Тип кода',{value:native?'native':'',refresh:true,
+                        options:[['','Команды и формулы'],['native',nativeLabel]]}),
+                    keyProperty(fields,'text',native?nativeLabel:'Команды и формулы',{area:true,indent:true,inline:true,
+                        codeLanguage:isPython()?'python':'cpp',
+                        placeholder:native?(isPython()?'for i in range(3):\n    print(i)':'for (int i = 0; i < 3; ++i) {\n    Wait(100);\n}')
+                            :'speed = 70\nx[5] = {1, 4, 2, 3, 0}'})
+                ];
+            }
             case 'comment': return [keyProperty(fields,'text','Комментарий',{area:true,inline:true})];
             case 'if': case 'while': return [keyProperty(fields,'condition','Условие',{inline:true})];
             case 'repeat': return [keyProperty(fields,'count','Число повторов',{inline:true})];
@@ -395,20 +463,41 @@
                 selected={type:'bend',id,index};
             });
         },
-        onConnect(from,to,output,bends=[]) {
+        onReconnectEdge(id,side,node,output) {
+            const edge = edgeById(id);
+            if (!edge || !['from','to'].includes(side) || edge[side] === node) return;
+            if (node && side === 'from' && (!output || graph().edges.some(other =>
+                other.id !== id && other.from === node && (other.output || 'next') === output))) return;
+            edit(() => {
+                if (!node) {
+                    graph().edges = graph().edges.filter(other => other.id !== id);
+                    selected = null;
+                } else {
+                    edge[side] = node;
+                    if (side === 'from') edge.output = output;
+                    selected = {type:'edge',id};
+                }
+                selectionPanel = 'properties';
+            });
+        },
+        onConnect(from,to,output,bends) {
             edit(() => {
                 const id = newId();
-                const edge={id,from,to,output:output || 'next'};
-                if (bends.length) edge.bends=bends;
-                graph().edges.push(edge);
+                graph().edges.push({id,from,to,output:output || 'next',...(bends?.length?{bends}:{})});
                 selected = {type:'edge',id};
                 selectionPanel = 'properties';
             });
         },
         onEditNode(id) {
+            if (openCall(nodeById(id))) return;
             if (!$('codePanel').hidden) $('toggleCode').click();
             select({type:'node',id});
             $('inspector').querySelector('textarea,input,select')?.focus();
+        },
+        onNodeContextMenu(id,event,anchor) {
+            const node=nodeById(id);
+            const definition=node?.kind==='call' && definitionFor(node.fields.functionId);
+            if (anchor && definition) openDefinitionMenu(event,anchor,definition);
         },
         onEditLabel: openInlineEditor,
         onDeleteSelection: removeSelection,
@@ -449,7 +538,7 @@
         try {
             const motorAliases={}, sensorAliases={};
             const portNames=robot.programPortNames || project.portNames;
-            if (!portNames && !isZm()) {
+            if (!portNames && !isPython()) {
                 for (const port of 'ABCD') {
                     const name=portAlias(true,port);
                     if (name) motorAliases[name]=port;
@@ -504,24 +593,48 @@
     function paintCode() {
         if ($('codePanel').hidden) return;
         const pre = $('code');
-        const scrollTop = pre.scrollTop;
-        const map = new Map(result.sourceMap.map(item=>[item.line,item]));
-        const fragment = document.createDocumentFragment();
-        for (const [index,text] of (result.code || '').split('\n').entries()) {
-            const row = document.createElement('span');
-            const at = map.get(index+1);
-            row.classList.add('code-line');
-            if (isZm()) globalThis.RoboPythonHighlight.render(row,text);
-            else row.innerHTML = globalThis.RoboMostCppHighlight(text);
-            if (at?.nodeId) {
-                row.dataset.node = at.nodeId;
-                if (at.diagramId === active && selected?.id===at.nodeId) row.classList.add('selected');
-                row.addEventListener('click',()=>focusLocation({...at,line:at.sourceLine}));
-            }
-            fragment.append(row);
+        const selectable=bridge.embedded && project.controller==='EV3';
+        const e6=bridge.embedded && ['E6','M6','E7'].includes(project.controller);
+        $('codeLanguage').hidden=selectable || e6 || project.controller==='IQ2';
+        if(e6Preview.display(result.code,revision,e6,true,!!result.errors.length)) {
+            $('ev3CodeLanguage').hidden=true;
+            renderedCode=null;
+            return;
         }
-        pre.replaceChildren(fragment);
-        pre.scrollTop = scrollTop;
+        if (ev3Preview.display(result.code,revision,selectable,true,!!result.errors.length)) {
+            renderedCode=null;
+            return;
+        }
+        if (renderedCode !== result) {
+            const scrollTop = pre.scrollTop;
+            const map = new Map(result.sourceMap.map(item=>[item.line,item]));
+            const fragment = document.createDocumentFragment();
+            for (const [index,text] of (result.code || '').split('\n').entries()) {
+                const row = document.createElement('span');
+                const at = map.get(index+1);
+                row.classList.add('code-line');
+                if (isPython()) globalThis.RoboPythonHighlight.render(row,text);
+                else row.innerHTML = globalThis.RoboMostCppHighlight(text);
+                if (at?.nodeId) {
+                    row.dataset.node = at.nodeId;
+                    row.dataset.diagram = at.diagramId;
+                    row.addEventListener('click',()=>focusLocation({...at,line:at.sourceLine}));
+                    row.addEventListener('dblclick',event=>{
+                        const target = getGraph(at.diagramId);
+                        if (target && openCall(nodeById(at.nodeId,target))) {
+                            event.preventDefault();
+                            getSelection()?.removeAllRanges();
+                        }
+                    });
+                }
+                fragment.append(row);
+            }
+            pre.replaceChildren(fragment);
+            pre.scrollTop = scrollTop;
+            renderedCode = result;
+        }
+        for (const row of pre.querySelectorAll('[data-node]'))
+            row.classList.toggle('selected',row.dataset.diagram===active && selected?.id===row.dataset.node);
     }
     function publish(type='change',extra={}) {
         const state = flushCompile();
@@ -578,7 +691,7 @@
         const {modes,commands}=waitProfile();
         const groups=new Map([['algorithm',{title:'Алгоритмы',items:[]}]]);
         for (const [kind,meta] of Object.entries(kinds)) {
-            if (meta.legacy || kind==='return') continue;
+            if (meta.legacy || kind==='return' || ((isSpike() || isVex()) && ['parallel','joinTasks'].includes(kind))) continue;
             if (!showAll && !basicFlow.has(kind)) continue;
             const category=meta.category || 'algorithm';
             if (!groups.has(category)) groups.set(category,{
@@ -591,7 +704,7 @@
             if (command.category==='math' || ['Time','rcu.SetSysTime','rcu.GetSysTime'].includes(command.id)) continue;
             if (modes.has(command.id) && command.id!==commands.time) continue;
             if (command.visible === false && !namedTaskCommands.has(command.id)) continue;
-            if (!showAll && !(isZm()?command.basic:basicCommands.has(command.id))) continue;
+            if (!showAll && !(isPython()||isVex()?command.basic:basicCommands.has(command.id))) continue;
             const key=command.category;
             if (!groups.has(key)) groups.set(key,{title:catalog.categories.find(item=>item.id===key)?.name || command.group,items:[]});
             const item={id:'command:'+command.id,title:command.title,keyword:command.id,...nodeStyle({kind:'command',fields:{commandId:command.id}})};
@@ -601,6 +714,7 @@
         groups.set('procedures',{title:'Подпрограммы',items:project.functions.map(fn=>({id:'call:'+fn.id,title:fn.name,...nodeStyle({kind:'call'})}))});
         return groups;
     }
+    const cataloguedCommand = item => commandCatalog().byId[item.keyword];
     function paintPalette() {
         const root=$('palette'), query=$('search').value.trim().toLocaleLowerCase('ru');
         closePaletteMenu();
@@ -622,7 +736,8 @@
                     addNode(item.id,point.x,point.y);
                 },'palette-command');
                 row.draggable=true;
-                row.title=commandReference.tooltip(project.controller,item.id,item.title);
+                row.title=(isSpike() && cataloguedCommand(item)?.signature) ||
+                    commandReference.tooltip(project.controller,item.id,item.title);
                 row.setAttribute('aria-haspopup','menu');
                 row.addEventListener('contextmenu',event=>{
                     event.preventDefault();
@@ -656,23 +771,47 @@
     function closePaletteMenu(restoreFocus=false) {
         $('paletteCommandMenu').hidden=true;
         $('paletteCommandInfo').onclick=null;
+        $('diagramDefinitionProperties').onclick=null;
+        $('paletteDeleteDefinition').onclick=null;
         if (restoreFocus) paletteMenuAnchor?.focus({preventScroll:true});
         paletteMenuAnchor=null;
     }
     function openPaletteMenu(event,row,item) {
-        const menu=$('paletteCommandMenu'), info=$('paletteCommandInfo');
-        const anchor=row.getBoundingClientRect();
-        menu.hidden=false;
-        paletteMenuAnchor=row;
-        const x=event.clientX || anchor.left, y=event.clientY || anchor.bottom;
-        menu.style.left=Math.max(4,Math.min(x,innerWidth-menu.offsetWidth-4))+'px';
-        menu.style.top=Math.max(4,Math.min(y,innerHeight-menu.offsetHeight-4))+'px';
+        const info=$('paletteCommandInfo'), remove=$('paletteDeleteDefinition');
+        const definition=item.id.startsWith('call:') ? definitionFor(item.id.slice(5)) : undefined;
+        info.hidden=false;
+        remove.hidden=!definition;
+        setDefinitionProperties(definition);
         info.onclick=()=>{
             closePaletteMenu(true);
-            commandReference.openCommand(project.controller,item.id,item.title,
-                item.id.startsWith('call:') ? definitionFor(item.id.slice(5)) : undefined);
+            commandReference.openCommand(project.controller,item.id,item.title,definition,
+                isSpike() ? cataloguedCommand(item) : undefined);
         };
-        info.focus({preventScroll:true});
+        if (definition) remove.onclick=()=>deleteDefinition(definition.id);
+        showCommandMenu(event,row,info);
+    }
+    function setDefinitionProperties(definition) {
+        const properties=$('diagramDefinitionProperties');
+        properties.hidden=!definition;
+        properties.onclick=definition ? ()=>{
+            closePaletteMenu();
+            openDefinition(definition);
+        } : null;
+        return properties;
+    }
+    function openDefinitionMenu(event,anchor,definition) {
+        $('paletteCommandInfo').hidden=true;
+        $('paletteDeleteDefinition').hidden=true;
+        showCommandMenu(event,anchor,setDefinitionProperties(definition));
+    }
+    function showCommandMenu(event,anchor,focus) {
+        const menu=$('paletteCommandMenu'), bounds=anchor.getBoundingClientRect();
+        menu.hidden=false;
+        paletteMenuAnchor=anchor;
+        const x=event.clientX || bounds.left, y=event.clientY || bounds.bottom;
+        menu.style.left=Math.max(4,Math.min(x,innerWidth-menu.offsetWidth-4))+'px';
+        menu.style.top=Math.max(4,Math.min(y,innerHeight-menu.offsetHeight-4))+'px';
+        focus.focus({preventScroll:true});
     }
     function addNode(id,x,y,drop) {
         const catalog=commandCatalog();
@@ -682,7 +821,7 @@
         let fields = {};
         if (kind === 'command' && catalog.byId[command]) {
             const data=catalog.byId[command];
-            fields={commandId:command,args:data.args.map((arg,index)=>namedTaskCommands.has(command)&&index===0?'':argDefault(arg))};
+            fields={commandId:command,args:initialCommandArgs(data)};
         } else if (kind === 'call' && definitionFor(command)) {
             fields={functionId:command,args:definitionFor(command).parameters.map(()=>''),result:''};
         } else if (kind === 'wait' && waitProfile().presets[command]) {
@@ -804,7 +943,7 @@
             selectionPanel='properties';
         });
     }
-    function removeNodes(target,removed) {
+    function removeNodes(target,removed,reconnectMultipleInputs=false) {
         const connections=new Map([...removed].map(id=>[id,{incoming:[],outgoing:[]}]));
         const surviving=[];
         for (const edge of target.edges) {
@@ -819,7 +958,8 @@
             const bends=[...(first.bends || [])];
             while (removed.has(next.to)) {
                 const point=connections.get(next.to);
-                if (visited.has(next.to) || point.incoming.length!==1 || point.outgoing.length!==1) break;
+                if (visited.has(next.to) || point.outgoing.length!==1 ||
+                    (!reconnectMultipleInputs && point.incoming.length!==1)) break;
                 visited.add(next.to);
                 next=point.outgoing[0];
                 bends.push(...(next.bends || []));
@@ -849,6 +989,12 @@
         paintCode();
         canvas.resetView();
     }
+    function openCall(node) {
+        const definition=node?.kind==='call' && definitionFor(node.fields.functionId);
+        if (!definition) return false;
+        switchGraph(definition.id);
+        return true;
+    }
     function paintTabs() {
         const root=$('diagrams');
         root.replaceChildren();
@@ -860,9 +1006,56 @@
             if (id !== 'main') {
                 tab.title='Двойной щелчок — свойства';
                 tab.addEventListener('dblclick',()=>openDefinition(data));
+                tab.addEventListener('contextmenu',event=>{
+                    event.preventDefault();
+                    openDefinitionMenu(event,tab,data);
+                });
             }
             root.append(tab);
         }
+    }
+    const indentUnit='    ';
+
+    function replaceEditorText(editor,value,start,end) {
+        editor.setSelectionRange(start,end);
+        if (document.execCommand?.('insertText',false,value)) return;
+        editor.setRangeText(value,start,end,'end');
+        editor.dispatchEvent(new Event('input',{bubbles:true}));
+    }
+    function indentCode(event) {
+        if (event.key!=='Tab' || event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
+        const editor=event.currentTarget;
+        const {value,selectionStart:start,selectionEnd:end}=editor;
+        if (!event.shiftKey && !value.slice(start,end).includes('\n')) {
+            event.preventDefault();
+            replaceEditorText(editor,indentUnit,start,end);
+            return;
+        }
+        const firstLine=start ? value.lastIndexOf('\n',start-1)+1 : 0;
+        const newline=value.indexOf('\n',end);
+        const lastLine=end>start && value[end-1]==='\n' ? end-1 : newline<0 ? value.length : newline;
+        const selectedLines=value.slice(firstLine,lastLine);
+        let lineStart=firstLine, selectionStart=start, selectionEnd=end;
+        const replacement=selectedLines.split('\n').map(line=>{
+            const removed=event.shiftKey ? (line.match(/^(?: {0,3}\t| {1,4})/)?.[0].length || 0) : 0;
+            const added=event.shiftKey ? '' : indentUnit;
+            if (start>=lineStart) selectionStart+=added.length-Math.min(removed,start-lineStart);
+            if (end>=lineStart) selectionEnd+=added.length-Math.min(removed,end-lineStart);
+            lineStart+=line.length+1;
+            return added+line.slice(removed);
+        }).join('\n');
+        if (replacement===selectedLines) return;
+        event.preventDefault();
+        replaceEditorText(editor,replacement,firstLine,lastLine);
+        editor.setSelectionRange(selectionStart,selectionEnd);
+    }
+    function pythonNewline(event) {
+        if (event.key!=='Enter' || event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
+        const editor=event.currentTarget, start=editor.selectionStart, end=editor.selectionEnd;
+        const indent=globalThis.RoboPythonHighlight.newlineIndent(editor.value,start);
+        if (!indent) return;
+        event.preventDefault();
+        replaceEditorText(editor,'\n'+indent,start,end);
     }
     function inputControl(property) {
         const {options,area,value,placeholder=''}=property;
@@ -875,9 +1068,34 @@
             element.spellcheck=false;
             element.placeholder=placeholder;
             if (area) element.className='code-editor';
+            if (property.indent) element.addEventListener('keydown',indentCode);
+            if (property.codeLanguage==='python') element.addEventListener('keydown',pythonNewline);
         }
         element.value=value ?? '';
         return element;
+    }
+    function paintInputCode(control,language) {
+        const text=control.parentElement.querySelector('.highlighted-code-text');
+        if (language==='python') globalThis.RoboPythonHighlight.render(text,control.value);
+        else text.innerHTML=globalThis.RoboMostCppHighlight(control.value);
+    }
+    function highlightedControl(control,property) {
+        if (!property.codeLanguage) return control;
+        const wrapper=document.createElement('span'), preview=document.createElement('pre');
+        const text=document.createElement('code');
+        wrapper.className='highlighted-code-input';
+        preview.className='highlighted-code-preview';
+        text.className='highlighted-code-text';
+        preview.setAttribute('aria-hidden','true');
+        control.wrap='off';
+        preview.append(text);
+        wrapper.append(preview,control);
+        const syncScroll=()=>{text.style.transform=`translate(${-control.scrollLeft}px, ${-control.scrollTop}px)`;};
+        const paint=()=>{paintInputCode(control,property.codeLanguage);syncScroll();};
+        control.addEventListener('input',paint);
+        control.addEventListener('scroll',syncScroll);
+        paint();
+        return wrapper;
     }
     function propertyField(property) {
         const wrapper=document.createElement('label');
@@ -894,7 +1112,7 @@
             schedulePublish();
             if (property.refresh) paintInspector();
         });
-        wrapper.append(caption,element);
+        wrapper.append(caption,highlightedControl(element,property));
         return wrapper;
     }
     function closeInlineEditor() {
@@ -931,7 +1149,7 @@
         };
         measure();
         control.addEventListener('input',measure);
-        form.append(size,control);
+        form.append(size,highlightedControl(control,property));
         const apply=()=>{
             if (inlineEditor?.form!==form) return;
             const value=control.value;
@@ -941,7 +1159,10 @@
             edit(()=>property.set(value),false);
             if (selected?.type==='node' && selected.id===id) {
                 const field=$('inspector').querySelector(`[data-property-key="${CSS.escape(key)}"]`);
-                if (field) field.value=value;
+                if (field) {
+                    field.value=value;
+                    if (property.codeLanguage) paintInputCode(field,property.codeLanguage);
+                }
             }
         };
         const applyAndFocusCanvas=()=>{
@@ -982,6 +1203,15 @@
             : robot.sensors?.find(sensor=>Number(sensor.port)===Number(key))?.name);
     }
     function portOptions(kind) {
+        if (isVex()) return RoboMostVexCode.smartPorts(robot).map(({port,name})=>
+            [String(port),name ? port+' · '+name : String(port)]);
+        if (isSpike()) {
+            const prefix=project.spikeProfile==='lego-prime'?'port.':'Port.';
+            return [...commandCatalog().ports].map((port,index)=>{
+                const alias=portAlias(kind!=='SensorPort',kind==='SensorPort'?index+1:port);
+                return [prefix+port,alias ? port+' · '+alias : port];
+            });
+        }
         if (isZm()) {
             const motor=kind==='MotorPort';
             const size=zmCatalog.portLimit(project.controller,motor?'motor':'sensor');
@@ -1005,7 +1235,7 @@
     function argumentOptions(meta,commandId,index) {
         if (portTypes.has(meta.type)) {
             const ports=portOptions(meta.type);
-            if (!isZm() && meta.motorPorts) return null;
+            if (!isPython() && meta.motorPorts) return null;
             return meta.restrictPorts ? ports.filter(([value])=>meta.options.some(([choice])=>choice===value)) : ports;
         }
         if (meta.type==='Task' || meta.type==='Function' || (index===0 && namedTaskCommands.has(commandId)))
@@ -1019,12 +1249,31 @@
     function paintPortInspector(root) {
         const ports=document.createElement('dl');
         ports.className='inspector-ports';
+        if (isVex()) {
+            for (const {port,device,name} of RoboMostVexCode.smartPorts(robot)) {
+                const title=document.createElement('dt'), status=document.createElement('dd');
+                title.textContent=String(port);
+                status.textContent=device ? device.title+(name?' · '+name:'') : '—';
+                if (!device) status.className='inspector-port-empty';
+                ports.append(title,status);
+            }
+            if (project.controller==='IQ2') {
+                const title=document.createElement('dt'), status=document.createElement('dd');
+                title.textContent='Brain';
+                status.textContent=RoboMostVexCode.hardware.inertial.title;
+                ports.append(title,status);
+            }
+            root.append(ports);
+            if (bridge.embedded) root.append(button('Устройства и порты…',()=>action('devices'),'small-action'));
+            return;
+        }
         for (const [port,label] of portOptions('SensorPort')) {
-            const sensor=(robot.sensors || []).find(item=>Number(item.port)===Number(port.replace(/^S/,'')));
+            const number=isSpike()?port.at(-1).charCodeAt(0)-64:Number(port.replace(/^S/,''));
+            const sensor=(robot.sensors || []).find(item=>Number(item.port)===number);
             const title=document.createElement('dt'), status=document.createElement('dd');
             title.textContent=label;
             const type=sensor?.type || 'none', mode=project.initialSensorModes?.[sensor?.port] || sensor?.mode;
-            const device=(isZm()?zmSensorTitles:sensorTitles)[type] || type;
+            const device=(isSpike()?spikeSensorTitles:isZm()?zmSensorTitles:sensorTitles)[type] || type;
             status.textContent=type==='none' ? '—' : device;
             status.title=mode && type!=='none' ? device+' · '+(modeTitles[mode]||mode) : device;
             if (type==='none') {
@@ -1099,22 +1348,25 @@
     }
     function load(data) {
         closeInlineEditor();
+        if ($('subprogramExport').open) $('subprogramExport').close();
         if (data?.format!=='robomost-diagram' || !Array.isArray(data.main?.nodes) || !Array.isArray(data.main?.edges))
             throw new Error('Выбери файл блок-схемы.');
         project={...copy(data),functions:copy(data.functions || []),tasks:copy(data.tasks || [])};
+        e6Preview.select(project.codeLanguage);
+        syncVexLanguage();
         for (const diagram of [project.main,...definitions()])
             for (const node of diagram.nodes) node.fields ||= {};
         active='main';
         selected=null;
         undoStack=[];
         redoStack=[];
-        const language=isZm()?'Python':'C++';
+        const language=isPython()?'Python':'C++';
         $('codeLanguage').textContent=language;
         updateCodeToggle();
         $('exportDiagramCode').textContent='Экспорт '+language+'…';
-        $('exportDiagramCode').dataset.action=isZm()?'exportPython':'exportCpp';
+        $('exportDiagramCode').dataset.action=isPython()?'exportPython':'exportCpp';
         for (const action of ['exampleRegulator','exampleMove'])
-            document.querySelector(`[data-action="${action}"]`).hidden=!bridge.embedded || isZm();
+            document.querySelector(`[data-action="${action}"]`).hidden=!bridge.embedded || isPython() || isVex();
         refresh();
         canvas.resetView();
     }
@@ -1124,9 +1376,10 @@
         $('functionDefinition').hidden=definitionKind==='task';
         $('definitionTitle').textContent=(editingDefinition?'Свойства':'Новая схема')+(definitionKind==='task'?' · задача':' · подпрограмма');
     }
-    function addParameter(parameter={name:'',type:'Number'}) {
+    function addParameter(parameter={name:'',type:'Number'}, previousIndex) {
         const row=document.createElement('div');
         row.className='parameter-row';
+        if (previousIndex!==undefined) row.dataset.previousIndex=String(previousIndex);
         const name=document.createElement('input'), type=document.createElement('select');
         name.placeholder='Имя';
         name.setAttribute('aria-label','Имя параметра');
@@ -1139,13 +1392,13 @@
     function openDefinition(target=null,functionOnly=false) {
         editingDefinition=target;
         $('definitionError').textContent='';
-        $('definitionKindRow').hidden=!!target || functionOnly;
+        $('definitionKindRow').hidden=!!target || functionOnly || isSpike();
         $('deleteDefinition').hidden=!target;
         $('definitionKind').value=project.tasks.includes(target)?'task':'function';
         $('definitionName').value=target?.name || '';
         $('returnType').value=target?.returnType || 'Void';
         $('parameters').replaceChildren();
-        for (const parameter of target?.parameters || []) addParameter(parameter);
+        (target?.parameters || []).forEach(addParameter);
         changeDefinitionKind();
         $('definition').showModal();
         $('definitionName').focus();
@@ -1154,13 +1407,14 @@
     function saveDefinition(event) {
         event.preventDefault();
         const name=$('definitionName').value.trim();
-        const validName=value=>isZm() && typeof generator.identifier==='function'
+        const validName=value=>isPython() && typeof generator.identifier==='function'
             ? generator.identifier(value,project.controller) : /^[\p{L}_][\p{L}\p{N}_]*$/u.test(value);
         if (!validName(name)) {definitionError('Введи допустимое имя без пробелов и знаков.');return;}
         if (definitions().some(item=>item!==editingDefinition && item.name===name)) {
             definitionError('Имя уже используется.');return;
         }
-        const parameters=[...$('parameters').children].map(row=>({
+        const rows=[...$('parameters').children];
+        const parameters=rows.map(row=>({
             name:row.querySelector('input').value.trim(),type:row.querySelector('select').value
         }));
         if (definitionKind==='function' && (parameters.some(item=>!validName(item.name)) ||
@@ -1171,6 +1425,17 @@
         const returnType=$('returnType').value;
         edit(()=>{
             const item=editingDefinition || {id,...newGraph(id)};
+            if (editingDefinition && definitionKind==='function') {
+                subprograms.renameCalls(project,item.name,name);
+                for (const diagram of [project.main,...definitions()]) {
+                    for (const node of diagram.nodes) {
+                        if (node.kind!=='call' || node.fields.functionId!==id) continue;
+                        const args=node.fields.args || [];
+                        node.fields.args=rows.map(row=>args[row.dataset.previousIndex] ?? '');
+                        if (returnType==='Void') delete node.fields.result;
+                    }
+                }
+            }
             item.name=name;
             if (definitionKind==='function') {
                 const usedReturn=item.returnType && item.returnType!=='Void';
@@ -1191,15 +1456,26 @@
         paintPalette();
         switchGraph(id);
     }
-    function deleteDefinition() {
-        if (!editingDefinition) return;
-        const id=editingDefinition.id;
+    function deleteDefinition(id) {
+        const target=getGraph(id);
+        if (!target || target===project.main) return;
+        inlineEditor?.apply();
+        const current=graph();
+        const isFunction=project.functions.includes(target);
         edit(()=>{
             project.functions=project.functions.filter(item=>item.id!==id);
             project.tasks=project.tasks.filter(item=>item.id!==id);
             if (active===id) {active='main';selected=null;}
-        });
-        $('definition').close();
+            if (isFunction) {
+                for (const diagram of [project.main,...definitions()]) {
+                    const calls=diagram.nodes.filter(node=>node.kind==='call' && node.fields.functionId===id);
+                    if (!calls.length) continue;
+                    removeNodes(diagram,new Set(calls.map(node=>node.id)),true);
+                    if (diagram===current) selected=null;
+                }
+            }
+        },false);
+        if ($('definition').open) $('definition').close();
         refresh();
     }
 
@@ -1214,7 +1490,8 @@
     function publishMenuState() {
         if (!bridge.embedded || !ready) return;
         bridge.send({type:'diagram-menu',revision,state:{...view,
-            toggleCode:!$('codePanel').hidden,undo:!!undoStack.length,redo:!!redoStack.length}});
+            toggleCode:!$('codePanel').hidden,undo:!!undoStack.length,redo:!!redoStack.length,
+            hasSubprograms:project.functions.length>0}});
     }
     function setViewOption(option, enabled) {
         view[option]=enabled;
@@ -1230,7 +1507,10 @@
         publishMenuState();
     }
     function updateCodeToggle() {
-        const toggle=$('toggleCode'), visible=!$('codePanel').hidden, language=$('codeLanguage').textContent;
+        const toggle=$('toggleCode'), visible=!$('codePanel').hidden;
+        const language=bridge.embedded && project.controller==='EV3'
+            ? $('ev3CodeLanguage').selectedOptions[0].textContent : bridge.embedded && ['E6','M6','E7'].includes(project.controller)
+                ? (project.codeLanguage==='cpp'?'C++':project.codeLanguage==='c'?'C':'Python') : $('codeLanguage').textContent;
         toggle.textContent='Код '+language;
         toggle.title=(visible?'Закрыть':'Открыть')+' код '+language;
         toggle.setAttribute('aria-pressed',String(visible));
@@ -1240,6 +1520,15 @@
         toggleMenu('fileMenu','file',false);
         if (kind==='undo' || kind==='redo') {undo(kind==='redo');return;}
         if (kind==='toggleCode') {toggleCode();return;}
+        if (kind==='saveSubprogramLibrary' || kind==='saveSubprogramFile') {
+            openSubprogramExport(kind);
+            return;
+        }
+        if (kind==='loadSubprogramLibrary' || kind==='loadSubprogramFile') {
+            if (!$('definition').open && !$('subprogramExport').open)
+                bridge.send({type:'diagram-subprogram-file',revision,action:kind});
+            return;
+        }
         if (kind==='textHelp') {commandReference(project.controller);return;}
         if (Object.hasOwn(view,kind)) {setViewOption(kind,!view[kind]);return;}
         if (kind==='connect' || kind==='stop') {bridge.send({type:kind,revision});return;}
@@ -1252,7 +1541,7 @@
         }
         if (bridge.embedded) {publish('file',{action:kind});return;}
         if (kind==='new') {
-            edit(()=>{project=emptyProject(project.controller);active='main';selected=null;});
+            edit(()=>{project=emptyProject(project.controller,project.spikeProfile);active='main';selected=null;});
             refresh();
         } else if (kind==='open') {
             const input=document.createElement('input');
@@ -1264,7 +1553,7 @@
             };
             input.click();
         } else if (kind==='exportCpp' || kind==='exportPython') {
-            if (!flushCompile().errors.length) downloadable(isZm()?'program.py':'program.cpp',result.code);
+            if (!flushCompile().errors.length) downloadable(isPython()?'program.py':'program.cpp',result.code);
         } else if (kind==='save' || kind==='saveAs') downloadable('program.rmdiagram',JSON.stringify(project,null,2));
     }
     function toggleMenu(menu,trigger,open) {
@@ -1273,9 +1562,37 @@
         panel.style.left=anchor.offsetLeft+'px';
         anchor.setAttribute('aria-expanded',String(open));
     }
+    function openSubprogramExport(kind) {
+        const dialog=$('subprogramExport'), select=$('subprogramToSave');
+        if (!project.functions.length || dialog.open || $('definition').open) return;
+        const item=activeItem();
+        const current=definitionFor(active) || (item?.kind==='call' && definitionFor(item.fields.functionId));
+        select.replaceChildren(...project.functions.map(fn=>new Option(fn.name,fn.id)));
+        if (current) select.value=current.id;
+        subprogramExportAction=kind;
+        dialog.showModal();
+        select.focus();
+    }
+    function importSubprogram(file) {
+        inlineEditor?.apply();
+        const imported=subprograms.importSubprogram(project,file,newId);
+        edit(()=>{
+            project.functions.push(...imported.functions);
+            project.tasks.push(...imported.tasks);
+            active=imported.entryId;
+            selected=null;
+        },false);
+        refresh();
+        canvas.resetView();
+        clearTimeout(timer);
+        publish();
+        if (!result.errors.length) setStatus('Подпрограмма загружена.');
+    }
     function incoming(message) {
         try {
             switch (message.type) {
+                case 'ev3-preview':ev3Preview.receive(message);break;
+                case 'e6-preview':e6Preview.receive(message);break;
                 case 'initialize':case 'load':
                     revision=String(message.revision ?? '0');
                     if (message.robot) robot=message.robot;
@@ -1297,6 +1614,13 @@
                 case 'theme':setTheme(message.dark,message.blue);break;
                 case 'activate':paintCanvas();break;
                 case 'action':action(message.action);break;
+                case 'diagram-subprogram-import':
+                    if (String(message.revision)===revision && !$('definition').open && !$('subprogramExport').open)
+                        importSubprogram(message.subprogram);
+                    break;
+                case 'diagram-subprogram-status':
+                    if (String(message.revision)===revision) setStatus(message.text);
+                    break;
                 case 'diagram-paste':
                     if (String(message.revision)===revision && !$('definition').open) pasteSelection(message.clipboard,message.position);
                     break;
@@ -1372,7 +1696,7 @@
     $('toggleCode').onclick=toggleCode;
     $('closeCode').onclick=()=>{toggleCode();$('canvas').focus({preventScroll:true});};
     $('copyCode').onclick=()=>{
-        if (bridge.embedded) {publish();bridge.send({type:'copy-code',revision});}
+        if (bridge.embedded) {publish();bridge.send({type:'copy-code',revision,language:['E6','M6','E7'].includes(project.controller)?e6Preview.language():ev3Preview.language()});}
         else navigator.clipboard?.writeText(result.code).then(()=>setStatus('Код скопирован')).catch(()=>setStatus('Выдели и скопируй код.'));
     };
     for (const [type,label] of types) $('returnType').add(new Option(label,type));
@@ -1380,8 +1704,15 @@
     $('definitionKind').onchange=changeDefinitionKind;
     $('definitionForm').onsubmit=saveDefinition;
     $('cancelDefinition').onclick=()=>$('definition').close();
-    $('deleteDefinition').onclick=deleteDefinition;
+    $('deleteDefinition').onclick=()=>deleteDefinition(editingDefinition?.id);
     $('addParameter').onclick=()=>addParameter();
+    $('subprogramExportForm').onsubmit=event=>{
+        event.preventDefault();
+        const record=subprograms.exportSubprogram(project,$('subprogramToSave').value);
+        $('subprogramExport').close();
+        bridge.send({type:'diagram-subprogram-file',revision,action:subprogramExportAction,subprogram:record});
+    };
+    $('cancelSubprogramExport').onclick=()=>$('subprogramExport').close();
     document.addEventListener('keydown',event=>{
         if ($('reference').open) return;
         const ctrl=event.ctrlKey||event.metaKey;

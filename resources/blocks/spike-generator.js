@@ -7,6 +7,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
     'use strict';
     const reserved = new Set(('False None True and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield match case type main port button light_matrix motion_sensor sound light motor motor_pair runloop color_sensor distance_sensor force_sensor color device os math random print str int float bool len range list sum min max abs sgn task1 round sorted reversed enumerate pow input').split(' '));
+    const velocityArguments = new Set(['velocity', 'left_velocity', 'right_velocity']);
     function identifier(name) { return typeof name === 'string' && /^[\p{L}][\p{L}\p{N}_]*$/u.test(name) && name.normalize('NFKC') === name && !reserved.has(name) && !/^task\d+$|^_spike_/.test(name); }
     function literal(v) {
         if (v === null)
@@ -69,7 +70,15 @@
                 throw Error('Проверь параметры ' + c.name);
 
             used.add(c.id);
-            const call=c.name+'('+n.args.map((x,i)=>(c.args[i].keyword?c.args[i].name+'=':'')+expr(x,ctx)).join(', ')+')';
+            const args = n.args.map((node, index) => {
+                const {name, keyword} = c.args[index];
+                let value = expr(node, ctx);
+                // SPIKE expects a whole number of degrees per second, including for calculated speeds.
+                if (velocityArguments.has(name) && !(node.type === 'literal' && Number.isInteger(node.value)))
+                    value = 'int(' + value + ')';
+                return (keyword ? name + '=' : '') + value;
+            });
+            const call = c.name + '(' + args.join(', ') + ')';
             return c.async?'(await '+call+')':call;
         }
         function expr(n, ctx) {

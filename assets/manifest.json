@@ -1,0 +1,141 @@
+{
+  "arduino-components.zip": {
+    "sha256": "f326e3a6348a889cd23015b95892c87ad241472f59b0b9da62b0d55de109224c",
+    "files": [
+      "resources/arduino/components/capacitor.png",
+      "resources/arduino/components/dc-motor.png",
+      "resources/arduino/components/led-rgb.png",
+      "resources/arduino/components/micro-servo.png",
+      "resources/arduino/components/multimeter.png",
+      "resources/arduino/components/photoresistor.png",
+      "resources/arduino/components/pir.png",
+      "resources/arduino/components/slide-switch.png",
+      "resources/arduino/components/temperature-tmp36.png",
+      "resources/arduino/components/vibration-motor.png",
+      "resources/arduino/components/zener.png"
+    ]
+  },
+  "slides-arduino.zip": {
+    "sha256": "caeaf638f10117d3384e4630af04dc6e8a236f542ae49eeaf67a7df910fcac10",
+    "files": [
+      "resources/presentations/arduino/slide-01.jpg",
+      "resources/presentations/arduino/slide-02.jpg",
+      "resources/presentations/arduino/slide-03.jpg",
+      "resources/presentations/arduino/slide-04.jpg",
+      "resources/presentations/arduino/slide-05.jpg",
+      "resources/presentations/arduino/slide-06.jpg",
+      "resources/presentations/arduino/slide-07.jpg",
+      "resources/presentations/arduino/slide-08.jpg"
+    ]
+  },
+  "slides-lego.zip": {
+    "sha256": "245813510555d6a571f0f386d5ef3d2e4f9bf8d16c430363e629fc2b7edb9897",
+    "files": [
+      "resources/presentations/lego/slide-01.jpg",
+      "resources/presentations/lego/slide-02.jpg",
+      "resources/presentations/lego/slide-03.jpg",
+      "resources/presentations/lego/slide-04.jpg",
+      "resources/presentations/lego/slide-05.jpg",
+      "resources/presentations/lego/slide-06.jpg",
+      "resources/presentations/lego/slide-07.jpg",
+      "resources/presentations/lego/slide-08.jpg",
+      "resources/presentations/lego/slide-09.jpg"
+    ]
+  },
+  "slides-overview.zip": {
+    "sha256": "bcf33070c5a1f15a00ce425372519555419a506845bcfa78f9d26c0345a28898",
+    "files": [
+      "resources/presentations/overview/slide-01.jpg",
+      "resources/presentations/overview/slide-02.jpg",
+      "resources/presentations/overview/slide-03.jpg",
+      "resources/presentations/overview/slide-04.jpg",
+      "resources/presentations/overview/slide-05.jpg",
+      "resources/presentations/overview/slide-06.jpg"
+    ]
+  },
+  "slides-vex.zip": {
+    "sha256": "00bdd7c9728c5169fc284bf2523e3d008376638e71daf0de9efdb9bd61b743c9",
+    "files": [
+      "resources/presentations/vex/slide-01.jpg",
+      "resources/presentations/vex/slide-02.jpg",
+      "resources/presentations/vex/slide-03.jpg",
+      "resources/presentations/vex/slide-04.jpg",
+      "resources/presentations/vex/slide-05.jpg",
+      "resources/presentations/vex/slide-06.jpg"
+    ]
+  },
+  "slides-water.zip": {
+    "sha256": "a0b8903765d5233cadfd56d666b1703a6dee86cfa2453f66a560d2e622ef2a37",
+    "files": [
+      "resources/presentations/water/slide-01.jpg",
+      "resources/presentations/water/slide-02.jpg",
+      "resources/presentations/water/slide-03.jpg",
+      "resources/presentations/water/slide-04.jpg",
+      "resources/presentations/water/slide-05.jpg",
+      "resources/presentations/water/slide-06.jpg",
+      "resources/presentations/water/slide-07.jpg"
+    ]
+  },
+  "slides-zmrobo.zip": {
+    "sha256": "9087f23fbb04d321fc6413ea7e7903566e4dfbaa5951d6de35b8246bbfe88e0a",
+    "files": [
+      "resources/presentations/zmrobo/slide-01.jpg",
+      "resources/presentations/zmrobo/slide-02.jpg",
+      "resources/presentations/zmrobo/slide-03.jpg",
+      "resources/presentations/zmrobo/slide-04.jpg",
+      "resources/presentations/zmrobo/slide-05.jpg",
+      "resources/presentations/zmrobo/slide-06.jpg",
+      "resources/presentations/zmrobo/slide-07.jpg",
+      "resources/presentations/zmrobo/slide-08.jpg"
+    ]
+  },
+  "robot-parts.zip": {
+    "sha256": "ae743517a29ef93c3af2ac158ba95a4296ef2816206bcc0044125d340bcdd2fc",
+    "files": [
+      "resources/simulator3d/robot-e7/parts/BE-3582.fbx",
+      "resources/simulator3d/robot-e7/parts/BE-5166.fbx",
+      "resources/simulator3d/robot-e7/parts/BP-7006.fbx",
+      "resources/simulator3d/robot-e7/parts/BP-7009.fbx",
+      "resources/simulator3d/robot-e7/parts/BP-7012.fbx",
+      "resources/simulator3d/robot-e7/parts/BP-7527A.fbx",
+      "resources/simulator3d/robot-e7/parts/BP-8000.fbx",
+      "resources/simulator3d/robot-e7/parts/BP-8840.fbx",
+      "resources/simulator3d/robot-e7/parts/BP-8919.fbx",
+      "resources/simulator3d/robot-e7/parts/BP-9126.fbx",
+      "resources/simulator3d/robot1/BE-1146.fbx",
+      "resources/simulator3d/robot1/BE-5148.fbx",
+      "resources/simulator3d/robot1/BE-9520.fbx",
+      "resources/simulator3d/robot1/BP-7011.fbx",
+      "resources/simulator3d/robot1/BP-7012.fbx",
+      "resources/simulator3d/robot1/BP-7077.fbx",
+      "resources/simulator3d/robot1/BP-7078.fbx",
+      "resources/simulator3d/robot1/BP-7085.fbx",
+      "resources/simulator3d/robot1/BP-7523A.fbx",
+      "resources/simulator3d/robot1/BP-7527A.fbx",
+      "resources/simulator3d/robot1/BP-7553.fbx",
+      "resources/simulator3d/robot1/BP-8100.fbx",
+      "resources/simulator3d/robot1/BP-8840.fbx",
+      "resources/simulator3d/robot1/BP-9126.fbx"
+    ]
+  },
+  "robot-previews.zip": {
+    "sha256": "d01e999c6a578b532a33a5c741a71bc5498ca0fe361f8beb87000c3b03052cc2",
+    "files": [
+      "resources/simulator3d/robot-previews/big-travel-e6.png",
+      "resources/simulator3d/robot-previews/e6-buttons.png",
+      "resources/simulator3d/robot-previews/travel-e6.png",
+      "resources/simulator3d/robot-previews/vex-grip.png",
+      "resources/simulator3d/robot-previews/vex-lift.png",
+      "resources/simulator3d/robot-previews/vex-sprint-iq1.png",
+      "resources/simulator3d/robot-previews/vex-sprint.png"
+    ]
+  },
+  "test-projects.zip": {
+    "sha256": "97302bd36901812811326b009562d4fd5666fccd62ea28d3e2b4d0b23c11b905",
+    "files": [
+      "tests/fixtures/block-project.robomost",
+      "tests/fixtures/robocode/e6_control_sensor.sb3",
+      "tests/fixtures/robocode/e6_motor.sb3"
+    ]
+  }
+}

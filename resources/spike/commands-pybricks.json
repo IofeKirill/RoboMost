@@ -1,0 +1,1280 @@
+[
+  {
+    "id": "pybricks.Motor",
+    "name": "Motor",
+    "title": "Подключить мотор",
+    "signature": "Motor(port, positive_direction=Direction.CLOCKWISE, gears=None, reset_angle=True)",
+    "snippet": "motor = Motor(Port.B)",
+    "description": "Создаёт объект для управления мотором с энкодером. Сохраните объект в переменную и используйте её в следующих командах.",
+    "category": "motors",
+    "basic": true,
+    "example": "from pybricks.pupdevices import Motor\nfrom pybricks.parameters import Port\nfrom pybricks.parameters import Direction\n\nmotor = Motor(Port.B)\nprint(motor.angle())",
+    "imports": [
+      "from pybricks.pupdevices import Motor",
+      "from pybricks.parameters import Port"
+    ],
+    "sim": true,
+    "parameters": [
+      {
+        "name": "port",
+        "description": "Разъём Port.A–Port.F у Prime или Port.A–Port.B у Essential."
+      },
+      {
+        "name": "positive_direction",
+        "description": "Какое направление считать положительным. Для зеркально установленных моторов удобно выбрать противоположные направления."
+      },
+      {
+        "name": "gears",
+        "description": "Числа зубьев шестерён передачи. При прямом приводе можно пропустить."
+      },
+      {
+        "name": "reset_angle",
+        "description": "При True начальный угол выбирается при создании объекта."
+      }
+    ],
+    "returns": "Объект Motor."
+  },
+  {
+    "id": "pybricks.Motor.run",
+    "name": "motor.run",
+    "title": "Задать скорость",
+    "signature": "motor.run(speed)",
+    "snippet": "motor.run(360)",
+    "description": "Поддерживает заданную скорость. Вызов сразу передаёт управление следующей строке.",
+    "category": "motors",
+    "basic": true,
+    "example": "from pybricks.pupdevices import Motor\nfrom pybricks.parameters import Port\nfrom pybricks.tools import wait\n\nmotor = Motor(Port.B)\nmotor.run(360)\nwait(500)\nmotor.stop()",
+    "imports": [],
+    "sim": true,
+    "parameters": [
+      {
+        "name": "speed",
+        "description": "Градусы в секунду. Отрицательный знак вращает вал в обратную сторону."
+      }
+    ],
+    "notes": "Чтобы вращение продолжалось заданное время, используйте run_time либо поставьте ожидание перед stop."
+  },
+  {
+    "id": "pybricks.Motor.run_angle",
+    "name": "motor.run_angle",
+    "title": "Повернуть вал на угол",
+    "signature": "motor.run_angle(speed, rotation_angle, then=Stop.HOLD, wait=True)",
+    "snippet": "motor.run_angle(180, 360)",
+    "description": "Отмеряет угол относительно текущего положения вала. 360 градусов соответствуют одному обороту вала.",
+    "category": "motors",
+    "basic": true,
+    "example": "from pybricks.pupdevices import Motor\nfrom pybricks.parameters import Port\n\nmotor = Motor(Port.B)\nmotor.run_angle(180, 360)",
+    "imports": [],
+    "sim": true,
+    "parameters": [
+      {
+        "name": "speed",
+        "description": "Скорость вращения в градусах в секунду."
+      },
+      {
+        "name": "rotation_angle",
+        "description": "Относительный угол в градусах. Знак определяет сторону поворота."
+      },
+      {
+        "name": "then",
+        "description": "Режим остановки Stop.HOLD, Stop.BRAKE или Stop.COAST."
+      },
+      {
+        "name": "wait",
+        "description": "При False выполнение кода продолжается сразу."
+      }
+    ],
+    "notes": "При передаче с шестернями учитывается заданное в Motor передаточное отношение."
+  },
+  {
+    "id": "pybricks.Motor.run_target",
+    "name": "motor.run_target",
+    "title": "Перейти к углу энкодера",
+    "signature": "motor.run_target(speed, target_angle, then=Stop.HOLD, wait=True)",
+    "snippet": "motor.run_target(180, 90)",
+    "description": "Перемещает вал к указанному показанию энкодера. Направление определяется текущим положением.",
+    "category": "motors",
+    "basic": false,
+    "example": "from pybricks.pupdevices import Motor\nfrom pybricks.parameters import Port\n\nmotor = Motor(Port.B)\nmotor.reset_angle(0)\nmotor.run_target(180, 90)",
+    "imports": [],
+    "sim": true,
+    "parameters": [
+      {
+        "name": "speed",
+        "description": "Скорость вращения в градусах в секунду."
+      },
+      {
+        "name": "target_angle",
+        "description": "Целевой абсолютный угол в системе отсчёта motor.angle(), градусы."
+      },
+      {
+        "name": "then",
+        "description": "Режим остановки Stop.HOLD, Stop.BRAKE или Stop.COAST."
+      },
+      {
+        "name": "wait",
+        "description": "При False выполнение кода продолжается сразу."
+      }
+    ],
+    "notes": "Повторный вызов для того же целевого угла удерживает уже достигнутое положение."
+  },
+  {
+    "id": "pybricks.Motor.run_time",
+    "name": "motor.run_time",
+    "title": "Вращать заданное время",
+    "signature": "motor.run_time(speed, time, then=Stop.HOLD, wait=True)",
+    "snippet": "motor.run_time(180, 1000)",
+    "description": "Поддерживает скорость указанное время, затем останавливает мотор.",
+    "category": "motors",
+    "basic": true,
+    "example": "from pybricks.pupdevices import Motor\nfrom pybricks.parameters import Port\n\nmotor = Motor(Port.B)\nmotor.run_time(180, 1000)",
+    "imports": [],
+    "sim": true,
+    "parameters": [
+      {
+        "name": "speed",
+        "description": "Скорость вращения в градусах в секунду."
+      },
+      {
+        "name": "time",
+        "description": "Время в миллисекундах. 1000 мс = 1 с."
+      },
+      {
+        "name": "then",
+        "description": "Режим остановки Stop.HOLD, Stop.BRAKE или Stop.COAST."
+      },
+      {
+        "name": "wait",
+        "description": "При False выполнение кода продолжается сразу."
+      }
+    ]
+  },
+  {
+    "id": "pybricks.Motor.dc",
+    "name": "motor.dc",
+    "title": "Установить мощность мотора",
+    "signature": "motor.dc(duty)",
+    "snippet": "motor.dc(35)",
+    "description": "Задаёт скважность сигнала питания мотора. Под нагрузкой скорость может меняться.",
+    "category": "motors",
+    "basic": false,
+    "example": "from pybricks.pupdevices import Motor\nfrom pybricks.parameters import Port\nfrom pybricks.tools import wait\n\nmotor = Motor(Port.B)\nmotor.dc(35)\nwait(500)\nmotor.stop()",
+    "imports": [],
+    "sim": true,
+    "parameters": [
+      {
+        "name": "duty",
+        "description": "От −100 до 100 процентов. Знак задаёт направление."
+      }
+    ]
+  },
+  {
+    "id": "pybricks.Motor.stop",
+    "name": "motor.stop",
+    "title": "Остановить свободным ходом",
+    "signature": "motor.stop()",
+    "snippet": "motor.stop()",
+    "description": "Отключает привод и позволяет валу остановиться по инерции.",
+    "category": "motors",
+    "basic": true,
+    "example": "from pybricks.pupdevices import Motor\nfrom pybricks.parameters import Port\n\nmotor = Motor(Port.B)\nmotor.run_time(180, 500)\nmotor.stop()",
+    "imports": [],
+    "sim": true,
+    "notes": "Подходит для свободного вращения колёс после остановки."
+  },
+  {
+    "id": "pybricks.Motor.brake",
+    "name": "motor.brake",
+    "title": "Остановить с торможением",
+    "signature": "motor.brake()",
+    "snippet": "motor.brake()",
+    "description": "Тормозит вал без удержания заданного угла.",
+    "category": "motors",
+    "basic": false,
+    "example": "from pybricks.pupdevices import Motor\nfrom pybricks.parameters import Port\n\nmotor = Motor(Port.B)\nmotor.run_time(180, 500)\nmotor.brake()",
+    "imports": [],
+    "sim": true,
+    "notes": "Используйте, когда после команды нужно быстрее погасить движение."
+  },
+  {
+    "id": "pybricks.Motor.hold",
+    "name": "motor.hold",
+    "title": "Удерживать вал",
+    "signature": "motor.hold()",
+    "snippet": "motor.hold()",
+    "description": "Поддерживает текущий угол. Если вал отклонится, мотор попробует вернуть его.",
+    "category": "motors",
+    "basic": false,
+    "example": "from pybricks.pupdevices import Motor\nfrom pybricks.parameters import Port\n\nmotor = Motor(Port.B)\nmotor.run_time(180, 500)\nmotor.hold()",
+    "imports": [],
+    "sim": true,
+    "notes": "Подходит для подъёмника или захвата, когда важно удержать положение."
+  },
+  {
+    "id": "pybricks.Motor.angle",
+    "name": "motor.angle",
+    "title": "Прочитать энкодер",
+    "signature": "motor.angle()",
+    "snippet": "angle = motor.angle()",
+    "description": "Читает угол вала относительно текущего нуля энкодера.",
+    "category": "motors",
+    "basic": true,
+    "example": "from pybricks.pupdevices import Motor\nfrom pybricks.parameters import Port\n\nmotor = Motor(Port.B)\nmotor.run_angle(180, 90)\nangle = motor.angle()\nprint(angle)",
+    "imports": [],
+    "sim": true,
+    "returns": "Угол в градусах. После полного оборота счётчик может показывать 360° и больше."
+  },
+  {
+    "id": "pybricks.Motor.reset_angle",
+    "name": "motor.reset_angle",
+    "title": "Задать отсчёт энкодера",
+    "signature": "motor.reset_angle(angle=None)",
+    "snippet": "motor.reset_angle(0)",
+    "description": "Задаёт показание энкодера в текущем положении вала.",
+    "category": "motors",
+    "basic": true,
+    "example": "from pybricks.pupdevices import Motor\nfrom pybricks.parameters import Port\n\nmotor = Motor(Port.B)\nmotor.reset_angle(0)\nprint(motor.angle())",
+    "imports": [],
+    "sim": true,
+    "parameters": [
+      {
+        "name": "angle",
+        "description": "Новое значение угла в градусах. Для начала измерения задайте 0."
+      }
+    ],
+    "notes": "Команда меняет систему отсчёта. Вал при этом остаётся в текущем положении."
+  },
+  {
+    "id": "pybricks.Motor.speed",
+    "name": "motor.speed",
+    "title": "Прочитать скорость",
+    "signature": "motor.speed(window=100)",
+    "snippet": "speed = motor.speed()",
+    "description": "Измеряет среднюю скорость за короткий интервал.",
+    "category": "motors",
+    "basic": false,
+    "example": "from pybricks.pupdevices import Motor\nfrom pybricks.parameters import Port\nfrom pybricks.tools import wait\n\nmotor = Motor(Port.B)\nmotor.run(180)\nwait(500)\nspeed = motor.speed()\nprint(speed)\nmotor.stop()",
+    "imports": [],
+    "sim": true,
+    "parameters": [
+      {
+        "name": "window",
+        "description": "Длина интервала измерения в миллисекундах."
+      }
+    ],
+    "returns": "Скорость в градусах в секунду со знаком."
+  },
+  {
+    "id": "pybricks.Motor.done",
+    "name": "motor.done",
+    "title": "Проверить окончание движения",
+    "signature": "motor.done()",
+    "snippet": "finished = motor.done()",
+    "description": "Проверяет, завершилась ли последняя команда движения мотора.",
+    "category": "motors",
+    "basic": false,
+    "example": "from pybricks.pupdevices import Motor\nfrom pybricks.parameters import Port\n\nmotor = Motor(Port.B)\nmotor.run_angle(180, 360, wait=False)\nfinished = motor.done()\nprint(finished)\nmotor.stop()",
+    "imports": [],
+    "sim": true,
+    "returns": "True после завершения движения, False в процессе."
+  },
+  {
+    "id": "pybricks.Motor.stalled",
+    "name": "motor.stalled",
+    "title": "Проверить заклинивание",
+    "signature": "motor.stalled()",
+    "snippet": "stalled = motor.stalled()",
+    "description": "Помогает определить, что мотор не может двигаться с заданной скоростью.",
+    "category": "motors",
+    "basic": false,
+    "example": "from pybricks.pupdevices import Motor\nfrom pybricks.parameters import Port\n\nmotor = Motor(Port.B)\nmotor.run(180)\nstalled = motor.stalled()\nprint(stalled)\nmotor.stop()",
+    "imports": [],
+    "sim": true,
+    "returns": "Логическое состояние заклинивания.",
+    "notes": "Результат зависит от параметров регулятора и фактического движения вала."
+  },
+  {
+    "id": "pybricks.Motor.load",
+    "name": "motor.load",
+    "title": "Оценить нагрузку",
+    "signature": "motor.load()",
+    "snippet": "load = motor.load()",
+    "description": "Читает оценку крутящего момента, который развивает мотор.",
+    "category": "motors",
+    "basic": false,
+    "example": "from pybricks.pupdevices import Motor\nfrom pybricks.parameters import Port\n\nmotor = Motor(Port.B)\nload = motor.load()\nprint(load)",
+    "imports": [],
+    "sim": false,
+    "returns": "Оценка момента в миллиньютон-метрах. Значение зависит от реальной нагрузки и положения мотора."
+  },
+  {
+    "id": "pybricks.DriveBase",
+    "name": "DriveBase",
+    "title": "Настроить колёсную базу",
+    "signature": "DriveBase(left_motor, right_motor, wheel_diameter, axle_track)",
+    "snippet": "drive = DriveBase(left, right, 56, 120)",
+    "description": "Связывает два объекта Motor и пересчитывает обороты колёс в расстояние и угол робота.",
+    "category": "drive",
+    "basic": true,
+    "example": "from pybricks.pupdevices import Motor\nfrom pybricks.parameters import Port\nfrom pybricks.parameters import Direction\nfrom pybricks.robotics import DriveBase\n\nleft = Motor(Port.A, Direction.COUNTERCLOCKWISE)\nright = Motor(Port.B)\ndrive = DriveBase(left, right, 56, 120)\ndrive = DriveBase(left, right, 56, 120)",
+    "imports": [
+      "from pybricks.robotics import DriveBase"
+    ],
+    "sim": true,
+    "parameters": [
+      {
+        "name": "left_motor",
+        "description": "Объект левого мотора."
+      },
+      {
+        "name": "right_motor",
+        "description": "Объект правого мотора."
+      },
+      {
+        "name": "wheel_diameter",
+        "description": "Диаметр колеса в миллиметрах."
+      },
+      {
+        "name": "axle_track",
+        "description": "Расстояние между центрами пятен контакта колёс в миллиметрах."
+      }
+    ],
+    "notes": "56 и 120 мм в примере замените измеренными размерами робота. Если при straight колёса крутятся навстречу, поменяйте направление одного мотора в Motor."
+  },
+  {
+    "id": "pybricks.DriveBase.straight",
+    "name": "drive.straight",
+    "title": "Проехать расстояние",
+    "signature": "drive.straight(distance, then=Stop.HOLD, wait=True)",
+    "snippet": "drive.straight(300)",
+    "description": "Двигает робота прямо на заданное расстояние.",
+    "category": "drive",
+    "basic": true,
+    "example": "from pybricks.pupdevices import Motor\nfrom pybricks.parameters import Port\nfrom pybricks.parameters import Direction\nfrom pybricks.robotics import DriveBase\n\nleft = Motor(Port.A, Direction.COUNTERCLOCKWISE)\nright = Motor(Port.B)\ndrive = DriveBase(left, right, 56, 120)\ndrive.straight(300)",
+    "imports": [],
+    "sim": true,
+    "parameters": [
+      {
+        "name": "distance",
+        "description": "Миллиметры. Отрицательное значение задаёт движение назад."
+      },
+      {
+        "name": "then",
+        "description": "Режим остановки."
+      },
+      {
+        "name": "wait",
+        "description": "Ждать ли окончания движения."
+      }
+    ],
+    "notes": "Точность зависит от диаметра колёс, покрытия и проскальзывания. Для 30 см передайте 300."
+  },
+  {
+    "id": "pybricks.DriveBase.turn",
+    "name": "drive.turn",
+    "title": "Развернуть робота",
+    "signature": "drive.turn(angle, then=Stop.HOLD, wait=True)",
+    "snippet": "drive.turn(90)",
+    "description": "Разворачивает базу на заданный угол на месте.",
+    "category": "drive",
+    "basic": true,
+    "example": "from pybricks.pupdevices import Motor\nfrom pybricks.parameters import Port\nfrom pybricks.parameters import Direction\nfrom pybricks.robotics import DriveBase\n\nleft = Motor(Port.A, Direction.COUNTERCLOCKWISE)\nright = Motor(Port.B)\ndrive = DriveBase(left, right, 56, 120)\ndrive.turn(90)",
+    "imports": [],
+    "sim": true,
+    "parameters": [
+      {
+        "name": "angle",
+        "description": "Угол робота в градусах. Положительное значение поворачивает направо."
+      },
+      {
+        "name": "then",
+        "description": "Режим остановки."
+      },
+      {
+        "name": "wait",
+        "description": "Ждать ли окончания движения."
+      }
+    ],
+    "notes": "Поворот робота на 90° отличается от поворота каждого мотора на 90°."
+  },
+  {
+    "id": "pybricks.DriveBase.arc",
+    "name": "drive.arc",
+    "title": "Проехать по дуге",
+    "signature": "drive.arc(radius, angle=None, distance=None, then=Stop.HOLD, wait=True)",
+    "snippet": "drive.arc(200, angle=90)",
+    "description": "Ведёт робота по дуге с заданным радиусом.",
+    "category": "drive",
+    "basic": false,
+    "example": "from pybricks.pupdevices import Motor\nfrom pybricks.parameters import Port\nfrom pybricks.parameters import Direction\nfrom pybricks.robotics import DriveBase\n\nleft = Motor(Port.A, Direction.COUNTERCLOCKWISE)\nright = Motor(Port.B)\ndrive = DriveBase(left, right, 56, 120)\ndrive.arc(200, angle=90)",
+    "imports": [],
+    "sim": true,
+    "parameters": [
+      {
+        "name": "radius",
+        "description": "Радиус в миллиметрах. Знак задаёт сторону поворота."
+      },
+      {
+        "name": "angle",
+        "description": "Угол дуги в градусах."
+      },
+      {
+        "name": "distance",
+        "description": "Длина дуги в миллиметрах. Задайте её или angle."
+      },
+      {
+        "name": "then",
+        "description": "Режим остановки."
+      },
+      {
+        "name": "wait",
+        "description": "Ждать ли окончания движения."
+      }
+    ]
+  },
+  {
+    "id": "pybricks.DriveBase.drive",
+    "name": "drive.drive",
+    "title": "Задать скорость базы",
+    "signature": "drive.drive(speed, turn_rate)",
+    "snippet": "drive.drive(150, 0)",
+    "description": "Запускает непрерывное движение с заданной линейной и угловой скоростью.",
+    "category": "drive",
+    "basic": true,
+    "example": "from pybricks.pupdevices import Motor\nfrom pybricks.parameters import Port\nfrom pybricks.parameters import Direction\nfrom pybricks.robotics import DriveBase\nfrom pybricks.tools import wait\n\nleft = Motor(Port.A, Direction.COUNTERCLOCKWISE)\nright = Motor(Port.B)\ndrive = DriveBase(left, right, 56, 120)\ndrive.drive(150, 0)\nwait(1000)\ndrive.stop()",
+    "imports": [],
+    "sim": true,
+    "parameters": [
+      {
+        "name": "speed",
+        "description": "Линейная скорость, мм/с."
+      },
+      {
+        "name": "turn_rate",
+        "description": "Скорость поворота, градусы в секунду. Ноль задаёт прямой ход."
+      }
+    ],
+    "notes": "Удобно для регулятора движения по линии: изменяйте turn_rate при каждом измерении датчика."
+  },
+  {
+    "id": "pybricks.DriveBase.settings",
+    "name": "drive.settings",
+    "title": "Настроить скорости и ускорения",
+    "signature": "drive.settings(straight_speed=None, straight_acceleration=None, turn_rate=None, turn_acceleration=None)",
+    "snippet": "drive.settings(200, 300, 90, 180)",
+    "description": "Задаёт параметры движения для последующих проездов и поворотов.",
+    "category": "drive",
+    "basic": false,
+    "example": "from pybricks.pupdevices import Motor\nfrom pybricks.parameters import Port\nfrom pybricks.parameters import Direction\nfrom pybricks.robotics import DriveBase\n\nleft = Motor(Port.A, Direction.COUNTERCLOCKWISE)\nright = Motor(Port.B)\ndrive = DriveBase(left, right, 56, 120)\ndrive.settings(200, 300, 90, 180)\ndrive.straight(300)\ndrive.turn(90)",
+    "imports": [],
+    "sim": true,
+    "parameters": [
+      {
+        "name": "straight_speed",
+        "description": "Скорость прямого хода, мм/с."
+      },
+      {
+        "name": "straight_acceleration",
+        "description": "Ускорение прямого хода, мм/с²."
+      },
+      {
+        "name": "turn_rate",
+        "description": "Скорость поворота, °/с."
+      },
+      {
+        "name": "turn_acceleration",
+        "description": "Ускорение поворота, °/с²."
+      }
+    ]
+  },
+  {
+    "id": "pybricks.DriveBase.use_gyro",
+    "name": "drive.use_gyro",
+    "title": "Использовать гироскоп",
+    "signature": "drive.use_gyro(use_gyro)",
+    "snippet": "drive.use_gyro(True)",
+    "description": "Включает коррекцию курса от гироскопа хаба для движения колёсной базы.",
+    "category": "drive",
+    "basic": true,
+    "example": "from pybricks.pupdevices import Motor\nfrom pybricks.parameters import Port\nfrom pybricks.parameters import Direction\nfrom pybricks.robotics import DriveBase\n\nleft = Motor(Port.A, Direction.COUNTERCLOCKWISE)\nright = Motor(Port.B)\ndrive = DriveBase(left, right, 56, 120)\ndrive.use_gyro(True)\ndrive.straight(300)\ndrive.turn(90)",
+    "imports": [],
+    "sim": true,
+    "parameters": [
+      {
+        "name": "use_gyro",
+        "description": "True включает коррекцию, False возвращает расчёт по энкодерам."
+      }
+    ],
+    "notes": "Во время запуска дайте хабу спокойно определить ориентацию. Для повторяемых поворотов закрепите его жёстко."
+  },
+  {
+    "id": "pybricks.DriveBase.stop",
+    "name": "drive.stop",
+    "title": "Остановить базу",
+    "signature": "drive.stop()",
+    "snippet": "drive.stop()",
+    "description": "Останавливает непрерывное движение базы и оставляет колёсам свободный ход.",
+    "category": "drive",
+    "basic": true,
+    "example": "from pybricks.pupdevices import Motor\nfrom pybricks.parameters import Port\nfrom pybricks.parameters import Direction\nfrom pybricks.robotics import DriveBase\nfrom pybricks.tools import wait\n\nleft = Motor(Port.A, Direction.COUNTERCLOCKWISE)\nright = Motor(Port.B)\ndrive = DriveBase(left, right, 56, 120)\ndrive.drive(120, 0)\nwait(500)\ndrive.stop()",
+    "imports": [],
+    "sim": true
+  },
+  {
+    "id": "pybricks.DriveBase.brake",
+    "name": "drive.brake",
+    "title": "Затормозить базу",
+    "signature": "drive.brake()",
+    "snippet": "drive.brake()",
+    "description": "Останавливает непрерывное движение базы с торможением.",
+    "category": "drive",
+    "basic": false,
+    "example": "from pybricks.pupdevices import Motor\nfrom pybricks.parameters import Port\nfrom pybricks.parameters import Direction\nfrom pybricks.robotics import DriveBase\nfrom pybricks.tools import wait\n\nleft = Motor(Port.A, Direction.COUNTERCLOCKWISE)\nright = Motor(Port.B)\ndrive = DriveBase(left, right, 56, 120)\ndrive.drive(120, 0)\nwait(500)\ndrive.brake()",
+    "imports": [],
+    "sim": true
+  },
+  {
+    "id": "pybricks.DriveBase.distance",
+    "name": "drive.distance",
+    "title": "Узнать пройденное расстояние",
+    "signature": "drive.distance()",
+    "snippet": "value = drive.distance()",
+    "description": "Считывает расстояние от последнего сброса отсчёта базы.",
+    "category": "drive",
+    "basic": false,
+    "example": "from pybricks.pupdevices import Motor\nfrom pybricks.parameters import Port\nfrom pybricks.parameters import Direction\nfrom pybricks.robotics import DriveBase\n\nleft = Motor(Port.A, Direction.COUNTERCLOCKWISE)\nright = Motor(Port.B)\ndrive = DriveBase(left, right, 56, 120)\ndrive.straight(200)\nvalue = drive.distance()\nprint(value)",
+    "imports": [],
+    "sim": true,
+    "returns": "Расстояние со знаком в миллиметрах."
+  },
+  {
+    "id": "pybricks.DriveBase.angle",
+    "name": "drive.angle",
+    "title": "Узнать угол поворота базы",
+    "signature": "drive.angle()",
+    "snippet": "value = drive.angle()",
+    "description": "Считывает накопленный угол базы от последнего сброса.",
+    "category": "drive",
+    "basic": false,
+    "example": "from pybricks.pupdevices import Motor\nfrom pybricks.parameters import Port\nfrom pybricks.parameters import Direction\nfrom pybricks.robotics import DriveBase\n\nleft = Motor(Port.A, Direction.COUNTERCLOCKWISE)\nright = Motor(Port.B)\ndrive = DriveBase(left, right, 56, 120)\ndrive.straight(200)\nvalue = drive.angle()\nprint(value)",
+    "imports": [],
+    "sim": true,
+    "returns": "Угол со знаком в градусах."
+  },
+  {
+    "id": "pybricks.DriveBase.state",
+    "name": "drive.state",
+    "title": "Узнать состояние базы",
+    "signature": "drive.state()",
+    "snippet": "value = drive.state()",
+    "description": "Считывает расстояние, скорость, угол и скорость поворота одной командой.",
+    "category": "drive",
+    "basic": false,
+    "example": "from pybricks.pupdevices import Motor\nfrom pybricks.parameters import Port\nfrom pybricks.parameters import Direction\nfrom pybricks.robotics import DriveBase\n\nleft = Motor(Port.A, Direction.COUNTERCLOCKWISE)\nright = Motor(Port.B)\ndrive = DriveBase(left, right, 56, 120)\ndrive.straight(200)\nvalue = drive.state()\nprint(value)",
+    "imports": [],
+    "sim": true,
+    "returns": "Четыре числа: мм, мм/с, градусы, градусы в секунду."
+  },
+  {
+    "id": "pybricks.DriveBase.done",
+    "name": "drive.done",
+    "title": "Проверить окончание проезда",
+    "signature": "drive.done()",
+    "snippet": "value = drive.done()",
+    "description": "Проверяет, завершилась ли запущенная команда колёсной базы.",
+    "category": "drive",
+    "basic": false,
+    "example": "from pybricks.pupdevices import Motor\nfrom pybricks.parameters import Port\nfrom pybricks.parameters import Direction\nfrom pybricks.robotics import DriveBase\n\nleft = Motor(Port.A, Direction.COUNTERCLOCKWISE)\nright = Motor(Port.B)\ndrive = DriveBase(left, right, 56, 120)\ndrive.straight(200)\nvalue = drive.done()\nprint(value)",
+    "imports": [],
+    "sim": true,
+    "returns": "True после окончания движения."
+  },
+  {
+    "id": "pybricks.DriveBase.reset",
+    "name": "drive.reset",
+    "title": "Сбросить отсчёт базы",
+    "signature": "drive.reset(distance=0, angle=0)",
+    "snippet": "drive.reset()",
+    "description": "Устанавливает начальное расстояние и угол для следующих измерений.",
+    "category": "drive",
+    "basic": false,
+    "example": "from pybricks.pupdevices import Motor\nfrom pybricks.parameters import Port\nfrom pybricks.parameters import Direction\nfrom pybricks.robotics import DriveBase\n\nleft = Motor(Port.A, Direction.COUNTERCLOCKWISE)\nright = Motor(Port.B)\ndrive = DriveBase(left, right, 56, 120)\ndrive.reset()\ndrive.straight(100)\nprint(drive.distance())",
+    "imports": [],
+    "sim": true,
+    "parameters": [
+      {
+        "name": "distance",
+        "description": "Новое показание пути в миллиметрах."
+      },
+      {
+        "name": "angle",
+        "description": "Новое показание поворота в градусах."
+      }
+    ]
+  },
+  {
+    "id": "pybricks.ColorSensor",
+    "name": "ColorSensor",
+    "title": "Датчик цвета",
+    "signature": "ColorSensor(port)",
+    "snippet": "sensor = ColorSensor(Port.A)",
+    "description": "Создаёт объект датчика на указанном разъёме. Используйте ту же переменную в командах чтения показаний.",
+    "category": "Датчики / Цвет",
+    "basic": true,
+    "example": "from pybricks.pupdevices import ColorSensor\nfrom pybricks.parameters import Port\n\nsensor = ColorSensor(Port.A)\nprint(sensor)",
+    "imports": [
+      "from pybricks.pupdevices import ColorSensor",
+      "from pybricks.parameters import Port"
+    ],
+    "sim": true,
+    "parameters": [
+      {
+        "name": "port",
+        "description": "Разъём с подключённым датчиком."
+      }
+    ],
+    "returns": "Объект ColorSensor."
+  },
+  {
+    "id": "pybricks.UltrasonicSensor",
+    "name": "UltrasonicSensor",
+    "title": "Датчик расстояния",
+    "signature": "UltrasonicSensor(port)",
+    "snippet": "sensor = UltrasonicSensor(Port.A)",
+    "description": "Создаёт объект датчика на указанном разъёме. Используйте ту же переменную в командах чтения показаний.",
+    "category": "Датчики / Расстояние",
+    "basic": true,
+    "example": "from pybricks.pupdevices import UltrasonicSensor\nfrom pybricks.parameters import Port\n\nsensor = UltrasonicSensor(Port.A)\nprint(sensor)",
+    "imports": [
+      "from pybricks.pupdevices import UltrasonicSensor",
+      "from pybricks.parameters import Port"
+    ],
+    "sim": true,
+    "parameters": [
+      {
+        "name": "port",
+        "description": "Разъём с подключённым датчиком."
+      }
+    ],
+    "returns": "Объект UltrasonicSensor."
+  },
+  {
+    "id": "pybricks.ForceSensor",
+    "name": "ForceSensor",
+    "title": "Датчик силы",
+    "signature": "ForceSensor(port)",
+    "snippet": "sensor = ForceSensor(Port.A)",
+    "description": "Создаёт объект датчика на указанном разъёме. Используйте ту же переменную в командах чтения показаний.",
+    "category": "Датчики / Нажатие",
+    "basic": true,
+    "example": "from pybricks.pupdevices import ForceSensor\nfrom pybricks.parameters import Port\n\nsensor = ForceSensor(Port.A)\nprint(sensor)",
+    "imports": [
+      "from pybricks.pupdevices import ForceSensor",
+      "from pybricks.parameters import Port"
+    ],
+    "sim": true,
+    "parameters": [
+      {
+        "name": "port",
+        "description": "Разъём с подключённым датчиком."
+      }
+    ],
+    "returns": "Объект ForceSensor."
+  },
+  {
+    "id": "pybricks.ColorSensor.reflection",
+    "name": "sensor.reflection",
+    "title": "Измерить отражённый свет",
+    "signature": "sensor.reflection()",
+    "snippet": "value = sensor.reflection()",
+    "description": "Включает подсветку датчика и измеряет, сколько света отразилось от поверхности.",
+    "category": "Датчики / Цвет",
+    "basic": true,
+    "example": "from pybricks.pupdevices import ColorSensor\nfrom pybricks.parameters import Port\n\nsensor = ColorSensor(Port.A)\nvalue = sensor.reflection()\nprint(value)",
+    "imports": [],
+    "sim": true,
+    "returns": "Яркость от 0 до 100 процентов.",
+    "notes": "Для движения по линии измерьте белое и чёрное на рабочей высоте датчика."
+  },
+  {
+    "id": "pybricks.ColorSensor.color",
+    "name": "sensor.color",
+    "title": "Распознать цвет",
+    "signature": "sensor.color(surface=True)",
+    "snippet": "value = sensor.color()",
+    "description": "Возвращает ближайший распознаваемый цвет.",
+    "category": "Датчики / Цвет",
+    "basic": true,
+    "example": "from pybricks.pupdevices import ColorSensor\nfrom pybricks.parameters import Port\n\nsensor = ColorSensor(Port.A)\nvalue = sensor.color()\nprint(value)",
+    "imports": [],
+    "sim": true,
+    "parameters": [
+      {
+        "name": "surface",
+        "description": "True использует отражённый свет от поверхности. False измеряет внешний свет."
+      }
+    ],
+    "returns": "Значение Color из списка распознаваемых цветов.",
+    "notes": "Сравнивайте результат с Color.RED, Color.BLUE и другими значениями Color."
+  },
+  {
+    "id": "pybricks.ColorSensor.hsv",
+    "name": "sensor.hsv",
+    "title": "Прочитать HSV",
+    "signature": "sensor.hsv(surface=True)",
+    "snippet": "value = sensor.hsv()",
+    "description": "Читает цвет в координатах тона, насыщенности и яркости.",
+    "category": "Датчики / Цвет",
+    "basic": false,
+    "example": "from pybricks.pupdevices import ColorSensor\nfrom pybricks.parameters import Port\n\nsensor = ColorSensor(Port.A)\nvalue = sensor.hsv()\nprint(value)",
+    "imports": [],
+    "sim": true,
+    "parameters": [
+      {
+        "name": "surface",
+        "description": "True для поверхности с подсветкой, False для внешнего света."
+      }
+    ],
+    "returns": "Объект Color с компонентами h, s и v.",
+    "notes": "HSV помогает задавать свои границы между похожими цветами."
+  },
+  {
+    "id": "pybricks.ColorSensor.ambient",
+    "name": "sensor.ambient",
+    "title": "Измерить окружающий свет",
+    "signature": "sensor.ambient()",
+    "snippet": "value = sensor.ambient()",
+    "description": "Измеряет освещение при выключенной подсветке датчика.",
+    "category": "Датчики / Цвет",
+    "basic": false,
+    "example": "from pybricks.pupdevices import ColorSensor\nfrom pybricks.parameters import Port\n\nsensor = ColorSensor(Port.A)\nvalue = sensor.ambient()\nprint(value)",
+    "imports": [],
+    "sim": true,
+    "returns": "Уровень освещённости в процентах.",
+    "notes": "Результат меняется при изменении освещения класса или поля."
+  },
+  {
+    "id": "pybricks.UltrasonicSensor.distance",
+    "name": "sensor.distance",
+    "title": "Измерить расстояние",
+    "signature": "sensor.distance()",
+    "snippet": "value = sensor.distance()",
+    "description": "Измеряет расстояние до препятствия в направлении датчика.",
+    "category": "Датчики / Расстояние",
+    "basic": true,
+    "example": "from pybricks.pupdevices import UltrasonicSensor\nfrom pybricks.parameters import Port\n\nsensor = UltrasonicSensor(Port.A)\nvalue = sensor.distance()\nprint(value)",
+    "imports": [],
+    "sim": true,
+    "returns": "Расстояние в миллиметрах.",
+    "notes": "Для остановки в 15 см сравнивайте с 150. Положение и поверхность препятствия влияют на отражение."
+  },
+  {
+    "id": "pybricks.UltrasonicSensor.presence",
+    "name": "sensor.presence",
+    "title": "Обнаружить другой ультразвуковой датчик",
+    "signature": "sensor.presence()",
+    "snippet": "value = sensor.presence()",
+    "description": "Проверяет, принимает ли датчик ультразвуковые сигналы других датчиков.",
+    "category": "Датчики / Расстояние",
+    "basic": false,
+    "example": "from pybricks.pupdevices import UltrasonicSensor\nfrom pybricks.parameters import Port\n\nsensor = UltrasonicSensor(Port.A)\nvalue = sensor.presence()\nprint(value)",
+    "imports": [],
+    "sim": true,
+    "returns": "True при обнаружении сигнала.",
+    "notes": "Применимо, например, чтобы обнаружить другого робота с активным ультразвуком."
+  },
+  {
+    "id": "pybricks.ForceSensor.force",
+    "name": "sensor.force",
+    "title": "Прочитать силу",
+    "signature": "sensor.force()",
+    "snippet": "value = sensor.force()",
+    "description": "Измеряет силу, с которой нажимают на датчик.",
+    "category": "Датчики / Нажатие",
+    "basic": true,
+    "example": "from pybricks.pupdevices import ForceSensor\nfrom pybricks.parameters import Port\n\nsensor = ForceSensor(Port.A)\nvalue = sensor.force()\nprint(value)",
+    "imports": [],
+    "sim": true,
+    "returns": "Сила в ньютонах.",
+    "notes": "Выберите порог срабатывания по измерениям в собранном механизме."
+  },
+  {
+    "id": "pybricks.ForceSensor.pressed",
+    "name": "sensor.pressed",
+    "title": "Проверить нажатие",
+    "signature": "sensor.pressed(force=3)",
+    "snippet": "value = sensor.pressed(3)",
+    "description": "Сравнивает измеренную силу нажатия с заданным порогом.",
+    "category": "Датчики / Нажатие",
+    "basic": true,
+    "example": "from pybricks.pupdevices import ForceSensor\nfrom pybricks.parameters import Port\n\nsensor = ForceSensor(Port.A)\nvalue = sensor.pressed(3)\nprint(value)",
+    "imports": [],
+    "sim": true,
+    "parameters": [
+      {
+        "name": "force",
+        "description": "Порог силы в ньютонах. Типичное начальное значение — 3."
+      }
+    ],
+    "returns": "True при нажатии с достаточной силой.",
+    "notes": "Для ожидания нажатия можно проверять результат в цикле с небольшой задержкой."
+  },
+  {
+    "id": "pybricks.ForceSensor.touched",
+    "name": "sensor.touched",
+    "title": "Проверить лёгкое касание",
+    "signature": "sensor.touched()",
+    "snippet": "value = sensor.touched()",
+    "description": "Определяет начальное касание датчика по его перемещению.",
+    "category": "Датчики / Нажатие",
+    "basic": false,
+    "example": "from pybricks.pupdevices import ForceSensor\nfrom pybricks.parameters import Port\n\nsensor = ForceSensor(Port.A)\nvalue = sensor.touched()\nprint(value)",
+    "imports": [],
+    "sim": true,
+    "returns": "True при лёгком нажатии.",
+    "notes": "Используйте для регистрации контакта, когда порог силы задавать не требуется."
+  },
+  {
+    "id": "pybricks.ForceSensor.distance",
+    "name": "sensor.distance",
+    "title": "Прочитать ход кнопки датчика",
+    "signature": "sensor.distance()",
+    "snippet": "value = sensor.distance()",
+    "description": "Измеряет, насколько сдвинулась нажимная часть датчика.",
+    "category": "Датчики / Нажатие",
+    "basic": false,
+    "example": "from pybricks.pupdevices import ForceSensor\nfrom pybricks.parameters import Port\n\nsensor = ForceSensor(Port.A)\nvalue = sensor.distance()\nprint(value)",
+    "imports": [],
+    "sim": true,
+    "returns": "Перемещение в миллиметрах.",
+    "notes": "Для измерения расстояния до объекта используйте UltrasonicSensor."
+  },
+  {
+    "id": "pybricks.PrimeHub",
+    "name": "PrimeHub",
+    "title": "Создать объект SPIKE Prime",
+    "signature": "PrimeHub(top_side=Axis.Z, front_side=Axis.X)",
+    "snippet": "hub = PrimeHub()",
+    "description": "Открывает доступ к устройствам самого хаба SPIKE Prime. Настройки ориентации нужны для установленного под углом или перевёрнутого хаба.",
+    "category": "hub",
+    "basic": true,
+    "example": "from pybricks.hubs import PrimeHub\n\nhub = PrimeHub()\nprint(hub.battery.voltage())",
+    "imports": [
+      "from pybricks.hubs import PrimeHub"
+    ],
+    "sim": true,
+    "parameters": [
+      {
+        "name": "top_side",
+        "description": "Ось хаба, направленная вверх."
+      },
+      {
+        "name": "front_side",
+        "description": "Ось хаба, направленная вперёд."
+      }
+    ],
+    "returns": "Объект PrimeHub.",
+    "models": [
+      "Prime"
+    ]
+  },
+  {
+    "id": "pybricks.EssentialHub",
+    "name": "EssentialHub",
+    "title": "Создать объект SPIKE Essential",
+    "signature": "EssentialHub(top_side=Axis.Z, front_side=Axis.X)",
+    "snippet": "hub = EssentialHub()",
+    "description": "Открывает доступ к устройствам малого хаба SPIKE Essential. При отличающейся ориентации задайте оси явно.",
+    "category": "hub",
+    "basic": true,
+    "example": "from pybricks.hubs import EssentialHub\n\nhub = EssentialHub()\nprint(hub.battery.voltage())",
+    "imports": [
+      "from pybricks.hubs import EssentialHub"
+    ],
+    "sim": true,
+    "parameters": [
+      {
+        "name": "top_side",
+        "description": "Ось, направленная вверх."
+      },
+      {
+        "name": "front_side",
+        "description": "Ось, направленная вперёд."
+      }
+    ],
+    "returns": "Объект EssentialHub.",
+    "models": [
+      "Essential"
+    ]
+  },
+  {
+    "id": "pybricks.imu.heading",
+    "name": "hub.imu.heading",
+    "title": "Прочитать курс",
+    "signature": "hub.imu.heading()",
+    "snippet": "value = hub.imu.heading()",
+    "description": "Читает угол поворота вокруг вертикальной оси от текущего нуля курса.",
+    "category": "hub",
+    "basic": true,
+    "example": "from pybricks.hubs import PrimeHub\n\nhub = PrimeHub()\nvalue = hub.imu.heading()\nprint(value)",
+    "imports": [],
+    "sim": true,
+    "returns": "Курс в градусах со знаком.",
+    "notes": "Сначала закрепите хаб в роботе и используйте reset_heading, чтобы задать ноль курса."
+  },
+  {
+    "id": "pybricks.imu.ready",
+    "name": "hub.imu.ready",
+    "title": "Проверить готовность IMU",
+    "signature": "hub.imu.ready()",
+    "snippet": "value = hub.imu.ready()",
+    "description": "Показывает, готова ли инерциальная система к измерению курса.",
+    "category": "hub",
+    "basic": false,
+    "example": "from pybricks.hubs import PrimeHub\n\nhub = PrimeHub()\nvalue = hub.imu.ready()\nprint(value)",
+    "imports": [],
+    "sim": true,
+    "returns": "Логическое значение."
+  },
+  {
+    "id": "pybricks.imu.stationary",
+    "name": "hub.imu.stationary",
+    "title": "Проверить неподвижность хаба",
+    "signature": "hub.imu.stationary()",
+    "snippet": "value = hub.imu.stationary()",
+    "description": "Определяет, остаётся ли хаб достаточно неподвижным по данным IMU.",
+    "category": "hub",
+    "basic": false,
+    "example": "from pybricks.hubs import PrimeHub\n\nhub = PrimeHub()\nvalue = hub.imu.stationary()\nprint(value)",
+    "imports": [],
+    "sim": true,
+    "returns": "Логическое значение."
+  },
+  {
+    "id": "pybricks.imu.tilt",
+    "name": "hub.imu.tilt",
+    "title": "Прочитать наклон",
+    "signature": "hub.imu.tilt()",
+    "snippet": "value = hub.imu.tilt()",
+    "description": "Читает наклон корпуса вперёд и в сторону.",
+    "category": "hub",
+    "basic": false,
+    "example": "from pybricks.hubs import PrimeHub\n\nhub = PrimeHub()\nvalue = hub.imu.tilt()\nprint(value)",
+    "imports": [],
+    "sim": false,
+    "returns": "Пара углов в градусах."
+  },
+  {
+    "id": "pybricks.battery.voltage",
+    "name": "hub.battery.voltage",
+    "title": "Прочитать напряжение",
+    "signature": "hub.battery.voltage()",
+    "snippet": "value = hub.battery.voltage()",
+    "description": "Измеряет напряжение батареи хаба.",
+    "category": "hub",
+    "basic": false,
+    "example": "from pybricks.hubs import PrimeHub\n\nhub = PrimeHub()\nvalue = hub.battery.voltage()\nprint(value)",
+    "imports": [],
+    "sim": true,
+    "returns": "Милливольты.",
+    "notes": "В симуляторе показание условное."
+  },
+  {
+    "id": "pybricks.battery.current",
+    "name": "hub.battery.current",
+    "title": "Прочитать ток",
+    "signature": "hub.battery.current()",
+    "snippet": "value = hub.battery.current()",
+    "description": "Измеряет ток питания хаба.",
+    "category": "hub",
+    "basic": false,
+    "example": "from pybricks.hubs import PrimeHub\n\nhub = PrimeHub()\nvalue = hub.battery.current()\nprint(value)",
+    "imports": [],
+    "sim": true,
+    "returns": "Миллиамперы.",
+    "notes": "В симуляторе показание условное."
+  },
+  {
+    "id": "pybricks.buttons.pressed",
+    "name": "hub.buttons.pressed",
+    "title": "Прочитать кнопки",
+    "signature": "hub.buttons.pressed()",
+    "snippet": "value = hub.buttons.pressed()",
+    "description": "Считывает набор кнопок, нажатых на хабе сейчас.",
+    "category": "hub",
+    "basic": true,
+    "example": "from pybricks.hubs import PrimeHub\n\nhub = PrimeHub()\nvalue = hub.buttons.pressed()\nprint(value)",
+    "imports": [],
+    "sim": true,
+    "returns": "Множество значений Button. Набор кнопок зависит от модели хаба."
+  },
+  {
+    "id": "pybricks.imu.reset_heading",
+    "name": "hub.imu.reset_heading",
+    "title": "Задать отсчёт курса",
+    "signature": "hub.imu.reset_heading(angle)",
+    "snippet": "hub.imu.reset_heading(0)",
+    "description": "Задаёт показание курса при текущем положении корпуса.",
+    "category": "hub",
+    "basic": true,
+    "example": "from pybricks.hubs import PrimeHub\n\nhub = PrimeHub()\nhub.imu.reset_heading(0)\nprint(hub.imu.heading())",
+    "imports": [],
+    "sim": true,
+    "parameters": [
+      {
+        "name": "angle",
+        "description": "Новое значение курса в градусах."
+      }
+    ],
+    "notes": "Используйте перед серией проездов, чтобы угол считался от стартового направления."
+  },
+  {
+    "id": "pybricks.light.on",
+    "name": "hub.light.on",
+    "title": "Включить подсветку кнопки",
+    "signature": "hub.light.on(color)",
+    "snippet": "hub.light.on(Color.GREEN)",
+    "description": "Задаёт цвет индикатора хаба.",
+    "category": "hub",
+    "basic": true,
+    "example": "from pybricks.hubs import PrimeHub\nfrom pybricks.parameters import Color\nfrom pybricks.tools import wait\n\nhub = PrimeHub()\nhub.light.on(Color.GREEN)\nwait(1000)\nhub.light.off()",
+    "imports": [
+      "from pybricks.parameters import Color"
+    ],
+    "sim": true,
+    "parameters": [
+      {
+        "name": "color",
+        "description": "Цвет из pybricks.parameters.Color."
+      }
+    ]
+  },
+  {
+    "id": "pybricks.light.off",
+    "name": "hub.light.off",
+    "title": "Выключить подсветку кнопки",
+    "signature": "hub.light.off()",
+    "snippet": "hub.light.off()",
+    "description": "Гасит программно включённый индикатор хаба.",
+    "category": "hub",
+    "basic": false,
+    "example": "from pybricks.hubs import PrimeHub\n\nhub = PrimeHub()\nhub.light.off()",
+    "imports": [],
+    "sim": true
+  },
+  {
+    "id": "pybricks.display.number",
+    "name": "hub.display.number",
+    "title": "Показать число",
+    "signature": "hub.display.number(number)",
+    "snippet": "hub.display.number(42)",
+    "description": "Выводит число на матрицу хаба Prime.",
+    "category": "display",
+    "basic": true,
+    "example": "from pybricks.hubs import PrimeHub\nfrom pybricks.tools import wait\n\nhub = PrimeHub()\nhub.display.number(42)\nwait(1000)",
+    "imports": [],
+    "sim": true,
+    "parameters": [
+      {
+        "name": "number",
+        "description": "Целое число для отображения. Для длинного значения удобна прокрутка через text."
+      }
+    ],
+    "models": [
+      "Prime"
+    ]
+  },
+  {
+    "id": "pybricks.display.text",
+    "name": "hub.display.text",
+    "title": "Вывести бегущий текст",
+    "signature": "hub.display.text(text, on=500, off=50)",
+    "snippet": "hub.display.text('OK')",
+    "description": "Показывает текст по одному символу на матрице Prime.",
+    "category": "display",
+    "basic": true,
+    "example": "from pybricks.hubs import PrimeHub\n\nhub = PrimeHub()\nhub.display.text('OK')",
+    "imports": [],
+    "sim": true,
+    "parameters": [
+      {
+        "name": "text",
+        "description": "Строка для отображения."
+      },
+      {
+        "name": "on",
+        "description": "Длительность показа символа, мс."
+      },
+      {
+        "name": "off",
+        "description": "Пауза между символами, мс."
+      }
+    ],
+    "models": [
+      "Prime"
+    ]
+  },
+  {
+    "id": "pybricks.display.pixel",
+    "name": "hub.display.pixel",
+    "title": "Зажечь пиксель",
+    "signature": "hub.display.pixel(row, column, brightness=100)",
+    "snippet": "hub.display.pixel(2, 2, 100)",
+    "description": "Задаёт яркость отдельного пикселя матрицы Prime.",
+    "category": "display",
+    "basic": false,
+    "example": "from pybricks.hubs import PrimeHub\nfrom pybricks.tools import wait\n\nhub = PrimeHub()\nhub.display.pixel(2, 2, 100)\nwait(1000)",
+    "imports": [],
+    "sim": true,
+    "parameters": [
+      {
+        "name": "row",
+        "description": "Строка от 0 до 4, отсчёт сверху."
+      },
+      {
+        "name": "column",
+        "description": "Столбец от 0 до 4, отсчёт слева."
+      },
+      {
+        "name": "brightness",
+        "description": "Яркость от 0 до 100 процентов."
+      }
+    ],
+    "notes": "Координаты (2, 2) зажигают центральный пиксель.",
+    "models": [
+      "Prime"
+    ]
+  },
+  {
+    "id": "pybricks.display.off",
+    "name": "hub.display.off",
+    "title": "Очистить экран",
+    "signature": "hub.display.off()",
+    "snippet": "hub.display.off()",
+    "description": "Гасит светодиоды матрицы Prime.",
+    "category": "display",
+    "basic": false,
+    "example": "from pybricks.hubs import PrimeHub\nfrom pybricks.tools import wait\n\nhub = PrimeHub()\nhub.display.number(42)\nwait(1000)\nhub.display.off()",
+    "imports": [],
+    "sim": true,
+    "models": [
+      "Prime"
+    ]
+  },
+  {
+    "id": "pybricks.speaker.beep",
+    "name": "hub.speaker.beep",
+    "title": "Подать звуковой сигнал",
+    "signature": "hub.speaker.beep(frequency=500, duration=100)",
+    "snippet": "hub.speaker.beep(440, 300)",
+    "description": "Подаёт тон на встроенный динамик Prime.",
+    "category": "sound",
+    "basic": true,
+    "example": "from pybricks.hubs import PrimeHub\n\nhub = PrimeHub()\nhub.speaker.beep(440, 300)",
+    "imports": [],
+    "sim": true,
+    "parameters": [
+      {
+        "name": "frequency",
+        "description": "Частота тона в герцах."
+      },
+      {
+        "name": "duration",
+        "description": "Длительность в миллисекундах."
+      }
+    ],
+    "models": [
+      "Prime"
+    ]
+  },
+  {
+    "id": "pybricks.wait",
+    "name": "wait",
+    "title": "Подождать",
+    "signature": "wait(time)",
+    "snippet": "wait(1000)",
+    "description": "Приостанавливает выполнение до истечения заданного времени.",
+    "category": "time",
+    "basic": true,
+    "example": "from pybricks.tools import wait\n\nprint('Старт')\nwait(1000)\nprint('Прошла секунда')",
+    "imports": [
+      "from pybricks.tools import wait"
+    ],
+    "sim": true,
+    "parameters": [
+      {
+        "name": "time",
+        "description": "Время ожидания в миллисекундах."
+      }
+    ]
+  },
+  {
+    "id": "pybricks.StopWatch",
+    "name": "StopWatch",
+    "title": "Создать секундомер",
+    "signature": "StopWatch()",
+    "snippet": "timer = StopWatch()",
+    "description": "Создаёт отдельный таймер. Отсчёт начинается при создании объекта.",
+    "category": "time",
+    "basic": true,
+    "example": "from pybricks.tools import StopWatch\nfrom pybricks.tools import wait\n\ntimer = StopWatch()\nwait(1000)\nprint(timer.time())",
+    "imports": [
+      "from pybricks.tools import StopWatch"
+    ],
+    "sim": true,
+    "returns": "Объект StopWatch."
+  },
+  {
+    "id": "pybricks.StopWatch.time",
+    "name": "timer.time",
+    "title": "Прочитать секундомер",
+    "signature": "timer.time()",
+    "snippet": "elapsed = timer.time()",
+    "description": "Читает время работы секундомера.",
+    "category": "time",
+    "basic": true,
+    "example": "from pybricks.tools import StopWatch\nfrom pybricks.tools import wait\n\ntimer = StopWatch()\nwait(500)\nelapsed = timer.time()\nprint(elapsed)",
+    "imports": [],
+    "sim": true,
+    "returns": "Время в миллисекундах."
+  },
+  {
+    "id": "pybricks.StopWatch.reset",
+    "name": "timer.reset",
+    "title": "Обнулить секундомер",
+    "signature": "timer.reset()",
+    "snippet": "timer.reset()",
+    "description": "Сбрасывает накопленное время.",
+    "category": "time",
+    "basic": true,
+    "example": "from pybricks.tools import StopWatch\nfrom pybricks.tools import wait\n\ntimer = StopWatch()\nwait(500)\ntimer.reset()\nprint(timer.time())",
+    "imports": [],
+    "sim": true
+  },
+  {
+    "id": "pybricks.StopWatch.pause",
+    "name": "timer.pause",
+    "title": "Поставить секундомер на паузу",
+    "signature": "timer.pause()",
+    "snippet": "timer.pause()",
+    "description": "Останавливает отсчёт с сохранением накопленного времени.",
+    "category": "time",
+    "basic": false,
+    "example": "from pybricks.tools import StopWatch\nfrom pybricks.tools import wait\n\ntimer = StopWatch()\nwait(500)\ntimer.pause()\nprint(timer.time())",
+    "imports": [],
+    "sim": true
+  },
+  {
+    "id": "pybricks.StopWatch.resume",
+    "name": "timer.resume",
+    "title": "Продолжить отсчёт",
+    "signature": "timer.resume()",
+    "snippet": "timer.resume()",
+    "description": "Запускает отсчёт с сохранённого значения секундомера.",
+    "category": "time",
+    "basic": false,
+    "example": "from pybricks.tools import StopWatch\nfrom pybricks.tools import wait\n\ntimer = StopWatch()\ntimer.pause()\nwait(500)\ntimer.resume()\nprint(timer.time())",
+    "imports": [],
+    "sim": true
+  }
+]

@@ -1,0 +1,1929 @@
+[
+  {
+    "name": "BluetoothConnect",
+    "returnType": "void",
+    "parameters": "const char *name",
+    "macro": "_BLUETOOTHCONNECT_",
+    "dependencies": []
+  },
+  {
+    "name": "BluetoothGetName",
+    "returnType": "char *",
+    "parameters": "",
+    "macro": "_BLUETOOTHGETNAME_",
+    "dependencies": []
+  },
+  {
+    "name": "BluetoothSetMode",
+    "returnType": "void",
+    "parameters": "uint8_t state",
+    "macro": "_BLUETOOTHSETMODE_",
+    "dependencies": []
+  },
+  {
+    "name": "BluetoothSetName",
+    "returnType": "void",
+    "parameters": "char *name",
+    "macro": "_BLUETOOTHSETNAME_",
+    "dependencies": []
+  },
+  {
+    "name": "BluetoothWaitConnect",
+    "returnType": "void",
+    "parameters": "",
+    "macro": "_BLUETOOTHWAITCONNECT_",
+    "dependencies": []
+  },
+  {
+    "name": "DisplayShowImage",
+    "returnType": "int",
+    "parameters": "const char* filename, float time",
+    "macro": "_DISPLAYSHOWIMAGE_",
+    "dependencies": []
+  },
+  {
+    "name": "GetAHRS",
+    "returnType": "int16_t",
+    "parameters": "uint8_t which,uint8_t command1,uint8_t command2",
+    "macro": "_GETAHRS_",
+    "dependencies": []
+  },
+  {
+    "name": "GetAICamData",
+    "returnType": "uint8_t",
+    "parameters": "uint8_t cmd",
+    "macro": "_GETAICAMDATA_",
+    "dependencies": []
+  },
+  {
+    "name": "GetAICamVoice",
+    "returnType": "uint16_t",
+    "parameters": "uint16_t cmd",
+    "macro": "_GETAICAMVOICE_",
+    "dependencies": []
+  },
+  {
+    "name": "GetAirPressure",
+    "returnType": "float",
+    "parameters": "u8 which",
+    "macro": "_GETAIRPRESSURE_",
+    "dependencies": []
+  },
+  {
+    "name": "GetAirQuality",
+    "returnType": "uint8_t",
+    "parameters": "uint8_t which",
+    "macro": "_GETAIRQUALITY_",
+    "dependencies": []
+  },
+  {
+    "name": "GetAntiLight",
+    "returnType": "uint16_t",
+    "parameters": "uint8_t which",
+    "macro": "_GETANTILIGHT_",
+    "dependencies": []
+  },
+  {
+    "name": "GetBTModuleRemoteButton",
+    "returnType": "uint16_t",
+    "parameters": "void",
+    "macro": "_GETBTMODULEREMOTEBUTTON_",
+    "dependencies": []
+  },
+  {
+    "name": "GetBTModuleRemoteCode",
+    "returnType": "uint32_t",
+    "parameters": "void",
+    "macro": "_GETBTMODULEREMOTECODE_",
+    "dependencies": []
+  },
+  {
+    "name": "GetBTModuleRemoteRocker",
+    "returnType": "int16_t",
+    "parameters": "uint8_t direction,uint8_t axis",
+    "macro": "_GETBTMODULEREMOTEROCKER_",
+    "dependencies": []
+  },
+  {
+    "name": "GetBluetooth",
+    "returnType": "uint16_t",
+    "parameters": "void",
+    "macro": "_GETBLUETOOTH_",
+    "dependencies": [],
+    "unavailable": true
+  },
+  {
+    "name": "GetBluetoothControl",
+    "returnType": "uint32_t",
+    "parameters": "void",
+    "macro": "_GETBLUETOOTHCONTROL_",
+    "dependencies": []
+  },
+  {
+    "name": "GetBluetoothControlData",
+    "returnType": "uint8_t",
+    "parameters": "void",
+    "macro": "_GETBLUETOOTHCONTROLDATA_",
+    "dependencies": []
+  },
+  {
+    "name": "GetBluetoothData",
+    "returnType": "uint8_t",
+    "parameters": "void",
+    "macro": "_GETBLUETOOTHDATA_",
+    "dependencies": []
+  },
+  {
+    "name": "GetCalendar",
+    "returnType": "unsigned char",
+    "parameters": "uint8_t which, unsigned char command",
+    "macro": "_GETCALENDAR_",
+    "dependencies": []
+  },
+  {
+    "name": "GetCamRecog",
+    "returnType": "int8_t",
+    "parameters": "uint8_t mode",
+    "macro": "_GETCAMRECOG_",
+    "dependencies": []
+  },
+  {
+    "name": "GetChoiceBox",
+    "returnType": "uint8_t",
+    "parameters": "uint8_t* words",
+    "macro": "_GETCHOICEBOX_",
+    "dependencies": []
+  },
+  {
+    "name": "GetColorSensor",
+    "returnType": "uint32_t",
+    "parameters": "uint8_t which,uint8_t cmd",
+    "macro": "_GETCOLORSENSOR_",
+    "dependencies": []
+  },
+  {
+    "name": "GetComStrCompare",
+    "returnType": "int8_t",
+    "parameters": "int8_t* pic",
+    "macro": "_GETCOMSTRCOMPARE_",
+    "dependencies": []
+  },
+  {
+    "name": "GetComVoice",
+    "returnType": "int8_t",
+    "parameters": "int8_t* pic",
+    "macro": "_GETCOMVOICE_",
+    "dependencies": []
+  },
+  {
+    "name": "GetCompassB",
+    "returnType": "uint16_t",
+    "parameters": "uint8_t which",
+    "macro": "_GETCOMPASSB_",
+    "dependencies": []
+  },
+  {
+    "name": "GetCompoI",
+    "returnType": "uint8_t",
+    "parameters": "uint8_t which, uint8_t command",
+    "macro": "_GETCOMPOI_",
+    "dependencies": []
+  },
+  {
+    "name": "GetCurrent",
+    "returnType": "int",
+    "parameters": "uint8_t which",
+    "macro": "_GETCURRENT_",
+    "dependencies": []
+  },
+  {
+    "name": "GetDTHSensor",
+    "returnType": "uint16_t",
+    "parameters": "uint8_t which,int mode",
+    "macro": "_GETDTHSENSOR_",
+    "dependencies": []
+  },
+  {
+    "name": "GetData",
+    "returnType": "uint16_t",
+    "parameters": "int dataadr",
+    "macro": "_GETDATA_",
+    "dependencies": []
+  },
+  {
+    "name": "GetDisplayPixel",
+    "returnType": "uint8_t",
+    "parameters": "uint8_t x,uint16_t y",
+    "macro": "_GETDISPLAYPIXEL_",
+    "dependencies": []
+  },
+  {
+    "name": "GetGSensor",
+    "returnType": "int",
+    "parameters": "uint8_t which,uint8_t axis",
+    "macro": "_GETGSENSOR_",
+    "dependencies": []
+  },
+  {
+    "name": "GetGesture",
+    "returnType": "uint8_t",
+    "parameters": "uint8_t which",
+    "macro": "_GETGESTURE_",
+    "dependencies": [],
+    "unavailable": true
+  },
+  {
+    "name": "GetIOTData",
+    "returnType": "uint8_t",
+    "parameters": "uint8_t which,char *topic,char *str2",
+    "macro": "_GETIOTDATA_",
+    "dependencies": [
+      "SetIOTConfig"
+    ]
+  },
+  {
+    "name": "GetIOTDataStr",
+    "returnType": "void",
+    "parameters": "uint8_t which,char *topic,const char *iot_str",
+    "macro": "_GETIOTDATASTR_",
+    "dependencies": [
+      "SetIOTConfig"
+    ]
+  },
+  {
+    "name": "GetIR",
+    "returnType": "uint8_t",
+    "parameters": "uint8_t whichs,uint8_t whichr,uint8_t state",
+    "macro": "_GETIR_",
+    "dependencies": [],
+    "unavailable": true
+  },
+  {
+    "name": "GetIRCode",
+    "returnType": "uint8_t",
+    "parameters": "uint8_t which",
+    "macro": "_GETIRCODE_",
+    "dependencies": [],
+    "unavailable": true
+  },
+  {
+    "name": "GetIRDete",
+    "returnType": "uint8_t",
+    "parameters": "uint8_t which",
+    "macro": "_GETIRDETE_",
+    "dependencies": []
+  },
+  {
+    "name": "GetIRDist",
+    "returnType": "uint16_t",
+    "parameters": "uint8_t which",
+    "macro": "_GETIRDIST_",
+    "dependencies": []
+  },
+  {
+    "name": "GetInMic",
+    "returnType": "uint16_t",
+    "parameters": "void",
+    "macro": "_GETINMIC_",
+    "dependencies": []
+  },
+  {
+    "name": "GetInVotage",
+    "returnType": "uint16_t",
+    "parameters": "void",
+    "macro": "_GETINVOTAGE_",
+    "dependencies": []
+  },
+  {
+    "name": "GetInfrared",
+    "returnType": "uint16_t",
+    "parameters": "uint8_t which",
+    "macro": "_GETINFRARED_",
+    "dependencies": []
+  },
+  {
+    "name": "GetLaserDist",
+    "returnType": "uint16_t",
+    "parameters": "uint8_t which, uint8_t vl_mode",
+    "macro": "_GETLASERDIST_",
+    "dependencies": []
+  },
+  {
+    "name": "GetLeftButton",
+    "returnType": "uint8_t",
+    "parameters": "void",
+    "macro": "_GETLEFTBUTTON_",
+    "dependencies": []
+  },
+  {
+    "name": "GetLightSensor",
+    "returnType": "uint16_t",
+    "parameters": "uint8_t which",
+    "macro": "_GETLIGHTSENSOR_",
+    "dependencies": []
+  },
+  {
+    "name": "GetLightSensorData",
+    "returnType": "uint16_t",
+    "parameters": "uint8_t which",
+    "macro": "_GETLIGHTSENSORDATA_",
+    "dependencies": []
+  },
+  {
+    "name": "GetLightSensorThreshold",
+    "returnType": "uint16_t",
+    "parameters": "uint8_t which",
+    "macro": "_GETLIGHTSENSORTHRESHOLD_",
+    "dependencies": []
+  },
+  {
+    "name": "GetMagnet",
+    "returnType": "uint8_t",
+    "parameters": "uint8_t which",
+    "macro": "_GETMAGNET_",
+    "dependencies": []
+  },
+  {
+    "name": "GetMagnetic",
+    "returnType": "uint16_t",
+    "parameters": "u8 which, u8 model",
+    "macro": "_GETMAGNETIC_",
+    "dependencies": []
+  },
+  {
+    "name": "GetMagneticServoDegree",
+    "returnType": "uint16_t",
+    "parameters": "uint8_t which",
+    "macro": "_GETMAGNETICSERVODEGREE_",
+    "dependencies": []
+  },
+  {
+    "name": "GetMagneticServoEncoder",
+    "returnType": "int32_t",
+    "parameters": "uint8_t which",
+    "macro": "_GETMAGNETICSERVOENCODER_",
+    "dependencies": []
+  },
+  {
+    "name": "GetMusicState",
+    "returnType": "uint8_t",
+    "parameters": "void",
+    "macro": "_GETMUSICSTATE_",
+    "dependencies": []
+  },
+  {
+    "name": "GetNFCStatus",
+    "returnType": "int16_t",
+    "parameters": "uint8_t which",
+    "macro": "_GETNFCSTATUS_",
+    "dependencies": []
+  },
+  {
+    "name": "GetNumberOfClicks",
+    "returnType": "uint32_t",
+    "parameters": "uint8_t which",
+    "macro": "_GETNUMBEROFCLICKS_",
+    "dependencies": []
+  },
+  {
+    "name": "GetPhoto",
+    "returnType": "uint16_t",
+    "parameters": "uint8_t which",
+    "macro": "_GETPHOTO_",
+    "dependencies": []
+  },
+  {
+    "name": "GetRFID522",
+    "returnType": "uint32_t",
+    "parameters": "uint8_t which",
+    "macro": "_GETRFID522_",
+    "dependencies": []
+  },
+  {
+    "name": "GetRFModuleByte",
+    "returnType": "uint16_t",
+    "parameters": "uint8_t which",
+    "macro": "_GETRFMODULEBYTE_",
+    "dependencies": []
+  },
+  {
+    "name": "GetRFModuleRemoteBit",
+    "returnType": "uint16_t",
+    "parameters": "uint8_t which,uint8_t num",
+    "macro": "_GETRFMODULEREMOTEBIT_",
+    "dependencies": []
+  },
+  {
+    "name": "GetRFModuleRemoteButton",
+    "returnType": "uint16_t",
+    "parameters": "uint8_t which",
+    "macro": "_GETRFMODULEREMOTEBUTTON_",
+    "dependencies": []
+  },
+  {
+    "name": "GetRFModuleRemoteCode",
+    "returnType": "uint32_t",
+    "parameters": "uint8_t which",
+    "macro": "_GETRFMODULEREMOTECODE_",
+    "dependencies": []
+  },
+  {
+    "name": "GetRFModuleRemoteGravity",
+    "returnType": "int16_t",
+    "parameters": "uint8_t which,uint8_t axis",
+    "macro": "_GETRFMODULEREMOTEGRAVITY_",
+    "dependencies": []
+  },
+  {
+    "name": "GetRFModuleRemoteKnob",
+    "returnType": "int16_t",
+    "parameters": "uint8_t which",
+    "macro": "_GETRFMODULEREMOTEKNOB_",
+    "dependencies": []
+  },
+  {
+    "name": "GetRFModuleRemoteRocker",
+    "returnType": "int16_t",
+    "parameters": "uint8_t which,uint8_t direction,uint8_t axis",
+    "macro": "_GETRFMODULEREMOTEROCKER_",
+    "dependencies": []
+  },
+  {
+    "name": "GetRFPenCode",
+    "returnType": "uint32_t",
+    "parameters": "uint8_t which",
+    "macro": "_GETRFPENCODE_",
+    "dependencies": []
+  },
+  {
+    "name": "GetRandom",
+    "returnType": "int",
+    "parameters": "int m,int n",
+    "macro": "_GETRANDOM_",
+    "dependencies": []
+  },
+  {
+    "name": "GetRcuPortData",
+    "returnType": "uint16_t",
+    "parameters": "uint8_t which",
+    "macro": "_GETRCUPORTDATA_",
+    "dependencies": []
+  },
+  {
+    "name": "GetRemoIR",
+    "returnType": "uint16_t",
+    "parameters": "uint8_t which",
+    "macro": "_GETREMOIR_",
+    "dependencies": []
+  },
+  {
+    "name": "GetRemoteControllerButton",
+    "returnType": "uint32_t",
+    "parameters": "void",
+    "macro": "_GETREMOTECONTROLLERBUTTON_",
+    "dependencies": [],
+    "unavailable": true
+  },
+  {
+    "name": "GetRemoteControllerButtonState",
+    "returnType": "uint16_t",
+    "parameters": "void",
+    "macro": "_GETREMOTECONTROLLERBUTTONSTATE_",
+    "dependencies": [],
+    "unavailable": true
+  },
+  {
+    "name": "GetRemoteControllerEulerian",
+    "returnType": "int16_t",
+    "parameters": "uint8_t i",
+    "macro": "_GETREMOTECONTROLLEREULERIAN_",
+    "dependencies": [],
+    "unavailable": true
+  },
+  {
+    "name": "GetRemoteControllerGravity",
+    "returnType": "int16_t",
+    "parameters": "uint8_t i",
+    "macro": "_GETREMOTECONTROLLERGRAVITY_",
+    "dependencies": [],
+    "unavailable": true
+  },
+  {
+    "name": "GetRemoteControllerRocker",
+    "returnType": "uint32_t",
+    "parameters": "uint8_t dir,uint8_t axis",
+    "macro": "_GETREMOTECONTROLLERROCKER_",
+    "dependencies": [],
+    "unavailable": true
+  },
+  {
+    "name": "GetRightButton",
+    "returnType": "uint8_t",
+    "parameters": "void",
+    "macro": "_GETRIGHTBUTTON_",
+    "dependencies": []
+  },
+  {
+    "name": "GetScanCamera",
+    "returnType": "uint16_t",
+    "parameters": "void",
+    "macro": "_GETSCANCAMERA_",
+    "dependencies": []
+  },
+  {
+    "name": "GetShortIRDist",
+    "returnType": "uint16_t",
+    "parameters": "uint32_t which",
+    "macro": "_GETSHORTIRDIST_",
+    "dependencies": []
+  },
+  {
+    "name": "GetSht30",
+    "returnType": "float",
+    "parameters": "u8 which, u8 command",
+    "macro": "_GETSHT30_",
+    "dependencies": []
+  },
+  {
+    "name": "GetSmartEyeDist",
+    "returnType": "uint32_t",
+    "parameters": "uint8_t which",
+    "macro": "_GETSMARTEYEDIST_",
+    "dependencies": []
+  },
+  {
+    "name": "GetSmartEyeIRcode",
+    "returnType": "uint32_t",
+    "parameters": "uint8_t which",
+    "macro": "_GETSMARTEYEIRCODE_",
+    "dependencies": []
+  },
+  {
+    "name": "GetSysTime",
+    "returnType": "uint32_t",
+    "parameters": "void",
+    "macro": "_GETSYSTIME_",
+    "dependencies": []
+  },
+  {
+    "name": "GetTouch",
+    "returnType": "uint16_t",
+    "parameters": "uint8_t which",
+    "macro": "_GETTOUCH_",
+    "dependencies": []
+  },
+  {
+    "name": "GetTouchA",
+    "returnType": "uint16_t",
+    "parameters": "uint8_t which",
+    "macro": "_GETTOUCHA_",
+    "dependencies": []
+  },
+  {
+    "name": "GetTouchB",
+    "returnType": "uint16_t",
+    "parameters": "uint8_t which",
+    "macro": "_GETTOUCHB_",
+    "dependencies": []
+  },
+  {
+    "name": "GetTouchScreen",
+    "returnType": "uint16_t",
+    "parameters": "void",
+    "macro": "_GETTOUCHSCREEN_",
+    "dependencies": []
+  },
+  {
+    "name": "GetTouchScreenX",
+    "returnType": "uint16_t",
+    "parameters": "void",
+    "macro": "_GETTOUCHSCREENX_",
+    "dependencies": []
+  },
+  {
+    "name": "GetTouchScreenY",
+    "returnType": "uint16_t",
+    "parameters": "void",
+    "macro": "_GETTOUCHSCREENY_",
+    "dependencies": []
+  },
+  {
+    "name": "GetTraceV2I2C",
+    "returnType": "uint8_t",
+    "parameters": "uint8_t which, uint8_t command",
+    "macro": "_GETTRACEV2I2C_",
+    "dependencies": []
+  },
+  {
+    "name": "GetTraceV2I2CChxState",
+    "returnType": "uint8_t",
+    "parameters": "uint8_t which, uint8_t state",
+    "macro": "_GETTRACEV2I2CCHXSTATE_",
+    "dependencies": []
+  },
+  {
+    "name": "GetTraceV2I2CState",
+    "returnType": "uint8_t",
+    "parameters": "uint8_t which, uint8_t bit",
+    "macro": "_GETTRACEV2I2CSTATE_",
+    "dependencies": []
+  },
+  {
+    "name": "GetUartData",
+    "returnType": "uint8_t",
+    "parameters": "uint32_t baud",
+    "macro": "_GETUARTDATA_",
+    "dependencies": []
+  },
+  {
+    "name": "GetUltrasound",
+    "returnType": "uint16_t",
+    "parameters": "uint8_t which",
+    "macro": "_GETULTRASOUND_",
+    "dependencies": []
+  },
+  {
+    "name": "GetVoltage",
+    "returnType": "uint16_t",
+    "parameters": "uint8_t which",
+    "macro": "_GETVOLTAGE_",
+    "dependencies": []
+  },
+  {
+    "name": "GetVolume",
+    "returnType": "uint16_t",
+    "parameters": "uint8_t which",
+    "macro": "_GETVOLUME_",
+    "dependencies": []
+  },
+  {
+    "name": "GetWifiCamCtrl",
+    "returnType": "uint32_t",
+    "parameters": "void",
+    "macro": "_GETWIFICAMCTRL_",
+    "dependencies": []
+  },
+  {
+    "name": "GetWifiCamPictureResult",
+    "returnType": "uint8_t",
+    "parameters": "uint8_t mode",
+    "macro": "_GETWIFICAMPICTURERESULT_",
+    "dependencies": []
+  },
+  {
+    "name": "GetWifiCamPictureSite",
+    "returnType": "uint8_t",
+    "parameters": "uint8_t mode",
+    "macro": "_GETWIFICAMPICTURESITE_",
+    "dependencies": []
+  },
+  {
+    "name": "GetWifiCamPictureSize",
+    "returnType": "uint8_t",
+    "parameters": "uint8_t mode",
+    "macro": "_GETWIFICAMPICTURESIZE_",
+    "dependencies": []
+  },
+  {
+    "name": "GetWifiCamRockCtrl",
+    "returnType": "int8_t",
+    "parameters": "uint8_t direction,uint8_t axis",
+    "macro": "_GETWIFICAMROCKCTRL_",
+    "dependencies": []
+  },
+  {
+    "name": "GetWifiCamRockCtrlNew",
+    "returnType": "int8_t",
+    "parameters": "uint8_t mode",
+    "macro": "_GETWIFICAMROCKCTRLNEW_",
+    "dependencies": []
+  },
+  {
+    "name": "GetWifiData",
+    "returnType": "uint16_t",
+    "parameters": "void",
+    "macro": "_GETWIFIDATA_",
+    "dependencies": [],
+    "unavailable": true
+  },
+  {
+    "name": "GetWifiPictureData",
+    "returnType": "uint8_t",
+    "parameters": "uint8_t mode",
+    "macro": "_GETWIFIPICTUREDATA_",
+    "dependencies": []
+  },
+  {
+    "name": "GetWifiVoice",
+    "returnType": "uint16_t",
+    "parameters": "uint8_t *str",
+    "macro": "_GETWIFIVOICE_",
+    "dependencies": [],
+    "unavailable": true
+  },
+  {
+    "name": "LineBasis",
+    "returnType": "void",
+    "parameters": "int8_t speedup",
+    "macro": "_LINEBASIS_",
+    "dependencies": []
+  },
+  {
+    "name": "LineForBmp",
+    "returnType": "void",
+    "parameters": "int32_t sp0,int32_t bmp",
+    "macro": "_LINEFORBMP_",
+    "dependencies": []
+  },
+  {
+    "name": "LineGetState",
+    "returnType": "void",
+    "parameters": "",
+    "macro": "_LINEGETSTATE_",
+    "dependencies": []
+  },
+  {
+    "name": "LineIntersectionStop",
+    "returnType": "void",
+    "parameters": "int32_t speedu,int32_t which",
+    "macro": "_LINEINTERSECTIONSTOP_",
+    "dependencies": []
+  },
+  {
+    "name": "LineMillisecond",
+    "returnType": "void",
+    "parameters": "int8_t speed, int32_t time",
+    "macro": "_LINEMILLISECOND_",
+    "dependencies": []
+  },
+  {
+    "name": "LineSetChassis",
+    "returnType": "void",
+    "parameters": "uint8_t p1,uint8_t p2,char * dir",
+    "macro": "_LINESETCHASSIS_",
+    "dependencies": []
+  },
+  {
+    "name": "LineSetInitialize",
+    "returnType": "void",
+    "parameters": "uint8_t which,char * temp_color,char * temp_chassis",
+    "macro": "_LINESETINITIALIZE_",
+    "dependencies": []
+  },
+  {
+    "name": "LineSetInitializeForLight",
+    "returnType": "void",
+    "parameters": "uint8_t p1,uint8_t p2,uint8_t p3,uint8_t p4,uint8_t p5,char * temp_color,char * temp_chassis",
+    "macro": "_LINESETINITIALIZEFORLIGHT_",
+    "dependencies": []
+  },
+  {
+    "name": "LineSetProportio",
+    "returnType": "void",
+    "parameters": "uint8_t power",
+    "macro": "_LINESETPROPORTIO_",
+    "dependencies": []
+  },
+  {
+    "name": "LineSpeedControl",
+    "returnType": "void",
+    "parameters": "int32_t speedl,int32_t speedr",
+    "macro": "_LINESPEEDCONTROL_",
+    "dependencies": []
+  },
+  {
+    "name": "LineTurnEncounterline",
+    "returnType": "void",
+    "parameters": "int32_t spl,int32_t spr,int32_t whi",
+    "macro": "_LINETURNENCOUNTERLINE_",
+    "dependencies": []
+  },
+  {
+    "name": "ReadRFID522",
+    "returnType": "uint16_t",
+    "parameters": "uint8_t which",
+    "macro": "_READRFID522_",
+    "dependencies": []
+  },
+  {
+    "name": "ReadRFID522Sector",
+    "returnType": "uint32_t",
+    "parameters": "uint8_t which,unsigned char snr,unsigned char kuai",
+    "macro": "_READRFID522SECTOR_",
+    "dependencies": []
+  },
+  {
+    "name": "Run",
+    "returnType": "void",
+    "parameters": "uint8_t which,int32_t speed",
+    "macro": "_RUN_",
+    "dependencies": []
+  },
+  {
+    "name": "Set3CLed",
+    "returnType": "void",
+    "parameters": "uint8_t which,uint16_t Color",
+    "macro": "_SET3CLED_",
+    "dependencies": []
+  },
+  {
+    "name": "SetAHRS",
+    "returnType": "void",
+    "parameters": "uint8_t which,uint8_t command",
+    "macro": "_SETAHRS_",
+    "dependencies": []
+  },
+  {
+    "name": "SetAICamData",
+    "returnType": "void",
+    "parameters": "uint8_t cmd0,uint8_t cmd1",
+    "macro": "_SETAICAMDATA_",
+    "dependencies": []
+  },
+  {
+    "name": "SetAICamLED",
+    "returnType": "void",
+    "parameters": "uint8_t cmd",
+    "macro": "_SETAICAMLED_",
+    "dependencies": []
+  },
+  {
+    "name": "SetBE2560Back",
+    "returnType": "void",
+    "parameters": "uint8_t which, unsigned char led",
+    "macro": "_SETBE2560BACK_",
+    "dependencies": []
+  },
+  {
+    "name": "SetBE2560LCD1",
+    "returnType": "void",
+    "parameters": "uint8_t which, unsigned char command,unsigned char lx,unsigned char lxdchar",
+    "macro": "_SETBE2560LCD1_",
+    "dependencies": []
+  },
+  {
+    "name": "SetBE2560LCD3",
+    "returnType": "void",
+    "parameters": "uint8_t which, unsigned char lx,unsigned int lxdint",
+    "macro": "_SETBE2560LCD3_",
+    "dependencies": []
+  },
+  {
+    "name": "SetBE2560LCD8",
+    "returnType": "void",
+    "parameters": "uint8_t which, unsigned char lx,unsigned long lxdlong",
+    "macro": "_SETBE2560LCD8_",
+    "dependencies": []
+  },
+  {
+    "name": "SetBE2560spk",
+    "returnType": "void",
+    "parameters": "uint8_t which, unsigned char time,unsigned int freq",
+    "macro": "_SETBE2560SPK_",
+    "dependencies": []
+  },
+  {
+    "name": "SetBEMState",
+    "returnType": "void",
+    "parameters": "uint8_t state,uint8_t CMD",
+    "macro": "_SETBEMSTATE_",
+    "dependencies": []
+  },
+  {
+    "name": "SetBluetooth",
+    "returnType": "void",
+    "parameters": "uint8_t data",
+    "macro": "_SETBLUETOOTH_",
+    "dependencies": [],
+    "unavailable": true
+  },
+  {
+    "name": "SetBluetoothData",
+    "returnType": "void",
+    "parameters": "uint8_t data",
+    "macro": "_SETBLUETOOTHDATA_",
+    "dependencies": []
+  },
+  {
+    "name": "SetCalendar",
+    "returnType": "void",
+    "parameters": "uint8_t which, unsigned char sec,unsigned char min,unsigned char hour,unsigned char date,unsigned char month,unsigned char year",
+    "macro": "_SETCALENDAR_",
+    "dependencies": []
+  },
+  {
+    "name": "SetCarTurn",
+    "returnType": "void",
+    "parameters": "uint8_t whichL,uint8_t whichR,int speed,long pulse",
+    "macro": "_SETCARTURN_",
+    "dependencies": []
+  },
+  {
+    "name": "SetColorSensor",
+    "returnType": "uint32_t",
+    "parameters": "uint8_t which,uint8_t cmd,int parameter",
+    "macro": "_SETCOLORSENSOR_",
+    "dependencies": []
+  },
+  {
+    "name": "SetData",
+    "returnType": "void",
+    "parameters": "int dataadr,int datacode",
+    "macro": "_SETDATA_",
+    "dependencies": []
+  },
+  {
+    "name": "SetDisplayFloat",
+    "returnType": "void",
+    "parameters": "int y,double data,uint16_t ch_color,uint16_t bg_color",
+    "macro": "_SETDISPLAYFLOAT_",
+    "dependencies": []
+  },
+  {
+    "name": "SetDisplayLattice",
+    "returnType": "void",
+    "parameters": "uint8_t which,char* pic,int8_t luminance",
+    "macro": "_SETDISPLAYLATTICE_",
+    "dependencies": []
+  },
+  {
+    "name": "SetDisplayLatticeClear",
+    "returnType": "void",
+    "parameters": "uint8_t which",
+    "macro": "_SETDISPLAYLATTICECLEAR_",
+    "dependencies": []
+  },
+  {
+    "name": "SetDisplayLatticePic",
+    "returnType": "void",
+    "parameters": "uint8_t which,int8_t* pic,int8_t luminance",
+    "macro": "_SETDISPLAYLATTICEPIC_",
+    "dependencies": []
+  },
+  {
+    "name": "SetDisplayLatticeString",
+    "returnType": "void",
+    "parameters": "uint8_t which,char* pic,int8_t direction,uint32_t speed,int8_t luminance",
+    "macro": "_SETDISPLAYLATTICESTRING_",
+    "dependencies": []
+  },
+  {
+    "name": "SetDisplayLatticeXY",
+    "returnType": "void",
+    "parameters": "uint8_t which,int8_t x,int8_t y,uint8_t state,uint8_t luminance",
+    "macro": "_SETDISPLAYLATTICEXY_",
+    "dependencies": []
+  },
+  {
+    "name": "SetDisplayPicture",
+    "returnType": "int",
+    "parameters": "int x,int y, const char* filename, char scale",
+    "macro": "_SETDISPLAYPICTURE_",
+    "dependencies": []
+  },
+  {
+    "name": "SetDisplayStr",
+    "returnType": "void",
+    "parameters": "uint16_t x,uint16_t y,int8_t* pic,uint16_t ch_color,uint16_t bg_color",
+    "macro": "_SETDISPLAYSTR_",
+    "dependencies": []
+  },
+  {
+    "name": "SetDisplayString",
+    "returnType": "void",
+    "parameters": "uint16_t y,int8_t* pic,uint16_t ch_color,uint16_t bg_color",
+    "macro": "_SETDISPLAYSTRING_",
+    "dependencies": []
+  },
+  {
+    "name": "SetDisplayStringXY",
+    "returnType": "void",
+    "parameters": "int x,int y,int8_t* pic,uint16_t ch_color,uint16_t bg_color,uint8_t T",
+    "macro": "_SETDISPLAYSTRINGXY_",
+    "dependencies": []
+  },
+  {
+    "name": "SetDisplayVar",
+    "returnType": "void",
+    "parameters": "int y,int32_t data,uint16_t ch_color,uint16_t bg_color",
+    "macro": "_SETDISPLAYVAR_",
+    "dependencies": []
+  },
+  {
+    "name": "SetDisplayVarU32",
+    "returnType": "void",
+    "parameters": "int y,uint32_t data,uint16_t ch_color,uint16_t bg_color",
+    "macro": "_SETDISPLAYVARU32_",
+    "dependencies": []
+  },
+  {
+    "name": "SetDisplayVarXY",
+    "returnType": "void",
+    "parameters": "int x,int y,int32_t data,uint16_t ch_color,uint16_t bg_color",
+    "macro": "_SETDISPLAYVARXY_",
+    "dependencies": []
+  },
+  {
+    "name": "SetDisplayVariable",
+    "returnType": "void",
+    "parameters": "int x,int y,int32_t data,uint16_t ch_color,uint16_t bg_color",
+    "macro": "_SETDISPLAYVARIABLE_",
+    "dependencies": []
+  },
+  {
+    "name": "SetElectromagnet",
+    "returnType": "void",
+    "parameters": "uint8_t state,uint8_t CMD",
+    "macro": "_SETELECTROMAGNET_",
+    "dependencies": []
+  },
+  {
+    "name": "SetFan",
+    "returnType": "void",
+    "parameters": "uint8_t which,int speed",
+    "macro": "_SETFAN_",
+    "dependencies": []
+  },
+  {
+    "name": "SetFontSize",
+    "returnType": "void",
+    "parameters": "uint8_t size",
+    "macro": "_SETFONTSIZE_",
+    "dependencies": []
+  },
+  {
+    "name": "SetIOTConfig",
+    "returnType": "void",
+    "parameters": "uint8_t which,char * wifiname,char * wifipwd,char * IDname,char * IDpwd,char * IPaddr",
+    "macro": "_SETIOTCONFIG_",
+    "dependencies": []
+  },
+  {
+    "name": "SetIOTData",
+    "returnType": "void",
+    "parameters": "uint8_t which,char *topic,uint32_t data",
+    "macro": "_SETIOTDATA_",
+    "dependencies": [
+      "SetIOTConfig"
+    ]
+  },
+  {
+    "name": "SetIOTDataStr",
+    "returnType": "void",
+    "parameters": "uint8_t which,char *topic,char *string",
+    "macro": "_SETIOTDATASTR_",
+    "dependencies": [
+      "SetIOTConfig"
+    ]
+  },
+  {
+    "name": "SetIOTTopic",
+    "returnType": "void",
+    "parameters": "uint8_t which,char *str",
+    "macro": "_SETIOTTOPIC_",
+    "dependencies": [
+      "SetIOTConfig"
+    ]
+  },
+  {
+    "name": "SetIR",
+    "returnType": "void",
+    "parameters": "uint8_t which,uint8_t state",
+    "macro": "_SETIR_",
+    "dependencies": []
+  },
+  {
+    "name": "SetIRBoard",
+    "returnType": "void",
+    "parameters": "uint8_t which,uint8_t addr,uint8_t mode,uint8_t color",
+    "macro": "_SETIRBOARD_",
+    "dependencies": []
+  },
+  {
+    "name": "SetIRCode",
+    "returnType": "uint8_t",
+    "parameters": "uint8_t which,uint8_t data",
+    "macro": "_SETIRCODE_",
+    "dependencies": [],
+    "unavailable": true
+  },
+  {
+    "name": "SetInBeep",
+    "returnType": "void",
+    "parameters": "uint8_t state",
+    "macro": "_SETINBEEP_",
+    "dependencies": []
+  },
+  {
+    "name": "SetInSound",
+    "returnType": "void",
+    "parameters": "int freq,int time",
+    "macro": "_SETINSOUND_",
+    "dependencies": []
+  },
+  {
+    "name": "SetLCDBack",
+    "returnType": "void",
+    "parameters": "uint8_t led",
+    "macro": "_SETLCDBACK_",
+    "dependencies": []
+  },
+  {
+    "name": "SetLCDClear",
+    "returnType": "void",
+    "parameters": "uint16_t m_color",
+    "macro": "_SETLCDCLEAR_",
+    "dependencies": []
+  },
+  {
+    "name": "SetLCDDot",
+    "returnType": "void",
+    "parameters": "uint8_t x,uint16_t y,uint16_t m_color",
+    "macro": "_SETLCDDOT_",
+    "dependencies": []
+  },
+  {
+    "name": "SetLCDFilledRectangle",
+    "returnType": "void",
+    "parameters": "int x1,int y1,int x2,int y2,uint16_t color",
+    "macro": "_SETLCDFILLEDRECTANGLE_",
+    "dependencies": []
+  },
+  {
+    "name": "SetLCDFilledRectangle2",
+    "returnType": "void",
+    "parameters": "uint16_t x,uint16_t y,uint16_t xlong ,uint16_t ylong,uint16_t color",
+    "macro": "_SETLCDFILLEDRECTANGLE2_",
+    "dependencies": []
+  },
+  {
+    "name": "SetLCDLine",
+    "returnType": "void",
+    "parameters": "uint16_t x1,uint16_t y1,int16_t angle, uint16_t lenght,uint16_t color",
+    "macro": "_SETLCDLINE_",
+    "dependencies": []
+  },
+  {
+    "name": "SetLCDRectangle",
+    "returnType": "void",
+    "parameters": "int x1,int y1,int x2,int y2,int w,uint16_t color",
+    "macro": "_SETLCDRECTANGLE_",
+    "dependencies": []
+  },
+  {
+    "name": "SetLCDRectangle2",
+    "returnType": "void",
+    "parameters": "uint16_t x1,uint16_t y1,uint16_t xlong,uint16_t ylong,uint16_t w,uint16_t color",
+    "macro": "_SETLCDRECTANGLE2_",
+    "dependencies": []
+  },
+  {
+    "name": "SetLCDSolidCircle",
+    "returnType": "void",
+    "parameters": "int x,int y,uint16_t radius,uint16_t color",
+    "macro": "_SETLCDSOLIDCIRCLE_",
+    "dependencies": []
+  },
+  {
+    "name": "SetLightSensorILamp",
+    "returnType": "void",
+    "parameters": "uint8_t which,int state",
+    "macro": "_SETLIGHTSENSORILAMP_",
+    "dependencies": []
+  },
+  {
+    "name": "SetLightSensorLed",
+    "returnType": "void",
+    "parameters": "uint8_t which,int state",
+    "macro": "_SETLIGHTSENSORLED_",
+    "dependencies": []
+  },
+  {
+    "name": "SetLightSensorThreshold",
+    "returnType": "void",
+    "parameters": "uint8_t which,int Threshold",
+    "macro": "_SETLIGHTSENSORTHRESHOLD_",
+    "dependencies": []
+  },
+  {
+    "name": "SetMagneticServoCodeMotor",
+    "returnType": "void",
+    "parameters": "uint8_t which,int32_t run_code,int16_t speed",
+    "macro": "_SETMAGNETICSERVOCODEMOTOR_",
+    "dependencies": []
+  },
+  {
+    "name": "SetMagneticServoDegreeSpeed",
+    "returnType": "void",
+    "parameters": "uint8_t which,uint16_t degree,uint16_t speed",
+    "macro": "_SETMAGNETICSERVODEGREESPEED_",
+    "dependencies": []
+  },
+  {
+    "name": "SetMagneticServoDegreeTime",
+    "returnType": "void",
+    "parameters": "uint8_t which,uint16_t degree,uint16_t time",
+    "macro": "_SETMAGNETICSERVODEGREETIME_",
+    "dependencies": []
+  },
+  {
+    "name": "SetMagneticServoEncoder",
+    "returnType": "void",
+    "parameters": "uint8_t which",
+    "macro": "_SETMAGNETICSERVOENCODER_",
+    "dependencies": []
+  },
+  {
+    "name": "SetMagneticServoMotor",
+    "returnType": "void",
+    "parameters": "uint8_t which,int16_t speed",
+    "macro": "_SETMAGNETICSERVOMOTOR_",
+    "dependencies": []
+  },
+  {
+    "name": "SetMagneticServoPowerDown",
+    "returnType": "void",
+    "parameters": "uint8_t which",
+    "macro": "_SETMAGNETICSERVOPOWERDOWN_",
+    "dependencies": []
+  },
+  {
+    "name": "SetMagneticServoSoftReset",
+    "returnType": "void",
+    "parameters": "uint8_t which",
+    "macro": "_SETMAGNETICSERVOSOFTRESET_",
+    "dependencies": []
+  },
+  {
+    "name": "SetMagneticServoState",
+    "returnType": "void",
+    "parameters": "uint8_t which,uint8_t reset,uint8_t speed,uint16_t degree",
+    "macro": "_SETMAGNETICSERVOSTATE_",
+    "dependencies": []
+  },
+  {
+    "name": "SetMagneticServoWaitForDegree",
+    "returnType": "void",
+    "parameters": "uint8_t which,uint16_t degree,uint16_t speed",
+    "macro": "_GETMAGNETICSERVOWAITFORDEGREE_",
+    "dependencies": []
+  },
+  {
+    "name": "SetMagneticServo_CMD",
+    "returnType": "void",
+    "parameters": "uint8_t which,uint8_t cmd,uint16_t data1,uint16_t data2",
+    "macro": "_SETMAGNETICSERVO_CMD_",
+    "dependencies": []
+  },
+  {
+    "name": "SetMotor",
+    "returnType": "void",
+    "parameters": "uint8_t which,int speed",
+    "macro": "_SETMOTOR_",
+    "dependencies": []
+  },
+  {
+    "name": "SetMotorAngle",
+    "returnType": "void",
+    "parameters": "uint8_t which,int speed,uint32_t Angle",
+    "macro": "_SETMOTORANGLE_",
+    "dependencies": []
+  },
+  {
+    "name": "SetMotorAngleDelay",
+    "returnType": "void",
+    "parameters": "uint8_t which,int speed,int32_t Angle",
+    "macro": "_SETMOTORANGLEDELAY_",
+    "dependencies": []
+  },
+  {
+    "name": "SetMotorCode",
+    "returnType": "void",
+    "parameters": "uint8_t which",
+    "macro": "_SETMOTORCODE_",
+    "dependencies": []
+  },
+  {
+    "name": "SetMotorConstCode",
+    "returnType": "void",
+    "parameters": "uint8_t which,int s_code",
+    "macro": "_SETMOTORCONSTCODE_",
+    "dependencies": []
+  },
+  {
+    "name": "SetMotorConstSpeed",
+    "returnType": "void",
+    "parameters": "uint8_t which,int speed",
+    "macro": "_SETMOTORCONSTSPEED_",
+    "dependencies": []
+  },
+  {
+    "name": "SetMotorConstSpeedValue",
+    "returnType": "void",
+    "parameters": "uint8_t which,int code,double p,double i,double d",
+    "macro": "_SETMOTORCONSTSPEEDVALUE_",
+    "dependencies": []
+  },
+  {
+    "name": "SetMotorDirection",
+    "returnType": "void",
+    "parameters": "uint8_t dir,uint8_t speed",
+    "macro": "_SETMOTORDIRECTION_",
+    "dependencies": []
+  },
+  {
+    "name": "SetMotorPower",
+    "returnType": "void",
+    "parameters": "uint8_t m_Per1,int m_Per2,int m_Per3,int m_Per4",
+    "macro": "_SETMOTORPOWER_",
+    "dependencies": []
+  },
+  {
+    "name": "SetMotorSecond",
+    "returnType": "void",
+    "parameters": "uint8_t port,int32_t speed,double time",
+    "macro": "_SETMOTORSECOND_",
+    "dependencies": []
+  },
+  {
+    "name": "SetMotorServo",
+    "returnType": "void",
+    "parameters": "uint8_t which,int speed,uint32_t Angle",
+    "macro": "_SETMOTORSERVO_",
+    "dependencies": []
+  },
+  {
+    "name": "SetMotorServo128",
+    "returnType": "void",
+    "parameters": "uint8_t which,int speed,uint32_t Angle",
+    "macro": "_SETMOTORSERVO128_",
+    "dependencies": []
+  },
+  {
+    "name": "SetMotorStop",
+    "returnType": "void",
+    "parameters": "uint8_t which",
+    "macro": "_SETMOTORSTOP_",
+    "dependencies": []
+  },
+  {
+    "name": "SetMotorStraight",
+    "returnType": "void",
+    "parameters": "uint8_t whichL,uint8_t whichR,int speed",
+    "macro": "_SETMOTORSTRAIGHT_",
+    "dependencies": []
+  },
+  {
+    "name": "SetMotorStraightAngle",
+    "returnType": "void",
+    "parameters": "uint8_t whichL,uint8_t whichR,int speed,int32_t pulse",
+    "macro": "_SETMOTORSTRAIGHTANGLE_",
+    "dependencies": []
+  },
+  {
+    "name": "SetMotorStraightStop",
+    "returnType": "int32_t",
+    "parameters": "uint8_t whichL,uint8_t whichR",
+    "macro": "_SETMOTORSTRAIGHTSTOP_",
+    "dependencies": []
+  },
+  {
+    "name": "SetMotorStraightTurn",
+    "returnType": "void",
+    "parameters": "uint8_t whichL,uint8_t whichR,int speed,int8_t angle",
+    "macro": "_SETMOTORSTRAIGHTTURN_",
+    "dependencies": []
+  },
+  {
+    "name": "SetMoveInitialize",
+    "returnType": "void",
+    "parameters": "uint8_t Left,uint8_t Right,char *Vector",
+    "macro": "_SETMOVEINITIALIZE_",
+    "dependencies": []
+  },
+  {
+    "name": "SetMovePower",
+    "returnType": "void",
+    "parameters": "int32_t speedl,int32_t speedr",
+    "macro": "_SETMOVEPOWER_",
+    "dependencies": []
+  },
+  {
+    "name": "SetMoveRun",
+    "returnType": "void",
+    "parameters": "char * direction,int32_t speed",
+    "macro": "_SETMOVERUN_",
+    "dependencies": []
+  },
+  {
+    "name": "SetMoveRunAngle",
+    "returnType": "void",
+    "parameters": "char * direction,int32_t speed,double angle",
+    "macro": "_SETMOVERUNANGLE_",
+    "dependencies": []
+  },
+  {
+    "name": "SetMoveRunSecond",
+    "returnType": "void",
+    "parameters": "char *direction,int32_t speed,double time",
+    "macro": "_SETMOVERUNSECOND_",
+    "dependencies": []
+  },
+  {
+    "name": "SetMoveSpeed",
+    "returnType": "void",
+    "parameters": "int32_t speedl,int32_t speedr",
+    "macro": "_SETMOVESPEED_",
+    "dependencies": []
+  },
+  {
+    "name": "SetMoveSpeedSecond",
+    "returnType": "void",
+    "parameters": "int32_t speedl,int32_t speedr,double time",
+    "macro": "_SETMOVESPEEDSECOND_",
+    "dependencies": []
+  },
+  {
+    "name": "SetMoveStop",
+    "returnType": "void",
+    "parameters": "void",
+    "macro": "_SETMOVESTOP_",
+    "dependencies": []
+  },
+  {
+    "name": "SetMp3Play",
+    "returnType": "void",
+    "parameters": "uint16_t folder,uint16_t mp3num",
+    "macro": "_SETMP3PLAY_",
+    "dependencies": []
+  },
+  {
+    "name": "SetMp3Sound",
+    "returnType": "void",
+    "parameters": "uint8_t Mp3Sound",
+    "macro": "_SETMP3SOUND_",
+    "dependencies": []
+  },
+  {
+    "name": "SetMp3Suspend",
+    "returnType": "void",
+    "parameters": "void",
+    "macro": "_SETMP3SUSPEND_",
+    "dependencies": []
+  },
+  {
+    "name": "SetMusicAddData",
+    "returnType": "void",
+    "parameters": "uint8_t mdata,int time",
+    "macro": "_SETMUSICADDDATA_",
+    "dependencies": []
+  },
+  {
+    "name": "SetMusicClear",
+    "returnType": "void",
+    "parameters": "void",
+    "macro": "_SETMUSICCLEAR_",
+    "dependencies": []
+  },
+  {
+    "name": "SetMusicNote",
+    "returnType": "uint8_t",
+    "parameters": "uint8_t which,uint8_t m_note,uint8_t m_meter,uint8_t m_pitch,uint8_t m_scale",
+    "macro": "_SETMUSICNOTE_",
+    "dependencies": []
+  },
+  {
+    "name": "SetMusicPlay",
+    "returnType": "void",
+    "parameters": "void",
+    "macro": "_SETMUSICPLAY_",
+    "dependencies": []
+  },
+  {
+    "name": "SetMusicPlayer",
+    "returnType": "void",
+    "parameters": "uint8_t which, int cmd",
+    "macro": "_SETMUSICPLAYER_",
+    "dependencies": []
+  },
+  {
+    "name": "SetMusicRepeat",
+    "returnType": "void",
+    "parameters": "int c",
+    "macro": "_SETMUSICREPEAT_",
+    "dependencies": []
+  },
+  {
+    "name": "SetNFC",
+    "returnType": "void",
+    "parameters": "uint8_t which",
+    "macro": "_SETNFC_",
+    "dependencies": []
+  },
+  {
+    "name": "SetNote",
+    "returnType": "void",
+    "parameters": "int note",
+    "macro": "_SETNOTE_",
+    "dependencies": []
+  },
+  {
+    "name": "SetOneServo",
+    "returnType": "void",
+    "parameters": "uint8_t which,uint8_t Channel, uint8_t angle, uint16_t time",
+    "macro": "_SETONESERVO_",
+    "dependencies": []
+  },
+  {
+    "name": "SetPIDMotor",
+    "returnType": "void",
+    "parameters": "uint8_t which,uint8_t speed",
+    "macro": "_SETPIDMOTOR_",
+    "dependencies": [],
+    "unavailable": true
+  },
+  {
+    "name": "SetPIDMotorRef",
+    "returnType": "void",
+    "parameters": "uint8_t pulse",
+    "macro": "_SETPIDMOTORREF_",
+    "dependencies": [],
+    "unavailable": true
+  },
+  {
+    "name": "SetPump",
+    "returnType": "void",
+    "parameters": "uint8_t which,uint8_t State",
+    "macro": "_SETPUMP_",
+    "dependencies": []
+  },
+  {
+    "name": "SetRFModuleByte",
+    "returnType": "uint8_t",
+    "parameters": "uint8_t which,uint8_t _data",
+    "macro": "_SETRFMODULEBYTE_",
+    "dependencies": []
+  },
+  {
+    "name": "SetRFModuleRemoteKnob",
+    "returnType": "int8_t",
+    "parameters": "uint8_t which,uint32_t axis",
+    "macro": "_SETRFMODULEREMOTEKNOB_",
+    "dependencies": []
+  },
+  {
+    "name": "SetRFPassWord",
+    "returnType": "void",
+    "parameters": "uint8_t which,uint32_t password",
+    "macro": "_SETRFPASSWORD_",
+    "dependencies": []
+  },
+  {
+    "name": "SetRcuPortData",
+    "returnType": "void",
+    "parameters": "uint8_t which,uint16_t Color",
+    "macro": "_SETRCUPORTDATA_",
+    "dependencies": []
+  },
+  {
+    "name": "SetRunAngle",
+    "returnType": "void",
+    "parameters": "uint8_t which,int speed,int32_t Angle",
+    "macro": "_SETRUNANGLE_",
+    "dependencies": []
+  },
+  {
+    "name": "SetSeeringEngine",
+    "returnType": "void",
+    "parameters": "uint8_t which,int angle",
+    "macro": "_SETSEERINGENGINE_",
+    "dependencies": []
+  },
+  {
+    "name": "SetSeeringEngineTime",
+    "returnType": "void",
+    "parameters": "uint8_t which,int angle,u16 time",
+    "macro": "_SETSEERINGENGINETIME_",
+    "dependencies": []
+  },
+  {
+    "name": "SetServo",
+    "returnType": "void",
+    "parameters": "uint8_t which,int angle",
+    "macro": "_SETSERVO_",
+    "dependencies": []
+  },
+  {
+    "name": "SetServoMotor",
+    "returnType": "void",
+    "parameters": "uint8_t which,int speed",
+    "macro": "_SETSERVOMOTOR_",
+    "dependencies": []
+  },
+  {
+    "name": "SetServoTime",
+    "returnType": "void",
+    "parameters": "uint8_t which,int angle,u16 time",
+    "macro": "_SETSERVOTIME_",
+    "dependencies": []
+  },
+  {
+    "name": "SetSmartEyeAllLed",
+    "returnType": "uint32_t",
+    "parameters": "uint8_t which,uint32_t led1, uint32_t led2,uint32_t led3,uint32_t led4,uint32_t led5,uint32_t led6,uint32_t led7,uint32_t led8",
+    "macro": "_SETSMARTEYEALLLED_",
+    "dependencies": []
+  },
+  {
+    "name": "SetSmartEyeAllLed2",
+    "returnType": "void",
+    "parameters": "uint8_t which,int8_t* color1, int8_t* color2,int8_t* color3,int8_t* color4,int8_t* color5,int8_t* color6,int8_t* color7,int8_t* color8",
+    "macro": "_SETSMARTEYEALLLED2_",
+    "dependencies": []
+  },
+  {
+    "name": "SetSmartEyeIRcode",
+    "returnType": "uint32_t",
+    "parameters": "uint8_t which,uint8_t cmd",
+    "macro": "_SETSMARTEYEIRCODE_",
+    "dependencies": []
+  },
+  {
+    "name": "SetSmartEyeMode",
+    "returnType": "uint32_t",
+    "parameters": "uint8_t which,uint8_t cmd,uint32_t color",
+    "macro": "_SETSMARTEYEMODE_",
+    "dependencies": []
+  },
+  {
+    "name": "SetSmartEyeMode2",
+    "returnType": "uint32_t",
+    "parameters": "uint8_t which,uint8_t cmd,uint8_t* color",
+    "macro": "_SETSMARTEYEMODE2_",
+    "dependencies": []
+  },
+  {
+    "name": "SetSysTime",
+    "returnType": "void",
+    "parameters": "void",
+    "macro": "_SETSYSTIME_",
+    "dependencies": []
+  },
+  {
+    "name": "SetTouchToScreenCoordinate",
+    "returnType": "void",
+    "parameters": "void",
+    "macro": "_SETTOUCHTOSCREENCOORDINATE_",
+    "dependencies": []
+  },
+  {
+    "name": "SetTraceV2BeepI2C",
+    "returnType": "void",
+    "parameters": "uint8_t which,int beeptime",
+    "macro": "_SETTRACEV2BEEPI2C_",
+    "dependencies": []
+  },
+  {
+    "name": "SetTraceV2Color",
+    "returnType": "void",
+    "parameters": "uint8_t which,int ch1,int ch2,int ch3,int ch4,int ch5,int ch6,int ch7",
+    "macro": "_SETTRACEV2COLOR_",
+    "dependencies": []
+  },
+  {
+    "name": "SetTraceV2I2AllColor",
+    "returnType": "void",
+    "parameters": "uint8_t which, uint8_t color",
+    "macro": "_SETTRACEV2I2ALLCOLOR_",
+    "dependencies": []
+  },
+  {
+    "name": "SetTraceV2I2CLineColor",
+    "returnType": "void",
+    "parameters": "uint8_t which, uint8_t color",
+    "macro": "_SETTRACEV2I2CLINECOLOR_",
+    "dependencies": []
+  },
+  {
+    "name": "SetTraceV2I2Color",
+    "returnType": "void",
+    "parameters": "uint8_t which, uint8_t ch1,uint8_t ch2,uint8_t ch3,uint8_t ch4,uint8_t ch5,uint8_t ch6,uint8_t ch7",
+    "macro": "_SETTRACEV2I2COLOR_",
+    "dependencies": []
+  },
+  {
+    "name": "SetTraceV2I2Threshold",
+    "returnType": "void",
+    "parameters": "uint8_t which, uint16_t time",
+    "macro": "_SETTRACEV2I2THRESHOLD_",
+    "dependencies": []
+  },
+  {
+    "name": "SetTraceV2PercentI2C",
+    "returnType": "void",
+    "parameters": "uint8_t which,int molecular,int denominator",
+    "macro": "_SETTRACEV2PERCENTI2C_",
+    "dependencies": []
+  },
+  {
+    "name": "SetTraceV2Threshold",
+    "returnType": "void",
+    "parameters": "uint8_t which,uint8_t pass, uint8_t thr",
+    "macro": "_SETTRACEV2THRESHOLD_",
+    "dependencies": []
+  },
+  {
+    "name": "SetUartData",
+    "returnType": "void",
+    "parameters": "uint8_t data,uint32_t baud",
+    "macro": "_SETUARTDATA_",
+    "dependencies": []
+  },
+  {
+    "name": "SetWaitForAICamData",
+    "returnType": "void",
+    "parameters": "uint8_t cmd0,uint8_t cmd1",
+    "macro": "_SETWAITFORAICAMDATA_",
+    "dependencies": []
+  },
+  {
+    "name": "SetWaitForAngle",
+    "returnType": "void",
+    "parameters": "uint8_t which,int speed,int32_t Angle",
+    "macro": "_SETWAITFORANGLE_",
+    "dependencies": []
+  },
+  {
+    "name": "SetWaitForAngle128",
+    "returnType": "void",
+    "parameters": "uint8_t which,int speed,int32_t Angle",
+    "macro": "_SETWAITFORANGLE128_",
+    "dependencies": []
+  },
+  {
+    "name": "SetWaitForBluetooth",
+    "returnType": "void",
+    "parameters": "uint8_t data",
+    "macro": "_SETWAITFORBLUETOOTH_",
+    "dependencies": [],
+    "unavailable": true
+  },
+  {
+    "name": "SetWaitForBump",
+    "returnType": "void",
+    "parameters": "uint8_t which",
+    "macro": "_SETWAITFORBUMP_",
+    "dependencies": []
+  },
+  {
+    "name": "SetWaitForCarTurn",
+    "returnType": "void",
+    "parameters": "uint8_t whichL,uint8_t whichR,int speed,long pulse",
+    "macro": "_SETWAITFORCARTURN_",
+    "dependencies": []
+  },
+  {
+    "name": "SetWaitForPress",
+    "returnType": "void",
+    "parameters": "uint8_t which",
+    "macro": "_SETWAITFORPRESS_",
+    "dependencies": []
+  },
+  {
+    "name": "SetWaitForRelease",
+    "returnType": "void",
+    "parameters": "uint8_t which",
+    "macro": "_SETWAITFORRELEASE_",
+    "dependencies": []
+  },
+  {
+    "name": "SetWaitForStraight",
+    "returnType": "void",
+    "parameters": "uint8_t whichL,uint8_t whichR,int speed,long pulse",
+    "macro": "_SETWAITFORSTRAIGHT_",
+    "dependencies": []
+  },
+  {
+    "name": "SetWaitForTime",
+    "returnType": "void",
+    "parameters": "float s",
+    "macro": "_SETWAITFORTIME_",
+    "dependencies": []
+  },
+  {
+    "name": "SetWaitForWifiData",
+    "returnType": "void",
+    "parameters": "uint8_t data",
+    "macro": "_SETWAITFORWIFIDATA_",
+    "dependencies": [],
+    "unavailable": true
+  },
+  {
+    "name": "SetWaitforDark",
+    "returnType": "void",
+    "parameters": "uint8_t which,uint16_t value",
+    "macro": "_SETWAITFORDARK_",
+    "dependencies": []
+  },
+  {
+    "name": "SetWaitforDarker",
+    "returnType": "uint16_t",
+    "parameters": "uint8_t which,uint16_t value",
+    "macro": "_SETWAITFORDARKER_",
+    "dependencies": []
+  },
+  {
+    "name": "SetWaitforLight",
+    "returnType": "uint16_t",
+    "parameters": "uint8_t which,uint16_t value",
+    "macro": "_SETWAITFORLIGHT_",
+    "dependencies": []
+  },
+  {
+    "name": "SetWaitforLighter",
+    "returnType": "uint16_t",
+    "parameters": "uint8_t which,uint16_t value",
+    "macro": "_SETWAITFORLIGHTER_",
+    "dependencies": []
+  },
+  {
+    "name": "SetWaitforLoud",
+    "returnType": "void",
+    "parameters": "int value",
+    "macro": "_SETWAITFORLOUD_",
+    "dependencies": []
+  },
+  {
+    "name": "SetWaitforLouder",
+    "returnType": "void",
+    "parameters": "int value",
+    "macro": "_SETWAITFORLOUDER_",
+    "dependencies": []
+  },
+  {
+    "name": "SetWaitforQuiet",
+    "returnType": "void",
+    "parameters": "int value",
+    "macro": "_SETWAITFORQUIET_",
+    "dependencies": []
+  },
+  {
+    "name": "SetWaitforQuieter",
+    "returnType": "void",
+    "parameters": "int value",
+    "macro": "_SETWAITFORQUIETER_",
+    "dependencies": []
+  },
+  {
+    "name": "SetWifiData",
+    "returnType": "uint8_t",
+    "parameters": "uint8_t data",
+    "macro": "_SETWIFIDATA_",
+    "dependencies": [],
+    "unavailable": true
+  },
+  {
+    "name": "SetWifiUdpMode",
+    "returnType": "uint16_t",
+    "parameters": "uint8_t *remotip,uint16_t remoteport,uint16_t port",
+    "macro": "_SETWIFIUDPMODE_",
+    "dependencies": [],
+    "unavailable": true
+  },
+  {
+    "name": "SetWifiVoiceString",
+    "returnType": "uint16_t",
+    "parameters": "int y,uint16_t ch_color,uint16_t bg_color",
+    "macro": "_SETWIFIVOICESTRING_",
+    "dependencies": [],
+    "unavailable": true
+  },
+  {
+    "name": "SoundMp3",
+    "returnType": "void",
+    "parameters": "uint16_t folder,uint16_t mp3num,float time",
+    "macro": "_SOUNDMP3_",
+    "dependencies": []
+  },
+  {
+    "name": "SoundStartBeep",
+    "returnType": "void",
+    "parameters": "uint16_t folder",
+    "macro": "_SOUNDSTARTBEEP_",
+    "dependencies": []
+  },
+  {
+    "name": "WriteRFID522",
+    "returnType": "uint8_t",
+    "parameters": "uint8_t which,uint8_t data",
+    "macro": "_WRITERFID522_",
+    "dependencies": []
+  },
+  {
+    "name": "WriteRFID522Sector",
+    "returnType": "uint8_t",
+    "parameters": "uint8_t which,unsigned char snr,unsigned char kuai,uint32_t data",
+    "macro": "_WRITERFID522SECTOR_",
+    "dependencies": []
+  }
+]
