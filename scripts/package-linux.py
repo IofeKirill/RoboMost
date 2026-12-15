@@ -157,6 +157,8 @@ def component_paths(installed, rules):
         if not path.is_file():
             continue
         name = path.relative_to(installed).as_posix()
+        if name in {"bin/node","resources/desktop-update.cjs","licenses/node/LICENSE.txt"}:
+            continue  # Manual update verification is available with every component selection.
         module = module_for(name)
         if module == "core":
             continue
@@ -179,9 +181,11 @@ def pack(args, installed, work):
     header = (SOURCE / "scripts/RoboMostLinuxInstaller.sh").read_text(encoding="utf-8")
     messages = (SOURCE / "scripts/installer-translations.sh").read_text(encoding="utf-8")
     header = header.replace("@INSTALL_MESSAGES@\n", messages)
-    numeric_version, channel = args.version.split("-", 1)
+    numeric_version, _, channel = args.version.partition("-")
     beta = channel == "beta"
-    app_name = "RoboMost Beta" if beta else "RoboMost Alpha"
+    app_name = ("RoboMost Beta" if beta else "RoboMost Alpha") if channel else "RoboMost"
+    if not channel:
+        header = header.replace('"RoboMostAlpha $version"', '"RoboMost $version"')
     reported_version = f"{numeric_version} Beta" if beta else args.version
     header = header.replace("@VERSION@", reported_version).replace("@PAYLOAD_HASH@", checksum)
     header = header.replace("@APP_NAME@", app_name)
@@ -207,8 +211,8 @@ def main():
                         help="File ownership manifest for an earlier release")
     parser.add_argument("--version", required=True)
     args = parser.parse_args()
-    if not re.fullmatch(r"\d+\.\d+\.\d+-(?:alpha(?:\.\d+)?|beta)", args.version):
-        parser.error("Expected a version such as 0.4.5-alpha or 0.5.0-beta")
+    if not re.fullmatch(r"\d+\.\d+\.\d+(?:-(?:alpha(?:\.\d+)?|beta))?", args.version):
+        parser.error("Expected a version such as 1.0.0, 0.4.5-alpha or 0.5.0-beta")
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".package-linux-", dir=args.output.parent) as work:
         directory = Path(work)

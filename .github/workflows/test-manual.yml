@@ -1,0 +1,25 @@
+name: Test manual update using temporary bundles on Intel and Apple Silicon
+on:
+  push:
+    branches: [build/1.0.0-macos-update-checks]
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tests/test_macos_upgrade.py
+            /tests/test_manual_update.cjs
+            /resources/desktop-update.cjs
+      - run: node tests/test_manual_update.cjs
+      - run: python3 tests/test_macos_upgrade.py
