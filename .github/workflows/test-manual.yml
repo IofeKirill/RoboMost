@@ -21,5 +21,8 @@ jobs:
             /tests/test_macos_upgrade.py
             /tests/test_manual_update.cjs
             /resources/desktop-update.cjs
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.11.1"
       - run: node tests/test_manual_update.cjs
       - run: python3 tests/test_macos_upgrade.py
