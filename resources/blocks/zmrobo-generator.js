@@ -8,6 +8,24 @@
     'use strict';
     const reserved = new Set(('False None True and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield match case type motor move rcu sensor trace servo ai aicam display rf actuator iot os math random print str int float bool len range list sum min max abs sgn task1 round sorted reversed enumerate pow input').split(' '));
     function identifier(name) { return typeof name === 'string' && /^[\p{L}][\p{L}\p{N}_]*$/u.test(name) && name.normalize('NFKC') === name && !reserved.has(name); }
+    // E6 RoboCode emits one controller setting per output, without moving a motor.
+    function encoderSetup(controller, port, pulses) {
+        if (controller !== 'E6' || ![360, 780, 2048].includes(pulses))
+            throw Error('Выбери тип мотора E6 — 360, 780 или 2048 импульсов за оборот.');
+        return 'motor.SetMotorConstSpeedValue(' + port + ', ' + pulses + ', 1.5, 1, 0.001)';
+    }
+    function checkDrive(id, args) {
+        if (id === 'move.SetMoveInitialize') {
+            if (args[0] != null && args[0] === args[1])
+                throw Error('Левый и правый моторы должны быть на разных портах.');
+            if (args.slice(0, 2).some(p => p !== undefined && (!Number.isInteger(p) || p < 1 || p > 4)))
+                throw Error('Порт мотора должен быть целым числом от 1 до 4.');
+            if (args[2] !== undefined && !['no_reversal','left_reversal','right_reversal','all_reversal'].includes(args[2]))
+                throw Error('Неизвестный вариант реверса колёсной базы.');
+        }
+        if (id === 'move.SetMotorPower' && args.some(v => v !== undefined && !(v >= 0 && v <= 100)))
+            throw Error('Предел мощности должен быть от 0 до 100 %.');
+    }
     function literal(v) {
         if (v === null)
             return 'None';
@@ -78,6 +96,8 @@
                 throw Error('Команда недоступна для ' + program.controller + ': ' + n.id);
             if (!Array.isArray(n.args) || n.args.length !== c.args.length)
                 throw Error('Проверь параметры ' + c.name);
+            if (program.controller === 'E6' && n.id.startsWith('move.'))
+                checkDrive(n.id, n.args.map(a => a.type === 'literal' ? a.value : undefined));
             imports.add(c.name.split('.')[0]);
             used.add(c.id);
             return c.name + '(' + n.args.map(x => expr(x, ctx)).join(', ') + ')';
@@ -185,6 +205,9 @@
                             ctx.globals.add(target);
                         return p + target + (n.type === 'set' ? ' = ' : ' += ') + expr(n.value, ctx) + '\n';
                     }
+                    case 'encoderPulses':
+                        imports.add('motor');
+                        return p + encoderSetup(program.controller, expr(n.port, ctx), n.pulses) + '\n';
                     case 'command': {
                         const code = call(n, ctx);
                         const wait = program.controller === 'E7' && commands.get(n.id).e7ButtonWait;
@@ -287,5 +310,5 @@
         });
         return { source: source.trim() + '\n', commands: [...used], unsupported, raw: JSON.stringify(program).includes('"type":"raw"') };
     }
-    return { generate, identifier, literal };
+    return { generate, identifier, literal, encoderSetup, checkDrive };
 });

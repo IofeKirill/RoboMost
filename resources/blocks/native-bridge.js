@@ -34,10 +34,19 @@
     // Install before the renderer scripts: an early script/bootstrap failure
     // must leave the native loading page with an actionable error.
     root.addEventListener('error', event => {
+        const element = event.target;
+        const script = element?.tagName==='SCRIPT' && element.src ? element.src.split('/').pop().split('?')[0] : '';
+        if (script) {
+            if (!(root.location?.pathname || '').endsWith('/diagram.html') || /^(vex-|web\b|settings-wheel|ev3-diagram-splitters)/.test(script)) return;
+            native.send({type:'error',fatal:true,message:'Блок-схема · '+script+' · '+(document.title||'RoboMost')});
+            return;
+        }
         if (!event.message) return;
+        const file = (event.filename || '').split('/').pop().split('?')[0];
+        const where = file ? ' (' + file + (event.lineno ? ':' + event.lineno : '') + ')' : '';
         native.send({type:'error', fatal:!root.RoboMostEditor,
-            message:'Блочный редактор: ' + event.message});
-    });
+            message:((root.location?.pathname || '').endsWith('/diagram.html')?'Блок-схема: ':'Блочный редактор: ') + event.message + where});
+    },true);
     root.addEventListener('unhandledrejection', event => native.send({
         type:'error', fatal:!root.RoboMostEditor,
         message:'Блочный редактор: ' + String(event.reason?.message || event.reason || 'неизвестная ошибка')

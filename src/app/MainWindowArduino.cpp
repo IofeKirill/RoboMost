@@ -574,6 +574,7 @@ void MainWindow::openArduinoWorkspace(const QString &path, bool waterProgram, co
             m_arduino->setWaterProgramAccess(previousWaterAccess);
             QMessageBox::warning(this, Localization::text("Открытие проекта Arduino"), error); return;
         }
+        UserPaths::rememberOpenedFile(path);
     }
     const auto uno = InstalledComponents::Component::Uno;
     const bool hasUno = InstalledComponents::available(uno);

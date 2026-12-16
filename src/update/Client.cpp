@@ -120,6 +120,7 @@ void check(QWidget *parent) {
         ui.hide();
         if(raw.isEmpty()){ask(parent,text("Стабильная версия ещё не опубликована."));return;}
         const auto release=verified(raw,key);
+        cacheReleaseNotes(raw,key);
         if(!newer(release.version,current)){
             ask(parent,text("Установлена актуальная версия RoboMost %1.").arg(current));return;
         }

@@ -23,10 +23,38 @@
 #include <QDebug>
 #include <QThread>
 #include <QtEndian>
+#ifdef Q_OS_WIN
+#include <qt_windows.h>
+#endif
 #include <array>
 
 namespace studio {
 namespace {
+QString brickToolPath(const QString &path) {
+#ifdef Q_OS_WIN
+    // Older ARM toolchains cannot consume every UTF-8 path passed by Ninja.
+    if (!path.isEmpty() && path.toUtf8() != path.toLatin1()) {
+        const auto native = QDir::toNativeSeparators(path).toStdWString();
+        const auto count = GetShortPathNameW(native.c_str(), nullptr, 0);
+        if (count && count <= 32768) {
+            std::wstring alias(count, L'\0');
+            const auto used = GetShortPathNameW(native.c_str(), alias.data(), count);
+            if (used && used < count) {
+                alias.resize(used);
+                const auto shortName = QDir::fromNativeSeparators(QString::fromStdWString(alias));
+                if (shortName.toUtf8() == shortName.toLatin1() && QFileInfo(shortName) == QFileInfo(path))
+                    return shortName;
+            }
+        }
+    }
+#endif
+    return path;
+}
+
+QString brickLogText(const QByteArray &data) {
+    return data.isValidUtf8() ? QString::fromUtf8(data) : QString::fromLocal8Bit(data);
+}
+
 bool normalWindowsBundle() {
 #ifdef Q_OS_WIN
     return !QSettings().value("compiler/advancedCustom", false).toBool();
@@ -634,7 +662,7 @@ void BuildManager::forwardCompilerOutput(const QByteArray &data, QByteArray &par
         partial.remove(0, start);
         if (partial.size() > 16384) partial = partial.right(16384);
     }
-    emit output(QString::fromLocal8Bit(data));
+    emit output(m_stage == BrickBuild || m_stage == BrickConfigure ? brickLogText(data) : QString::fromLocal8Bit(data));
 }
 
 BuildManager::BuildManager(QObject *parent) : QObject(parent) {
@@ -698,7 +726,7 @@ BuildManager::BuildManager(QObject *parent) : QObject(parent) {
                                        "статический ELF32 ARM EABI5 с программной плавающей точкой.\n"));
                 }
                 if (!success && !m_cancelled && m_stage == BrickBuild && !m_brickFirstError.isEmpty())
-                    emit output(QString::fromLocal8Bit(m_brickFirstError) + '\n');
+                    emit output(brickLogText(m_brickFirstError) + '\n');
                 m_stage = Idle;
                 emit finished(success && QFileInfo::exists(m_binary), m_binary, m_target);
             });
@@ -2316,6 +2344,17 @@ void BuildManager::build(const QString &source, const QString &directory, Target
                 emit finished(false, {}, target);
                 return;
             }
+            if (usePortable) {
+                runtimePath = brickToolPath(runtimePath);
+                cmakeBuildPath = brickToolPath(cmakeBuildPath);
+                sourcePath = brickToolPath(sourcePath);
+                wrapperPath = brickToolPath(wrapperPath);
+                headerPath = brickToolPath(headerPath);
+                cpp = brickToolPath(cpp);
+                cc = brickToolPath(cc);
+                ninja = brickToolPath(ninja);
+                m_cmake = brickToolPath(m_cmake);
+            }
             configureProgram = m_cmake;
         }
         if (!QFileInfo::exists(runtime + "/brick/CMakeLists.txt")) {
@@ -2400,7 +2439,7 @@ void BuildManager::build(const QString &source, const QString &directory, Target
                 emit finished(false, {}, target);
                 return;
             }
-            extraSources << extra;
+            extraSources << (usePortable ? brickToolPath(extra) : extra);
         }
         args << "-DSTUDENT_EXTRA_SOURCES=" + extraSources.join(';');
         QStringList extraDirectories;
@@ -2410,7 +2449,7 @@ void BuildManager::build(const QString &source, const QString &directory, Target
                 emit finished(false, {}, target);
                 return;
             }
-            extraDirectories << converted;
+            extraDirectories << (usePortable ? brickToolPath(converted) : converted);
         }
         args << "-DSTUDENT_EXTRA_SOURCE_DIRS=" + extraDirectories.join(';');
         QString extraFlags;

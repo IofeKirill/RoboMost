@@ -250,7 +250,7 @@ def stage_installation(args):
 
 
 def prepare_installer(args, stage):
-    version = "1.0.0" if args.stable else BETA_VERSION if args.private_beta else VERSION
+    version = "1.0.1" if args.stable else BETA_VERSION if args.private_beta else VERSION
     sources = {path.relative_to(stage).as_posix(): path for path in stage.rglob("*") if path.is_file()}
     license_file = ROOT / "RoboMost-LICENSE.txt"
     sources[license_file.name] = license_file

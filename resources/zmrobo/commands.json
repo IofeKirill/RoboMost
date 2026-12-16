@@ -966,6 +966,17 @@
       "M5": "Колёсная база",
       "C6": "Колёсная база",
       "E7": "Колёсная база"
+    },
+    "controllerOverrides": {
+      "E6": {
+        "description": "Движение с заданной скоростью от −100 до 100 в течение 0,001–210 с. Направления движения — forward, backward, turnleft и turnright. После SetMoveInitialize и до движения укажи число импульсов за оборот. Стандартный мотор — 360, высокоскоростной — 780, гоночный — 2048. В примере настроены только M1 и M3, по 2048 импульсов за оборот. Для разных моторов укажи значение каждого порта отдельно.",
+        "example": "import rcu, move, motor\n\ndef task1():\n    move.SetMoveInitialize(1, 3, \"no_reversal\")\n    motor.SetMotorConstSpeedValue(1, 2048, 1.5, 1, 0.001)\n    motor.SetMotorConstSpeedValue(3, 2048, 1.5, 1, 0.001)\n    move.SetMoveRunSecond(\"forward\", 50, 1)\n    move.SetMoveStop()\n\ntask1()",
+        "nativeExample": "#define _TASK_1_ 1\n#include \"zmrobo.h\"\n\nvoid task1(void) {\n    SetMoveInitialize(1, 3, (char *)\"no_reversal\");\n    SetMotorConstSpeedValue(1, 2048, 1.5, 1, 0.001);\n    SetMotorConstSpeedValue(3, 2048, 1.5, 1, 0.001);\n    SetMoveRunSecond((char *)\"forward\", 50, 1);\n    SetMoveStop();\n}",
+        "nativeDescription": "Движение с заданной скоростью от −100 до 100 в течение 0,001–210 с. Направления движения — forward, backward, turnleft и turnright. После SetMoveInitialize и до движения укажи число импульсов за оборот. Стандартный мотор — 360, высокоскоростной — 780, гоночный — 2048. В примере настроены только M1 и M3, по 2048 импульсов за оборот. Для разных моторов укажи значение каждого порта отдельно.",
+        "nativeSnippet": "SetMoveRunSecond((char *)\"forward\", 50, 1);",
+        "referenceId": "e6.drive.SetMoveRunSecond",
+        "snippet": "move.SetMoveRunSecond(${1:\"forward\"}, ${2:50}, ${3:1})"
+      }
     }
   },
   {
@@ -989,6 +1000,17 @@
       "M5": "Колёсная база",
       "C6": "Колёсная база",
       "E7": "Колёсная база"
+    },
+    "controllerOverrides": {
+      "E6": {
+        "description": "Задай скорость от −100 до 100 и угол вращения моторов в градусах от 0 до 360. Это угол вращения колёс. Направления движения — forward, backward, turnleft и turnright. После SetMoveInitialize и до движения укажи число импульсов за оборот. Стандартный мотор — 360, высокоскоростной — 780, гоночный — 2048. В примере настроены только M1 и M3, по 2048 импульсов за оборот. Для разных моторов укажи значение каждого порта отдельно.",
+        "example": "import rcu, move, motor\n\ndef task1():\n    move.SetMoveInitialize(1, 3, \"no_reversal\")\n    motor.SetMotorConstSpeedValue(1, 2048, 1.5, 1, 0.001)\n    motor.SetMotorConstSpeedValue(3, 2048, 1.5, 1, 0.001)\n    move.SetMoveRunAngle(\"forward\", 50, 180)\n    move.SetMoveStop()\n\ntask1()",
+        "nativeExample": "#define _TASK_1_ 1\n#include \"zmrobo.h\"\n\nvoid task1(void) {\n    SetMoveInitialize(1, 3, (char *)\"no_reversal\");\n    SetMotorConstSpeedValue(1, 2048, 1.5, 1, 0.001);\n    SetMotorConstSpeedValue(3, 2048, 1.5, 1, 0.001);\n    SetMoveRunAngle((char *)\"forward\", 50, 180);\n    SetMoveStop();\n}",
+        "nativeDescription": "Задай скорость от −100 до 100 и угол вращения моторов в градусах от 0 до 360. Это угол вращения колёс. Направления движения — forward, backward, turnleft и turnright. После SetMoveInitialize и до движения укажи число импульсов за оборот. Стандартный мотор — 360, высокоскоростной — 780, гоночный — 2048. В примере настроены только M1 и M3, по 2048 импульсов за оборот. Для разных моторов укажи значение каждого порта отдельно.",
+        "nativeSnippet": "SetMoveRunAngle((char *)\"forward\", 50, 180);",
+        "referenceId": "e6.drive.SetMoveRunAngle",
+        "snippet": "move.SetMoveRunAngle(${1:\"forward\"}, ${2:50}, ${3:180})"
+      }
     }
   },
   {
@@ -1012,6 +1034,17 @@
       "M5": "Колёсная база",
       "C6": "Колёсная база",
       "E7": "Колёсная база"
+    },
+    "controllerOverrides": {
+      "E6": {
+        "description": "Задай направление и скорость от −100 до 100. Движение продолжается до следующей команды. Направления движения — forward, backward, turnleft и turnright. После SetMoveInitialize и до движения укажи число импульсов за оборот. Стандартный мотор — 360, высокоскоростной — 780, гоночный — 2048. В примере настроены только M1 и M3, по 2048 импульсов за оборот. Для разных моторов укажи значение каждого порта отдельно.",
+        "example": "import rcu, move, motor\n\ndef task1():\n    move.SetMoveInitialize(1, 3, \"no_reversal\")\n    motor.SetMotorConstSpeedValue(1, 2048, 1.5, 1, 0.001)\n    motor.SetMotorConstSpeedValue(3, 2048, 1.5, 1, 0.001)\n    move.SetMoveRun(\"forward\", 50)\n    rcu.SetWaitForTime(1)\n    move.SetMoveStop()\n\ntask1()",
+        "nativeExample": "#define _TASK_1_ 1\n#include \"zmrobo.h\"\n\nvoid task1(void) {\n    SetMoveInitialize(1, 3, (char *)\"no_reversal\");\n    SetMotorConstSpeedValue(1, 2048, 1.5, 1, 0.001);\n    SetMotorConstSpeedValue(3, 2048, 1.5, 1, 0.001);\n    SetMoveRun((char *)\"forward\", 50);\n    SetWaitForTime(1);\n    SetMoveStop();\n}",
+        "nativeDescription": "Задай направление и скорость от −100 до 100. Движение продолжается до следующей команды. Направления движения — forward, backward, turnleft и turnright. После SetMoveInitialize и до движения укажи число импульсов за оборот. Стандартный мотор — 360, высокоскоростной — 780, гоночный — 2048. В примере настроены только M1 и M3, по 2048 импульсов за оборот. Для разных моторов укажи значение каждого порта отдельно.",
+        "nativeSnippet": "SetMoveRun((char *)\"forward\", 50);",
+        "referenceId": "e6.drive.SetMoveRun",
+        "snippet": "move.SetMoveRun(${1:\"forward\"}, ${2:50})"
+      }
     }
   },
   {
@@ -1035,6 +1068,17 @@
       "M5": "Колёсная база",
       "C6": "Колёсная база",
       "E7": "Колёсная база"
+    },
+    "controllerOverrides": {
+      "E6": {
+        "description": "Останавливает оба мотора, выбранных в SetMoveInitialize. После SetMoveInitialize и до движения укажи число импульсов за оборот. Стандартный мотор — 360, высокоскоростной — 780, гоночный — 2048. В примере настроены только M1 и M3, по 2048 импульсов за оборот. Для разных моторов укажи значение каждого порта отдельно.",
+        "example": "import rcu, move, motor\n\ndef task1():\n    move.SetMoveInitialize(1, 3, \"no_reversal\")\n    motor.SetMotorConstSpeedValue(1, 2048, 1.5, 1, 0.001)\n    motor.SetMotorConstSpeedValue(3, 2048, 1.5, 1, 0.001)\n    move.SetMoveSpeedSecond(50, 50, 1)\n    move.SetMoveStop()\n\ntask1()",
+        "nativeExample": "#define _TASK_1_ 1\n#include \"zmrobo.h\"\n\nvoid task1(void) {\n    SetMoveInitialize(1, 3, (char *)\"no_reversal\");\n    SetMotorConstSpeedValue(1, 2048, 1.5, 1, 0.001);\n    SetMotorConstSpeedValue(3, 2048, 1.5, 1, 0.001);\n    SetMoveSpeedSecond(50, 50, 1);\n    SetMoveStop();\n}",
+        "nativeDescription": "Останавливает оба мотора, выбранных в SetMoveInitialize. После SetMoveInitialize и до движения укажи число импульсов за оборот. Стандартный мотор — 360, высокоскоростной — 780, гоночный — 2048. В примере настроены только M1 и M3, по 2048 импульсов за оборот. Для разных моторов укажи значение каждого порта отдельно.",
+        "nativeSnippet": "SetMoveStop();",
+        "referenceId": "e6.drive.SetMoveStop",
+        "snippet": "move.SetMoveStop()"
+      }
     }
   },
   {
@@ -1058,6 +1102,17 @@
       "M5": "Колёсная база",
       "C6": "Колёсная база",
       "E7": "Колёсная база"
+    },
+    "controllerOverrides": {
+      "E6": {
+        "description": "Скорости левого и правого моторов от −100 до 100 и время движения в секундах от 0,001 до 210. После SetMoveInitialize и до движения укажи число импульсов за оборот. Стандартный мотор — 360, высокоскоростной — 780, гоночный — 2048. В примере настроены только M1 и M3, по 2048 импульсов за оборот. Для разных моторов укажи значение каждого порта отдельно.",
+        "example": "import rcu, move, motor\n\ndef task1():\n    move.SetMoveInitialize(1, 3, \"no_reversal\")\n    motor.SetMotorConstSpeedValue(1, 2048, 1.5, 1, 0.001)\n    motor.SetMotorConstSpeedValue(3, 2048, 1.5, 1, 0.001)\n    move.SetMoveSpeedSecond(50, 50, 1)\n    move.SetMoveStop()\n\ntask1()",
+        "nativeExample": "#define _TASK_1_ 1\n#include \"zmrobo.h\"\n\nvoid task1(void) {\n    SetMoveInitialize(1, 3, (char *)\"no_reversal\");\n    SetMotorConstSpeedValue(1, 2048, 1.5, 1, 0.001);\n    SetMotorConstSpeedValue(3, 2048, 1.5, 1, 0.001);\n    SetMoveSpeedSecond(50, 50, 1);\n    SetMoveStop();\n}",
+        "nativeDescription": "Скорости левого и правого моторов от −100 до 100 и время движения в секундах от 0,001 до 210. После SetMoveInitialize и до движения укажи число импульсов за оборот. Стандартный мотор — 360, высокоскоростной — 780, гоночный — 2048. В примере настроены только M1 и M3, по 2048 импульсов за оборот. Для разных моторов укажи значение каждого порта отдельно.",
+        "nativeSnippet": "SetMoveSpeedSecond(50, 50, 1);",
+        "referenceId": "e6.drive.SetMoveSpeedSecond",
+        "snippet": "move.SetMoveSpeedSecond(${1:50}, ${2:50}, ${3:1})"
+      }
     }
   },
   {
@@ -1081,6 +1136,17 @@
       "M5": "Колёсная база",
       "C6": "Колёсная база",
       "E7": "Колёсная база"
+    },
+    "controllerOverrides": {
+      "E6": {
+        "description": "Левый и правый моторы поддерживают заданные скорости от −100 до 100 с помощью ПИД-регулятора. После SetMoveInitialize и до движения укажи число импульсов за оборот. Стандартный мотор — 360, высокоскоростной — 780, гоночный — 2048. В примере настроены только M1 и M3, по 2048 импульсов за оборот. Для разных моторов укажи значение каждого порта отдельно.",
+        "example": "import rcu, move, motor\n\ndef task1():\n    move.SetMoveInitialize(1, 3, \"no_reversal\")\n    motor.SetMotorConstSpeedValue(1, 2048, 1.5, 1, 0.001)\n    motor.SetMotorConstSpeedValue(3, 2048, 1.5, 1, 0.001)\n    move.SetMoveSpeed(50, 50)\n    rcu.SetWaitForTime(1)\n    move.SetMoveStop()\n\ntask1()",
+        "nativeExample": "#define _TASK_1_ 1\n#include \"zmrobo.h\"\n\nvoid task1(void) {\n    SetMoveInitialize(1, 3, (char *)\"no_reversal\");\n    SetMotorConstSpeedValue(1, 2048, 1.5, 1, 0.001);\n    SetMotorConstSpeedValue(3, 2048, 1.5, 1, 0.001);\n    SetMoveSpeed(50, 50);\n    SetWaitForTime(1);\n    SetMoveStop();\n}",
+        "nativeDescription": "Левый и правый моторы поддерживают заданные скорости от −100 до 100 с помощью ПИД-регулятора. После SetMoveInitialize и до движения укажи число импульсов за оборот. Стандартный мотор — 360, высокоскоростной — 780, гоночный — 2048. В примере настроены только M1 и M3, по 2048 импульсов за оборот. Для разных моторов укажи значение каждого порта отдельно.",
+        "nativeSnippet": "SetMoveSpeed(50, 50);",
+        "referenceId": "e6.drive.SetMoveSpeed",
+        "snippet": "move.SetMoveSpeed(${1:50}, ${2:50})"
+      }
     }
   },
   {
@@ -1104,15 +1170,26 @@
       "M5": "Колёсная база",
       "C6": "Колёсная база",
       "E7": "Колёсная база"
+    },
+    "controllerOverrides": {
+      "E6": {
+        "description": "Задай мощность левого и правого моторов от −100 до 100. Движение продолжается до следующей команды. После SetMoveInitialize и до движения укажи число импульсов за оборот. Стандартный мотор — 360, высокоскоростной — 780, гоночный — 2048. В примере настроены только M1 и M3, по 2048 импульсов за оборот. Для разных моторов укажи значение каждого порта отдельно.",
+        "example": "import rcu, move, motor\n\ndef task1():\n    move.SetMoveInitialize(1, 3, \"no_reversal\")\n    motor.SetMotorConstSpeedValue(1, 2048, 1.5, 1, 0.001)\n    motor.SetMotorConstSpeedValue(3, 2048, 1.5, 1, 0.001)\n    move.SetMovePower(50, 50)\n    rcu.SetWaitForTime(1)\n    move.SetMoveStop()\n\ntask1()",
+        "nativeExample": "#define _TASK_1_ 1\n#include \"zmrobo.h\"\n\nvoid task1(void) {\n    SetMoveInitialize(1, 3, (char *)\"no_reversal\");\n    SetMotorConstSpeedValue(1, 2048, 1.5, 1, 0.001);\n    SetMotorConstSpeedValue(3, 2048, 1.5, 1, 0.001);\n    SetMovePower(50, 50);\n    SetWaitForTime(1);\n    SetMoveStop();\n}",
+        "nativeDescription": "Задай мощность левого и правого моторов от −100 до 100. Движение продолжается до следующей команды. После SetMoveInitialize и до движения укажи число импульсов за оборот. Стандартный мотор — 360, высокоскоростной — 780, гоночный — 2048. В примере настроены только M1 и M3, по 2048 импульсов за оборот. Для разных моторов укажи значение каждого порта отдельно.",
+        "nativeSnippet": "SetMovePower(50, 50);",
+        "referenceId": "e6.drive.SetMovePower",
+        "snippet": "move.SetMovePower(${1:50}, ${2:50})"
+      }
     }
   },
   {
     "id": "move.SetMotorPower",
-    "title": "Задать мощность четырёх моторов",
+    "title": "Ограничить мощность четырёх моторов",
     "signature": "move.SetMotorPower(power1, power2, power3, power4)",
-    "description": "Запуск четырёх моторов с разной мощностью. Пример: move.SetMotorPower(10, 80, 20, 70)",
-    "snippet": "move.SetMotorPower(${1:power1}, ${2:power2}, ${3:power3}, ${4:power4})",
-    "example": "import move\n\nmove.SetMotorPower(10, 80, 20, 70)",
+    "description": "Задай максимальную мощность для каждого из портов M1–M4 от 0 до 100 %. Эта команда сама по себе не запускает моторы.",
+    "snippet": "move.SetMotorPower(${1:100}, ${2:100}, ${3:100}, ${4:100})",
+    "example": "import move\n\nmove.SetMotorPower(80, 100, 80, 100)",
     "category": "Колёсная база",
     "controllers": [
       "E6",
@@ -1125,6 +1202,18 @@
       "M6": "Колёсная база",
       "M5": "Колёсная база",
       "C6": "Колёсная база"
+    },
+    "referenceId": "move.powerLimits",
+    "controllerOverrides": {
+      "E6": {
+        "description": "Задай максимальную мощность для каждого из портов M1–M4 от 0 до 100 %. Эта команда сама по себе не запускает моторы. После SetMoveInitialize и до движения укажи число импульсов за оборот. Стандартный мотор — 360, высокоскоростной — 780, гоночный — 2048. В примере настроены только M1 и M3, по 2048 импульсов за оборот. Для разных моторов укажи значение каждого порта отдельно.",
+        "example": "import rcu, move, motor\n\ndef task1():\n    move.SetMoveInitialize(1, 3, \"no_reversal\")\n    motor.SetMotorConstSpeedValue(1, 2048, 1.5, 1, 0.001)\n    motor.SetMotorConstSpeedValue(3, 2048, 1.5, 1, 0.001)\n    move.SetMotorPower(80, 100, 80, 100)\n    move.SetMoveSpeedSecond(50, 50, 1)\n    move.SetMoveStop()\n\ntask1()",
+        "nativeExample": "#define _TASK_1_ 1\n#include \"zmrobo.h\"\n\nvoid task1(void) {\n    SetMoveInitialize(1, 3, (char *)\"no_reversal\");\n    SetMotorConstSpeedValue(1, 2048, 1.5, 1, 0.001);\n    SetMotorConstSpeedValue(3, 2048, 1.5, 1, 0.001);\n    SetMotorPower(80, 100, 80, 100);\n    SetMoveSpeedSecond(50, 50, 1);\n    SetMoveStop();\n}",
+        "nativeDescription": "Задай максимальную мощность для каждого из портов M1–M4 от 0 до 100 %. Эта команда сама по себе не запускает моторы. После SetMoveInitialize и до движения укажи число импульсов за оборот. Стандартный мотор — 360, высокоскоростной — 780, гоночный — 2048. В примере настроены только M1 и M3, по 2048 импульсов за оборот. Для разных моторов укажи значение каждого порта отдельно.",
+        "nativeSnippet": "SetMotorPower(100, 100, 100, 100);",
+        "referenceId": "e6.drive.SetMotorPower",
+        "snippet": "move.SetMotorPower(${1:100}, ${2:100}, ${3:100}, ${4:100})"
+      }
     }
   },
   {
@@ -1148,6 +1237,17 @@
       "M5": "Колёсная база",
       "C6": "Колёсная база",
       "E7": "Колёсная база"
+    },
+    "controllerOverrides": {
+      "E6": {
+        "description": "Подключи левый мотор к M1, правый к M3 или укажи свои порты. Для одинакового направления выбери no_reversal, для реверса слева — left_reversal, справа — right_reversal, обоих — all_reversal. После SetMoveInitialize и до движения укажи число импульсов за оборот. Стандартный мотор — 360, высокоскоростной — 780, гоночный — 2048. В примере настроены только M1 и M3, по 2048 импульсов за оборот. Для разных моторов укажи значение каждого порта отдельно.",
+        "example": "import rcu, move, motor\n\ndef task1():\n    move.SetMoveInitialize(1, 3, \"no_reversal\")\n    motor.SetMotorConstSpeedValue(1, 2048, 1.5, 1, 0.001)\n    motor.SetMotorConstSpeedValue(3, 2048, 1.5, 1, 0.001)\n    move.SetMoveSpeedSecond(50, 50, 1)\n    move.SetMoveStop()\n\ntask1()",
+        "nativeExample": "#define _TASK_1_ 1\n#include \"zmrobo.h\"\n\nvoid task1(void) {\n    SetMoveInitialize(1, 3, (char *)\"no_reversal\");\n    SetMotorConstSpeedValue(1, 2048, 1.5, 1, 0.001);\n    SetMotorConstSpeedValue(3, 2048, 1.5, 1, 0.001);\n    SetMoveSpeedSecond(50, 50, 1);\n    SetMoveStop();\n}",
+        "nativeDescription": "Подключи левый мотор к M1, правый к M3 или укажи свои порты. Для одинакового направления выбери no_reversal, для реверса слева — left_reversal, справа — right_reversal, обоих — all_reversal. После SetMoveInitialize и до движения укажи число импульсов за оборот. Стандартный мотор — 360, высокоскоростной — 780, гоночный — 2048. В примере настроены только M1 и M3, по 2048 импульсов за оборот. Для разных моторов укажи значение каждого порта отдельно.",
+        "nativeSnippet": "SetMoveInitialize(1, 3, (char *)\"no_reversal\");",
+        "referenceId": "e6.drive.SetMoveInitialize",
+        "snippet": "move.SetMoveInitialize(${1:1}, ${2:3}, ${3:\"no_reversal\"})"
+      }
     }
   },
   {
@@ -3816,6 +3916,7 @@
   },
   {
     "id": "rcu.SetUartDataE7",
+    "name": "rcu.SetUartData",
     "title": "Отправить байт по UART",
     "signature": "rcu.SetUartData(port, data, baudrate)",
     "description": "Отправляет байт через выбранный последовательный порт E7.",
@@ -3831,6 +3932,7 @@
   },
   {
     "id": "rcu.GetUartDataE7",
+    "name": "rcu.GetUartData",
     "title": "Получить данные по UART",
     "signature": "rcu.GetUartData(port, baudrate)",
     "description": "Читает данные с выбранного последовательного порта E7.",
@@ -3846,6 +3948,7 @@
   },
   {
     "id": "move.SetMotorPowerE7",
+    "name": "move.SetMotorPower",
     "title": "Ограничить мощность восьми моторов",
     "signature": "move.SetMotorPower(power1, power2, power3, power4, power5, power6, power7, power8)",
     "description": "Задаёт верхний предел мощности каждого мотора E7 от M1 до M8.",
@@ -3861,6 +3964,7 @@
   },
   {
     "id": "rcu.SetMp3PlayE7",
+    "name": "rcu.SetMp3Play",
     "title": "Воспроизвести файл MP3",
     "signature": "rcu.SetMp3Play(filename)",
     "description": "Запускает MP3-файл из корня памяти E7.",
@@ -3913,14 +4017,28 @@
     "example": "import motor\n\nmotor.SetMotorConstSpeedValue(1, 360, 1.5, 1, 0.001)\nmotor.SetMotorConstSpeed(1, 50)",
     "category": "Моторы",
     "controllers": [
-      "E7"
+      "E7",
+      "E6"
     ],
     "categories": {
-      "E7": "Моторы"
+      "E7": "Моторы",
+      "E6": "Моторы"
+    },
+    "controllerOverrides": {
+      "E6": {
+        "description": "Для одного порта задай число импульсов за оборот и коэффициенты P, I, D регулятора скорости. После SetMoveInitialize и до движения укажи число импульсов за оборот. Стандартный мотор — 360, высокоскоростной — 780, гоночный — 2048. В примере настроены только M1 и M3, по 2048 импульсов за оборот. Для разных моторов укажи значение каждого порта отдельно.",
+        "example": "import rcu, move, motor\n\ndef task1():\n    move.SetMoveInitialize(1, 3, \"no_reversal\")\n    motor.SetMotorConstSpeedValue(1, 2048, 1.5, 1, 0.001)\n    motor.SetMotorConstSpeedValue(3, 2048, 1.5, 1, 0.001)\n    move.SetMoveSpeedSecond(50, 50, 1)\n    move.SetMoveStop()\n\ntask1()",
+        "nativeExample": "#define _TASK_1_ 1\n#include \"zmrobo.h\"\n\nvoid task1(void) {\n    SetMoveInitialize(1, 3, (char *)\"no_reversal\");\n    SetMotorConstSpeedValue(1, 2048, 1.5, 1, 0.001);\n    SetMotorConstSpeedValue(3, 2048, 1.5, 1, 0.001);\n    SetMoveSpeedSecond(50, 50, 1);\n    SetMoveStop();\n}",
+        "nativeDescription": "Для одного порта задай число импульсов за оборот и коэффициенты P, I, D регулятора скорости. После SetMoveInitialize и до движения укажи число импульсов за оборот. Стандартный мотор — 360, высокоскоростной — 780, гоночный — 2048. В примере настроены только M1 и M3, по 2048 импульсов за оборот. Для разных моторов укажи значение каждого порта отдельно.",
+        "nativeSnippet": "SetMotorConstSpeedValue(1, 360, 1.5, 1, 0.001);",
+        "referenceId": "e6.drive.SetMotorConstSpeedValue",
+        "snippet": "motor.SetMotorConstSpeedValue(${1:1}, ${2:360}, ${3:1.5}, ${4:1}, ${5:0.001})"
+      }
     }
   },
   {
     "id": "rcu.SetInSoundE7",
+    "name": "rcu.SetInSound",
     "title": "Воспроизвести тон",
     "signature": "rcu.SetInSound(frequency, duration_ms)",
     "description": "Воспроизводит тон заданной частоты и длительности.",
@@ -3936,6 +4054,7 @@
   },
   {
     "id": "sensor.GetLaserDistE7",
+    "name": "sensor.GetLaserDist",
     "title": "Расстояние лазерного датчика, мм",
     "signature": "sensor.GetLaserDist(port, mode)",
     "description": "Измеряет расстояние до препятствия в миллиметрах. Выбери обычный режим или режим увеличенной дальности.",

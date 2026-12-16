@@ -212,6 +212,7 @@ class MainWindow : public QMainWindow {
     std::shared_ptr<FolderWorkspaceState> m_folderWorkspace;
     int m_contextRobot = -1;
     QPointer<QProcess> m_nxcBuilder;
+    QPointer<QProcess> m_zmBuilder;
     struct ZMROBOProgram {
         QString path, source, controller;
         bool play = false;
@@ -314,10 +315,10 @@ class MainWindow : public QMainWindow {
     void filterPlatformCommands();
     void connectZMROBO(bool usbOnly = false);
     void sendPendingZMROBOProgram();
-    BlocksEditor *activeZMROBODiagram() const;
+    BlocksEditor *activeZMVisualForHardware() const;
     QString zmroboDiagramProgramName(const QString &diagramPath) const;
-    enum class ZMROBODiagramAction { Check, Upload, Run };
-    void processZMROBODiagram(BlocksEditor *diagram, ZMROBODiagramAction action, QString source = {});
+    enum class ZMVisualAction { Check, Upload, Run };
+    void processZMVisual(BlocksEditor *diagram, ZMVisualAction action, QString source = {});
     void checkZMROBOFirmware();
     bool editingSpike() const;
     void initializeSpikeConnection();

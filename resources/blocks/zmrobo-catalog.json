@@ -994,7 +994,7 @@
     "id": "move.SetMoveRunSecond",
     "name": "move.SetMoveRunSecond",
     "label": "Двигаться заданное время",
-    "description": "Запуск двух моторов в указанную сторону с выбранной скоростью на определённое время. Пример: move.SetMoveRunSecond(\"forward\", 50, 1)",
+    "description": "Движение с заданной скоростью от −100 до 100 в течение 0,001–210 с. Направления движения — forward, backward, turnleft и turnright.",
     "args": [
       {
         "label": "направление",
@@ -1015,13 +1015,13 @@
       "E7": "Колёсная база",
       "M6": "Колёсная база"
     },
-    "sim": false
+    "sim": true
   },
   {
     "id": "move.SetMoveRunAngle",
     "name": "move.SetMoveRunAngle",
     "label": "Двигаться на заданный угол моторов",
-    "description": "Запуск двух моторов в указанную сторону с выбранной скоростью на определённый градус поворота. Пример: move.SetMoveRunAngle(\"forward\", 50, 180)",
+    "description": "Задай скорость от −100 до 100 и угол вращения моторов в градусах от 0 до 360. Это угол вращения колёс. Направления движения — forward, backward, turnleft и turnright.",
     "args": [
       {
         "label": "направление",
@@ -1033,7 +1033,7 @@
       },
       {
         "label": "угол, °",
-        "value": 90
+        "value": 180
       }
     ],
     "output": false,
@@ -1042,13 +1042,13 @@
       "E7": "Колёсная база",
       "M6": "Колёсная база"
     },
-    "sim": false
+    "sim": true
   },
   {
     "id": "move.SetMoveRun",
     "name": "move.SetMoveRun",
     "label": "Двигаться в выбранном направлении",
-    "description": "Запуск двух моторов в указанную сторону с выбранной скоростью. Пример: move.SetMoveRun(\"forward\", 50)",
+    "description": "Задай направление и скорость от −100 до 100. Движение продолжается до следующей команды. Направления движения — forward, backward, turnleft и turnright.",
     "args": [
       {
         "label": "направление",
@@ -1065,13 +1065,13 @@
       "E7": "Колёсная база",
       "M6": "Колёсная база"
     },
-    "sim": false
+    "sim": true
   },
   {
     "id": "move.SetMoveStop",
     "name": "move.SetMoveStop",
     "label": "Остановить движение",
-    "description": "Остановка моторов. Пример: move.SetMoveStop( )",
+    "description": "Останавливает оба мотора, выбранных в SetMoveInitialize.",
     "args": [],
     "output": false,
     "sets": {
@@ -1079,13 +1079,13 @@
       "E7": "Колёсная база",
       "M6": "Колёсная база"
     },
-    "sim": false
+    "sim": true
   },
   {
     "id": "move.SetMoveSpeedSecond",
     "name": "move.SetMoveSpeedSecond",
     "label": "Вращать два мотора заданное время",
-    "description": "Запуск двух моторов с разной скоростью на определённое время. Пример: move.SetMoveSpeedSecond(30, 50, 1)",
+    "description": "Скорости левого и правого моторов от −100 до 100 и время движения в секундах от 0,001 до 210.",
     "args": [
       {
         "label": "слева",
@@ -1106,13 +1106,13 @@
       "E7": "Колёсная база",
       "M6": "Колёсная база"
     },
-    "sim": false
+    "sim": true
   },
   {
     "id": "move.SetMoveSpeed",
     "name": "move.SetMoveSpeed",
     "label": "Задать скорости двух моторов",
-    "description": "Запуск двух моторов с разной скоростью. Пример: move.SetMoveSpeed(30, 50)",
+    "description": "Левый и правый моторы поддерживают заданные скорости от −100 до 100 с помощью ПИД-регулятора.",
     "args": [
       {
         "label": "слева",
@@ -1129,21 +1129,21 @@
       "E7": "Колёсная база",
       "M6": "Колёсная база"
     },
-    "sim": false
+    "sim": true
   },
   {
     "id": "move.SetMovePower",
     "name": "move.SetMovePower",
     "label": "Задать мощность двух моторов",
-    "description": "Запуск двух моторов с разной мощностью. Пример: move.SetMovePower(10, 80)",
+    "description": "Задай мощность левого и правого моторов от −100 до 100. Движение продолжается до следующей команды.",
     "args": [
       {
         "label": "мощность слева, %",
-        "value": 0
+        "value": 50
       },
       {
         "label": "мощность справа, %",
-        "value": 0
+        "value": 50
       }
     ],
     "output": false,
@@ -1152,29 +1152,29 @@
       "E7": "Колёсная база",
       "M6": "Колёсная база"
     },
-    "sim": false
+    "sim": true
   },
   {
     "id": "move.SetMotorPower",
     "name": "move.SetMotorPower",
-    "label": "Задать мощность четырёх моторов",
-    "description": "Запуск четырёх моторов с разной мощностью. Пример: move.SetMotorPower(10, 80, 20, 70)",
+    "label": "Ограничить мощность четырёх моторов",
+    "description": "Задай максимальную мощность для каждого из портов M1–M4 от 0 до 100 %. Эта команда сама по себе не запускает моторы.",
     "args": [
       {
-        "label": "мощность мотора 1, %",
-        "value": 0
+        "label": "предел M1, %",
+        "value": 100
       },
       {
-        "label": "мощность мотора 2, %",
-        "value": 0
+        "label": "предел M2, %",
+        "value": 100
       },
       {
-        "label": "мощность мотора 3, %",
-        "value": 0
+        "label": "предел M3, %",
+        "value": 100
       },
       {
-        "label": "мощность мотора 4, %",
-        "value": 0
+        "label": "предел M4, %",
+        "value": 100
       }
     ],
     "output": false,
@@ -1182,13 +1182,13 @@
       "E6": "Колёсная база",
       "M6": "Колёсная база"
     },
-    "sim": false
+    "sim": true
   },
   {
     "id": "move.SetMoveInitialize",
     "name": "move.SetMoveInitialize",
     "label": "Настроить моторы шасси",
-    "description": "Инициализация моторов для использования остальных команд этого раздела. Ставится в начале программы. Параметры: № левого мотора, № правого мотора, реверс. Пример: move.SetMoveInitialize(1, 2, \"no_reversal\")",
+    "description": "Подключи левый мотор к M1, правый к M3 или укажи свои порты. Для одинакового направления выбери no_reversal, для реверса слева — left_reversal, справа — right_reversal, обоих — all_reversal.",
     "args": [
       {
         "label": "левый мотор",
@@ -1209,7 +1209,8 @@
       "E7": "Колёсная база",
       "M6": "Колёсная база"
     },
-    "sim": false
+    "sim": true,
+    "e6Example": "import rcu, move, motor\n\ndef task1():\n    move.SetMoveInitialize(1, 3, \"no_reversal\")\n    motor.SetMotorConstSpeedValue(1, 2048, 1.5, 1, 0.001)\n    motor.SetMotorConstSpeedValue(3, 2048, 1.5, 1, 0.001)\n    move.SetMoveSpeedSecond(50, 50, 1)\n    move.SetMoveStop()\n\ntask1()"
   },
   {
     "id": "servo.SetSeeringEngine",

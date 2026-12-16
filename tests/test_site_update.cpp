@@ -1,3 +1,4 @@
+#include <QSettings>
 #include "../src/update/Update.h"
 #include <QCoreApplication>
 #include <QDir>
@@ -82,6 +83,12 @@ int main(int argc,char **argv){
     for(auto s:{"../x","NUL","lpt1.txt","NUL .txt","conin$","a/COM¹.b","foo/./x","a//x","a\\..\\b","/f",
             "D:/a","a::$DATA","A.","m/../x","m/ ","m. /a","profiles/x","PROGRA~1/x",".robomost-repair/a","distribution-manifest.json"})CHECK(!validPath(s));
     CHECK(validPath("runtime/Пример программы.cpp"));
+    QTemporaryDir preferences;
+    CHECK(preferences.isValid());
+    QSettings::setDefaultFormat(QSettings::IniFormat);
+    QSettings::setPath(QSettings::IniFormat,QSettings::UserScope,preferences.path());
+    app.setOrganizationName("RoboMostTests");
+    app.setApplicationName("ReleaseCache");
     Signer signer;
     for(const QString v:{"1.0.1","1.10.0"}){
         QTemporaryDir d,t;CHECK(d.isValid()&&t.isValid());
@@ -100,6 +107,23 @@ int main(int argc,char **argv){
         auto p=payload(v,data);
         const auto raw=signer.sign(p),key=signer.key();
         const auto release=verified(raw,key);
+        QSettings().remove("updates/signedNotes");
+        auto localNotes=p;
+        localNotes["version"]="1.0.0";
+        localNotes["notes"]="- Первая строка\n• Вторая";
+        cacheReleaseNotes(signer.sign(localNotes),key);
+        CHECK(cachedReleaseNotes("1.0.0","ru",key)==(QStringList{"Первая строка","Вторая"}));
+        CHECK(cachedReleaseNotes("1.0.0","en",key).isEmpty());
+        localNotes["notesLanguage"]="en";
+        localNotes["notes"]="In English";
+        cacheReleaseNotes(signer.sign(localNotes),key);
+        CHECK(cachedReleaseNotes("1.0.0","en",key).first()=="In English");
+        cacheReleaseNotes(raw,key);
+        CHECK(cachedReleaseNotes(v,"ru",key).first()==release.notes);
+        reject([&]{cacheReleaseNotes("{}",key);});
+        CHECK(cachedReleaseNotes("1.0.0","ru",key).size()==2);
+        QSettings().setValue("updates/signedNotes/1.0.0/ru",raw);
+        CHECK(cachedReleaseNotes("1.0.0","ru",key).isEmpty());
         CHECK(release.notes=="<b>Тест</b>"&&release.version==v);
         auto envelope=QJsonDocument::fromJson(raw).object();
         envelope["payload"]=QString(json(p).toBase64());

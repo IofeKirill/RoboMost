@@ -345,6 +345,24 @@
                     }
                     return code;
                 });
+                if (controller === 'E6' && command.id.startsWith('move.')) {
+                    const values = command.args.map((arg,i) => !args[i] ? arg.default :
+                        args[i].type === 'literal' ? args[i].value : undefined);
+                    try {
+                        python.checkDrive(command.id, values);
+                        if (command.id === 'move.SetMoveInitialize') {
+                            const init = command.function + '(' + actual.slice(0,3).join(', ') + ')';
+                            const lines = [init];
+                            for (let port = 1; port <= 4; port++) {
+                                const pulses = values[2 + port];
+                                if (pulses === 0) continue;
+                                imports.add('motor');
+                                lines.push(python.encoderSetup(controller, port, pulses));
+                            }
+                            return lines.join('\n');
+                        }
+                    } catch (error) { fail(error.message, syntax); }
+                }
                 return command.function + '(' + actual.join(', ') + ')';
             }
             function useTimer(reset, syntax) {

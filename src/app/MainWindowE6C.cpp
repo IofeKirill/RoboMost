@@ -3,6 +3,9 @@
 #include "E6CProgram.h"
 #include "ControllerProfile.h"
 #include <QElapsedTimer>
+#include <QProcess>
+#include <QTimer>
+#include "../editor/CodeEditor.h"
 #include "Localization.h"
 #include "UserPaths.h"
 #include "../blocks/BlocksEditor.h"
@@ -93,31 +96,98 @@ void MainWindow::buildE6C(bool uploading, BlocksEditor *visual) {
             return;
         }
     }
-    const auto image = E6CProgram::build(sourcePath, QDir(directory).filePath(name + ".bin"), &error, board);
-    if (image.isEmpty()) {
-        QPointer<CodeEditor> code=editor();
-        if(!visual && code && !NativeReport::parse(error,path,code->toPlainText()).isEmpty()){
-            log(NativeReport::show(this,{{"phase","compile"},{"path",path},{"log",error}},
-                [this,code](int n,const QString &message){
-                    if(!code)return;
-                    m_editors->setCurrentWidget(code);
-                    code->setDiagnostic(n,message);
-                    code->goToLine(n);
-                },code->toPlainText()));
-        } else fail(error);
+    const auto output = QDir(directory).filePath(name + ".bin");
+    auto *process = new QProcess(this);
+    if (!E6CProgram::prepareBuild(*process, sourcePath, output, &error, board)) {
+        process->deleteLater();
+        fail(error);
         return;
     }
-    const auto status = Localization::text("Программа для %1 собрана за %2 мс").arg(board).arg(elapsed.elapsed());
-    m_stateLabel->setText(status);
-    log(status);
-    if (!uploading) return;
-    const auto destination = name + ".bin";
-    if (const auto validation = ZMROBOConnection::validFileName(destination, true); !validation.isEmpty()) {
-        fail(validation);
-        return;
-    }
-    m_zmPendingProgram = {path.isEmpty() ? sourcePath : path, {}, board, false, {}, destination, image};
-    connectZMROBO();
+    const QPointer<CodeEditor> code = visual ? nullptr : editor();
+    const QPointer<BlocksEditor> blocks = visual;
+    const auto originalText = code ? code->toPlainText() : QString();
+    const auto originalBlocks = blocks ? blocks->project() : QJsonObject{};
+    const auto project = m_projectDir;
+    const auto robotId = m_contextRobot;
+    const auto start = "ZMROBO " + board + " · " + (language == "cpp" ? "C++" : "C") +
+                       " · " + Localization::text("Компиляция…");
+    m_zmBuilder = process;
+    log(start);
+    m_stateLabel->setText(start);
+    syncWorkspaceLanguage();
+    auto *timeout = new QTimer(process);
+    timeout->setSingleShot(true);
+    connect(timeout, &QTimer::timeout, process, [process] {
+        process->setProperty("timedOut", true);
+        process->kill();
+    });
+    const auto finish = [this, process, timeout, board, uploading, elapsed, name, output, path,
+                         sourcePath, code, blocks, originalText, originalBlocks, active, project, robotId, fail](QString problem) {
+        if (m_zmBuilder != process) return;
+        timeout->stop();
+        m_zmBuilder.clear();
+        process->deleteLater();
+        syncWorkspaceLanguage();
+        if (process->property("cancelled").toBool()) {
+            m_stateLabel->setText(Localization::text("Остановлено"));
+            return;
+        }
+        QByteArray image;
+        if (problem.isEmpty()) {
+            QFile file(output);
+            if (file.open(QIODevice::ReadOnly)) image = file.readAll();
+            if (file.error() != QFileDevice::NoError) problem = file.errorString();
+            else if (image.isEmpty()) problem = Localization::text("Ошибка компиляции C/C++ для ZMROBO.");
+        }
+        // Never attach diagnostic locations or send a binary to a different editor/robot.
+        const bool current = activeProgramPath() == active && m_projectDir == project && m_contextRobot == robotId &&
+            (code ? editor() == code && code->toPlainText() == originalText :
+                    blocks && activeE6Visual() == blocks && blocks->project() == originalBlocks) &&
+            editorRobotProfile(editor()).value("controller").toString() == board;
+        if (!problem.isEmpty()) {
+            m_stateLabel->setText(Localization::text("Ошибка сборки"));
+            if (current && code && !NativeReport::parse(problem, path, originalText).isEmpty()) {
+                log(NativeReport::show(this, {{"phase","compile"},{"path",path},{"log",problem}},
+                    [this, code](int n, const QString &message) {
+                        if (!code) return;
+                        m_editors->setCurrentWidget(code);
+                        code->setDiagnostic(n, message);
+                        code->goToLine(n);
+                    }, originalText));
+            } else if (current) fail(problem);
+            else log(problem);
+            return;
+        }
+        const auto status = Localization::text("Программа для %1 собрана за %2 мс").arg(board).arg(elapsed.elapsed());
+        m_stateLabel->setText(status);
+        log(status);
+        if (!uploading) return;
+        if (!current || m_zmDevice->busy() || !m_zmPendingProgram.path.isEmpty()) {
+            log(Localization::text("Загрузка отменена."));
+            return;
+        }
+        const auto destination = name + ".bin";
+        if (const auto validation = ZMROBOConnection::validFileName(destination, true); !validation.isEmpty()) {
+            fail(validation);
+            return;
+        }
+        m_zmPendingProgram = {path.isEmpty() ? sourcePath : path, {}, board, false, {}, destination, image};
+        connectZMROBO();
+    };
+    connect(process, &QProcess::errorOccurred, this, [process, finish](QProcess::ProcessError reason) {
+        if (reason == QProcess::FailedToStart) finish(process->errorString());
+    });
+    connect(process, &QProcess::finished, this, [process, finish](int exitCode, QProcess::ExitStatus status) {
+        if (process->property("timedOut").toBool()) {
+            finish(Localization::text("Компиляция C/C++ для ZMROBO заняла слишком много времени."));
+        } else if (exitCode != 0 || status != QProcess::NormalExit || process->readAllStandardOutput().isEmpty()) {
+            const auto details = QString::fromUtf8(process->readAllStandardError()).trimmed();
+            finish(details.isEmpty() ? Localization::text("Ошибка компиляции C/C++ для ZMROBO.") : details);
+        } else finish({});
+    });
+    timeout->start(120000);
+    process->start();
+    process->closeWriteChannel();
 }
 
 }

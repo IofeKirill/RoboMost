@@ -78541,12 +78541,16 @@ void main() {
           buildDevices();
         };
         const reverse = el3("input", null, el3("label", "\u0420\u0435\u0432\u0435\u0440\u0441", form));
-        reverse.parentElement.hidden = !!nativePortEditor;
+        // The native dialog owns port assignment. Keep drive orientation editable on the robot.
         reverse.type = "checkbox";
-        reverse.checked = $2(REVERSE_IDS[i]).checked;
+        reverse.dataset.driveReverse = String(i);
+        reverse.setAttribute("aria-label", label + " · " + reverse.parentElement.textContent);
+        const direction = $2(REVERSE_IDS[i]);
+        reverse.checked = direction.checked;
         reverse.onchange = () => {
-          $2(REVERSE_IDS[i]).checked = reverse.checked;
-          commitBindings();
+          const previous = direction.checked;
+          direction.checked = reverse.checked;
+          if (!commitBindings()) direction.checked = reverse.checked = previous;
         };
         if (motorModel) {
           const specifications = el3("details", null, form);

@@ -34,3 +34,7 @@
     #diagramLayout { grid-template-columns: minmax(115px, 1fr) 7px var(--diagram-sidebar-size, clamp(175px, 30vw, 235px)); }
     .show-code #diagramLayout { grid-template-columns: minmax(115px, 1fr) 7px var(--diagram-sidebar-size, clamp(205px, 36vw, 270px)); }
 }
+
+/* A chassis has four independent encoder selectors. Keep all visible at normal sidebar height. */
+#diagramProperties:has(.motor-profile) { flex-basis: var(--diagram-properties-size, min(320px, 60%)); }
+#inspector .property-field.motor-profile { grid-template-columns: 2em minmax(0, 1fr); }

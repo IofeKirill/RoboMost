@@ -1085,7 +1085,7 @@
         "M6": "Колёсная база"
       },
       "sim": true,
-      "simMode": "compat"
+      "simMode": "full"
     },
     {
       "id": "move.SetMoveRunAngle",
@@ -1113,7 +1113,7 @@
         "M6": "Колёсная база"
       },
       "sim": true,
-      "simMode": "compat"
+      "simMode": "full"
     },
     {
       "id": "move.SetMoveRun",
@@ -1137,7 +1137,7 @@
         "M6": "Колёсная база"
       },
       "sim": true,
-      "simMode": "compat"
+      "simMode": "full"
     },
     {
       "id": "move.SetMoveStop",
@@ -1152,7 +1152,7 @@
         "M6": "Колёсная база"
       },
       "sim": true,
-      "simMode": "compat"
+      "simMode": "full"
     },
     {
       "id": "move.SetMoveSpeedSecond",
@@ -1180,7 +1180,7 @@
         "M6": "Колёсная база"
       },
       "sim": true,
-      "simMode": "compat"
+      "simMode": "full"
     },
     {
       "id": "move.SetMoveSpeed",
@@ -1204,7 +1204,7 @@
         "M6": "Колёсная база"
       },
       "sim": true,
-      "simMode": "compat"
+      "simMode": "full"
     },
     {
       "id": "move.SetMovePower",
@@ -1228,29 +1228,29 @@
         "M6": "Колёсная база"
       },
       "sim": true,
-      "simMode": "compat"
+      "simMode": "full"
     },
     {
       "id": "move.SetMotorPower",
       "name": "move.SetMotorPower",
-      "label": "Запуск четырёх моторов с разной мощностью",
-      "description": "Запуск четырёх моторов с разной мощностью. Пример: SetMotorPower(10, 80, 20, 70)",
+      "label": "Ограничить мощность моторов",
+      "description": "Задаёт предел мощности каждого мотора от 0 до 100 %.",
       "args": [
         {
           "label": "power1",
-          "value": 0
+          "value": 100
         },
         {
           "label": "power2",
-          "value": 0
+          "value": 100
         },
         {
           "label": "power3",
-          "value": 0
+          "value": 100
         },
         {
           "label": "power4",
-          "value": 0
+          "value": 100
         }
       ],
       "output": false,
@@ -1259,8 +1259,7 @@
         "E7": "Колёсная база",
         "M6": "Колёсная база"
       },
-      "sim": true,
-      "simMode": "compat"
+      "sim": true
     },
     {
       "id": "move.SetMoveInitialize",
@@ -1288,7 +1287,7 @@
         "M6": "Колёсная база"
       },
       "sim": true,
-      "simMode": "compat"
+      "simMode": "full"
     },
     {
       "id": "servo.SetSeeringEngine",

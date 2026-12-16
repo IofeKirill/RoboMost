@@ -125,6 +125,10 @@
           "commandId": "motor.SetMotorConstSpeed"
         },
         {
+          "label": "SetMotorConstSpeedValue()",
+          "commandId": "motor.SetMotorConstSpeedValue"
+        },
+        {
           "label": "SetMotorAngle()",
           "commandId": "motor.SetMotorAngle"
         },

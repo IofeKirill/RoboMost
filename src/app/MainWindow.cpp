@@ -4,6 +4,7 @@
 #else
 #include "../update/Client.h"
 #endif
+#include "../update/Update.h"
 #include "NativeCheck.h"
 #include "ApplicationPaths.h"
 #include <QPainter>
@@ -775,8 +776,8 @@ MainWindow::MainWindow(QWidget *p, bool autoGuidedTours)
             buildE6C(false, m_blocks);
             return;
         }
-        if (action.isEmpty() && activeZMROBODiagram() == m_blocks) {
-            processZMROBODiagram(m_blocks, ZMROBODiagramAction::Check, code);
+        if (action.isEmpty() && activeZMVisualForHardware() == m_blocks) {
+            processZMVisual(m_blocks, ZMVisualAction::Check, code);
             return;
         }
         if (!prepareBlocksSource(code)) return;
@@ -795,8 +796,8 @@ MainWindow::MainWindow(QWidget *p, bool autoGuidedTours)
             buildE6C(true, m_blocks);
             return;
         }
-        if (activeZMROBODiagram() == m_blocks) {
-            processZMROBODiagram(m_blocks, ZMROBODiagramAction::Upload, code);
+        if (activeZMVisualForHardware() == m_blocks) {
+            processZMVisual(m_blocks, ZMVisualAction::Upload, code);
             return;
         }
         if (activeEv3Visual() == m_blocks && ev3VisualUploadLanguage() != "cpp") {
@@ -864,7 +865,7 @@ MainWindow::MainWindow(QWidget *p, bool autoGuidedTours)
             const auto exported = nativeZm ? m_blocks->e6CSource(&error) : m_blocks->cppSource();
             if (!error.isEmpty()) { QMessageBox::warning(this, title, error); return; }
             if (exported.trimmed().isEmpty()) return;
-            const auto suggested = python && diagram && activeZMROBODiagram() == m_blocks
+            const auto suggested = python && diagram && activeZMVisualForHardware() == m_blocks
                 ? zmroboDiagramProgramName(activeProgramPath()) : "program" + ext;
             auto path = QFileDialog::getSaveFileName(this, studio::Localization::text("Экспорт программы ") + language,
                 UserPaths::programSuggestion(suggested), native == "c" ? "C (*.c)" : python ? "Python (*.py)" : activeLanguage() == "nxc" ? "NXC (*.nxc)" : "C++ (*.cpp)");
@@ -1048,6 +1049,13 @@ MainWindow::MainWindow(QWidget *p, bool autoGuidedTours)
     connect(m_zmDevice, &ZMROBOConnection::operationFinished, this, [this](const QString &action, bool ok) {
         refreshHardwareControls();
         if (action != m_zmPendingProgram.connectAction || m_zmPendingProgram.path.isEmpty()) return;
+        if (!ok && action == "connect_usb" && m_zmPendingProgram.play && m_zmPendingProgram.controller == "M6") {
+            QTimer::singleShot(0, this, [this] {
+                if (m_zmPendingProgram.connectAction == "connect_usb" && !m_zmPendingProgram.path.isEmpty())
+                    connectZMROBO();
+            });
+            return;
+        }
         if (!ok) { m_zmPendingProgram = {}; return; }
         QTimer::singleShot(0, this, [this, action] {
             if (m_zmPendingProgram.connectAction == action) sendPendingZMROBOProgram();
@@ -1272,7 +1280,7 @@ void MainWindow::refreshHardwareControls() {
     const bool spike = profile == "SPIKE";
     const bool vex = VexIQ::isController(profile);
     const auto activeProgram = activeProgramPath();
-    const auto filename = activeZMROBODiagram() ? zmroboDiagramProgramName(activeProgram)
+    const auto filename = activeZMVisualForHardware() ? zmroboDiagramProgramName(activeProgram)
                                                 : QFileInfo(activeProgram).fileName();
     const bool hasProgram = !filename.isEmpty();
     const auto vexName = profile == "IQ2" ? vexConnectionName() : QString();
@@ -1313,7 +1321,8 @@ void MainWindow::refreshHardwareControls() {
                                  (!zm || m_zmDevice->transport() != ZMROBOConnection::USBStorage));
     const auto *visual = activeEv3Visual();
     const auto *e6Visual = activeE6Visual();
-    const bool visualUpload = (e6Visual && e6Visual->isReady() && ready && e6VisualUploadLanguage() != "python") ||
+    const bool visualUpload = (e6Visual && e6Visual->isReady() && ready && !editing3DProgram() &&
+        (e6VisualUploadLanguage() != "python" || (m_uploadAction && m_uploadAction->isEnabled()))) ||
         (visual && visual->isReady() && ready &&
         (ev3VisualUploadLanguage() != "cpp" || (m_uploadAction && m_uploadAction->isEnabled())));
     m_uploadRobotButton->setEnabled(visualUpload || (hasProgram && ready && m_uploadAction && m_uploadAction->isEnabled()));
@@ -1406,7 +1415,7 @@ void MainWindow::syncWorkspaceLanguage() {
     const bool ev3Python = ControllerProfile::ev3Python(editorRobotProfile(editor()), activeProgramPath());
     auto *activeDiagram = activeDiagramEditor();
     const bool sceneDiagram = modelProgram && activeDiagram;
-    const auto *hardwareDiagram = activeZMROBODiagram();
+    const auto *hardwareVisual = activeZMVisualForHardware();
     if (m_compileAction) {
         m_compileAction->setText(sceneDiagram ? studio::Localization::text("Проверить блок-схему") :
             (language == "python" && !ev3Python) ? studio::Localization::text("Проверить программу") : studio::Localization::text("Скомпилировать программу"));
@@ -1440,7 +1449,7 @@ void MainWindow::syncWorkspaceLanguage() {
         VisualProgram::kind(diagram->project()) == "diagram";
     const bool code = m_kind != "field" && !blocks && compatible &&
         !(ino && m_programs.value(m_contextRobot).endsWith(".rmcircuit", Qt::CaseInsensitive));
-    const bool executable = !modelProgram && !buildBusy() && (hardwareDiagram ? hardwareDiagram->isReady() : diagramOpen ? diagram->isReady()
+    const bool executable = !modelProgram && !buildBusy() && (hardwareVisual ? hardwareVisual->isReady() : diagramOpen ? diagram->isReady()
         : compatible && ((!activeProgramPath().isEmpty() && !blocks) || code || (ino && !m_programs.value(m_contextRobot).isEmpty()) ||
           (blocks && m_blocks && m_blocks->isReady())));
     if (auto *menu = findChild<QMenu *>("mainProgramMenu")) menu->setEnabled(!modelProgram || sceneDiagram);
@@ -1456,7 +1465,7 @@ void MainWindow::syncWorkspaceLanguage() {
         m_compileAction->setEnabled(sceneDiagram ? activeDiagram->isReady() && !buildBusy() : executable);
     if (m_uploadAction) {
         const auto active = activeProgramPath();
-        const auto file = hardwareDiagram ? zmroboDiagramProgramName(active) : QFileInfo(active).fileName();
+        const auto file = hardwareVisual ? zmroboDiagramProgramName(active) : QFileInfo(active).fileName();
         const auto label = file.isEmpty()
             ? (zm ? Localization::text("Загрузка программы") : Localization::text("Загрузить на робота"))
             : Localization::text("Загрузить «%1»").arg(file);
@@ -1465,7 +1474,8 @@ void MainWindow::syncWorkspaceLanguage() {
         const auto *visual = activeEv3Visual();
         const auto *e6 = activeE6Visual();
         const bool visualUpload = (visual && visual->isReady() && !buildBusy() && ev3VisualUploadLanguage() != "cpp") ||
-            (e6 && e6->isReady() && !buildBusy() && e6VisualUploadLanguage() != "python");
+            (e6 && e6->isReady() && !buildBusy() && !modelProgram &&
+             (e6VisualUploadLanguage() != "python" || (zm && (compatible || hardwareVisual))));
         m_uploadAction->setEnabled(visualUpload || (executable && (activePlatform() == "vex" || ev3Python || zm || editingSpike() || QStringList{"EV3","NXT"}.contains(m_world->robotConfig(m_contextRobot)["controller"].toString("EV3")))));
     }
     refreshHardwareControls();
@@ -1716,8 +1726,18 @@ QWidget *MainWindow::welcomePage() {
             if (version == QCoreApplication::applicationVersion())
                 heading += QStringLiteral(" · ") + Localization::text("Установлена");
             html += QStringLiteral("<h2>%1</h2><ul>").arg(heading);
-            for (const auto &line : release.value(english ? "en" : "ru").toArray())
-                html += QStringLiteral("<li>%1</li>").arg(Localization::text(line.toString()).toHtmlEscaped());
+            const auto language = Localization::language();
+            QStringList lines;
+            const auto localized = release.value(language);
+            const auto bundled = localized.isArray() ? localized.toArray() : release.value(english ? "en" : "ru").toArray();
+            for (const auto &line : bundled) lines.append(Localization::text(line.toString()));
+#if defined(Q_OS_WIN) || defined(ROBOMOST_BUILD_UPDATE_TESTS)
+            const auto saved = updates::cachedReleaseNotes(version, language, updates::pinnedKey());
+            // Do not replace the complete 1.0.0 history with the old short summary.
+            if (!saved.isEmpty() && (version != "1.0.0" || saved.size() >= lines.size())) lines = saved;
+#endif
+            for (const auto &line : lines)
+                html += QStringLiteral("<li>%1</li>").arg(line.toHtmlEscaped());
             html += QStringLiteral("</ul>");
         }
         browser->setHtml(html);
@@ -4005,6 +4025,8 @@ void MainWindow::openVisualProgram(const QString &path, const QString &controlle
         QMessageBox::warning(this, title, error.isEmpty() ? studio::Localization::text("Программа предназначена для другого контроллера.") : error);
         return;
     }
+    // A standalone ZMROBO program can target a physical controller, just like a diagram.
+    const bool hardwareCapable = diagram || ControllerProfile::zmDevice(selected);
     BlocksEditor *blocks = nullptr;
     for (int index = 0; index < m_editors->count(); ++index) {
         auto *other = qobject_cast<BlocksEditor *>(m_editors->widget(index));
@@ -4016,7 +4038,7 @@ void MainWindow::openVisualProgram(const QString &path, const QString &controlle
     if (!blocks) {
         blocks = new BlocksEditor;
         blocks->setProperty("path", full);
-        blocks->setProperty("scene3D", scene3D || !diagram);
+        blocks->setProperty("scene3D", scene3D || !hardwareCapable);
         blocks->setProperty("savedBlockProject", project);
         blocks->setDarkTheme(!Theme::isLight(), Theme::isBlue());
         blocks->setProject(project);
@@ -4036,25 +4058,25 @@ void MainWindow::openVisualProgram(const QString &path, const QString &controlle
                 buildVex(false, blocks);
             else if (activeE6Visual() == blocks && QStringList{"c", "cpp"}.contains(blocks->project().value("codeLanguage").toString()))
                 buildE6C(false, blocks);
-            else if (activeZMROBODiagram() == blocks)
-                processZMROBODiagram(blocks, ZMROBODiagramAction::Check, code);
+            else if (activeZMVisualForHardware() == blocks)
+                processZMVisual(blocks, ZMVisualAction::Check, code);
             else if (blocks->property("scene3D").toBool())
                 statusBar()->showMessage(diagram ? studio::Localization::text("Блок-схема проверена. Запуск доступен в 3D-модели.")
                                                  : studio::Localization::text("Программа из блоков проверена. Запуск доступен в 3D-модели."), 5000);
             else compileProgram();
         });
-        if (diagram) {
+        if (hardwareCapable) {
             connect(blocks, &BlocksEditor::run2DRequested, this, [this, blocks](const QString &) {
                 if (blocks->property("scene3D").toBool()) m_workspace->setCurrentWidget(m_simulation3D);
                 else runSimulation();
             });
             connect(blocks, &BlocksEditor::uploadRequested, this, [this, blocks](const QString &code) {
-                if (activeDiagramEditor() != blocks) return;
+                if (activeDiagramEditor() != blocks && activeZMVisualForHardware() != blocks) return;
                 if (VexIQ::isController(blocks->project().value("controller").toString())) { buildVex(true, blocks); return; }
                 if (activeEv3Visual() == blocks && ev3VisualUploadLanguage() != "cpp") return;
                 if (activeE6Visual() == blocks && e6VisualUploadLanguage() != "python") return;
-                if (activeZMROBODiagram() == blocks)
-                    processZMROBODiagram(blocks, ZMROBODiagramAction::Upload, code);
+                if (activeZMVisualForHardware() == blocks)
+                    processZMVisual(blocks, ZMVisualAction::Upload, code);
                 else if (!blocks->property("scene3D").toBool()) upload();
             });
             connect(blocks, &BlocksEditor::connectDeviceRequested, this, &MainWindow::connectDevice);
@@ -4069,7 +4091,7 @@ void MainWindow::openVisualProgram(const QString &path, const QString &controlle
         connect(blocks, &BlocksEditor::uploadRequested, this, [this, blocks] {
             if (VisualProgram::kind(blocks->project()) != "diagram" && VexIQ::isController(blocks->project().value("controller").toString())) buildVex(true, blocks);
             else if (activeEv3Visual() == blocks && ev3VisualUploadLanguage() != "cpp") uploadEv3Visual(blocks);
-            else if (activeE6Visual() == blocks && e6VisualUploadLanguage() != "python") buildE6C(true, blocks);
+            else if (activeE6Visual() == blocks && !editing3DProgram() && e6VisualUploadLanguage() != "python") buildE6C(true, blocks);
         });
         if (diagram) connect(blocks, &BlocksEditor::diagramMenuStateChanged, this, &MainWindow::updateDiagramMenu);
         connect(blocks, &BlocksEditor::fileActionRequested, this, [this, blocks, diagram](const QString &action) {
@@ -4101,7 +4123,7 @@ void MainWindow::openVisualProgram(const QString &path, const QString &controlle
             }
         });
     }
-    if (diagram) {
+    if (hardwareCapable) {
         const bool newScene = blocks->property("scene3D").toBool() != scene3D;
         blocks->setProperty("scene3D", scene3D);
         blocks->setProperty("controller3D", scene3D ? QVariant(selected) : QVariant());
@@ -4196,7 +4218,10 @@ void MainWindow::clearEditors(bool include3D) {
 }
 
 void MainWindow::openProject(const QString &path) {
-    if (RoboCodeImport::supportedExtension(path)) { importRoboCodeProject(path); return; }
+    if (RoboCodeImport::supportedExtension(path)) {
+        if (importRoboCodeProject(path)) UserPaths::rememberOpenedFile(path);
+        return;
+    }
     if (path.endsWith(".rmschematic", Qt::CaseInsensitive)) { showSchematicEditor(path); return; }
     if (!VisualProgram::fileKind(path).isEmpty() ||
         (ControllerProfile::basicSource(path) || QStringList{"cpp", "c", "cc", "cxx", "py", "ino", "nxc"}.contains(QFileInfo(path).suffix().toLower()))) {
@@ -4245,7 +4270,7 @@ void MainWindow::openProject(const QString &path) {
         }
     }
     if (obj.value("format") == "robomost-folder-project") {
-        loadFolderProject(path, obj);
+        if (loadFolderProject(path, obj) && !workspaceSwitching()) UserPaths::rememberOpenedFile(path);
         return;
     }
     QMap<int, QString> blockFiles;
@@ -4497,6 +4522,7 @@ void MainWindow::openProject(const QString &path) {
     while (recent.size() > 10)
         recent.removeLast();
     QSettings().setValue("projects/recent", recent);
+    if (!workspaceSwitching()) UserPaths::rememberOpenedFile(path);
 }
 
 bool MainWindow::saveSources() {
@@ -6480,6 +6506,10 @@ void MainWindow::stopSimulationByUser() {
 void MainWindow::stop() {
     if (m_running) updateSimulationTimeLabel();
     if (m_arduino && m_stack->currentWidget() == m_arduino) m_arduino->setSimulationRunning(false);
+    if (m_zmBuilder) {
+        m_zmBuilder->setProperty("cancelled", true);
+        m_zmBuilder->kill();
+    }
     if (m_nxcBuilder && m_nxcBuilder->state() != QProcess::NotRunning) { m_nxcBuilder->setProperty("cancelled", true); m_nxcBuilder->kill(); }
     const bool connectingZm = !m_zmPendingProgram.connectAction.isEmpty();
     m_zmPendingProgram = {};
@@ -6513,6 +6543,7 @@ void MainWindow::stop() {
 }
 
 void MainWindow::upload() {
+    if (activeE6Visual() && editing3DProgram()) return;
     if (VexIQ::matches(editorRobotProfile(editor()))) { buildVex(true); return; }
     if (auto *visual = activeE6Visual(); visual && e6VisualUploadLanguage() != "python") {
         buildE6C(true, visual);
@@ -6526,8 +6557,8 @@ void MainWindow::upload() {
         uploadEv3Visual(visual);
         return;
     }
-    if (auto *diagram = activeZMROBODiagram()) {
-        processZMROBODiagram(diagram, ZMROBODiagramAction::Upload);
+    if (auto *diagram = activeZMVisualForHardware()) {
+        processZMVisual(diagram, ZMVisualAction::Upload);
         return;
     }
     if (!selectDiagramRobot()) return;
@@ -6548,8 +6579,8 @@ void MainWindow::compileProgram() {
         return;
     }
     if (m_arduino && m_stack->currentWidget() == m_arduino) return;
-    if (auto *diagram = activeZMROBODiagram()) {
-        processZMROBODiagram(diagram, ZMROBODiagramAction::Check);
+    if (auto *diagram = activeZMVisualForHardware()) {
+        processZMVisual(diagram, ZMVisualAction::Check);
         return;
     }
     if (auto *diagram = activeDiagramEditor(); diagram && editing3DProgram()) {

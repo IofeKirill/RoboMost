@@ -200,7 +200,13 @@
             this.root.addEventListener('pointercancel', event => this.cancelGesture(event));
             this.root.addEventListener('lostpointercapture', event => this.cancelGesture(event));
             this.root.addEventListener('contextmenu', event => {
-                if (!event.target.closest('.inline-property')) event.preventDefault();
+                if (event.target.closest('.inline-property')) return;
+                event.preventDefault();
+                // A node right-drag draws a wire. Its pointer-up handler distinguishes
+                // a click from a drag, even when the browser retargets the menu event.
+                if (this.gesture || this.rightDownOnNode || event.target.closest('[data-node-id]')) return;
+                this.pointerPosition = point(event.clientX, event.clientY);
+                this.emit('onCanvasContextMenu', event, this.pastePosition());
             });
             this.root.addEventListener('dblclick', event => this.editLabel(event));
             this.root.addEventListener('wheel', event => this.wheel(event), { passive: false });
@@ -540,7 +546,8 @@
         }
 
         pointerDown(event) {
-            if (this.gesture || event.isPrimary === false || event.target.closest('[data-label-key]')) return;
+            if (event.button === 2) this.rightDownOnNode = !!event.target.closest('[data-node-id]');
+            if (this.gesture || event.isPrimary === false || (event.button !== 2 && event.target.closest('[data-label-key]'))) return;
             this.root.focus({ preventScroll: true });
 
             const element = event.target.closest('[data-node-id]');
@@ -584,7 +591,8 @@
             const from = handle
                 ? point(position.x + nodeSize + 8, position.y + halfNode + this.outputGeometry(node, output).offset)
                 : splitBody ? cursor : centerOf(position);
-            this.select('node', node.id);
+            if (!(event.button === 2 && this.selection?.type === 'nodes' && this.isSelected('node', String(node.id))))
+                this.select('node', node.id);
             this.capture(event, { kind: handle ? 'arrow' : 'stroke', node: node.id, output, from });
             this.root.classList.add('is-connecting');
         }

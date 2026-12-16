@@ -113,7 +113,7 @@ for(const d of ref.blocks.filter(x=>!x.separator)){
  try{
   const xml='<xml>'+(d.output&&d.output!=='hat'?'<block type="rc_print"><value name="VALUE">'+RoboBlocks.blockXml(d)+'</value></block>':RoboBlocks.blockXml(d))+'</xml>';
   editor.load(project(controller,xml));
-  if(d.requiresOriginalCode||d.special==='encoderPulses'){
+  if(d.requiresOriginalCode){
    let rejected=false;try{editor.compile();}catch{rejected=true;}assert(rejected,'unverified reference card rejects '+d.id);
   }else assert(editor.compile().code.length>0,'reference card generates '+d.id);
  }catch(error){assert(false,d.id+': '+error.message);}

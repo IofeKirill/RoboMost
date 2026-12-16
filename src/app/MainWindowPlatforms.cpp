@@ -50,6 +50,7 @@
 
 namespace studio {
 QString MainWindow::activePlatform() const {
+    if (activeE6Visual()) return "zmrobo";
     if (const auto *diagram = activeDiagramEditor())
         return diagram->project().value("platform").toString("ev3");
     if (m_workspace && m_workspace->currentIndex() == 0 && !activeProgramPath().isEmpty())
@@ -59,6 +60,7 @@ QString MainWindow::activePlatform() const {
 }
 
 QString MainWindow::activeLanguage() const {
+    if (activeE6Visual()) return "python";
     if (const auto *diagram = activeDiagramEditor()) {
         const auto project = diagram->project();
         if (project.value("controller") == "IQ2") return project.value("codeLanguage").toString("cpp");
@@ -71,7 +73,8 @@ QString MainWindow::activeLanguage() const {
 }
 
 QJsonObject MainWindow::editorRobotProfile(const CodeEditor *code) const {
-    if (const auto *diagram = activeDiagramEditor()) {
+    const auto *visual = activeE6Visual();
+    if (const auto *diagram = visual ? visual : activeDiagramEditor()) {
         const auto project = diagram->project();
         const auto controller = project.value("controller");
         if (!editing3DProgram()) {
@@ -135,7 +138,7 @@ QJsonObject MainWindow::editorRobotProfile(const CodeEditor *code) const {
 }
 
 bool MainWindow::buildBusy() const {
-    return m_ev3Connecting || m_builder->busy() || m_vexBuilder ||
+    return m_ev3Connecting || m_builder->busy() || m_vexBuilder || m_zmBuilder ||
            (m_nxcBuilder && m_nxcBuilder->state() != QProcess::NotRunning) || m_unoCompiler;
 }
 
@@ -459,11 +462,9 @@ QString MainWindow::ZMROBOProgram::filename() const {
     return destination.isEmpty() ? QFileInfo(path).fileName() : destination;
 }
 
-BlocksEditor *MainWindow::activeZMROBODiagram() const {
-    auto *diagram = activeDiagramEditor();
-    if (!diagram || editing3DProgram()) return nullptr;
-    return ZMRobotData::supportedController(diagram->project().value("controller").toString())
-        ? diagram : nullptr;
+BlocksEditor *MainWindow::activeZMVisualForHardware() const {
+    if (!m_stack || m_stack->currentIndex() != 1 || editing3DProgram()) return nullptr;
+    return activeE6Visual();
 }
 
 QString MainWindow::zmroboDiagramProgramName(const QString &diagramPath) const {
@@ -473,9 +474,9 @@ QString MainWindow::zmroboDiagramProgramName(const QString &diagramPath) const {
     return name + QStringLiteral(".py");
 }
 
-void MainWindow::processZMROBODiagram(BlocksEditor *diagram, ZMROBODiagramAction action, QString source) {
-    if (!diagram || activeZMROBODiagram() != diagram || buildBusy()) return;
-    const bool sending = action != ZMROBODiagramAction::Check;
+void MainWindow::processZMVisual(BlocksEditor *diagram, ZMVisualAction action, QString source) {
+    if (!diagram || activeZMVisualForHardware() != diagram || buildBusy()) return;
+    const bool sending = action != ZMVisualAction::Check;
     const auto controller = diagram->project().value("controller").toString();
     const auto component = InstalledComponents::forController(controller);
     if (!InstalledComponents::available(component)) {
@@ -493,7 +494,7 @@ void MainWindow::processZMROBODiagram(BlocksEditor *diagram, ZMROBODiagramAction
             statusBar()->showMessage(error, 9000);
             return;
         }
-        if (activeZMROBODiagram() != diagram || activeProgramPath() != path ||
+        if (activeZMVisualForHardware() != diagram || activeProgramPath() != path ||
             diagram->project().value("controller") != controller) return;
         if (!diagram->errors().isEmpty()) {
             statusBar()->showMessage(diagram->errors().join(' '), 9000);
@@ -519,7 +520,8 @@ void MainWindow::processZMROBODiagram(BlocksEditor *diagram, ZMROBODiagramAction
     if (!sending) {
         log(studio::Localization::text("Python: синтаксис проверен."));
         m_stateLabel->setText(studio::Localization::text("Python: проверка завершена"));
-        statusBar()->showMessage(studio::Localization::text("Блок-схема проверена."), 5000);
+        statusBar()->showMessage(activeDiagramEditor() ? studio::Localization::text("Блок-схема проверена.")
+                                                      : studio::Localization::text("Python: проверка завершена"), 5000);
         return;
     }
     const auto validation = ZMROBOConnection::validFileName(filename);
@@ -527,11 +529,11 @@ void MainWindow::processZMROBODiagram(BlocksEditor *diagram, ZMROBODiagramAction
         QMessageBox::warning(this, studio::Localization::text("Файл для загрузки"), validation);
         return;
     }
-    if (action == ZMROBODiagramAction::Upload)
+    if (action == ZMVisualAction::Upload)
         statusBar()->showMessage(studio::Localization::text("Загрузка «%1» на контроллер…").arg(filename), 6000);
     auto sourcePath = path.isEmpty() ? m_projectPath : path;
     if (sourcePath.isEmpty()) sourcePath = filename;
-    m_zmPendingProgram = {sourcePath, source, controller, action == ZMROBODiagramAction::Run, {}, filename};
+    m_zmPendingProgram = {sourcePath, source, controller, action == ZMVisualAction::Run, {}, filename};
     connectZMROBO();
 }
 
@@ -581,7 +583,10 @@ void MainWindow::connectZMROBO(bool usbOnly) {
 #endif
     const auto currentTransport = m_zmDevice->transport();
     const bool bluetoothConnected = m_zmDevice->isConnected() && currentTransport == ZMROBOConnection::Bluetooth;
-    const bool preferBluetooth = bluetoothConnected || preferredMethod == "bluetooth";
+    const bool connectedDisk = m_zmDevice->isConnected() && currentTransport == ZMROBOConnection::USBStorage;
+    const bool preferBluetooth = bluetoothConnected || (!connectedDisk && preferredMethod == "bluetooth");
+    const bool chooseM6Port = playingProgram && m_zmPendingProgram.controller == "M6" &&
+                              (connectedDisk || (preferredMethod == "storage" && !bluetoothConnected));
     const bool uploadOverUsb = uploadingProgram && !preferBluetooth;
     const auto sendOnUsbDisk = [this](const QString &address = {}, const QString &identity = {}) {
         const auto program = m_zmPendingProgram;
@@ -609,7 +614,7 @@ void MainWindow::connectZMROBO(bool usbOnly) {
                 statusBar()->showMessage(studio::Localization::text("Восстанавливаем подключение по Bluetooth…"), 3000);
                 return;
             }
-        } else if (playingProgram && (preferredMethod == "usb" || preferredMethod == "storage")) {
+        } else if (playingProgram && !chooseM6Port && (preferredMethod == "usb" || preferredMethod == "storage")) {
             m_zmPendingProgram.connectAction = QStringLiteral("connect_usb");
             if (m_zmDevice->connectUsb(m_zmPendingProgram.controller)) {
                 statusBar()->showMessage(studio::Localization::text("Подключаем контроллер для отладки по USB…"), 3000);
@@ -891,7 +896,7 @@ void MainWindow::connectZMROBO(bool usbOnly) {
         usbDiskWatch.start(500);
     }
 #endif
-    if (usbOnly) discover(ZMROBOConnection::USBSerial);
+    if (usbOnly || chooseM6Port) discover(ZMROBOConnection::USBSerial);
     else if (!chooseMethod) {
         if (uploadOverUsb || (!sendingProgram && preferredMethod == "storage")) discover(ZMROBOConnection::USBStorage);
         else if (preferBluetooth) discover(ZMROBOConnection::Bluetooth);
@@ -1152,7 +1157,7 @@ void MainWindow::checkZMROBOFirmware() {
 }
 
 void MainWindow::runOnZMROBO() {
-    if (activePlatform() != "zmrobo") return;
+    if (activePlatform() != "zmrobo" || (activeE6Visual() && editing3DProgram())) return;
     const auto language = activeLanguage();
     if (language == "c" || language == "cpp") {
         const auto report = [this](const QString &text) {
@@ -1191,8 +1196,8 @@ void MainWindow::runOnZMROBO() {
         connectZMROBO();
         return;
     }
-    if (auto *diagram = activeZMROBODiagram()) {
-        processZMROBODiagram(diagram, ZMROBODiagramAction::Run);
+    if (auto *diagram = activeZMVisualForHardware()) {
+        processZMVisual(diagram, ZMVisualAction::Run);
         return;
     }
     if (m_zmConnectionDialogOpen || m_zmDevice->busy() || !m_zmPendingProgram.path.isEmpty()) {
@@ -1877,14 +1882,18 @@ static QJsonArray e6CMenuCatalog(const QJsonArray &python, const QString &contro
         }
         const auto signature = row.value("returnType").toString() + ' ' + name + '(' +
             (parameters.isEmpty() ? QStringLiteral("void") : parameters) + ')';
-        const auto snippet = name + '(' + arguments.join(", ") + ");";
+        // Drive commands have typed direction strings, distinct ports and per-board limits.
+        // Never substitute a generic text sample for a motor direction.
+        if (name == "SetMotorPower") for (auto &value : arguments) value = "100";
+        if (name == "SetMotorConstSpeedValue") arguments = {"1", "360", "1.5", "1", "0.001"};
+        const auto snippet = base.value("nativeSnippet").toString(name + '(' + arguments.join(", ") + ");");
         auto category = base.value("categories").toObject().value(controller).toString(base.value("category").toString());
         if (category.isEmpty()) category = QStringLiteral("Дополнительные команды");
         result.append(QJsonObject{{"id", "e6c." + name}, {"name", name}, {"title", name},
             {"signature", signature}, {"snippet", snippet}, {"category", category},
             {"treeId", sourceId}, {"displayCode", name + '(' + names.join(", ") + ')'},
-            {"controllers", QJsonArray{controller}}, {"description", base.value("description")},
-            {"example", "#include \"zmrobo.h\"\n\nvoid task1(void) {\n    " + snippet + "\n}"},
+            {"controllers", QJsonArray{controller}}, {"description", base.value("nativeDescription").toString(base.value("description").toString())},
+            {"example", base.value("nativeExample").toString("#include \"zmrobo.h\"\n\nvoid task1(void) {\n    " + snippet + "\n}")},
             {"basic", base.value("basic").toBool(CommandBrowser::isBasicTextCommand("ZMROBO", sourceId))}});
     }
     return result;

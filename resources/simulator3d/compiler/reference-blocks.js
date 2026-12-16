@@ -60,11 +60,13 @@ else
             }
             const command = catalog.find(c => c.id === d.call);
             const compatibility = command?.simMode === 'compat' ? '\nРежим совместимости: устройство не моделируется, команда возвращает нейтральный результат.' : '';
-            B.defineBlocksWithJsonArray([{ type: d.id, message0: message, args0: args, colour: group.color, colourSecondary: group.color, colourTertiary: darken(group.color), tooltip: d.requiresOriginalCode || d.text.replace(/\{\w+\}/g, '…') + compatibility, extensions: [d.output === 'hat' ? 'shape_hat' : d.output === 'boolean' ? 'output_boolean' : d.output ? 'output_number' : 'shape_statement'] }]);
+            B.defineBlocksWithJsonArray([{ type: d.id, message0: message, args0: args, colour: group.color, colourSecondary: group.color, colourTertiary: darken(group.color), tooltip: d.tooltip || d.requiresOriginalCode || d.text.replace(/\{\w+\}/g, '…') + compatibility, extensions: [d.output === 'hat' ? 'shape_hat' : d.output === 'boolean' ? 'output_boolean' : d.output ? 'output_number' : 'shape_statement'] }]);
             const init = B.Blocks[d.id].init;
             B.Blocks[d.id].init = function () { init.call(this); for (const a of d.args) {
                 if (a.kind === 'dropdown' && !isPort(a)) {
-                    this.getField(a.name).menuGenerator_ = (restoring ? a.options : portOptions(a)).map(([label,v]) => [label,JSON.stringify(v)]);
+                    // Keep the old 180 value visible on load so the user can correct it explicitly.
+                    const restored = d.special === 'encoderPulses' && a.name === 'PULSES' ? [...a.options, ['180 — выбери тип мотора', 180]] : a.options;
+                    this.getField(a.name).menuGenerator_ = (restoring ? restored : portOptions(a)).map(([label,v]) => [label,JSON.stringify(v)]);
                     this.setFieldValue(JSON.stringify(portOptions(a).some(o => o[1] === a.value) ? a.value : portOptions(a)[0][1]), a.name);
                 }
             } if (d.id === 'rc_start') {
@@ -294,7 +296,7 @@ else
             for (const a of d.args.filter(a => a.kind === 'dropdown'&&!isPort(a))) {
                 const f = b.getField(a.name), current = b.getFieldValue(a.name);
                 let opts = portOptions(a).map(([label,v]) => [label,JSON.stringify(v)]);
-                if (!opts.some(o => o[1] === current)) opts.push(['Недоступный порт '+current,current]);
+                if (!opts.some(o => o[1] === current)) opts.push([d.special === 'encoderPulses' ? '180 — выбери тип мотора' : 'Недоступный порт '+current,current]);
                 f.menuGenerator_ = opts;
             }
         }
@@ -339,7 +341,7 @@ else
             }
             if (d.special) {
                 if (d.special === 'encoderPulses')
-                    fail(b, 'Настройка импульсов требует сверки с Python RoboCode.');
+                    return node(b, {type:'encoderPulses', port:args.M, pulses:args.PULSES.value});
                 return node(b, { type: d.special.startsWith('lightSet') || d.special === 'lineSetThreshold' ? 'thresholdSet' : 'threshold', kind: d.special, port: args.P, channel: args.CH, value: args.V });
             }
             let call = node(b, { type: 'command', id: d.call, args: d.order.map(key => typeof key === 'object' ? { type: 'literal', value: key.constant } : args[key]) });

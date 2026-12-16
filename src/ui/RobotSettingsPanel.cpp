@@ -471,6 +471,20 @@ void RobotSettingsPanel::commit() {
         auto changed = zm ? ZMRobotData::defaults(controller, chassis, m_robotId) : robot;
         for (auto key : {"id", "name", "x", "y", "angle", "mechanism", "cells", "motorNames"}) if (robot.contains(key)) changed[key] = robot[key];
         changed["controller"] = controller;
+        const auto oldChassis = robot.value("chassis").toString("e6-standard");
+        if (zm && controller == robot["controller"] && oldChassis.startsWith("e6-") && chassis.startsWith("e6-")) {
+            for (auto key : {"leftPort", "rightPort", "motorTypes", "motorDevices", "motorReverse", "motorBrake",
+                             "sensorNames", "sensorPortProfiles", "reverseLeft", "reverseRight", "wear",
+                             "wheelDiameter", "track", "bodySize", "bodyLength", "bodyWidth"})
+                if (robot.contains(key)) changed[key] = robot[key];
+            // The sport chassis mounts the left motor the other way round. Preserve
+            // the effective direction, including a deliberate pre-existing reversal.
+            if (ZMRobotData::sport(robot) != ZMRobotData::sport(changed))
+                changed["reverseLeft"] = !robot.value("reverseLeft").toBool();
+            changed.remove("drive");
+            changed.remove("axleOffsetX");
+            changed = ZMRobotData::normalize(changed);
+        }
         if (!zm) {
             auto base = World::defaultScene("empty")["robots"].toArray().first().toObject();
             for (auto key : {"bodyLength", "bodyWidth", "bodyOffsetX", "wheelDiameter", "track", "axleOffsetX", "profile", "drive"}) {

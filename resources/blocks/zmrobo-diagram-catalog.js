@@ -86,9 +86,18 @@
             const returnType = {number:'Number', string:'String', boolean:'Boolean'}[type] ||
                 (command.output ? 'Any' : 'Void');
             const buttonWait = controller === 'E7' && command.e7ButtonWait;
+            const args = command.args.map((argument,index)=>normaliseArgument(command,argument,index,signature,controller));
+            const chassis = controller === 'E6' && command.id === 'move.SetMoveInitialize';
+            if (chassis) {
+                const profile = reference.blocks.find(b => b.id === 'rc_drive_encoder_pulses').args.find(a => a.name === 'PULSES');
+                for (let port = 1; port <= 4; port++) {
+                    args.push({name:'encoderM' + port, editorOnly:true, label:'M' + port, default:0, type:'Number',
+                        options:[['0','Не менять настройки'], ...profile.options.map(([label,value]) => [String(value),label])]});
+                }
+            }
             commands.push({ id:command.id, title:command.label, function:command.name, group, category,
-                description:buttonWait ? command.label : command.description,
-                args:command.args.map((argument,index)=>normaliseArgument(command,argument,index,signature,controller)),
+                description:buttonWait ? command.label : command.description + (chassis ? ' Укажи тип мотора отдельно для каждого порта. Порты с выбором «Не менять настройки» сохранят свои параметры.' : ''),
+                args, ...(chassis ? {example:command.e6Example} : {}),
                 returnType, sim:command.sim || Boolean(buttonWait), sim3d:command.sim3d, basic:basics.has(command.id),
                 ...(buttonWait ? {buttonWait} : {}),
                 icon:primaryIcons[command.id] || groupIcons[category] });

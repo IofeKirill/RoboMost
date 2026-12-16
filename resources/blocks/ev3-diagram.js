@@ -293,12 +293,13 @@
                 set(value){(fields.args ||= command.args.map(argDefault))[index]=value;},
                 options:argumentOptions(argument,fields.commandId,index),
                 position:port?'top':'bottom',inline:port,name:argument.name,type:argument.type,
+                motorProfile:command.id==='move.SetMoveInitialize' && argument.editorOnly,
                 format:value=>formatArgument(value,argument,fields.timeUnit)
             };
         });
         if (command.returnType!=='Void') data.push(resultProperty(fields));
         const short=shortArguments[command.id];
-        const main=data.filter(item=>!item.inline && (short ? short.includes(item.name) :
+        const main=data.filter(item=>!item.inline && !item.motorProfile && (short ? short.includes(item.name) :
             item.type!=='Boolean' || command.args.length===1 || command.id==='SetMotorReversed' || command.id==='SetMotorBrakeMode'));
         for (const item of main.slice(0,command.returnType==='Void'?2:1)) item.inline=true;
         return data;
@@ -408,10 +409,15 @@
     function parametersLabel(node) {
         if (node.kind === 'text')
             return [{key:'text',text:node.fields.text || '…',position:'bottom',label:'Код'}];
-        return propertiesFor(node).filter(property=>property.inline).map(property=>{
+        const properties=propertiesFor(node);
+        return properties.filter(property=>property.inline).map(property=>{
             const value=String(property.value ?? '');
             const option=property.position!=='top' && property.options?.find(([stored])=>String(stored)===value);
-            const caption=option ? option[1] : property.format ? property.format(value) : value;
+            let caption=option ? option[1] : property.format ? property.format(value) : value;
+            if (property.position==='top') {
+                const profile=properties.find(item=>item.motorProfile && item.name==='encoderM'+value);
+                if (profile && Number(profile.value)>0) caption+=' · '+profile.value;
+            }
             const lines=caption.split('\n').filter(line=>line.trim());
             const text=lines.length>2 ? lines.slice(0,2).join('\n')+' …':lines.join('\n');
             return {key:property.key,text:text||'…',position:property.position || 'bottom',label:property.label};
@@ -497,7 +503,11 @@
         onNodeContextMenu(id,event,anchor) {
             const node=nodeById(id);
             const definition=node?.kind==='call' && definitionFor(node.fields.functionId);
-            if (anchor && definition) openDefinitionMenu(event,anchor,definition);
+            const position=node ? {x:node.x+48, y:node.y+48} : null;
+            openEditMenu(event,anchor || $('canvas'),position,true,definition);
+        },
+        onCanvasContextMenu(event, position) {
+            openEditMenu(event,$('canvas'),position,false);
         },
         onEditLabel: openInlineEditor,
         onDeleteSelection: removeSelection,
@@ -770,13 +780,40 @@
     }
     function closePaletteMenu(restoreFocus=false) {
         $('paletteCommandMenu').hidden=true;
+        for (const id of ['diagramCopy','diagramPaste','diagramRemove']) {
+            $(id).hidden=true;
+            $(id).onclick=null;
+        }
         $('paletteCommandInfo').onclick=null;
         $('diagramDefinitionProperties').onclick=null;
         $('paletteDeleteDefinition').onclick=null;
         if (restoreFocus) paletteMenuAnchor?.focus({preventScroll:true});
         paletteMenuAnchor=null;
     }
+    function requestPaste(position) {
+        if (bridge.embedded) bridge.send({type:'diagram-paste',revision,position});
+        else pasteSelection(clipboard,position);
+    }
+    function openEditMenu(event,anchor,position,onNode,definition) {
+        closePaletteMenu();
+        $('paletteCommandInfo').hidden=$('paletteDeleteDefinition').hidden=true;
+        const properties=setDefinitionProperties(definition);
+        const ids=selected?.ids || [selected?.id];
+        const editable=onNode && ids.some(id=>nodeById(id) && nodeById(id).kind!=='start');
+        function bind(id,visible,fn) {
+            const item=$(id);
+            item.hidden=!visible;
+            item.onclick=()=>{closePaletteMenu();$('canvas').focus({preventScroll:true});fn();};
+            return item;
+        }
+        const copyButton=bind('diagramCopy',editable,copySelection);
+        const pasteButton=bind('diagramPaste',true,()=>requestPaste(position));
+        pasteButton.disabled=!bridge.embedded && !clipboard;
+        bind('diagramRemove',editable,()=>removeSelection());
+        showCommandMenu(event,anchor,editable ? copyButton : definition ? properties : pasteButton);
+    }
     function openPaletteMenu(event,row,item) {
+        closePaletteMenu();
         const info=$('paletteCommandInfo'), remove=$('paletteDeleteDefinition');
         const definition=item.id.startsWith('call:') ? definitionFor(item.id.slice(5)) : undefined;
         info.hidden=false;
@@ -800,6 +837,7 @@
         return properties;
     }
     function openDefinitionMenu(event,anchor,definition) {
+        closePaletteMenu();
         $('paletteCommandInfo').hidden=true;
         $('paletteDeleteDefinition').hidden=true;
         showCommandMenu(event,anchor,setDefinitionProperties(definition));
@@ -1100,6 +1138,7 @@
     function propertyField(property) {
         const wrapper=document.createElement('label');
         wrapper.className=property.area?'property-field property-area':'property-field';
+        if (property.motorProfile) wrapper.classList.add('motor-profile');
         const caption=document.createElement('span'), element=inputControl(property);
         if (property.key) element.dataset.propertyKey=property.key;
         caption.textContent=property.label;
@@ -1738,8 +1777,7 @@
             } else {
                 event.preventDefault();
                 const position=canvas.pastePosition();
-                if (bridge.embedded) bridge.send({type:'diagram-paste',revision,position});
-                else pasteSelection(clipboard,position);
+                requestPaste(position);
             }
         } else if (key==='delete'&&!event.repeat&&!editing&&!event.defaultPrevented&&!$('definition').open) {
             event.preventDefault();

@@ -9,22 +9,29 @@
 
 namespace studio::E6CProgram {
 namespace {
-QString helper(const QStringList &arguments, const QByteArray &input, QString *error, int timeout) {
+bool prepare(QProcess &process, const QStringList &arguments, QString *error) {
     if (error) error->clear();
     QString details;
     const auto python = PythonRuntime::executable(&details);
     if (python.isEmpty()) {
         if (error) *error = details;
-        return {};
+        return false;
     }
     const auto script = ApplicationPaths::dataDirectory() + "/runtime/zmrobo/e6c/builder.py";
     if (!QFile::exists(script)) {
         if (error) *error = Localization::text("В комплекте отсутствует компилятор C/C++ для ZMROBO.");
-        return {};
+        return false;
     }
-    QProcess process;
     process.setProcessEnvironment(PythonRuntime::environment());
-    process.start(python, QStringList{"-I", "-B", "-X", "utf8", script} + arguments);
+    process.setProgram(python);
+    process.setArguments(QStringList{"-I", "-B", "-X", "utf8", script} + arguments);
+    return true;
+}
+
+QString helper(const QStringList &arguments, const QByteArray &input, QString *error, int timeout) {
+    QProcess process;
+    if (!prepare(process, arguments, error)) return {};
+    process.start();
     if (!process.waitForStarted(4000)) {
         if (error) *error = process.errorString();
         return {};
@@ -72,13 +79,7 @@ QString simulatorLauncher(const QString &path, const QString &source, QString *e
     return helper(args, source.toUtf8(), error, 5000);
 }
 
-QByteArray build(const QString &path, const QString &output, QString *error, const QString &board) {
-    if (helper({"brick", path, output, "--board", board}, {}, error, 120000).isEmpty()) return {};
-    QFile file(output);
-    if (!file.open(QIODevice::ReadOnly)) {
-        if (error) *error = file.errorString();
-        return {};
-    }
-    return file.readAll();
+bool prepareBuild(QProcess &process, const QString &path, const QString &output, QString *error, const QString &board) {
+    return prepare(process, {"brick", path, output, "--board", board}, error);
 }
 }

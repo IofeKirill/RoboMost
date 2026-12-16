@@ -22,6 +22,39 @@ bool isDraftProject(const QString &path) {
     const auto relative = QDir(draftDirectory()).relativeFilePath(file.absoluteFilePath()).split('/');
     return relative.size() == 3 && relative[0].startsWith("draft-") && relative[1] == "Untitled";
 }
+namespace {
+bool isUserDirectory(const QString &path) {
+    if (path.isEmpty() || !QDir::isAbsolutePath(path) || !QFileInfo(path).isDir()) return false;
+    const auto data = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
+    if (data.isEmpty()) return true;
+    const auto first = QDir(data).relativeFilePath(path).section('/', 0, 0).toLower();
+    return first != "drafts" && first != "workspaces" && first != "robot-sketch-links";
+}
+}
+
+QString openDirectory() {
+    // Opening a file and picking the default destination for new files are independent.
+    const QSettings settings;
+    const auto last = settings.value("paths/lastOpenDirectory").toString();
+    if (isUserDirectory(last)) return QDir::cleanPath(last);
+    // Migrate old profiles without reusing the sticky paths/newFiles or paths/programs.
+    for (const auto &path : settings.value("projects/recent").toStringList()) {
+        const QFileInfo file(path);
+        if (file.isAbsolute() && file.isFile() && isUserDirectory(file.absolutePath()))
+            return file.absolutePath();
+    }
+    const auto root = rootDirectory();
+    if (QFileInfo(root).isDir()) return root;
+    const auto documents = QFileInfo(root).absolutePath();
+    return QFileInfo(documents).isDir() ? documents : QDir::homePath();
+}
+
+void rememberOpenedFile(const QString &path) {
+    const QFileInfo file(path);
+    if (!path.isEmpty() && file.isFile() && isUserDirectory(file.absolutePath()))
+        QSettings().setValue("paths/lastOpenDirectory", file.absolutePath());
+}
+
 QString programDirectory() {
     const QSettings settings;
     const auto selected = settings.value("paths/newFiles", settings.value("paths/programs")).toString();

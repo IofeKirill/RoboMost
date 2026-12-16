@@ -113,7 +113,10 @@ void MainWindow::showSchematicEditor(const QString &path) {
         m_schematic->setObjectName("schematicEditorWorkspace");
         m_stack->addWidget(m_schematic);
     }
-    if (!path.isEmpty() && !m_schematic->openPath(path)) return;
+    if (!path.isEmpty()) {
+        if (!m_schematic->openPath(path)) return;
+        UserPaths::rememberOpenedFile(path);
+    }
     if (m_running || buildBusy() || !m_unoProcesses.isEmpty()) stop();
     m_schematic->setLightTheme(Theme::isLight());
     m_stack->setCurrentWidget(m_schematic);

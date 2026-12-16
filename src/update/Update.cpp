@@ -8,6 +8,7 @@
 #include <QJsonArray>
 #include <QRegularExpression>
 #include <QSaveFile>
+#include <QSettings>
 #include <QSet>
 #include <QStorageInfo>
 #include <QDateTime>
@@ -171,8 +172,35 @@ Release verified(const QByteArray &raw,const QByteArray &key) {
     require(p["notes"].isString() && p["notes"].toString().toUtf8().size()<=8192 &&
         QDateTime::fromString(p["publishedAt"].toString(),Qt::ISODate).isValid());
     return {p["version"].toString(),p["notes"].toString(),blob(p["manifest"].toObject(),maxManifest,true),
-            blob(p["installer"].toObject(),maxObject,true)};
+            blob(p["installer"].toObject(),maxObject,true),p.value("notesLanguage").toString("ru")};
 }
+static QString notesKey(const QString &version,const QString &lang) {
+    if (!stable(version) || !QStringList{"ru","be","kk","en","zh-Hans"}.contains(lang)) return {};
+    return "updates/signedNotes/"+version+"/"+lang;
+}
+void cacheReleaseNotes(const QByteArray &raw,const QByteArray &key) {
+    const auto release=verified(raw,key);
+    const auto path=notesKey(release.version,release.notesLanguage);
+    if (!path.isEmpty() && !release.notes.trimmed().isEmpty()) QSettings().setValue(path,raw);
+}
+QStringList cachedReleaseNotes(const QString &version,const QString &language,const QByteArray &key) {
+    const auto path=notesKey(version,language);
+    if (path.isEmpty() || key.isEmpty()) return {};
+    const auto raw=QSettings().value(path).toByteArray();
+    if (raw.isEmpty() || raw.size()>maxFeed) return {};
+    try {
+        const auto release=verified(raw,key);
+        if (release.version!=version || release.notesLanguage!=language) return {};
+        QStringList lines;
+        for (auto line : release.notes.split('\n')) {
+            line=line.trimmed();
+            if (line.startsWith("- ") || line.startsWith("• ")) line=line.mid(2).trimmed();
+            if (!line.isEmpty()) lines.append(line);
+        }
+        return lines;
+    } catch (const Error &) { return {}; }
+}
+
 bool validPath(const QString &s) {
     if(s.isEmpty() || s.size()>1024 || s!=s.normalized(QString::NormalizationForm_C))return false;
     static const QRegularExpression bad(R"rx([\x00-\x1F<>:"\\|?*]|~[0-9]|[. ]\z)rx");

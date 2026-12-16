@@ -166,7 +166,8 @@
             if (arg.type === 'Boolean') return arg.default ? 'True' : 'False';
             return String(arg.default ?? '');
         };
-        const call = command.function+'('+command.args.map(argument).join(', ')+')';
+        const apiArgs = command.args.filter(arg => !arg.editorOnly);
+        const call = command.function+'('+apiArgs.map(argument).join(', ')+')';
         const [body, example] = command.description.split(/\s+Пример:\s*/u, 2);
         const [description, parameters] = body.split(/\s+Параметр(?:ы)?\s*[:—]\s*/u, 2);
         const summary = description.replace(/\s+Вызов API:[^\n]+$/u,'').trim();
@@ -180,12 +181,12 @@
             ? 'value = ' + qualifiedExample : qualifiedExample;
         const result = resultLabels[command.returnType] || command.returnType;
         return {
-            signature:command.function+'('+command.args.map(arg=>local(arg.label)).join(', ')+')',
+            signature:command.function+'('+apiArgs.map(arg=>local(arg.label)).join(', ')+')',
             title:command.title,category:command.group,
             description:zmDescriptions[command.id] || summary,
             detail:command.args.length ? command.args.map(arg=>parameter(arg.label, arg.type)).join(' · ') : local(parameters || ''),
             result,
-            example:useExample || (command.returnType==='Void'?call:'value = '+call)
+            example:command.example || useExample || (command.returnType==='Void'?call:'value = '+call)
         };
     }
 

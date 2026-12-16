@@ -2,6 +2,7 @@
 // Only instantiated by MainWindow on native Unix releases. No startup network access.
 #include "Client.h"
 #include "../app/Localization.h"
+#include "../app/ApplicationPaths.h"
 #include <QAction>
 #include <QApplication>
 #include <QEventLoop>

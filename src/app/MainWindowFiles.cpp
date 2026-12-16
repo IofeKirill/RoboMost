@@ -81,7 +81,47 @@ QJsonObject controllerProfile(const QString &controller) {
     return {{"controller", controller}, {"platform", platform}};
 }
 
-QStringList controllersForFile(const QString &path) {
+// Distinguish real includes and calls from snippets in comments and strings.
+QString nativeTokens(QString code) {
+    static const QRegularExpression tokens(R"rx(//[^\n]*|/\*[\s\S]*?(?:\*/|\z)|R"([^\s()\\]{0,16})\([\s\S]*?\)\1"|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')rx");
+    auto matches = tokens.globalMatch(code);
+    QString result;
+    qsizetype start = 0;
+    while (matches.hasNext()) {
+        const auto m = matches.next();
+        result += QStringView(code).mid(start, m.capturedStart() - start);
+        const auto text = m.capturedView();
+        if (text == u"\"zmrobo.h\"" || text == u"\"vex.h\"") result += text;
+        else result += text.contains('\n') ? '\n' : ' ';
+        start = m.capturedEnd();
+    }
+    result += QStringView(code).mid(start);
+    return result;
+}
+
+// Only infer a particular board when the installed SDK catalogs agree.
+QString nativeBoard(const QString &source) {
+    static const QHash<QString,QSet<QString>> boards = [] {
+        QHash<QString,QSet<QString>> result;
+        for (const auto &board : QStringList{"E6","M6","E7"}) {
+            const auto commands = E6CProgram::commands(board);
+            if (commands.isEmpty()) return QHash<QString,QSet<QString>>{};
+            for (const auto &item : commands)
+                result[item.toObject().value("name").toString()].insert(board);
+        }
+        return result;
+    }();
+    QSet<QString> candidates{"E6","M6","E7"};
+    static const QRegularExpression call(R"(\b([A-Za-z_]\w*)\s*\()");
+    auto matches = call.globalMatch(source);
+    while (matches.hasNext()) {
+        const auto found = boards.constFind(matches.next().captured(1));
+        if (found != boards.cend()) candidates.intersect(found.value());
+    }
+    return candidates.size() == 1 ? *candidates.cbegin() : QString();
+}
+
+QStringList controllersForFile(const QString &path, QString *zmSource = nullptr) {
     const auto suffix = QFileInfo(path).suffix().toLower();
     if (const auto kind = VisualProgram::fileKind(path); !kind.isEmpty()) {
         QFile source(path);
@@ -102,22 +142,20 @@ QStringList controllersForFile(const QString &path) {
         }
         return {"E6", "M6", "E7", "SPIKE", "EV3"};
     }
-    if (suffix == "c") {
+    if (QStringList{"c", "cpp", "cc", "cxx"}.contains(suffix)) {
         QFile source(path);
         if (source.open(QIODevice::ReadOnly)) {
-            auto text = source.read(256 * 1024);
-            if (text.contains("zmrobo.h") || text.contains("_TASK_1_") || text.contains("task1(")) return {"E6","M6","E7"};
+            const auto code = nativeTokens(QString::fromUtf8(source.read(256 * 1024)));
+            static const QRegularExpression zm(R"rx((?:^|\n)\s*#\s*(?:include\s*[<"]zmrobo\.h[>"]|define\s+_TASK_[0-9]+_\b))rx");
+            static const QRegularExpression vex(R"rx((?:^|\n)\s*#\s*include\s*[<"]vex\.h[>"])rx");
+            static const QRegularExpression task(R"(\bvoid\s+task1\s*\(\s*(?:void\s*)?\)\s*\{)");
+            if (vex.match(code).hasMatch()) return {"IQ1", "IQ2"};
+            if (zm.match(code).hasMatch() || (task.match(code).hasMatch() && !nativeBoard(code).isEmpty())) {
+                if (zmSource) *zmSource = code;
+                return {"E6","M6","E7"};
+            }
         }
-        return {"E6","M6","E7","EV3"};
-    }
-    if (QStringList{"cpp", "cc", "cxx"}.contains(suffix)) {
-        QFile source(path);
-        if (source.open(QIODevice::ReadOnly)) {
-            const auto code = QString::fromUtf8(source.read(256 * 1024));
-            static const QRegularExpression includeVex(R"vex((?:^|\n)\s*#\s*include\s*[<"]vex\.h[>"])vex");
-            if (code.contains("zmrobo.h") || code.contains("_TASK_1_") || code.contains("task1(")) return {"E6","M6","E7"};
-            if (includeVex.match(code).hasMatch()) return {"IQ1", "IQ2"};
-        }
+        if (suffix == "c") return {"E6","M6","E7","EV3"};
     }
     if (suffix == "ino") return {"UNO"};
     if (suffix == "nxc") return {"NXT"};
@@ -1065,18 +1103,30 @@ bool MainWindow::importRoboCodeProject(const QString &selectedPath) {
     return true;
 }
 
+namespace {
+const auto projectPatterns = QStringLiteral("*.robomost *.ev3project *.rmcircuit *.rmschematic *.zmproject *.rc4 *.sb3");
+const auto programPatterns = QStringLiteral("*.cpp *.cc *.cxx *.c *.py *.ino *.nxc *.bas *.sb *.bp *.zmblocks *.rmdiagram");
+
+QString openFilter(const QString &label, const QString &patterns) {
+    return Localization::text(label) + " (" + patterns + ')';
+}
+}
+
 void MainWindow::openProjectDialog() {
-    const auto path = QFileDialog::getOpenFileName(this, studio::Localization::text("Открыть проект"),
-        m_folderProject ? m_projectDir : UserPaths::programDirectory(),
-        Localization::text("Поддерживаемые проекты (*.robomost *.ev3project *.rmcircuit *.rmschematic *.zmproject *.rc4 *.sb3)") +
-        QStringLiteral(";;") + Localization::text("Все файлы (*)"));
+    const auto filters = QStringList{
+        openFilter("Проекты и программы", projectPatterns + ' ' + programPatterns),
+        openFilter("Поддерживаемые проекты", projectPatterns),
+        openFilter("Программы", programPatterns),
+        Localization::text("Все файлы (*)")
+    };
+    const auto path = QFileDialog::getOpenFileName(this, Localization::text("Открыть проект"),
+        UserPaths::openDirectory(), filters.join(";;"));
     if (!path.isEmpty()) openProject(path);
 }
 
 void MainWindow::openStandaloneProgramDialog() {
-    const auto path = QFileDialog::getOpenFileName(this, studio::Localization::text("Открыть программу"),
-        m_folderProject ? m_projectDir : UserPaths::programDirectory(),
-        Localization::text("Программы (*.cpp *.cc *.cxx *.c *.py *.ino *.nxc *.bas *.sb *.bp *.zmblocks *.rmdiagram)") +
+    const auto path = QFileDialog::getOpenFileName(this, Localization::text("Открыть программу"),
+        UserPaths::openDirectory(), openFilter("Программы", programPatterns) +
         ";;C (*.c);;C++ (*.cpp *.cc *.cxx);;Python (*.py);;BASIC (*.bas *.sb *.bp);;NXC (*.nxc);;" +
         Localization::text("Скетч Arduino (*.ino)") + ";;" + Localization::text("Блоки (*.zmblocks)") + ";;" +
         Localization::text("Блок-схема (*.rmdiagram)"));
@@ -1124,13 +1174,45 @@ void MainWindow::createDiagramFile(const QJsonObject &project, const QString &fi
 }
 
 bool MainWindow::openStandaloneProgram(const QString &path) {
-    const auto supported = controllersForFile(path);
+    QString zmSource;
+    const auto supported = controllersForFile(path, &zmSource);
     if (!QFileInfo(path).isFile() || supported.isEmpty()) {
         QMessageBox::warning(this, studio::Localization::text("Открыть программу"), studio::Localization::text("Выбери файл поддерживаемого формата."));
         return false;
     }
-    if (supported.size() == 1) {
-        const auto component = InstalledComponents::forController(supported.first());
+    QString selected;
+    if (!zmSource.isEmpty()) {
+        // Resolve before replacing the workspace so cancelling preserves the previous file.
+        const auto recorded = ProgramDevices::readFile(path).value("controller").toString();
+        const auto known = m_programControllers.value(QFileInfo(path).absoluteFilePath());
+        if (supported.contains(known)) selected = known;
+        else if (supported.contains(recorded)) selected = recorded;
+        else selected = nativeBoard(zmSource);
+        if (selected.isEmpty() && m_folderProject && supported.contains(m_defaultProgramController))
+            selected = m_defaultProgramController;
+        if (selected.isEmpty()) {
+            QStringList choices, labels;
+            for (const auto &id : supported) {
+                if (!InstalledComponents::available(InstalledComponents::forController(id))) continue;
+                choices << id;
+                labels << controllerLabel(id);
+            }
+            if (choices.isEmpty()) {
+                QMessageBox::information(this, Localization::text("Открыть программу"), Localization::text("Установи контроллер программы через установщик RoboMost."));
+                return false;
+            }
+            if (choices.size() == 1) selected = choices.first();
+            else {
+                bool accepted = false;
+                const auto label = QInputDialog::getItem(this, Localization::text("Контроллер программы"),
+                    Localization::text("Для какого контроллера написана программа?"), labels, 0, false, &accepted);
+                if (!accepted) return false;
+                selected = choices.value(labels.indexOf(label));
+            }
+        }
+    }
+    if (supported.size() == 1 || !selected.isEmpty()) {
+        const auto component = InstalledComponents::forController(selected.isEmpty() ? supported.first() : selected);
         if (!InstalledComponents::available(component)) {
             QMessageBox::information(this, studio::Localization::text("Открыть программу"), InstalledComponents::unavailableReason(component));
             return false;
@@ -1149,8 +1231,9 @@ bool MainWindow::openStandaloneProgram(const QString &path) {
     }
     const auto possible = controllersForFile(program);
     const auto recorded = ProgramDevices::readFile(program).value("controller").toString();
-    if (possible.contains(recorded)) rememberProgramController(program, recorded);
-    if (possible.size() > 1 && programController(program).isEmpty()) {
+    if (!selected.isEmpty()) rememberProgramController(program, selected);
+    else if (possible.contains(recorded)) rememberProgramController(program, recorded);
+    if (ControllerProfile::sourceKind(program) == "python" && possible.size() > 1 && programController(program).isEmpty()) {
         QFile source(program);
         if (source.open(QIODevice::ReadOnly)) {
             const auto code = QString::fromUtf8(source.readAll());
@@ -1179,6 +1262,9 @@ bool MainWindow::openStandaloneProgram(const QString &path) {
     showCodePage();
     refreshFiles();
     updateFileWorkspaceControls();
+    // Opening an external file in a folder project may copy it to programs/.
+    // Remember the user's original selection, not the copy.
+    if (!workspaceSwitching()) UserPaths::rememberOpenedFile(path);
     return true;
 }
 

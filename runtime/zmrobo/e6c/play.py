@@ -1,6 +1,6 @@
 """Generate a temporary E6 MicroPython task from the bundled ARM GCC's SSA dump.
 
-Only numerical, single-task programs using known E6 APIs are supported. Never
+Single-task programs support numeric values and fixed E6 chassis options. Never
 interpolate source text, identifiers or unknown calls into the debug program.
 Native builds do not depend on this module or on the compiler dump format.
 """
@@ -9,18 +9,27 @@ import re
 
 MODULES = {
     'motor': 'SetMotor SetMotorStop SetMotorCode GetMotorCode SetMotorSecond '
-             'SetMotorAngleDelay SetMotorAngle SetMotorConstSpeed SetMotorDirection',
+             'SetMotorAngleDelay SetMotorAngle SetMotorConstSpeed SetMotorDirection SetMotorConstSpeedValue',
+    'move': 'SetMoveInitialize SetMoveRunSecond SetMoveSpeedSecond SetMoveRunAngle '
+            'SetMoveRun SetMoveSpeed SetMovePower SetMoveStop SetMotorPower',
     'rcu': 'SetWaitForTime GetLeftButton GetRightButton SetSysTime GetSysTime '
            'GetRandom GetData SetData SetInBeep GetInMic SetLCDClear GetInVotage',
     'sensor': 'GetTouch GetLightSensor GetUltrasound GetColorSensor GetLaserDist',
 }
 API = {name: module for module, values in MODULES.items() for name in values.split()}
+# GCC can emit a quoted constant for the char* selector. Only substitute a known
+# option for the exact command and parameter, never a pointer or arbitrary text.
+DIRECTIONS = ("forward", "backward", "turnleft", "turnright")
+DRIVE_OPTIONS = {
+    ("SetMoveInitialize", 2): ("no_reversal", "left_reversal", "right_reversal", "all_reversal"),
+    **{(name, 0): DIRECTIONS for name in ("SetMoveRun", "SetMoveRunSecond", "SetMoveRunAngle")},
+}
 COMPARE = dict(eq_expr='==', ne_expr='!=', lt_expr='<', le_expr='<=', gt_expr='>', ge_expr='>=')
 BINARY = dict(COMPARE, plus_expr='+', minus_expr='-', mult_expr='*', rdiv_expr='/',
               bit_and_expr='&', bit_ior_expr='|', bit_xor_expr='^', lshift_expr='<<', rshift_expr='>>')
 COPY = {'integer_cst', 'real_cst', 'ssa_name', 'nop_expr', 'convert_expr'}
 JUMP = re.compile(r'goto <bb (\d+)>;(?: \[[^]]+\])?')
-LOCATION = re.compile(r'\[program\.c(?:pp)?:(\d+)(?::\d+)?\] ')
+LOCATION = re.compile(r'\[program\.c(?:pp)?:(\d+)(?::\d+)?(?: discrim \d+)?\] ')
 SSA = re.compile(r'([A-Za-z_][A-Za-z_0-9]*)?_\d+')
 NUMBER = re.compile(r'-?\d+(?:\.\d+)?(?:e[+-]?\d+)?')
 DECL = re.compile(r'((?:(?:short|long|unsigned|signed) )*(?:int|float|double|char|bool|_Bool)) ([a-zA-Z_]\w*);')
@@ -168,10 +177,20 @@ def lower(ir, catalog):
                     error(func)
                 params = catalog[func]['parameters'].strip()
                 argc = 0 if params in ('', 'void') else len(params.split(','))
-                if len(args) != argc or '*' in params:
+                if len(args) != argc:
                     error(func)
+                actual = []
+                for index, (arg, param) in enumerate(zip(args, params.split(','))):
+                    if '*' not in param:
+                        actual.append(value(arg))
+                        continue
+                    choices = DRIVE_OPTIONS.get((func, index), ())
+                    selector = next((choice for choice in choices if arg == '"' + choice + '"'), None)
+                    if selector is None:
+                        error(func)
+                    actual.append(repr(selector))
                 method = methods.setdefault(func, f'f{len(methods)}')
-                call = method + '(' + ','.join(map(value, args)) + ')'
+                call = method + '(' + ','.join(actual) + ')'
                 if dst == 'NULL':
                     emit(call)
                 else:

@@ -16,15 +16,40 @@ def install(world, module, advance, read, set_angle, set_second, encoder,
     direction = {}
     original_motor = world.motor
 
+    # These are firmware settings. The model's wheel encoders already report angles.
+    # Record them per run, without rescaling angles or simulating a second PID loop.
+    speed_settings = {}
+    power_limits = {}
+
+    def configure_speed(which, code, p, i, d):
+        which = port(which, world.count)
+        if code not in (360, 780, 2048):
+            raise ValueError('Выбери тип мотора E6 — 360, 780 или 2048 импульсов за оборот.')
+        speed_settings[which] = (code, number(p, 0, 100), number(i, 0, 100), number(d, 0, 100))
+
+    def set_limits(*limits):
+        expected = 8 if world.count == 8 else 4
+        if len(limits) != expected:
+            raise ValueError(f'SetMotorPower ожидает {expected} значений.')
+        # Validate all inputs before changing any setting. Never start the motors here.
+        power_limits.update({n: number(value, 0, 100) for n, value in enumerate(limits, 1)})
+
+    def limited(p, speed):
+        if not power_limits:
+            return speed
+        limit = power_limits.get(p, 100)
+        return max(-limit, min(limit, motor_power(speed)))
+
     def motor(p, speed):
         p = port(p, world.count)
         speed = motor_power(speed)
-        return original_motor(p, speed * direction.get(p, 1))
+        return original_motor(p, limited(p, speed) * direction.get(p, 1))
 
     world.motor = motor
     for mod in (motors, rcu):
         mod.SetMotor = motor
         mod.SetMotorConstSpeed = motor
+        mod.SetMotorConstSpeedValue = configure_speed
         mod.SetMotorDirection = lambda p, value: direction.__setitem__(port(p, world.count), 1 if value == 0 else -1)
     rcu.GetRandom = lambda lo, hi: random.randint(int(lo), int(hi))
     rcu.GetInVotage = lambda: world.device('voltage')
@@ -49,17 +74,19 @@ def install(world, module, advance, read, set_angle, set_second, encoder,
 
     def initialize(a, b, reverse='no_reversal'):
         nonlocal left, right, left_reverse, right_reverse
-        left, right = port(a, world.count), port(b, world.count)
-        if left == right:
+        first, second = port(a, world.count), port(b, world.count)
+        if first == second:
             raise ValueError('Левый и правый моторы должны быть на разных портах.')
         if reverse not in ('no_reversal', 'left_reversal', 'right_reversal', 'all_reversal', 'both_reversal'):
             raise ValueError('Неизвестный вариант реверса колёсной базы.')
+        left, right = first, second
         left_reverse = reverse in ('left_reversal', 'all_reversal', 'both_reversal')
         right_reverse = reverse in ('right_reversal', 'all_reversal', 'both_reversal')
 
     def move_speeds(a, b):
-        motor(left, motor_power(a) * (-1 if left_reverse else 1))
-        motor(right, motor_power(b) * (-1 if right_reverse else 1))
+        a, b = motor_power(a), motor_power(b)
+        motor(left, a * (-1 if left_reverse else 1))
+        motor(right, b * (-1 if right_reverse else 1))
 
     def move_stop():
         motor(left, 0); motor(right, 0)
@@ -68,6 +95,7 @@ def install(world, module, advance, read, set_angle, set_second, encoder,
         speed = motor_power(speed)
         directions = {'forward': (speed, speed), 'backward': (-speed, -speed),
                       'left': (-speed, speed), 'right': (speed, -speed)}
+        side = {'turnleft': 'left', 'turnright': 'right'}.get(side, side)
         if side not in directions:
             raise ValueError('Направление движения: forward, backward, left или right.')
         move_speeds(*directions[side])
@@ -95,18 +123,11 @@ def install(world, module, advance, read, set_angle, set_second, encoder,
                 advance(TICK)
         finally: move_stop()
 
-    def four_motors(*speeds):
-        if world.count == 8:
-            raise NotImplementedError('Настройка предельной мощности моторов E7 доступна на реальном контроллере.')
-        if len(speeds) != 4:
-            raise ValueError('SetMotorPower принимает четыре скорости.')
-        for p, speed in enumerate(speeds, 1): motor(p, speed)
-
     module('move', SetMoveInitialize=initialize, SetMoveSpeed=move_speeds,
            SetMovePower=move_speeds, SetMoveRun=move_run,
            SetMoveStop=move_stop, SetMoveSpeedSecond=speeds_time,
            SetMoveRunSecond=move_time, SetMoveRunAngle=move_angle,
-           SetMotorPower=four_motors)
+           SetMotorPower=set_limits, Stop=move_stop)
     lcd_commands = {
         'SetDisplayString': display.text,
         'SetDisplayVar': display.number,

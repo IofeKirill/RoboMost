@@ -65,6 +65,14 @@ function changed(){
         if(!bridge.embedded)try{localStorage.setItem('robomost-zmrobo-blocks-project',JSON.stringify(project()));}catch{}
     },60);
 }
+function refreshControllerToolbox(){
+    // Scratch recycles flyout blocks by type. The same type can have different
+    // controller labels and wheel ports when a different robot is selected.
+    const flyout=workspace.getFlyout();
+    flyout.setRecyclingEnabled(false);
+    try {workspace.updateToolbox(RoboBlocks.toolbox(controller,robot));}
+    finally {flyout.setRecyclingEnabled(true);}
+}
 function load(p,initial=false){
     if(p?.controller==='H')throw Error('Контроллер H-RCU больше не поддерживается в RoboMost.');
     if(['M5','C6'].includes(p?.controller))throw Error('Для контроллера '+p.controller+' пока нет подтверждённого каталога блоков. Программа остаётся проектом ZMROBO.');
@@ -76,14 +84,14 @@ function load(p,initial=false){
     try{
         workspace.clear();metadata={...p};delete metadata.workspace;e6Preview.select(p.codeLanguage);
         controller=p.controller;$('controller').value=controller;
-        workspace.updateToolbox(RoboBlocks.toolbox(controller));
+        refreshControllerToolbox();
         RoboBlocks.loadXml(Blockly.Xml.textToDom(p.workspace.xml),workspace);
         workspace.clearUndo();RoboBlocks.updatePorts(workspace,controller);
         for(const block of workspace.getAllBlocks())if(block.type==='rc_start')block.setFieldValue(controller+'RCU','DEVICE');
         layout.apply();$('projectName').textContent=p.name||p.title||'Программа ZMROBO из блоков';
     }catch(error){
         workspace.clear();metadata=saved;controller=previous.controller;$('controller').value=controller;
-        workspace.updateToolbox(RoboBlocks.toolbox(controller));
+        refreshControllerToolbox();
         RoboBlocks.loadXml(Blockly.Xml.textToDom(previous.workspace.xml),workspace);throw error;
     }finally{Blockly.Events.enable();loading=false;}
     loadError=false;render();
@@ -148,7 +156,7 @@ workspace.addChangeListener(e => { if (e.type !== Blockly.Events.UI && e.type !=
 new ResizeObserver(() => { layout.apply(); navigation?.update(); }).observe($('workspace'));
 
 navigation=RoboMostNavigation(workspace,Blockly,layout);
-$('controller').onchange=()=>{if(bridge.embedded){$('controller').value=controller;return;}controller=$('controller').value;workspace.updateToolbox(RoboBlocks.toolbox(controller));RoboBlocks.updatePorts(workspace,controller);for(const b of workspace.getAllBlocks())if(b.type==='rc_start')b.setFieldValue(controller+'RCU','DEVICE');layout.apply();changed();};
+$('controller').onchange=()=>{if(bridge.embedded){$('controller').value=controller;return;}controller=$('controller').value;refreshControllerToolbox();RoboBlocks.updatePorts(workspace,controller);for(const b of workspace.getAllBlocks())if(b.type==='rc_start')b.setFieldValue(controller+'RCU','DEVICE');layout.apply();changed();};
 $('fileMenuButton').onclick=()=>{const open=$('fileMenu').hidden;$('fileMenu').hidden=!open;$('fileMenuButton').setAttribute('aria-expanded',String(open));};
 document.addEventListener('click',event=>{if(!event.target.closest('.fileMenu')){$('fileMenu').hidden=true;$('fileMenuButton').setAttribute('aria-expanded','false');}});
 function action(kind){
@@ -216,7 +224,10 @@ function incoming(message){
             const nextRobot=message.robot||{};
             if(nextRobot.controller==='H')throw Error('Контроллер H-RCU больше не поддерживается в RoboMost.');
             if(nextRobot.controller&&nextRobot.controller!==controller)return;
-            robot=nextRobot;RoboBlocks.setPortNames(workspace, robot.programPortNames);workspace.getToolbox()?.refreshSelection?.();changed();
+            const driveChanged = robot.leftPort!==nextRobot.leftPort || robot.rightPort!==nextRobot.rightPort;
+            robot=nextRobot;RoboBlocks.setPortNames(workspace, robot.programPortNames);
+            if(driveChanged)refreshControllerToolbox();
+            workspace.getToolbox()?.refreshSelection?.();changed();
         }else if(message.type==='theme')layout.setTheme(message.dark,message.blue);
         else if(message.type==='activate'){
             requestAnimationFrame(()=>{layout.apply();workspace.startDragMetrics=workspace.getMetrics();workspace.scroll(0,0);navigation.update();});

@@ -20,7 +20,9 @@ struct Blob {
     qint64 size=0;
     QString path() const { return "/updates/v1/objects/"+hash; }
 };
-struct Release { QString version,notes; Blob manifest,installer; };
+struct Release { QString version,notes; Blob manifest,installer; QString notesLanguage = "ru"; };
+void cacheReleaseNotes(const QByteArray &raw,const QByteArray &key);
+QStringList cachedReleaseNotes(const QString &version,const QString &language,const QByteArray &key);
 struct Change { QString path; Blob before,after; };
 struct Plan {
     QList<Change> changes;
