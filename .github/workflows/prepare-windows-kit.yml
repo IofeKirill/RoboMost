@@ -1,35 +1,49 @@
-name: Prepare MinGW and Qt dependencies
+name: Prepare release tools for Windows and Linux
 on:
   push:
-    branches: [build/windows-102-local]
+    branches: [build/release-110-tools]
     paths: [.github/workflows/prepare-windows-kit.yml]
 permissions:
   contents: read
 jobs:
-  kit:
+  deps:
     runs-on: ubuntu-latest
-    timeout-minutes: 18
     container: debian:trixie
+    timeout-minutes: 12
     steps:
-      - name: Fetch Debian cross compiler and native Qt development tools
+      - name: Fetch signed Debian packages for NSIS and Qt 6.8 headers
         run: |
           set -eu
           apt-get update -qq
-          apt-get download 7zip
+          apt-get download nsis nsis-common qt6-webengine-dev qt6-webchannel-dev qt6-declarative-dev qt6-positioning-dev
+          sha256sum *.deb
       - uses: actions/upload-artifact@v4
         with:
-          name: kit-archive
+          name: kit-nsis-webengine
           path: '*.deb'
           retention-days: 1
-      - name: Fetch Windows smoke test runtime
+  gcc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Check GNU Arm Embedded Toolchain and extract missing Linux compiler components
         run: |
-          set -eu
-          mkdir -p kit/debs/partial
-          apt-get -y --no-install-recommends -o Dir::Cache::archives="$PWD/kit/debs" --download-only install wine64 xvfb xauth xfonts-base
-          tar -cf kit-test.tar kit/debs/*.deb
+          set -euo pipefail
+          v=10.3-2021.10
+          a=gcc-arm-none-eabi-$v-x86_64-linux.tar.bz2
+          for host in 'https://developer.arm.com/-/media/Files/downloads/gnu-rm' 'https://armkeil.blob.core.windows.net/developer/Files/downloads/gnu-rm'; do
+            curl -fsSL --retry 2 -o compiler.tbz "$host/$v/$a" && echo '97dbb4f019ad1650b732faffcc881689cedc14e2b7ee863d390e0a41ef16c9a3  compiler.tbz' | sha256sum -c - && break
+          done
+          echo '97dbb4f019ad1650b732faffcc881689cedc14e2b7ee863d390e0a41ef16c9a3  compiler.tbz' | sha256sum -c -
+          mkdir -p gcc
+          tar -xjf compiler.tbz --strip-components=1 -C gcc
+          cd gcc
+          echo '382b783c8a396e103dd3034e49c5036119388c5eba4f71f7266798fb18219e7a  bin/arm-none-eabi-gcc' | sha256sum -c -
+          tar -cJf ../e6-headers-and-compiler.txz bin/arm-none-eabi-gcc lib/gcc/arm-none-eabi/10.3.1/cc1plus arm-none-eabi/include/c++ arm-none-eabi/lib/thumb/v7e-m+dp/hard lib/gcc/arm-none-eabi/10.3.1/thumb/v7e-m+dp/hard
+          cd ..
+          sha256sum *.txz
       - uses: actions/upload-artifact@v4
         with:
-          name: kit-smoke
-          path: kit-test.tar
-          compression-level: 0
+          name: kit-arm-linux
+          path: '*.txz'
           retention-days: 1
