@@ -16,16 +16,6 @@ jobs:
           set -eu
           apt-get update -qq
           apt-get install -y --no-install-recommends ca-certificates curl python3-venv tar zstd
-          mkdir -p kit/debs/partial
-          apt-get -y --no-install-recommends -o Dir::Cache::archives="$PWD/kit/debs" --download-only install g++-mingw-w64-x86-64-posix cmake ninja-build qt6-base-dev qt6-base-dev-tools libqt6core6t64 qt6-qpa-plugins libsodium-dev
-          tar -cf - kit/debs/*.deb | split -b 36M - kit-debian-
-          sha256sum kit-debian-*
-      - uses: actions/upload-artifact@v4
-        with:
-          name: kit-debian
-          path: kit-debian-*
-          compression-level: 0
-          retention-days: 1
       - name: Fetch Qt 6.8.2 for MinGW and libsodium
         run: |
           set -eu
@@ -34,7 +24,7 @@ jobs:
           venv/bin/aqt install-qt windows desktop 6.8.2 win64_mingw -O qt --archives qtbase
           curl -fsSL --retry 3 https://download.libsodium.org/libsodium/releases/libsodium-1.0.20-mingw.tar.gz -o sodium.tgz
           sha256sum sodium.tgz
-          tar -C qt/6.8.2/mingw_64 -cf - include lib mkspecs bin/Qt6Core.dll | zstd -5 -o qt.tar.zst
+          tar -C qt/6.8.2/mingw_64 -cf - include lib mkspecs bin plugins | zstd -5 -o qt.tar.zst
       - uses: actions/upload-artifact@v4
         with:
           name: kit-qt
