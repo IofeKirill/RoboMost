@@ -747,6 +747,25 @@ void ArduinoToolchain::finish(int exitCode, QProcess::ExitStatus status) {
     result.insert("timedOut", timedOut_);
     if (!stderr_.isEmpty()) result.insert("stderr", QString::fromUtf8(stderr_));
     bool success = exitCode == 0 && status == QProcess::NormalExit && !cancelled_ && !timedOut_;
+    if(!success && operation_=="compile" && status==QProcess::NormalExit && !cancelled_ && !timedOut_) {
+        // avr-libc's startup code references main in the Arduino core archive.
+        // Retry only this linker error and never turn a sketch error into success.
+        const auto diagnostics=QString::fromUtf8(stderr_)+'\n'+QString::fromUtf8(stdout_);
+        static const QRegularExpression missingMain(QStringLiteral(R"(undefined reference to\s+[\x60'‘"]main['’"])" ));
+        if(missingMain.match(diagnostics).hasMatch()) {
+            auto args=process_.arguments().mid(3); // config-file, path, no-color
+            if(!args.isEmpty()&&args.first()=="compile"&&!args.contains("--clean")&&
+               process_.state()==QProcess::NotRunning&&
+               pendingManifest_.value("sources").toObject()==sourceHashes(pendingManifest_.value("sketchDir").toString())) {
+                args.insert(1,"--clean");
+                emit output(tr("Не найден main. Повторная сборка ядра Arduino…")+'\n');
+                finished_=true;
+                run("compile",args);
+                return;
+            }
+            error_=tr("После пересборки не найден main. Проверь установку ядра Arduino AVR и выбранный SDK.");
+        }
+    }
     if (success && operation_ == "compile") {
         const QString elf = QDir(buildDir_).filePath(sketchName_ + ".ino.elf");
         const QString hex = QDir(buildDir_).filePath(sketchName_ + ".ino.hex");

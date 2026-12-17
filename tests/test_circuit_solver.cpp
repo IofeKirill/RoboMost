@@ -24,6 +24,56 @@ CircuitDocument divider() {
 }
 int main(int argc,char **argv) {
     QCoreApplication app(argc,argv); CircuitSolver solver;
+    for (auto id:QStringList{"battery-9v","battery-1v5","battery-3v"}) {
+        CircuitDocument battery;
+        add(battery,"b",id,{{"voltage",220}});
+        add(battery,"m","multimeter");
+        wire(battery,"b","p","m","p");wire(battery,"b","n","m","n");
+        double nominal=ComponentCatalog::find(id)->defaults.value("voltage").toDouble();
+        solver.reset();
+        auto rated=solver.solve(battery);
+        require(rated.success&&close(rated.states.value("m"),nominal),"battery nominal voltage enforced during calculation");
+        auto json=battery.toJson();
+        auto parts=json["components"].toArray();auto part=parts[0].toObject();
+        require(part["parameters"].toObject()["voltage"].toDouble()==nominal,"store nominal battery");
+        part["parameters"]=QJsonObject{{"voltage",220}};parts[0]=part;json["components"]=parts;
+        CircuitDocument reopened;
+        require(CircuitDocument::fromJson(json,&reopened)&&reopened.component("b")->parameters.value("voltage").toDouble()==nominal,"migrate invalid battery");
+    }
+    {
+        CircuitDocument ac;
+        add(ac,"ac","ac-source");add(ac,"m","multimeter",{{"mode","rms"}});
+        wire(ac,"ac","p","m","p");wire(ac,"ac","n","m","n");
+        solver.reset();
+        for(int i=1;i<=80;++i){
+            auto frame=solver.solve(ac,{},.0005);
+            require(frame.success,"AC network");
+            require(close(frame.states.value("ac/outputVolts"),220*std::sqrt(2.)*std::sin(i*3.141592653589793/20),.001),"50 Hz sine including sign");
+            if(i%40==0)require(close(frame.states.value("m"),220,.001),"RMS meter at full periods");
+        }
+        ac.component("ac")->parameters.insert("rmsVoltage",221);
+        require(!solver.solve(ac).success,"reject excess RMS");
+        solver.reset();
+    }
+    {
+        CircuitDocument pwm;
+        add(pwm,"uno","arduino-uno");add(pwm,"q","transistor-npn");add(pwm,"r","resistor",{{"resistance",1000}});
+        add(pwm,"lamp","lamp",{{"nominalVoltage",5},{"power",.25}});add(pwm,"bb","breadboard-full");
+        wire(pwm,"uno","D9","r","a");wire(pwm,"r","b","q","B");wire(pwm,"q","E","uno","GND");
+        wire(pwm,"q","C","lamp","n");wire(pwm,"lamp","p","uno","5V");
+        solver.reset();double brightness=0;
+        for(int i=0;i<980;++i){
+            QMap<QString,double> out{{"uno:D9",i%2?0.:5.}};
+            auto edge=solver.settle(pwm,out);
+            auto frame=solver.solve(pwm,out,1./980);
+            require(edge.success&&frame.success&&close(edge.states.value("lamp"),frame.states.value("lamp")),"PWM edge and hold");
+            brightness+=frame.states.value("lamp")/980;
+        }
+        require(close(brightness,.46118,.0001),"PWM mean brightness at 50 percent duty");
+        pwm.component("r")->parameters.insert("resistance",1000000.);
+        require(solver.solve(pwm,{{"uno:D9",5}}).states.value("lamp")<.05,"invalidate on component edit");
+        solver.reset();
+    }
     const auto *imageFull = ComponentCatalog::find("breadboard-full");
     require(imageFull && imageFull->defaults.value("rows").toInt() == 64 &&
             imageFull->defaults.value("railHoles").toInt() == 50 &&

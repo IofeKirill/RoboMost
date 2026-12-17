@@ -2,7 +2,7 @@
 #include "version.h"
 #include <string>
 namespace update {
-inline bool validSelection(unsigned mask){return mask && !(mask & ~32760u);}
+inline bool validSelection(unsigned mask){return mask && !(mask & ~65528u);}
 inline bool cumulativeBaseline(const std::string& installed){
     return installed == BASE_SHA ||
             installed == "7daf1e3b1dd830154198c799471fe29ebe6480c2553f68f8277364aa2e5e164a" ||

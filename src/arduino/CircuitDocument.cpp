@@ -12,6 +12,12 @@
 
 namespace studio { namespace arduino {
 namespace {
+QJsonObject storedParameters(const CircuitComponent &component) {
+    auto params = component.parameters;
+    if (ComponentCatalog::fixedBattery(component.typeId))
+        params["voltage"] = ComponentCatalog::find(component.typeId)->defaults.value("voltage");
+    return params;
+}
 QJsonArray point(const QPointF &p) { return QJsonArray{p.x(), p.y()}; }
 bool readPoint(const QJsonValue &v, QPointF *p) {
     const auto a = v.toArray();
@@ -51,7 +57,7 @@ QJsonObject CircuitDocument::toJson() const {
     for (auto it = libraries.cbegin(); it != libraries.cend(); ++it) libraryJson.insert(it.key(), it.value());
     QJsonArray cc, ww;
     for (const auto &c : components) cc.append(QJsonObject{{"id", c.id}, {"type", c.typeId},
-        {"version", c.version}, {"position", point(c.position)}, {"rotation", c.rotation}, {"parameters", c.parameters}});
+        {"version", c.version}, {"position", point(c.position)}, {"rotation", c.rotation}, {"parameters", storedParameters(c)}});
     for (const auto &w : wires) {
         QJsonArray route; for (const auto &p : w.route) route.append(point(p));
         QJsonObject entry{{"id", w.id}, {"from", refJson(w.from)}, {"to", refJson(w.to)},
@@ -105,6 +111,7 @@ bool CircuitDocument::fromJson(const QJsonObject &json, CircuitDocument *documen
             !std::isfinite(c.rotation) || !readPoint(o.value("position"), &c.position) || !o.value("parameters").isObject())
             return fail(error, QStringLiteral("Повреждён или повторяется компонент: ") + c.id);
         const auto *definition = ComponentCatalog::find(c.typeId);
+        c.parameters = storedParameters(c);
         if (formatVersion == 1 && c.typeId == QLatin1String("breadboard-full") && definition) {
             // The supplied full-board image has 64 terminal columns and two
             // 25-hole segments per rail. Old v1 projects used a 63/31+32 drawing.

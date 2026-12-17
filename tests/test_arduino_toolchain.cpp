@@ -385,6 +385,23 @@ int main(int argc, char **argv) {
     const QString fakeRoot = temporary.filePath("slow-sdk");
     QDir().mkpath(QDir(fakeRoot).filePath("bin"));
     const QString fakeCli = QDir(fakeRoot).filePath("bin/arduino-cli");
+    expect(writeFile(fakeCli, R"sh(#!/bin/sh
+echo "$@" >> "$0.calls"
+case " $* " in
+ *" --clean "*) echo "retry with clean flag" >&2; exit 1;;
+esac
+echo "crtatmega328p.o:(.init9+0x0): undefined reference to \`main'" >&2
+exit 1
+)sh"), "core failure CLI stub");
+    QFile::setPermissions(fakeCli, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+    expect(writeFile(QDir(fakeRoot).filePath("arduino-cli.yaml"), "{}\n"), "retry stub config");
+    expect(tool.configureSdk(fakeRoot), "configure core error CLI");
+    const auto retry = awaitOperation(tool, [&] {return tool.compile(sketch,"uno",temporary.filePath("retry-build"));},5000);
+    QFile attempts(fakeCli+".calls");
+    expect(attempts.open(QIODevice::ReadOnly),"read retry log");
+    const auto calls=attempts.readAll();
+    expect(retry.received&&!retry.success&&calls.count('\n')==2&&calls.count("--clean")==1,
+           "undefined main retries core once and surfaces the final failure");
     expect(writeFile(fakeCli, "#!/bin/sh\nexec sleep 20\n"), "slow CLI stub");
     QFile::setPermissions(fakeCli, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
     expect(writeFile(QDir(fakeRoot).filePath("arduino-cli.yaml"), "{}\n"), "stub config");

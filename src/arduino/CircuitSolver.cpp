@@ -48,7 +48,28 @@ bool linearSolve(QVector<QVector<double>> a,QVector<double> b,QVector<double> *s
     return true;
 }
 }
-void CircuitSolver::reset() { capacitorVoltages_.clear(); inductorCurrents_.clear(); previousVoltages_.clear(); lastExternalDrives_.clear(); lastExternalPullups_.clear(); previousSourceCurrents_.clear(); modelMemory_.clear(); wireDamage_.clear(); elapsedTime_=0; }
+// An output PWM signal repeatedly visits the same DC operating points. Cache
+// only memoryless circuits. Thermal damage is integrated on every visit.
+static bool sameWiring(const CircuitDocument &a,const CircuitDocument &b) {
+    if(a.physicalContactsEnabled!=b.physicalContactsEnabled||a.boardId!=b.boardId||
+       a.components.size()!=b.components.size()||a.wires.size()!=b.wires.size())return false;
+    for(int i=0;i<a.components.size();++i){
+        const auto &x=a.components[i],&y=b.components[i];
+        if(x.id!=y.id||x.typeId!=y.typeId||x.version!=y.version||x.rotation!=y.rotation||
+           x.position.x()!=y.position.x()||x.position.y()!=y.position.y()||x.parameters!=y.parameters)return false;
+    }
+    for(int i=0;i<a.wires.size();++i){
+        const auto &x=a.wires[i],&y=b.wires[i];
+        if(x.id!=y.id||!(x.from==y.from)||!(x.to==y.to)||x.route!=y.route)return false;
+    }
+    return true;
+}
+struct CircuitSolver::DriveFrame {
+    QMap<QString,double> drives,pullups,sourceCurrents;
+    QMap<QString,DamageProfile> components,wires;
+    CircuitResult result;
+};
+void CircuitSolver::reset() { driveFrames_.clear(); driveCircuit_={}; capacitorVoltages_.clear(); inductorCurrents_.clear(); previousVoltages_.clear(); lastExternalDrives_.clear(); lastExternalPullups_.clear(); previousSourceCurrents_.clear(); modelMemory_.clear(); wireDamage_.clear(); elapsedTime_=0; }
 CircuitResult CircuitSolver::settle(const CircuitDocument &document, const QMap<QString,double> &externalDrives,
                                     const QMap<QString,double> &externalPullups) {
     QScopedValueRollback<bool> hold(holdingReactiveState_, true);
@@ -58,6 +79,46 @@ CircuitResult CircuitSolver::solve(const CircuitDocument &document,const QMap<QS
                                    const QMap<QString,double> &externalPullups) {
     CircuitResult result;
     if(!std::isfinite(dt)||dt<0) { result.error=QStringLiteral("Некорректный шаг расчёта схемы."); return result; }
+    QSharedPointer<DriveFrame> capture;
+    const auto staticCircuit = [&] {
+        bool board=false;
+        for (const auto &part:document.components) {
+            const auto *def=ComponentCatalog::find(part.typeId);
+            if(!def || part.typeId=="ac-source")return false;
+            const auto &m=def->model;
+            if(m=="arduino")board=true;
+            else if(m!="breadboard"&&m!="ground"&&m!="voltage-source"&&m!="resistor"&&
+                    m!="analog-bjt-npn"&&m!="analog-bjt-pnp"&&m!="analog-darlington"&&
+                    m!="peripheral-lamp"&&m!="led"&&m!="oscilloscope"&&m!="junction"&&
+                    m!="diode"&&m!="zener")return false;
+        }
+        return board;
+    };
+    if(staticCircuit()) {
+        if(!sameWiring(driveCircuit_,document)){driveFrames_.clear();driveCircuit_=document;}
+        for(const auto &frame:driveFrames_) {
+            if(frame->drives!=externalDrives||frame->pullups!=externalPullups)continue;
+            bool failedNow=false;
+            for(auto it=frame->components.cbegin();it!=frame->components.cend();++it)
+                failedNow|=updateDamage(modelMemory_[it.key()],it.value(),dt);
+            for(auto it=frame->wires.cbegin();it!=frame->wires.cend();++it)
+                failedNow|=updateDamage(wireDamage_[it.key()],it.value(),dt);
+            elapsedTime_+=dt;
+            if(failedNow){
+                driveFrames_.clear();
+                return settle(document,externalDrives,externalPullups);
+            }
+            previousSourceCurrents_=frame->sourceCurrents;
+            previousVoltages_=frame->result.voltages;
+            lastExternalDrives_=externalDrives;
+            lastExternalPullups_=externalPullups;
+            return frame->result;
+        }
+        capture=QSharedPointer<DriveFrame>::create();
+        capture->drives=externalDrives;capture->pullups=externalPullups;
+    } else {
+        if(!driveFrames_.isEmpty()){ driveFrames_.clear(); driveCircuit_={}; }
+    }
     UnionFind sets; QHash<QString,int> endpoints; QList<Element> elements;
     int totalPins=0;
     for(const auto &c:document.components) {
@@ -178,12 +239,21 @@ CircuitResult CircuitSolver::solve(const CircuitDocument &document,const QMap<QS
         if(m=="zener"&&!finiteParameter(p,"zenerVoltage",5.1,0)) result.error=QStringLiteral("Напряжение стабилизации должно быть положительным: ")+c.id;
         if(m=="potentiometer"&&(!std::isfinite(number(p,"position",0.5))||number(p,"position",0.5)<0||number(p,"position",0.5)>1)) result.error=QStringLiteral("Положение потенциометра должно быть в диапазоне 0…1.");
         if(m=="voltage-source") {
-            const double v=number(p,"voltage",5),limit=c.typeId=="voltage-source"?number(p,"currentLimit",2):0;
+            double v=ComponentCatalog::fixedBattery(c.typeId) ? number(e.definition->defaults,"voltage",5) : number(p,"voltage",5);
+            if(c.typeId=="ac-source") {
+                const double rms=number(p,"rmsVoltage",220);
+                if(!finiteParameter(p,"rmsVoltage",220,0,false)||rms>220) {
+                    result.error=QStringLiteral("Действующее напряжение должно быть от 0 до 220 В.");
+                    return result;
+                }
+                v=rms*std::sqrt(2.0)*std::sin(std::remainder(elapsedTime_+dt,.02)*314.1592653589793);
+            }
+            const double limit=c.typeId=="voltage-source"?number(p,"currentLimit",2):0;
             if(!std::isfinite(v)||std::abs(v)>100000)result.error=QStringLiteral("Недопустимое напряжение источника: ")+c.id;
             else if(c.typeId=="voltage-source"&&(!finiteParameter(p,"currentLimit",2,0)||limit>1000))result.error=QStringLiteral("Ограничение тока должно быть положительным: ")+c.id;
             else if(p.value("enabled").toBool(true))addSource(node(c,"p"),node(c,"n"),v,c.id,0,c.id,"p","n",limit);
         }
-        if(m=="multimeter"&&!QStringList{"voltage","current","resistance"}.contains(p.value("mode").toString("voltage")))result.error=QStringLiteral("Мультиметр: выбери напряжение, ток или сопротивление.");
+        if(m=="multimeter"&&!QStringList{"voltage","current","resistance","rms"}.contains(p.value("mode").toString("voltage")))result.error=QStringLiteral("Мультиметр: выбери напряжение, ток или сопротивление.");
         if(m=="signal-generator"&&p.value("enabled").toBool(true)) {
             const double frequency=number(p,"frequency",1),amplitude=number(p,"amplitude",2.5),offset=number(p,"offset",2.5),resistance=number(p,"outputResistance",50);
             const auto waveform=p.value("waveform").toString("sine");
@@ -437,6 +507,25 @@ CircuitResult CircuitSolver::solve(const CircuitDocument &document,const QMap<QS
             const bool measuresCurrent=m=="ammeter"||(m=="multimeter"&&p.value("mode").toString("voltage")=="current");
             const double v=voltage("p")-voltage("n"); const double amps=v/(measuresCurrent?0.01:m=="oscilloscope"?1e6:1e7);
             result.currents.insert(c.id,amps); result.states.insert(c.id,measuresCurrent?amps:v);
+            // Integrate squared voltage over actual model time, including partial periods at GPIO edges.
+            if(m=="multimeter" && p.value("mode").toString()=="rms") {
+                auto &mem=modelMemory_[c.id].numbers;
+                double left=dt;
+                while(left>1e-12) {
+                    const double take=std::min(left,.020-mem["rmsTime"]);
+                    mem["rmsSum"]+=v*v*take;
+                    mem["rmsTime"]+=take;
+                    left-=take;
+                    if(mem["rmsTime"]>=.020-1e-12) {
+                        mem["rmsValue"]=std::sqrt(mem["rmsSum"]/.020);
+                        mem["rmsSum"]=mem["rmsTime"]=0;
+                    }
+                }
+                result.states[c.id]=mem.value("rmsValue",0);
+            } else if(m=="multimeter") {
+                auto &mem=modelMemory_[c.id].numbers;
+                mem.remove("rmsValue");mem.remove("rmsSum");mem.remove("rmsTime");
+            }
             if(measuresCurrent&&std::abs(amps)>1) result.warnings.append(QStringLiteral("Ток измерителя %1 превышает 1 А.").arg(c.id));
         } else if(m=="signal-generator") result.states.insert(c.id,voltage("p")-voltage("n"));
         else if(m=="led"||m=="diode"||m=="zener") {
@@ -475,7 +564,10 @@ CircuitResult CircuitSolver::solve(const CircuitDocument &document,const QMap<QS
         CircuitModelContext context{c,*e.definition,e.parameters,dt,elapsedTime_+dt,modelMemory_[c.id],result,voltage,{},{},{},&document};
         const bool wasFailed=failed(c.id);
         if(e.definition->model=="breadboard")continue;
-        if(updateDamage(modelMemory_[c.id],damageProfile(context,terminalCurrents.value(c.id)),dt)) {
+        const auto profile=damageProfile(context,terminalCurrents.value(c.id));
+        if(capture)capture->components.insert(c.id,profile);
+        if(updateDamage(modelMemory_[c.id],profile,dt)) {
+            capture.clear();
             result.states[c.id+":failed"]=1;result.texts[c.id+":failure"]=modelMemory_[c.id].strings.value("damage/reason");
             result.states[c.id]=0;newFailure|=!wasFailed;
             result.warnings.append(QStringLiteral("%1: %2. Останови и запусти модель после исправления схемы.").arg(e.definition->name,result.texts.value(c.id+":failure")));
@@ -519,12 +611,14 @@ CircuitResult CircuitSolver::solve(const CircuitDocument &document,const QMap<QS
         const auto *definition=ComponentCatalog::find(part.typeId);if(!definition||definition->model!="breadboard")continue;
         auto &memory=modelMemory_[part.id];DamageProfile profile;profile.kind="contact-strip";
         profile.stress={{boardTraceCurrents.value(part.id),1,QStringLiteral("Перегрев контактов макетной платы")}};
-        const bool before=failed(part.id);if(updateDamage(memory,profile,dt))newFailure|=!before;
+        if(capture)capture->components.insert(part.id,profile);
+        const bool before=failed(part.id);if(updateDamage(memory,profile,dt)){newFailure|=!before;capture.clear();}
     }
     for(const auto &wire:document.wires) {
         auto &memory=wireDamage_[wire.id];DamageProfile profile;profile.kind="jumper-wire";
         profile.stress={{wireCurrents.value(wire.id)/.5,1,QStringLiteral("Перегрев провода")}};
-        const bool before=memory.numbers.value("damage/failed")>0;if(updateDamage(memory,profile,dt))newFailure|=!before;
+        if(capture)capture->wires.insert(wire.id,profile);
+        const bool before=memory.numbers.value("damage/failed")>0;if(updateDamage(memory,profile,dt)){newFailure|=!before;capture.clear();}
         result.currents["wire:"+wire.id]=wireCurrents.value(wire.id);
     }
     for(const auto &wire:document.wires)if(wireDamage_.value(wire.id).numbers.value("damage/failed")>0) {
@@ -533,12 +627,28 @@ CircuitResult CircuitSolver::solve(const CircuitDocument &document,const QMap<QS
     // The failure takes effect electrically before returning this frame. A
     // zero-time settle preserves capacitor charge and cannot accrue more heat.
     if(newFailure) {
+        driveFrames_.clear();
         elapsedTime_+=dt;
         return settle(document,externalDrives,externalPullups);
     }
     previousSourceCurrents_.clear();for(const auto &source:sources)previousSourceCurrents_[source.name]=result.currents.value(source.name);
     previousVoltages_=result.voltages; lastExternalDrives_=externalDrives; lastExternalPullups_=externalPullups;
-    elapsedTime_+=dt; result.success=true; return result;
+    elapsedTime_+=dt; result.success=true;
+    if(capture) {
+        // Only a memoryless operating point within every rating may reuse
+        // its AVR inputs. Overloaded circuits keep synchronous feedback.
+        const auto withinLimits=[](const auto &profiles){
+            for(const auto &profile:profiles)
+                for(const auto &stress:profile.stress)if(!(stress.ratio<=1))return false;
+            return true;
+        };
+        result.repeatableInputs=withinLimits(capture->components)&&withinLimits(capture->wires);
+        capture->result=result;
+        capture->sourceCurrents=previousSourceCurrents_;
+        if(driveFrames_.size()>=4)driveFrames_.removeFirst();
+        driveFrames_.append(capture);
+    }
+    return result;
 }
 QJsonObject CircuitSolver::transferI2c(const CircuitDocument &document, const QString &boardComponentId,
                                      const QJsonObject &request)

@@ -188,6 +188,13 @@ void checkRallyTranslation(const QJsonObject &scene) {
     for (const auto &v : scene["robots"].toArray())
         check(footprintInside(v.toObject(), scene["width"].toDouble(), scene["height"].toDouble()),
               "Complete rally robot and sensor footprint starts inside native arena");
+    if (c["rallyVersion"].toInt() == 7) {
+        const auto centerline = c["centerline"].toArray();
+        check(!centerline.isEmpty() && centerline.first() == centerline.last() &&
+                  !c.contains("stop") && c["limit"].toInt() == 180 &&
+                  c["controlZones"].toArray().size() == c["route"].toArray().size() &&
+                  !c["route"].toArray().isEmpty(), "Rally v7 closed loop and gates");
+    } else {
     const auto center = c["centerline"].toArray().first().toArray(),
                last = c["route"].toArray().last().toArray(), stop = c["stop"].toObject()["point"].toArray(),
                warning = c["stopWarning"].toObject()["point"].toArray(),
@@ -211,6 +218,7 @@ void checkRallyTranslation(const QJsonObject &scene) {
     check(firsts.contains(type) && close(first[0].toDouble() - cx, firsts[type].x()) &&
               close(first[1].toDouble() - cy, firsts[type].y()),
           "Rally first route gate matches original supplied source");
+    }
     const auto route = c["route"].toArray();
     for (const auto &v : c["controlZones"].toArray()) {
         const auto control = v.toObject();

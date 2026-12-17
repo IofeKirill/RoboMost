@@ -22,7 +22,29 @@ public:
 
     std::function<void()> dragFinished;
 
+    // Leave the schematic palette in its original list mode.
+    void setColumns(int count) {
+        columns_ = qBound(2, count, 5);
+        setSpacing(0);
+        fitCards();
+    }
+
+private:
+    int columns_ = 0;
+    void fitCards() {
+        if (!columns_) return;
+        const int width = qMax(1, viewport()->width() / columns_);
+        const int icon = qBound(16, width - 8, 208 / columns_);
+        const int height = icon * 3 / 4 + 2 * fontMetrics().lineSpacing() + 10;
+        if (gridSize() != QSize(width, height)) setGridSize({width, height});
+        if (iconSize() != QSize(icon,icon*3/4)) setIconSize({icon,icon*3/4});
+    }
+
 protected:
+    void resizeEvent(QResizeEvent *event) override {
+        QListWidget::resizeEvent(event);
+        fitCards();
+    }
     void startDrag(Qt::DropActions) override {
         const auto *item = currentItem();
         if (!item) return;

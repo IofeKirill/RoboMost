@@ -39,6 +39,7 @@ QHash<QString, Art> &artwork() {
                 if (!name.isEmpty() && QDir::isRelativePath(name) && !name.contains("..") && !name.contains('\\'))
                     art.image.load(QDir(path).filePath(name));
                 result.insert(it.key(), art);
+                if (it.key()=="voltage-source") result.insert("ac-source", art);
             }
             break;
         }
@@ -272,7 +273,7 @@ QPainterPath ComponentAppearance::leadExtensions(const QString &id, const QList<
     const bool multiLeadPackage = id == "attiny-unspecified" || id == "gas-sensor";
     if ((!multiLeadPackage && pins.size() > 4) || pins.size() > 16 || id.startsWith("arduino-") || id.startsWith("breadboard-") ||
         id.startsWith("battery-") || id == "solar-cell" || id == "multimeter" || id == "ammeter" ||
-        id == "voltage-source" || id == "signal-generator" || id == "oscilloscope" ||
+        id == "ac-source" || id == "voltage-source" || id == "signal-generator" || id == "oscilloscope" ||
         id.startsWith("stepper-") || id.contains("motor") || id == "micro-servo" || id == "piezo" || id == "ultrasonic-three-pin") return {};
     QString cacheKey = id;
     for (const auto &pin : pins) cacheKey += '/' + pin.id + ':' + QString::number(pin.position.x(), 'g', 12) + ',' + QString::number(pin.position.y(), 'g', 12);

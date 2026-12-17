@@ -1,0 +1,59 @@
+﻿Библиотеки RoboForma 0.1.2
+
+В тестовой сборке использованы предоставленные владельцем проекта материалы.
+Они преобразованы для работы в локальном 3D-редакторе. Разрешение на публичное
+распространение всех библиотек в составе программы не проверялось.
+
+LEGO и LDraw
+Геометрия подготовлена из архивов ldraw.rar и UnOfficial.rar. Детали и
+зависимости сведены в треугольные сетки в системе координат редактора.
+Сведения об авторах, названия и отметки о лицензиях из исходных заголовков
+приведены в source/LDraw-credits.txt. В части файлов заголовок неполный.
+Состав наборов получен из четырёх предоставленных палитр Studio.
+https://www.ldraw.org/
+https://creativecommons.org/licenses/by/2.0/
+https://creativecommons.org/licenses/by/4.0/
+
+ZMROBO
+Модели, метаданные и данные для соединений из предоставленных ресурсов
+RoboBuilder. Два шара построены по диаметру. Состав и комплектация взяты
+из данных RoboBuilder. Примеры основаны на материалах проекта RoboMost.
+
+VEX IQ
+Модели преобразованы из предоставленных STEP. Треугольные сетки служат для
+просмотра, отдельные данные CAD для формирования сборок STEP. Преобразование
+выполнено с помощью CadQuery и Open CASCADE. Перечень в source/VEX-sources.json.
+
+Устройства VEX IQ
+Корпус 228-6480, аккумулятор 228-7045 и мотор 228-2560 преобразованы из
+трёх предоставленных файлов STEP. Обозначения IQ1 и номеров портов нанесены
+на треугольные сетки. Для Smart Radio использована форма 228-2621.
+Внешний вид и варианты радиомодулей сверялись с материалами VEX.
+https://kb.vex.com/hc/article_attachments/360043992551
+https://kb.vex.com/hc/en-us/articles/360035590452-Identifying-VEX-IQ-1st-gen-Radios
+
+Three.js, OrbitControls и GLTFLoader
+Код поставляется в lib/three.js. Собран из модулей проекта RoboMost.
+https://threejs.org/
+
+MIT License
+
+Copyright (c) 2010-2025 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

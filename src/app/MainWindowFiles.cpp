@@ -9,6 +9,7 @@
 #include "ProjectResources.h"
 #include "RoboCodeImport.h"
 #include "Simulation3DPage.h"
+#include "RoboFormaStore.h"
 #include "UserPaths.h"
 #include "arduino/ComponentCatalog.h"
 #include "../blocks/BlocksEditor.h"
@@ -1104,7 +1105,7 @@ bool MainWindow::importRoboCodeProject(const QString &selectedPath) {
 }
 
 namespace {
-const auto projectPatterns = QStringLiteral("*.robomost *.ev3project *.rmcircuit *.rmschematic *.zmproject *.rc4 *.sb3");
+const auto projectPatterns = QStringLiteral("*.robomost *.rforma *.ev3project *.rmcircuit *.rmschematic *.zmproject *.rc4 *.sb3");
 const auto programPatterns = QStringLiteral("*.cpp *.cc *.cxx *.c *.py *.ino *.nxc *.bas *.sb *.bp *.zmblocks *.rmdiagram");
 
 QString openFilter(const QString &label, const QString &patterns) {
@@ -1470,6 +1471,10 @@ bool MainWindow::writeFolderProject(const QString &path, const QMap<QString, QBy
         manifest["field3D"] = field3DFile;
     }
     manifest["scene3D"] = scene3D;
+    if (!RoboFormaStore::attach(manifest,source,imported3DPrograms)) {
+        QMessageBox::warning(this,Localization::text("Сохранение проекта"),Localization::text("Не удалось сохранить сборку."));
+        return false;
+    }
 
     QString error;
     QStringList copied;
@@ -1561,9 +1566,20 @@ bool MainWindow::writeFolderProject(const QString &path, const QMap<QString, QBy
                 return failCopy("Не удалось прочитать файл «" + program.key() + "».");
             const auto out = destination.filePath(program.key());
             const bool existed = QFileInfo::exists(out);
+            if (program.key().startsWith("assets/roboforma/")) {
+                if (!RoboFormaStore::safe(destination,program.key()) ||
+                    (existed && RoboFormaStore::hash(RoboFormaStore::read(out)) != QFileInfo(out).baseName()))
+                    return failCopy(Localization::text("Не удалось сохранить сборку."));
+                if (existed) continue;
+                if (!QDir().mkpath(QFileInfo(out).absolutePath())) return failCopy(out);
+            }
             if (!writeFile(out, original.readAll(), &error)) return failCopy(error);
             if (!existed) copied.append(out);
         }
+    }
+    if (manifest.contains("roboFormaSources")) {
+        manifest["roboFormaField2D"]=field;
+        if (field3D.isObject()) manifest["roboFormaField3D"]=field3D;
     }
     const auto snapshot = embeddedProgramSnapshot(destination, manifest);
     if (!snapshot.isEmpty()) manifest["embeddedPrograms"] = snapshot;
@@ -1758,20 +1774,44 @@ bool MainWindow::loadFolderProject(const QString &path, const QJsonObject &manif
     const bool missingProgram = std::any_of(sourceFiles.cbegin(), sourceFiles.cend(), [&](const QString &relative) {
         return isEmbeddedProgramPath(relative) && embedded.contains(relative) && !QFileInfo(root.absoluteFilePath(relative)).isFile();
     });
-    if (!QFileInfo(field2DPath).isFile() || (!field3DPath.isEmpty() && !QFileInfo(field3DPath).isFile()) || missingProgram)
-        return recoverFolderProjectPrograms(snapshot);
+    const bool embeddedRobot=manifest["roboFormaSources"].isObject();
+    const bool use2D=!QFileInfo(field2DPath).isFile() && embeddedRobot && manifest["roboFormaField2D"].isObject();
+    const bool use3D=!QFileInfo(field3DPath).isFile() && embeddedRobot && manifest["roboFormaField3D"].isObject();
+    if (missingProgram || (!use2D && !QFileInfo(field2DPath).isFile()) ||
+        (!use3D && !field3DPath.isEmpty() && !QFileInfo(field3DPath).isFile())) {
+        if (embeddedRobot && !RoboFormaStore::restore(manifest,root)) return false;
+        if (!recoverFolderProjectPrograms(snapshot)) return false;
+        if (embeddedRobot) {
+            auto state=manifest["scene3D"].toObject();
+            auto options=state["options"].toObject();
+            if (manifest["roboFormaField3D"].isObject()) {
+                options["fieldData"]=manifest["roboFormaField3D"];
+                state["options"]=options;
+                state["fieldData"]=manifest["roboFormaField3D"];
+            }
+            m_simulation3D->setProjectState(state,m_projectDir);
+            m_dirty=true;
+        }
+        return true;
+    }
 
     QJsonObject scene;
     QString error;
-    if (!readObject(field2DPath, &scene, &error)) {
+    if (use2D) scene=manifest["roboFormaField2D"].toObject();
+    else if (!readObject(field2DPath, &scene, &error)) {
         QMessageBox::warning(this, Localization::text("Открыть проект"), error);
         return false;
     }
     scene["robots"] = manifest["scene"].toObject()["robots"].toArray();
+    if (!RoboFormaStore::restore(manifest,root)) {
+        QMessageBox::warning(this,Localization::text("Открыть проект"),Localization::text("Не удалось открыть сборку."));
+        return false;
+    }
     auto scene3D = manifest.value("scene3D").toObject();
     if (!field3DPath.isEmpty()) {
         QJsonObject field;
-        if (!readObject(field3DPath, &field, &error)) {
+        if (use3D) field=manifest["roboFormaField3D"].toObject();
+        else if (!readObject(field3DPath, &field, &error)) {
             QMessageBox::warning(this, studio::Localization::text("Открыть проект"), error);
             return false;
         }
@@ -1797,7 +1837,8 @@ bool MainWindow::loadFolderProject(const QString &path, const QJsonObject &manif
             if (const auto program = resolve(entry.toString()); QFileInfo(program).isFile() && !m_sourceFiles.contains(program))
                 m_sourceFiles << program;
         for (const auto &entry : manifest["assets"].toArray())
-            if (!resolve(entry.toString()).isEmpty()) m_assetFiles << entry.toString();
+            if (!RoboFormaStore::isAssemblyAsset(entry.toString()) && !resolve(entry.toString()).isEmpty())
+                m_assetFiles << entry.toString();
         for (const auto &entry : manifest["sourceScopes"].toArray()) {
             const auto scope = resolve(entry.toString());
             if (!scope.isEmpty()) m_sourceScopes << scope;
@@ -1857,6 +1898,8 @@ bool MainWindow::loadFolderProject(const QString &path, const QJsonObject &manif
         if (!VisualProgram::isVisual(m_programKinds.value(it.key()))) projectFiles.append(it.value());
     restoreProjectProgramTabs(projectFiles, program);
     showCodePage(embeddedBlocks);
+    if (projectFiles.isEmpty() && !scene3D.value("options").toObject().value("participants").toArray().isEmpty() &&
+        InstalledComponents::available(InstalledComponents::Component::Simulation3D)) open3D();
     m_dirty = false;
     m_folderProjectFingerprints[m_projectPath] = projectFingerprint(m_projectPath);
     setWindowTitle(QFileInfo(path).completeBaseName() + " — RoboMost");

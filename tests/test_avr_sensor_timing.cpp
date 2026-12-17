@@ -1,5 +1,7 @@
+#include <cmath>
 #include "arduino/ArduinoToolchain.h"
 #include "arduino/AvrSimulator.h"
+#include "arduino/AvrCircuitInputs.h"
 #include "arduino/CircuitSolver.h"
 #include "arduino/ComponentCatalog.h"
 #include <QCoreApplication>
@@ -92,13 +94,15 @@ void loop(){
             if(p.id.startsWith('D')||p.id.startsWith('A'))inputs[p.id]=last.voltages.value("board:"+p.id,0);
         return inputs;
     };
-    sim.setIoQuantum(320);
+    const bool adaptive=qEnvironmentVariableIsSet("ROBOMOST_TEST_ADAPTIVE_IO");
+    auto quantum=[&](){return adaptive?int(std::min(160000.,std::ceil(last.nextInputSeconds*16000000.))):320;};
+    sim.setIoQuantum(quantum());
     sim.setIoHandler([&](const QJsonObject &request){
         ++events;QMap<QString,double> outputs,pulls;const auto o=request.value("outputs").toObject(),p=request.value("pullups").toObject();
         for(auto i=o.begin();i!=o.end();++i)outputs[i.key()]=i.value().toDouble();
         for(auto i=p.begin();i!=p.end();++i)pulls[i.key()]=i.value().toDouble();
         const auto cycles=quint64(request.value("cycles").toDouble());if(cycles>=320)++idle;
-        return QJsonObject{{"inputs",evaluate(outputs,pulls,cycles)}};
+        return QJsonObject{{"inputs",evaluate(outputs,pulls,cycles)},{"ioQuantumCycles",quantum()}};
     });
     QObject::connect(&sim,&AvrSimulator::serialData,&app,[&](const QByteArray&data){serial+=data;});
     QObject::connect(&sim,&AvrSimulator::failed,&app,[&](const QString&e){runtimeError=e;});
@@ -110,14 +114,17 @@ void loop(){
     for(int n=0;n<40&&sim.running()&&electricalError.isEmpty();++n){
         const bool stepped=waitFor([&](QEventLoop&loop,bool&ok){
             QObject::connect(&sim,&AvrSimulator::stepped,&loop,[&](const QMap<QString,double>&o,quint64 tail){if(tail)evaluate(o,sim.pullups(),tail);ok=true;loop.quit();});
-            QObject::connect(&sim,&AvrSimulator::failed,&loop,[&](const QString&){loop.quit();});sim.advance(160000);
+            QObject::connect(&sim,&AvrSimulator::failed,&loop,[&](const QString&){loop.quit();});sim.setIoQuantum(quantum());
+            // Match CircuitWorkspace::tick. The trailing part of a batch may
+            // contain a new input event even when there is no GPIO callback.
+            sim.advance(160000, avrCircuitInputs(d, *d.component("board"), last.voltages));
         },30000);expect(stepped,"advance actual timed AVR: "+runtimeError);if(!stepped)break;
         widths.clear();auto match=pattern.globalMatch(QString::fromLatin1(serial));while(match.hasNext())widths<<match.next().captured(1).toInt();
         if(widths.size()>=5&&saw90&&saw0&&saw180)break;
     }sim.stop();
     expect(runtimeError.isEmpty(),"no AVR timing bridge error: "+runtimeError);expect(electricalError.isEmpty(),"no electrical solve error: "+electricalError);
     expect(triggerUs>=4&&triggerUs<30,"short real PING trigger survives actual MCU/circuit interleaving");
-    expect(idle>100&&events>idle,"both quiet-CPU timed samples and GPIO edges are processed");
+    expect((adaptive?(idle>4&&events<500):idle>100)&&events>idle,"both quiet-CPU timed samples and GPIO edges are processed");
     expect(widths.size()>=5,"pulseIn receives multiple autonomous echoes: "+QString::fromLatin1(serial));
     bool accurate=widths.size()>=5;for(int width:widths)accurate=accurate&&width>=5700&&width<=5960;
     expect(accurate,"100cm distance produces actual AVR pulseIn echo near5830us");

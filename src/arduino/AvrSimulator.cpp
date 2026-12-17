@@ -159,10 +159,15 @@ void AvrSimulator::readOutput() {
                 }
                 reply.insert("ack", response.value("ack").toBool(false)); reply.insert("data", int(received));
             } else {
+                // The helper has already applied the exact previously supplied
+                // voltages. The handler above still accounts for every edge.
+                if(request.value("replay").toBool())continue;
+                if(response.value("repeatable").toBool())reply.insert("repeatable",true);
                 if (response.contains("inputs") && !validPinValues(response.value("inputs"))) {
                     fail("Электрическая модель вернула некорректные входы AVR."); return;
                 }
                 reply.insert("inputs", response.value("inputs").toObject());
+                if(response.contains("ioQuantumCycles"))reply.insert("ioQuantumCycles",response.value("ioQuantumCycles"));
             }
             // This is a response inside the outstanding step, not its completion.
             // Leave pending_ and its watchdog active until the real step frame.

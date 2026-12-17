@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' file: blob: data:; script-src 'self' file: qrc:; worker-src 'self' blob:; connect-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-src 'none'">
+<title>RoboForma 0.1.4</title><link rel="icon" href="app/mark.svg"><link rel="stylesheet" href="app/ui.css">
+</head><body>
+<div id="shell">
+<header>
+<div class="brand"><img src="app/mark.svg" alt="">Robo<span>Forma</span></div>
+<button data-act="files" class="filebtn">[[rf.pagesFile.94b8df93b]] <i data-icon="down"></i></button>
+<div class="headsep"></div><button id="title" data-act="rename" title="[[rf.pagesFile.64a4a8c32]]">[[rf.engine.48b486d9c]]</button><span id="saved"></span>
+<nav><button data-mode="edit">[[rf.ui.930d47253]]</button><button data-mode="guide">[[rf.pagesFile.a949d7419]]</button><button data-mode="page">[[rf.print.aeb17a3c8]]</button></nav>
+<div class="spacer"></div><select id="language"></select><button data-act="options" data-icon="settings" title="[[rf.ui.6744ad4c7]]"></button><button data-act="help" data-icon="help" title="[[rf.pagesFile.0a286c845]]"></button>
+<button id="rfPhoto" hidden data-act="photoStudio" class="flat"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M3 6h4l2-3h6l2 3h4v14H3z"/><circle cx="12" cy="13" r="4"/></svg><span>[[rf.render.name]]</span></button>
+<button data-act="export" class="solid"><i data-icon="out"></i>[[rf.pagesFile.dd5016c82]]</button>
+</header>
+<section id="toolbar" class="bar">
+<button data-act="new" data-icon="plusbox" title="[[rf.pagesFile.478edcfcf]]"></button>
+<button data-act="open" data-icon="folder" title="[[rf.pagesFile.3c9bbb37f]]"></button>
+<button data-act="save" data-icon="save" title="[[rf.pagesFile.aba6780ec]]"></button>
+<em></em><button data-act="undo" data-icon="undo" title="[[rf.pagesFile.2bedb87fc]]"></button><button data-act="redo" data-icon="redo" title="[[rf.pagesFile.164773a68]]"></button>
+<em></em>
+<button data-tool="select" title="[[rf.pagesFile.1b8c93c5f]]"><i data-icon="cursor"></i>[[rf.pagesFile.3fb2d64b4]]</button>
+<button data-tool="move" title="[[rf.pagesFile.9e8605041]]"><i data-icon="move"></i>[[rf.pagesFile.ee3e28da3]]</button>
+<button data-act="rotate" title="[[rf.pagesFile.9b108097c]]"><i data-icon="rotate"></i>[[rf.pagesFile.1072129ad]]</button>
+<button data-tool="link" title="[[rf.pagesFile.93aefe790]]"><i data-icon="link"></i>[[rf.ui.008f44953]]</button>
+<button data-tool="wire" title="[[rf.pagesFile.d3958c7d3]]"><i data-icon="wire"></i>[[rf.ui.a4c6b9909]]</button>
+<button data-act="clone" data-icon="copy" title="[[rf.pagesFile.209eda95a]]"></button>
+<button data-act="hide" data-icon="eye" title="[[rf.pagesFile.221765879]]"></button>
+<button data-act="del" data-icon="trash" title="[[rf.pagesFile.55c02c926]]"></button>
+<em></em>
+<button data-flag="snap" title="[[rf.pagesFile.1cb4c4cff]]"><i data-icon="magnet"></i>[[rf.pagesFile.9d3ab6884]]</button>
+<button data-flag="grid" data-icon="grid" title="[[rf.pagesFile.6d4ba3a9c]]"></button>
+<button data-flag="holes" data-icon="target" title="[[rf.pagesFile.c65188aa2]]"></button>
+<button data-act="check" title="[[rf.pagesFile.13dbb5548]]"><i data-icon="check"></i>[[rf.pagesFile.52dec92ed]]</button>
+<div class="spacer"></div><button data-act="ports" title="[[rf.pagesFile.5b01c42a7]]"><i data-icon="chip"></i>[[rf.pagesFile.3bf23628f]]</button>
+</section>
+<section id="guidebar" class="bar"><button data-act="back" data-icon="left" title="[[rf.ui.f6dab074d]]"></button><b id="progress"></b><button data-act="forward" data-icon="right" title="[[rf.ui.5729ed0a4]]"></button>
+<span id="paperTools"></span><em></em><button data-act="play"><i data-icon="play"></i>[[rf.ui.92bc60f7e]]</button><button data-flag="highlight"><i data-icon="sun"></i>[[rf.pagesFile.fc2e5e3f3]]</button><button data-act="camera"><i data-icon="camera"></i>[[rf.pagesFile.0084b720b]]</button>
+<div class="spacer"></div><button data-act="text">[[rf.pagesFile.5674bedb8]]</button><button data-act="print"><i data-icon="print"></i>[[rf.ui.73a93ea82]]</button></section>
+<div id="work">
+<aside id="library">
+<div class="libhead"><h3>[[rf.pagesFile.85a76a73d]]</h3><span id="count" class="num"></span></div>
+<div class="filters"><div class="librarymode"><button data-act="insertMode" id="insertMode" class="active">[[rf.pagesFile.eeb8caeb9]]</button><button data-act="swapMode" id="swapMode" title="[[rf.pagesFile.2f9682d69]]">[[rf.pagesFile.d772cc53b]]</button></div>
+<div class="row"><select id="brand" aria-label="[[rf.formats.3ac98f278]]"><option value="l">LEGO</option><option value="z">ZMROBO</option><option value="v">VEX IQ</option><option value="*">[[rf.engine.9b362ca85]]</option></select><button data-act="kits" title="[[rf.pagesFile.3acaf84a2]]" id="kits"></button></div>
+<select id="kit" aria-label="[[rf.pagesFile.eef72181f]]"></select><div class="search"><i data-icon="search"></i><input id="query" type="search" placeholder="[[rf.pagesFile.316c7361f]]" autocomplete="off"></div>
+<div class="row"><select id="category" aria-label="[[rf.pagesFile.19c85838e]]"></select><button data-act="fav" data-icon="star" title="[[rf.pagesFile.f1d6dc01f]]"></button></div></div>
+<div id="shelf"></div></aside>
+<aside id="stepsPane"><div class="libhead"><h3>[[rf.ui.1a4319d95]]</h3></div><div id="sequence"></div></aside>
+<main id="stage"><div id="viewport" tabindex="0" aria-label="[[rf.pagesFile.d29f21a59]]"><div id="world"></div>
+<div class="stamp"><button data-act="view" id="viewname">[[rf.ui.63581fc3e]]</button><div id="axis"></div></div>
+<div class="viewtools"><button data-act="focus" data-icon="fit" title="[[rf.pagesFile.d7afe4c13]]"></button><button data-act="zin" data-icon="plus" title="[[rf.pagesFile.0c937db5a]]"></button><button data-act="zout" data-icon="minus" title="[[rf.pagesFile.fea897eb0]]"></button><button data-act="home" data-icon="home" title="[[rf.pagesFile.b7bed1822]]"></button></div>
+<div id="selectionFrame" hidden aria-hidden="true"></div>
+<div id="beltMarks" hidden aria-hidden="true"></div><svg id="wireHandles" aria-hidden="true"></svg><svg id="ballHandles" aria-hidden="true" style="display:none"></svg><div id="snapCue" hidden aria-hidden="true"></div></div>
+<div id="paper"></div></main>
+<aside id="inspector"><div id="right"></div></aside>
+</div>
+
+</div>
+<img id="cursorPart" hidden alt="" draggable="false"><div id="menu" hidden></div><dialog id="dialog"><div id="modal"></div></dialog><div id="toast" role="status"></div><input hidden type="file" id="upload" accept=".rforma,.json,.io,.rbb,.mpd,.ldr"><input type="file" id="artUpload" hidden accept="image/png,image/jpeg,image/webp"><div id="prints"></div>
+<script src="native-bridge.js"></script><script src="app/locales.js"></script><script src="app/i18n.js"></script><script src="lib/three.js"></script><script src="lib/parts.js"></script><script src="lib/examples.js"></script>
+<script src="app/engine.js"></script><script src="app/formats.js"></script><script src="app/view.js"></script><script src="app/interaction.js"></script><script src="app/print.js"></script><script src="app/ui.js"></script>
+<script src="forma-host.js"></script>
+</body></html>

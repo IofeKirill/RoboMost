@@ -144,6 +144,15 @@ QList<ComponentControl> ComponentInteraction::controls(const ComponentDefinition
         for (int n = 0; n < 21; ++n)
             result.append(makeControl(QStringLiteral("remote/%1").arg(n), labels[n], "command", Kind::Momentary,
                                       normalized(art, columns[n % 3] - .116, rows[n / 3] - .06, .232, .12), commands[n]));
+    } else if (id == "ac-source") {
+        auto knob=makeControl("supply/rmsVoltage",QStringLiteral("Действующее напряжение, В"),"rmsVoltage",Kind::Knob,
+                              normalized(art,.68,.095,.23,.28));
+        knob.minimum=0; knob.maximum=220; knob.defaultValue=220; knob.unit=QStringLiteral("В");
+        result.append(knob);
+        auto power=makeControl("supply/enabled",QStringLiteral("Включить питание"),"enabled",Kind::Toggle,
+                               normalized(art,.04,.835,.24,.14),true);
+        power.defaultValue=true;
+        result.append(power);
     } else if (id == "voltage-source") {
         const QStringList keys{"voltage", "currentLimit"};
         const QStringList labels{QStringLiteral("Напряжение"), QStringLiteral("Ограничение тока")};

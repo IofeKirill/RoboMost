@@ -150,7 +150,12 @@ int main(int argc,char **argv){
 #ifndef Q_OS_WIN
         CHECK(QFile::link(stage,d.filePath("sub")));reject([&]{checkDoc(doc);});CHECK(QFile::remove(d.filePath("sub")));
 #endif
-        auto plan1=plan(root,"1.0.0",release,data);
+        int checked=-1,count=0;
+        auto plan1=plan(root,"1.0.0",release,data,{},[&](Phase phase,int n,int total){
+            CHECK(phase==Phase::Check && n==checked+1 && n<=total);
+            checked=n;count=total;
+        });
+        CHECK(checked>0 && checked==count);
         CHECK(plan1.fetch.size()==2 && plan1.bytes==8 && plan1.changes.size()==4);
         atomicWrite(t.filePath("release.json"),raw);
         atomicWrite(t.filePath(digest(data)),data);
@@ -167,7 +172,12 @@ int main(int argc,char **argv){
         CHECK(QProcess::execute(app.applicationFilePath(),{"--crash",root,stage,QString(key.toHex())})==39);
         CHECK(QFileInfo::exists(d.filePath(journalDir+"/pending.json")));
         recover(root);recover(root);CHECK(read(ownership)==json(old)&&read("RoboMost.exe")=="orig");
-        install(root,"1.0.0",stage,key);
+        int last[3]={-1,-1,-1};
+        install(root,"1.0.0",stage,key,{},[&](Phase phase,int n,int total){
+            CHECK(n==last[int(phase)]+1 && n<=total);
+            last[int(phase)]=n;
+        });
+        CHECK(last[0]==count && last[1]==5 && last[2]==5);
         CHECK(read("RoboMost.exe")=="new" && read("sub/duplicate")=="new" && read("missing")=="added");
         CHECK(read("steady")=="X" && read("untouched")=="user modified" && read("lesson.cpp")=="student project");
         CHECK(!QFileInfo::exists(d.filePath("removeMe")) && !QFileInfo::exists(d.filePath("ignored")) &&

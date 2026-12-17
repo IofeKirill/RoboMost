@@ -12,6 +12,7 @@ zmrobo=896
 arduino=13312
 spatial=2056
 vex=16384
+roboforma=32768
 
 normalize_install_language() {
     case "$1" in
@@ -45,6 +46,7 @@ usage() {
 
 prefix=$HOME/.local/opt
 components=
+without_forma=false
 uninstall=false
 help_requested=false
 while [ "$#" -gt 0 ]; do
@@ -52,6 +54,7 @@ while [ "$#" -gt 0 ]; do
         --help) help_requested=true; shift ;;
         --lang) [ "$#" -ge 2 ] || { usage; exit 2; }; install_language=$(normalize_install_language "$2"); shift 2 ;;
         --prefix) [ "$#" -ge 2 ] || fail "$(install_message 37)"; prefix=$2; shift 2 ;;
+        --without-roboforma) without_forma=true; shift ;;
         --components) [ "$#" -ge 2 ] || fail "$(install_message 38)"; components=$2; shift 2 ;;
         --uninstall) uninstall=true; shift ;;
         *) fail "$(install_message 40)" ;;
@@ -221,7 +224,7 @@ if [ -z "$components" ] && [ -f "$target/RoboMostAlpha.install.ini" ]; then
             if [ "$schema" = 2 ]; then
                 [ "$((previous & all_components))" -ne "$previous" ] || selection=$previous
                 vex_option=$(sed -n 's/\r$//; s/^VexOption=//p' "$target/RoboMostAlpha.install.ini")
-                if [ -z "$vex_option" ] && [ "$previous" -eq "$((all_components & ~vex))" ]; then
+                if [ -z "$vex_option" ] && [ "$previous" -eq "$((all_components & ~vex & ~roboforma))" ]; then
                     selection=$all_components
                 fi
             elif [ -z "$schema" ] && [ "$previous" -le 15 ]; then
@@ -258,6 +261,7 @@ case "$components" in
                 nano) selection=$((selection | 4096)) ;;
                 mega) selection=$((selection | 8192)) ;;
                 vex) selection=$((selection | vex)) ;;
+                roboforma) selection=$((selection | roboforma)) ;;
                 *) fail "$(install_message 238 "${list%%,*}")" ;;
             esac
             case "$list" in
@@ -296,6 +300,7 @@ printf '%s\n' "$(install_message 272)"
 actual_hash=$(tail -n "+$payload_line" "$0" | sha256sum)
 [ "${actual_hash%% *}" = "$payload_hash" ] || fail "$(install_message 274)"
 printf '%s\n' "$(install_message 275)"
+if [ "$without_forma" = true ]; then selection=$((selection & ~roboforma)); fi
 # The package generator derives this list from the same component rules as Windows.
 while IFS='|' read -r any required path; do
     if [ -n "$path" ] && { [ "$((selection & any))" -eq 0 ] || [ "$((selection & required))" -ne "$required" ]; }; then
@@ -319,7 +324,7 @@ result=$(QT_QPA_PLATFORM=offscreen "$work/new/robomost" --version) ||
 split_file_manifest /dev/null /dev/null "$work/manifest" || fail "$(install_message 296)"
 mv -- "$work/manifest" "$work/new/$file_manifest"
 printf '%s\n' 'RoboMost Alpha linux-x86_64' >"$work/new/.robomost-installation"
-printf '[Components]\nSchema=2\nSelected=%s\nVexOption=1\n[Localization]\nLanguage=%s\nInstallationId=%s\n' \
+printf '[Components]\nSchema=2\nSelected=%s\nVexOption=1\nFormaOption=1\n[Localization]\nLanguage=%s\nInstallationId=%s\n' \
     "$selection" "$install_language" "${work##*.}" >"$work/new/RoboMostAlpha.install.ini"
 if [ -d "$target" ]; then
     printf '%s\n' "$(install_message 301 "$target")"

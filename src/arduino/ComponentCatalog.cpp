@@ -163,6 +163,9 @@ const QList<ComponentDefinition>& ComponentCatalog::all()
         planned("lcd-16x2-i2c", QStringLiteral("LCD 16×2 (I2C-backpack)"), outputs, {"LiquidCrystal_I2C", "GyverLCD"});
 
         const QString power = QStringLiteral("Питание");
+        add("ac-source", QStringLiteral("Источник переменного напряжения 50 Гц"), power, "voltage-source",
+            pair("p", "n"), {{"rmsVoltage", 220.0}, {"enabled", true}});
+        entries.last().status = QStringLiteral("Синусоида, 0–220 В (действующее значение)");
         add("voltage-source", QStringLiteral("Регулируемый источник питания"), power, "voltage-source", pair("p", "n"), {{"voltage", 5.0}});
         for (const auto& item : QList<QPair<QString, double>>{{"battery-9v", 9.0}, {"battery-1v5", 1.5}, {"battery-3v", 3.0}}) {
             add(item.first, QStringLiteral("Батарея %1 В").arg(item.second), power, "voltage-source", pair("p", "n"), {{"voltage", item.second}});

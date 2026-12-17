@@ -26,6 +26,7 @@
 #include <QMimeData>
 #include <QPainter>
 #include <QPlainTextEdit>
+#include <QMenu>
 #include <QToolBar>
 #include <QToolButton>
 #include <QGraphicsPathItem>
@@ -322,6 +323,27 @@ int main(int argc,char **argv){
     check(w.findChild<QLabel*>("arduinoBoardLabel")&&w.findChild<QLabel*>("arduinoPortLabel"),"board and COM-port selectors are explicitly labelled");
     bool sdkVisible=false;for(const auto *bar:w.findChildren<QToolBar*>())for(const auto *action:bar->actions())sdkVisible|=action->text()=="SDK";check(!sdkVisible,"technical SDK controls are absent from the child-facing toolbars");
     sections->setCurrentIndex(1);settle();check(view->isVisible()&&!editor->isVisible(),"assembly gets full canvas while sources remain alive");
+    {
+        auto *cols=w.findChild<QToolButton*>("componentColumns");
+        check(cols&&cols->menu()&&cols->menu()->actions().size()==4,"2 to 5 components per row");
+        int prev=10000;
+        for(auto *choice:cols->menu()->actions()){
+            choice->trigger();settle();
+            const int n=choice->data().toInt();
+            check(cards->iconSize().width()<prev&&cards->gridSize().width()==cards->viewport()->width()/n,"responsive palette column width");
+            check(cards->visualItemRect(cards->item(n-1)).top()==cards->visualItemRect(cards->item(0)).top()&&
+                  cards->visualItemRect(cards->item(n)).top()>cards->visualItemRect(cards->item(0)).top(),"expected number of cards actually rendered per row");
+            prev=cards->iconSize().width();
+        }
+        cols->menu()->actions().first()->trigger();settle();
+        auto *log=w.findChild<QPlainTextEdit*>("arduinoLog");
+        auto *monitor=w.findChild<QPlainTextEdit*>("arduinoMonitor");
+        auto *clear=w.findChild<QToolButton*>("clearArduinoLog");
+        check(log&&monitor&&clear,"clear build log control");
+        log->appendPlainText("build");monitor->appendPlainText("serial");
+        clear->click();check(log->toPlainText().isEmpty()&&monitor->toPlainText().endsWith("serial"),"clear only build messages");
+        log->appendPlainText("next");check(log->toPlainText()=="next","log accepts new output");log->clear();monitor->clear();
+    }
     const auto resistor=w.addComponent("resistor",{-360,-30});const auto source=w.addComponent("voltage-source",{-300,-190});const auto breadboard=w.addComponent("breadboard-mini",{40,10});settle();
     check(!resistor.isEmpty()&&!source.isEmpty()&&!breadboard.isEmpty(),"working components place from catalogue");
     view->fitInView(view->scene()->itemsBoundingRect().adjusted(-90,-140,90,80),Qt::KeepAspectRatio);settle();

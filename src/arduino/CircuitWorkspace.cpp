@@ -60,6 +60,7 @@
 #include <QLineF>
 #include <QListWidget>
 #include <QMenu>
+#include <QSettings>
 #include <QMessageBox>
 #include <QMimeData>
 #include <QMouseEvent>
@@ -1354,6 +1355,7 @@ public:
         else if(key=="inductance"){label=QStringLiteral("Индуктивность");units={{QStringLiteral("мкГн"),1e-6},{QStringLiteral("мГн"),1e-3},{QStringLiteral("Гн"),1}};}
         else if(key=="frequency"){label=QStringLiteral("Частота");units={{QStringLiteral("Гц"),1},{QStringLiteral("кГц"),1000},{QStringLiteral("МГц"),1e6}};}
         else if(key=="position"){label=QStringLiteral("Положение");const auto *component=doc.component(id);const auto *definition=component?ComponentCatalog::find(component->typeId):nullptr;if(definition&&definition->model=="potentiometer")units={{QStringLiteral("%"),.01}};}
+        else if(key=="rmsVoltage")label=Localization::text("Действующее напряжение, В");
         else if(key=="voltage")label=QStringLiteral("Напряжение, В");
         else if(key=="forwardVoltage")label=QStringLiteral("Падение напряжения, В");
         else if(key=="zenerVoltage")label=QStringLiteral("Напряжение стабилизации, В");
@@ -1395,7 +1397,17 @@ public:
         }
         if(key=="position")spin->setRange(0,units.isEmpty()?1:100);
         else if(key=="currentLimit")spin->setRange(.001,5);
-        else if(key=="voltage"){const auto *component=doc.component(id);if(component&&component->typeId=="voltage-source")spin->setRange(0,30);}
+        else if(key=="rmsVoltage")spin->setRange(0,220);
+        else if(key=="voltage"){
+            const auto *component=doc.component(id);
+            if(component&&component->typeId=="voltage-source")spin->setRange(0,30);
+            else if(component&&ComponentCatalog::fixedBattery(component->typeId)){
+                value=ComponentCatalog::find(component->typeId)->defaults.value("voltage").toDouble();
+                spin->setRange(value,value);
+                spin->setReadOnly(true);
+                spin->setButtonSymbols(QAbstractSpinBox::NoButtons);
+            }
+        }
         else if(key=="noLoadRpm"){spin->setDecimals(0);spin->setRange(0,100000);}
         else if(key=="stepsPerRevolution"){spin->setDecimals(0);spin->setRange(1,100000);}
         else if(key=="stepAngleDegrees"){spin->setDecimals(4);spin->setRange(.001,360);}
@@ -1474,7 +1486,7 @@ public:
                 if(QStringList{"forwardVoltage","powerRating","openCircuitVoltage","onResistance","outputResistance","windingResistance","timeConstant","coilResistance","initialVoltage","initialCurrent","internalResistance","encoderPulses","beta","gain","threshold"}.contains(key))continue;
                 if(parts.value(id)&&!parts.value(id)->controls.isEmpty()&&QStringList{"closed","switches","pressedKey"}.contains(key))continue;
                 if(c->typeId=="slide-switch"&&key=="position")continue;
-                if((c->typeId=="signal-generator"||c->typeId=="voltage-source")&&key=="enabled")continue;
+                if((c->typeId=="ac-source"||c->typeId=="signal-generator"||c->typeId=="voltage-source")&&key=="enabled")continue;
                 if((c->typeId=="photoresistor"||c->typeId=="flex-sensor")&&key=="resistance")continue;
                 if(c->typeId=="gas-sensor"&&key=="gasResistance")continue;
                 if(def&&(def->model=="breadboard"||(def->model=="arduino"&&key!="usbPowered")))continue;
@@ -1488,7 +1500,7 @@ public:
                         addColorPalette(QStringLiteral("Цвет светодиода"),"ledColor",QColor(value.toString()),[this,id,key](const QColor &color){const auto before=graph();if(auto *c=doc.component(id)){c->parameters[key]=color.name();record(before,QStringLiteral("Цвет светодиода"),false,false);}});
                     }else if(key=="waveform"||key=="mode"){
                         auto *choice=new QComboBox(properties);choice->setObjectName("parameter_"+key);
-                        const QList<QPair<QString,QString>> values=key=="waveform"?QList<QPair<QString,QString>>{{QStringLiteral("Синус"),"sine"},{QStringLiteral("Меандр"),"square"},{QStringLiteral("Треугольник"),"triangle"}}:QList<QPair<QString,QString>>{{QStringLiteral("Напряжение"),"voltage"},{QStringLiteral("Ток"),"current"},{QStringLiteral("Сопротивление"),"resistance"}};
+                        const QList<QPair<QString,QString>> values=key=="waveform"?QList<QPair<QString,QString>>{{QStringLiteral("Синус"),"sine"},{QStringLiteral("Меандр"),"square"},{QStringLiteral("Треугольник"),"triangle"}}:QList<QPair<QString,QString>>{{QStringLiteral("Напряжение"),"voltage"},{QStringLiteral("Ток"),"current"},{QStringLiteral("Сопротивление"),"resistance"},{Localization::text("Действующее напряжение, В"),"rms"}};
                         for(const auto &entry:values)choice->addItem(entry.first,entry.second);choice->setCurrentIndex(qMax(0,choice->findData(value.toString())));form->addRow(key=="waveform"?studio::Localization::text("Форма сигнала"):studio::Localization::text("Измерение"),choice);
                         QObject::connect(choice,QOverload<int>::of(&QComboBox::currentIndexChanged),q,[this,choice,id,key]{const auto before=graph();if(auto *c=doc.component(id)){c->parameters[key]=choice->currentData().toString();record(before,QStringLiteral("Параметр"),false,false);}});
                     }else{
@@ -1546,8 +1558,7 @@ public:
             auto *item = new QListWidgetItem(catalogueIcon(definition), name, catalog);
             item->setData(Qt::UserRole, definition.id);
             item->setToolTip(name + "\n" + Localization::text(definition.status));
-            item->setTextAlignment(Qt::AlignHCenter);
-            item->setSizeHint(QSize(116, 116));
+            item->setTextAlignment(Qt::AlignHCenter | Qt::AlignTop);
             const auto board = boardForPart(definition);
             if (!board.isEmpty() && !boardAvailable(board)) {
                 item->setFlags(item->flags() & ~(Qt::ItemIsEnabled | Qt::ItemIsDragEnabled));
@@ -1689,13 +1700,24 @@ public:
         }
         return false;
     }
+    void advanceCircuit(double dt) {
+        // A 10 ms AVR frame can coincide with both zero crossings of a 50 Hz source.
+        // Subdivide only AC circuits. Keep every solver sample in the scope.
+        const bool ac=std::any_of(doc.components.cbegin(),doc.components.cend(),
+                                  [](const auto &c){return c.typeId=="ac-source";});
+        const int steps=ac?std::max(1,int(std::ceil(dt/.0005))):1;
+        const double step=dt/steps;
+        for(int i=0;i<steps&&running;++i){
+            simulationTime+=step;
+            applyResult(solver.solve(doc,drives,step,weakDrives),step);
+        }
+    }
     void advanceAvrCircuit(double dt, const QMap<QString, double> &nextDrives,
                            const QMap<QString, double> &nextWeak) {
         // The helper reports a boundary after executing these cycles. Until
         // that instant the circuit was still driven by the previous outputs.
         if (dt > 0) {
-            simulationTime += dt;
-            applyResult(solver.solve(doc, drives, dt, weakDrives), dt);
+            advanceCircuit(dt);
             if (!running) return;
         }
         if (nextDrives == drives && nextWeak == weakDrives) return;
@@ -1731,7 +1753,7 @@ public:
             ledEmission.clear();
             for (auto *part : parts) {
                 const bool rgb = part->type == QLatin1String("led-rgb");
-                if (!rgb && (!part->definition || part->definition->model != QLatin1String("led"))) continue;
+                if (!rgb && (!part->definition || (part->definition->model != QLatin1String("led") && part->type!="lamp"))) continue;
                 latest.states.remove(part->id);
                 part->brightness = 0;
                 if (rgb) for (const auto &channel : {QStringLiteral("r"), QStringLiteral("g"), QStringLiteral("b")}) {
@@ -1747,15 +1769,21 @@ public:
         }
         updateRunControls();
     }
+    quint64 nextInputCycles() const {
+        if(latest.nextInputSeconds<=0)return 0;
+        return qBound<quint64>(1,quint64(std::ceil(latest.nextInputSeconds*avr->frequencyHz())),160000);
+    }
     void tick() {
         if(!running||waitingStep)return;
         if(!wallClock.isValid()||!simulationClock.active())return;
         const auto cycles=simulationClock.nextStep(wallClock.nsecsElapsed());if(!cycles)return;
         const auto b=boardParts();
-        if(b.isEmpty()){const double dt=double(cycles)/SimulationClock::Frequency;simulationTime+=dt;simulationClock.completeStep(cycles);applyResult(solver.solve(doc,{},dt),dt);if(running)QTimer::singleShot(0,q,[this]{tick();});return;}
+        if(b.isEmpty()){const double dt=double(cycles)/SimulationClock::Frequency;simulationClock.completeStep(cycles);advanceCircuit(dt);if(running)QTimer::singleShot(0,q,[this]{tick();});return;}
         const auto inputs = avrInputs(b.first());
-        bool pulseSensor=false;for(const auto &component:doc.components)if(component.typeId=="ir-receiver"||component.typeId=="ultrasonic-three-pin"||component.typeId=="encoder-motor"){pulseSensor=true;break;}
-        avr->setIoQuantum(pulseSensor ? qMax<quint64>(1, avr->frequencyHz() / 50000) : 0);
+        // GPIO transitions are already delivered by the helper. Only request a
+        // time boundary for the next pending peripheral event, including any
+        // echo scheduled by a trigger that arrives inside the current batch.
+        avr->setIoQuantum(nextInputCycles());
         waitingStep=true;avr->advance(cycles,inputs,true);
     }
     void applyResult(const CircuitResult &frame, double dt = 0, bool edge = false) {
@@ -1769,20 +1797,27 @@ public:
             const auto *part = parts.value(it.key());
             if (!part || !part->definition) continue;
             if (part->scopeIndex >= 0) traces.insert(it.key(), it.value());
-            if (part->definition->model == "led") {
+            if (part->definition->model == "led" || part->type=="lamp") {
                 const double previous = ledEmission.value(it.key(), it.value());
                 const double blend = running ? -std::expm1(-dt / .02) : 1.0;
                 ledEmission[it.key()] = previous + (it.value() - previous) * blend;
             }
         }
         scope->append(simulationTime, traces, edge);
-        if (running && lastPaint.isValid() && lastPaint.elapsed() < 16) return;
+        // Keep electrical sampling independent of the UI rate. Slow hosts
+        // get extra CPU time for the solver while they are catching up.
+        const int displayInterval=simulationClock.backlogCycles()>avr->frequencyHz()/50 ? 33 : 16;
+        if (running && lastPaint.isValid() && lastPaint.elapsed() < displayInterval) return;
         lastPaint.restart();
         scope->refresh();
         modelTime->setText(circuitModelTime(simulationTime));
         bool anyFailed=false;
         for(auto it=parts.begin();it!=parts.end();++it){
-            auto *part=it.value();part->brightness=ledEmission.value(it.key(),r.states.value(it.key()));QJsonObject runtime;
+            auto *part=it.value();
+            const auto brightness=ledEmission.value(it.key(),r.states.value(it.key()));
+            const bool brightnessChanged=part->brightness!=brightness;
+            part->brightness=brightness;
+            QJsonObject runtime;
             const bool failed=r.states.value(it.key()+":failed")>0;anyFailed|=failed;const auto reason=r.texts.value(it.key()+":failure");runtime.insert("_failed",failed);runtime.insert("_failureReason",reason);
             if(failed)runtime.insert("_failureAnimationTime",effectClock.isValid()?effectClock.elapsed()/1000.0:0.);
             part->setData(4,failed);
@@ -1797,10 +1832,13 @@ public:
             if(r.texts.contains(it.key()))runtime.insert("_displayText",r.texts.value(it.key()));
             const QString prefix=it.key()+'/';
             for(auto state=r.states.lowerBound(prefix);state!=r.states.end()&&state.key().startsWith(prefix);++state)runtime.insert('_'+state.key().mid(prefix.size()),state.value());
-            part->setRuntimeValues(runtime);
+            if(brightnessChanged||part->runtimeValues!=runtime)part->setRuntimeValues(runtime);
         }
         if(anyFailed){if(!effectClock.isValid())effectClock.start();if(!effectTimer.isActive())effectTimer.start(40);}else{effectTimer.stop();effectClock.invalidate();}
-        for(auto it=wireItems.begin();it!=wireItems.end();++it){auto *wire=it.value();wire->failed=r.states.value("wire:"+it.key()+":failed")>0;wire->failureReason=r.texts.value("wire:"+it.key()+":failure");wire->setData(4,wire->failed);wire->setToolTip(wire->failed?studio::Localization::text("Провод повреждён\n")+wire->failureReason:studio::Localization::text("Провод: двойной щелчок добавляет точку маршрута"));wire->update();}
+        for(auto it=wireItems.begin();it!=wireItems.end();++it){auto *wire=it.value();
+            const bool failed=r.states.value("wire:"+it.key()+":failed")>0;
+            if(wire->failed==failed&&!failed)continue;
+            wire->failed=failed;wire->failureReason=r.texts.value("wire:"+it.key()+":failure");wire->setData(4,wire->failed);wire->setToolTip(wire->failed?studio::Localization::text("Провод повреждён\n")+wire->failureReason:studio::Localization::text("Провод: двойной щелчок добавляет точку маршрута"));wire->update();}
         updateComponentReadout();
         if(bottom->isVisible()&&bottom->currentWidget()==readings)updateReadings();
         if(!r.warnings.isEmpty()&&!simulationErrorShown){append(r.warnings.join('\n')+"\n");simulationErrorShown=true;}
@@ -1979,7 +2017,18 @@ public:
         schemePage=new QWidget(workspaceTabs);schemePage->setObjectName("circuitAssemblyPage");auto *schemeLayout=new QVBoxLayout(schemePage);schemeLayout->setContentsMargins(0,0,0,0);
         auto *splitter=new QSplitter(Qt::Horizontal,schemePage);splitter->setObjectName("circuitSplitter");schemeLayout->addWidget(splitter,1);
         auto *left=new QWidget(splitter);auto *leftLayout=new QVBoxLayout(left);leftLayout->setContentsMargins(0,4,4,0);leftLayout->setSpacing(5);
-        leftLayout->addWidget(new QLabel(studio::Localization::text("Компоненты"),left));search=new QLineEdit(left);search->setObjectName("componentSearch");search->setPlaceholderText(studio::Localization::text("Найти компонент…"));leftLayout->addWidget(search);
+        auto *heading=new QHBoxLayout;
+        heading->addWidget(new QLabel(studio::Localization::text("Компоненты"),left),1);
+        auto *density=new QToolButton(left);
+        density->setObjectName("componentColumns");
+        density->setToolTip(Localization::text("Компонентов в ряду"));
+        density->setAccessibleName(density->toolTip());
+        density->setPopupMode(QToolButton::InstantPopup);
+        auto *columnMenu=new QMenu(density);
+        density->setMenu(columnMenu);
+        heading->addWidget(density);
+        leftLayout->addLayout(heading);
+        search=new QLineEdit(left);search->setObjectName("componentSearch");search->setPlaceholderText(studio::Localization::text("Найти компонент…"));leftLayout->addWidget(search);
         category=new QComboBox(left);category->setObjectName("componentCategory");category->addItem(studio::Localization::text("Все компоненты"),QString());QSet<QString> categories;
         for (const auto &definition : ComponentCatalog::all()) {
             if (!definition.implemented || !definition.catalogVisible || categories.contains(definition.category)) continue;
@@ -1990,6 +2039,21 @@ public:
         if(boardsIndex>1){const QString label=category->itemText(boardsIndex);const QVariant data=category->itemData(boardsIndex);category->removeItem(boardsIndex);category->insertItem(1,label,data);}
         leftLayout->addWidget(category);
         catalog=new ComponentCards(left);catalog->setObjectName("componentCards");catalog->setViewMode(QListView::IconMode);catalog->setIconSize(QSize(104,76));catalog->setGridSize(QSize(120,120));catalog->setResizeMode(QListView::Adjust);catalog->setMovement(QListView::Static);catalog->setDragEnabled(true);catalog->setDragDropMode(QAbstractItemView::DragOnly);catalog->setDefaultDropAction(Qt::CopyAction);catalog->setWordWrap(true);catalog->setSpacing(2);catalog->setMinimumWidth(264);catalog->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);leftLayout->addWidget(catalog,1);
+        const auto chooseColumns=[this,density,columnMenu](int n){
+            static_cast<ComponentCards*>(catalog)->setColumns(n);
+            density->setText(QStringLiteral("▦ %1").arg(n));
+            for(auto *action:columnMenu->actions())action->setChecked(action->data().toInt()==n);
+        };
+        for(int count=2;count<=5;++count){
+            auto *action=columnMenu->addAction(QString::number(count));
+            action->setData(count);
+            action->setCheckable(true);
+            QObject::connect(action,&QAction::triggered,q,[chooseColumns,count]{
+                QSettings().setValue("arduino/componentColumns",count);
+                chooseColumns(count);
+            });
+        }
+        chooseColumns(qBound(2,QSettings().value("arduino/componentColumns",2).toInt(),5));
         static_cast<ComponentCards*>(catalog)->dragFinished=[this]{clearDragPreview();};
         catalog->setContextMenuPolicy(Qt::CustomContextMenu);
         QObject::connect(catalog,&QListWidget::customContextMenuRequested,q,[this](QPoint point){if(auto *item=catalog->itemAt(point)){
@@ -2030,6 +2094,15 @@ public:
         QObject::connect(workspaceTabs,&QTabWidget::currentChanged,q,[this](int index){clearDragPreview();cancelWire(false);for(auto *a:graphActions){a->setVisible(index==1);a->setEnabled(index==1);}if(index==0)properties->hide();else QTimer::singleShot(0,q,[this]{updateProperties();});positionRunControls();emit q->codePageChanged(index==0);});
         for(auto *a:graphActions){a->setVisible(false);a->setEnabled(false);}
         bottom=new QTabWidget(q);bottom->setObjectName("circuitOutput");bottom->setMaximumHeight(205);log=new QPlainTextEdit(bottom);log->setReadOnly(true);log->setObjectName("arduinoLog");log->setMaximumBlockCount(4000);bottom->addTab(log,studio::Localization::text("Сборка и сообщения"));
+        auto *clearLog=new QToolButton(bottom);
+        clearLog->setObjectName("clearArduinoLog");
+        clearLog->setText(Localization::text("Очистить"));
+        clearLog->setToolTip(Localization::text("Очистить журнал сборки"));
+        bottom->setCornerWidget(clearLog,Qt::TopRightCorner);
+        QObject::connect(clearLog,&QToolButton::clicked,log,&QPlainTextEdit::clear);
+        QObject::connect(bottom,&QTabWidget::currentChanged,q,[this,clearLog]{
+            clearLog->setVisible(bottom->currentWidget()==log);
+        });
         readings=new QTableWidget(0,2,bottom);readings->setObjectName("circuitReadings");readings->setHorizontalHeaderLabels({studio::Localization::text("Компонент или контакт"),studio::Localization::text("Показание")});readings->horizontalHeader()->setSectionResizeMode(0,QHeaderView::Stretch);readings->setEditTriggers(QAbstractItemView::NoEditTriggers);bottom->addTab(readings,studio::Localization::text("Показания схемы"));
         QObject::connect(bottom,&QTabWidget::currentChanged,q,[this]{if(bottom->isVisible()&&bottom->currentWidget()==readings)updateReadings();});
         scope=new CircuitScope(bottom);bottom->addTab(scope,studio::Localization::text("Осциллограф"));
@@ -2045,7 +2118,9 @@ public:
         for(int i=0;i<outputPages.size();++i){auto *tabAction=new QAction(bottom->tabText(i),q);tabAction->setObjectName(outputPages[i].first);auto *page=outputPages[i].second;QObject::connect(tabAction,&QAction::triggered,q,[this,page]{showOutput(page);});}
         bottom->hide();
         auto *statusRow=new QHBoxLayout;projectLabel=new QLabel(q);state=new QLabel(studio::Localization::text("Arduino — схемы"),q);state->setObjectName("circuitStatus");statusRow->addWidget(projectLabel);statusRow->addStretch();statusRow->addWidget(state);
-        modelTime=new QLabel(circuitModelTime(0),q);modelTime->setObjectName("circuitSimulationTime");statusRow->addWidget(modelTime);
+        modelTime=new QLabel(circuitModelTime(0),q);modelTime->setObjectName("circuitSimulationTime");
+        modelTime->setFixedWidth(modelTime->fontMetrics().horizontalAdvance(circuitModelTime(88888.888))+12);
+        statusRow->addWidget(modelTime);
         auto *outputButton=new QToolButton(q);outputButton->setObjectName("circuitOutputToggleButton");outputButton->setDefaultAction(toggleOutputAction);outputButton->setToolButtonStyle(Qt::ToolButtonTextOnly);statusRow->addWidget(outputButton);layout->addLayout(statusRow);
         runControls=new QFrame(codePage);runControls->setObjectName("arduinoRunControls");auto *runLayout=new QHBoxLayout(runControls);runLayout->setContentsMargins(6,6,6,6);runLayout->setSpacing(6);
         auto controlButton=[this,runLayout](QAction *action,const QString &name){auto *button=new QToolButton(runControls);button->setObjectName(name);button->setDefaultAction(action);button->setToolButtonStyle(Qt::ToolButtonIconOnly);button->setIconSize(QSize(28,28));button->setFixedSize(48,48);button->setAccessibleName(action->text());button->setToolTip(action->toolTip().isEmpty()?action->text():action->toolTip());runLayout->addWidget(button);};
@@ -2133,9 +2208,11 @@ public:
             for(auto it=outputs.begin();it!=outputs.end();++it)nextDrives[board+':'+it.key()]=it.value().toDouble();
             for(auto it=pullups.begin();it!=pullups.end();++it)nextWeak[board+':'+it.key()]=it.value().toDouble();
             advanceAvrCircuit(request.value("cycles").toDouble()/avr->frequencyHz(),nextDrives,nextWeak);
+            if(request.value("replay").toBool())return QJsonObject{};
             const auto currentInputs = avrInputs(boards.first());
             for(auto it=currentInputs.cbegin();it!=currentInputs.cend();++it)inputs.insert(it.key(),it.value());
-            return QJsonObject{{"inputs",inputs}};
+            return QJsonObject{{"inputs",inputs},{"ioQuantumCycles",double(nextInputCycles())},
+                               {"repeatable",latest.repeatableInputs}};
         });
         QObject::connect(avr,&AvrSimulator::ready,q,[this]{if(!simulationArmed){avr->stop();return;}running=true;waitingStep=false;lastPaint.invalidate();applyResult(solver.solve(doc,{},0));if(!running)return;wallClock.start();simulationClock.start(wallClock.nsecsElapsed(),avr->frequencyHz());state->setText(studio::Localization::text("Виртуальная модель работает"));append(state->text()+"\n");timer.start(1);updateRunControls();emit q->simulationRequested(doc);});
         QObject::connect(avr,&AvrSimulator::stepped,q,[this](const QMap<QString,double> &outputs,quint64 cycles){

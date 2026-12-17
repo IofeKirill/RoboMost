@@ -52,6 +52,7 @@ class DesktopSound;
 class CommandFavorites;
 class BlocksEditor;
 class Simulation3DPage;
+class RoboFormaWorkspace;
 class RobotSettingsPanel;
 class ControllerConsole;
 class GuidedTour;
@@ -470,6 +471,8 @@ class MainWindow : public QMainWindow {
     void runSimulation();
     void open2D();
     void open3D();
+    void openForma(const QJsonObject &intent = {}, const QString &path = {});
+    RoboFormaWorkspace *m_forma = nullptr;
     void chooseWaterRobot();
     void openWaterPolygons();
     QMap<QString, QJsonArray> m_zmNativeMenus;

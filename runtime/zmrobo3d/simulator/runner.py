@@ -221,11 +221,20 @@ def run(request, send, world=None, remote_advance=None):
 
     def line_begin(speed):
         if trace_port is None:raise ValueError('Сначала вызови trace.LineSetInitialize().')
+        chassis_ports()
         world.device('line_auto',trace_port,number(speed,-100,100),trace_color)
+
+    def chassis_ports():
+        ports = getattr(world, 'wheel_ports', None)
+        if not ports:
+            ports = (getattr(world, 'left', None), getattr(world, 'right', None))
+        if len(ports) < 2 or None in ports[:2]:
+            raise ValueError('У этой модели нет колёсного шасси. Используй команды отдельных моторов.')
+        return ports
 
     def drive_sides(left,right):
         powers=(left,right,left,right) if getattr(world,'drive',None)=='mecanum' or world.model=='Mecanum' else (left,right)
-        ports=getattr(world,'wheel_ports',None) or (world.left,world.right)
+        ports=chassis_ports()
         for i,(p,power) in enumerate(zip(ports,powers)):
             mount=world.left_mount_sign if len(powers)==2 and i==0 else 1
             world.motor(p,number(power,-100,100)*mount*(-1 if world.reversed[i] else 1))
@@ -246,9 +255,10 @@ def run(request, send, world=None, remote_advance=None):
     def line_encoder(speed,angle):
         angle=abs(number(angle,-1e8,1e8))
         if angle and not speed:raise ValueError('Скорость должна быть ненулевой.')
-        line_begin(speed);start_code=world.encoders[world.left]
+        wheel=chassis_ports()[0]
+        line_begin(speed);start_code=world.encoders[wheel]
         try:
-            while abs(world.encoders[world.left]-start_code)<angle:advance(TICK)
+            while abs(world.encoders[wheel]-start_code)<angle:advance(TICK)
         finally:line_end()
 
     def line_intersection(speed,kind):
@@ -361,7 +371,15 @@ def run(request, send, world=None, remote_advance=None):
 
     # These are actuator commands, never compatibility stubs. Each run owns its pair.
     motor = world.motor
-    left, right = world.left, world.right
+    # Articulated models have motors but no implicit left/right axle.
+    # An explicit SetMoveInitialize still works with a user-selected pair.
+    left = right = None
+
+    def ensure_pair():
+        nonlocal left, right
+        if left is None:
+            left, right = chassis_ports()[:2]
+
     left_reverse, right_reverse = False, False
 
     def initialize(a, b, reverse='no_reversal'):
@@ -376,11 +394,13 @@ def run(request, send, world=None, remote_advance=None):
         right_reverse = reverse in ('right_reversal', 'all_reversal', 'both_reversal')
 
     def move_speeds(a, b):
+        ensure_pair()
         a, b = motor_power(a), motor_power(b)
         motor(left, a * (-1 if left_reverse else 1))
         motor(right, b * (-1 if right_reverse else 1))
 
     def move_stop():
+        ensure_pair()
         motor(left, 0); motor(right, 0)
 
     def move_run(side, speed):
@@ -405,6 +425,7 @@ def run(request, send, world=None, remote_advance=None):
         finally: move_stop()
 
     def move_angle(side, speed, angle):
+        ensure_pair()
         angle = abs(number(angle, -1e8, 1e8))
         if angle and speed == 0:
             raise ValueError('Скорость должна быть ненулевой.')
@@ -472,7 +493,7 @@ def run(request, send, world=None, remote_advance=None):
         if frame.f_code.co_filename != filename:
             return None
         now = time.monotonic()
-        if event == 'return' or now-last_report >= .10:
+        if (event == 'return' and frame.f_code.co_name == '<module>') or now-last_report >= .10:
             values = {}
             for scope in (frame.f_globals,frame.f_locals):
                 for key,val in list(scope.items())[:200]:

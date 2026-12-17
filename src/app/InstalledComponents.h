@@ -13,7 +13,7 @@ namespace studio::InstalledComponents {
 enum class Component : unsigned {
     Lego = 1, Zmrobo = 2, Arduino = 4, Simulation3D = 8,
     Ev3 = 16, Nxt = 32, Spike = 64, E6 = 128, M6 = 256, E7 = 512,
-    Uno = 1024, Aquarobots = 2048, Nano = 4096, Mega = 8192, VexIQ = 16384
+    Uno = 1024, Aquarobots = 2048, Nano = 4096, Mega = 8192, VexIQ = 16384, RoboForma = 32768
 };
 
 inline Component forController(const QString &controller) {
@@ -68,12 +68,19 @@ inline const char *requiredFile(Component component) {
         return "arduino-sdk/ROBOMOST_BUNDLED_SDK.json";
     case Component::Simulation3D: case Component::Aquarobots:
         return "resources/simulator3d/index.html";
+    case Component::RoboForma: return "resources/roboforma/index.html";
     case Component::VexIQ: return "resources/blocks/vex-catalog.js";
     }
     return "";
 }
 
 inline bool available(Component component, const QDir &root = QDir(ApplicationPaths::dataDirectory())) {
+    if (component == Component::RoboForma) {
+        const QSettings marker(ApplicationPaths::installMarker(root), QSettings::IniFormat);
+        if (marker.value("Components/Schema").toInt() == 2 && !(marker.value("Components/Selected").toUInt() & bit(component)) &&
+            !QFileInfo(root.filePath("resources/roboforma/local-110.test")).isFile()) return false;
+        return QFileInfo(root.filePath("resources/roboforma/index.html")).isFile() && QFileInfo(root.filePath("resources/roboforma/forma-host.js")).isFile();
+    }
     if (component == Component::VexIQ) return QFileInfo(root.filePath(QString::fromLatin1(requiredFile(component)))).isFile();
     const QSettings install(ApplicationPaths::installMarker(root), QSettings::IniFormat);
     const bool granular = install.value("Components/Schema").toInt() == 2;
@@ -89,7 +96,7 @@ inline bool available(Component component, const QDir &root = QDir(ApplicationPa
     constexpr unsigned allLeaves = bit(Component::Simulation3D) | bit(Component::Ev3) | bit(Component::Nxt) |
         bit(Component::Spike) | bit(Component::E6) | bit(Component::M6) | bit(Component::E7) |
         bit(Component::Uno) | bit(Component::Aquarobots) | bit(Component::Nano) | bit(Component::Mega) |
-        bit(Component::VexIQ);
+        bit(Component::VexIQ) | bit(Component::RoboForma);
     if (!valid || (selection & ~allLeaves)) return false;
     switch (component) {
     case Component::Lego: return usable(Component::Ev3) || usable(Component::Nxt) || usable(Component::Spike);
@@ -112,6 +119,7 @@ inline QString unavailableReason(Component component) {
     const char *name = nullptr;
     switch (component) {
     case Component::Lego: name = "LEGO Mindstorms"; break;
+    case Component::RoboForma: name = "Конструктор роботов"; break;
     case Component::VexIQ: name = "VEX IQ"; break;
     case Component::Zmrobo: name = "ZMROBO"; break;
     case Component::Arduino: name = "Arduino — схемы"; break;

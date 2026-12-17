@@ -167,12 +167,14 @@ class CourseJudge:
             add('stop','Остановка на финише',round(min(5,self.stationary.get(key,0)),2) if self.near(w,c['finish']) else 0,5,'с')
         else:
             add('route','Маршрут по порядку',self.route[key],len(c.get('route',[])))
-            if c.get('car'):add('stop','Обработка стоп-линии',int(self.stop_done),1)
+            if c.get('car') and c.get('rallyVersion')!=7:add('stop','Обработка стоп-линии',int(self.stop_done),1)
             add('finish','Финиш после маршрута',int(self.status=='success'),1)
         return rows
 
     def outcome(self,score):
         c=self.c;time=round(self.time,3);penalty=self.vars.get('Штраф, с',0);metric='points'
+        if c.get('rallyVersion') == 7:
+            time = round(0 if self.course_clock is None else self.time-self.course_clock,3)
         if c.get('slalom'):metric='slalom'
         elif c['type'] in ('wide','narrow','inverse','profi','ringMacro') or c.get('car') or c.get('parking'):metric='time'
         elif c['type']=='mazeBeginner':metric='distance'
@@ -210,6 +212,8 @@ class CourseJudge:
             if max(x for x,y in local)-min(x for x,y in local)>c.get('runningMaxSize',c.get('maxSize',40))+1e-6 or max(y for x,y in local)-min(y for x,y in local)>c.get('runningMaxWidth',c.get('maxWidth',c.get('runningMaxSize',c.get('maxSize',40))))+1e-6:self.finish(False,'Механизм вышел за допустимый габарит робота.');return
         if c.get('car'):
             self.rally(key,w,moving[key])
+            if c.get('rallyVersion') == 7:
+                elapsed = 0 if self.course_clock is None else max(0, time - self.course_clock)
         elif c.get('slalom'):
             self.slalom(key,w,dt)
         elif c.get('parking'):
@@ -301,6 +305,22 @@ class CourseJudge:
             self.offline[key]=0;self.line_loss.pop(key,None)
         if self.offline.get(key,0)>5 or (self.c['type'] in ('wide','inverse') and nearest>3*w.half*2):self.finish(False,'Робот сошёл с линии за допустимые пределы.')
     def rally(self,key,w,moving):
+        if self.c.get('rallyVersion') == 7:
+            x, y = self.c['coordinateTranslationCm']
+            front = max((px - x) * self.c['sign'] for px, _ in self.body(w))
+            crossed = (abs(w.y - y) <= self.c.get('halfWidth',100) and
+                       getattr(self, 'rally_front', -1) < 0 <= front)
+            self.rally_front = front
+            if self.course_clock is None:
+                if crossed:
+                    self.course_clock = self.time
+                return
+            self.progress(key,w)
+            if (crossed and self.route[key] >= len(self.c['route']) and
+                    self.time - self.course_clock <= self.c.get('limit',180)):
+                self.vars['Круги'] = 1
+                self.finish(True,'Круг завершён.')
+            return
         self.progress(key,w);stop=self.c['stop'];x,y=stop['point'];a=stop['heading'];cs,sn=math.cos(a),math.sin(a)
         coords=[((px-x)*cs+(py-y)*sn,-(px-x)*sn+(py-y)*cs) for px,py in self.body(w)]
         lo=min(p[0] for p in coords);hi=max(p[0] for p in coords);lateral=abs(-(w.x-x)*sn+(w.y-y)*cs)

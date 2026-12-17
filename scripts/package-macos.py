@@ -128,6 +128,8 @@ def stage(args, application, arch):
         copy_file(original / "MacOS" / name, contents / "MacOS" / name)
     for directory in ("resources", "runtime", "docs", "licenses", "third_party/simavr"):
         shutil.copytree(SOURCE / directory, resources / directory, ignore=shared_assets)
+    if args.without_roboforma:
+        shutil.rmtree(resources / "resources/roboforma")
     copy_file(SOURCE / "THIRD_PARTY_NOTICES.md", resources / "THIRD_PARTY_NOTICES.md")
     copy_file(SOURCE / "RoboMost-LICENSE.txt", resources / "RoboMost-LICENSE.txt")
     shutil.copytree(args.qt_licenses, resources / "licenses/qt")
@@ -237,6 +239,7 @@ def main():
     arduino.add_argument("--arduino-sdk", type=lambda path: Path(path).resolve())
     arduino.add_argument("--preview-without-arduino-sdk", action="store_true")
     parser.add_argument("--toolchains", type=lambda path: Path(path).resolve())
+    parser.add_argument("--without-roboforma", action="store_true", help="Build a smaller app without Robot Designer")
     parser.add_argument("--sign-identity")
     parser.add_argument("--notary-profile")
     args = parser.parse_args()

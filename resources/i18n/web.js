@@ -44,7 +44,7 @@
 
     window.RoboMostLocalize = translatedText;
 
-    const attrs = ['title', 'aria-label', 'placeholder', 'alt'];
+    const attrs = ['title', 'aria-label', 'placeholder', 'alt', 'label'];
     const protectedElements = 'script,style,pre:not(#log),code,textarea,[contenteditable],.monaco-editor,[data-locale="literal"]';
     const localize = (node) => {
         if (node.nodeType === Node.TEXT_NODE) {
@@ -56,6 +56,7 @@
             node.data = value;
         } else if (node.nodeType === Node.ELEMENT_NODE && !node.closest(protectedElements)) {
             for (const attribute of attrs) {
+                if (attribute === 'label' && !['OPTGROUP','OPTION'].includes(node.tagName)) continue;
                 const current = node.getAttribute(attribute);
                 const rendered = translatedText(current);
                 if (rendered !== current) node.setAttribute(attribute, rendered);

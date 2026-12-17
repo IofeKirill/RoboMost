@@ -29,3 +29,21 @@ tables = {lang: json.loads((directory / f"{lang}.json").read_bytes())["messages"
           for lang in ("be", "en", "kk", "zh-Hans")}
 (directory / "web-catalog.js").write_text(
     "window.RoboMostTranslations = " + json.dumps(tables, sort_keys=True) + ";\n", encoding="utf-8")
+
+# Restore the optional RoboForma CAD and mesh libraries from the versioned parts.
+import io
+import re
+chunks = [(root / "assets/roboforma" / f"pack.{i:03d}").read_bytes() for i in range(32)]
+payload = b"".join(chunks)
+if hashlib.sha256(payload).hexdigest() != "1e5f84fa392682f516c052f9afd73f1339385fffa40369139626acf6f633b2ce":
+    raise ValueError("Invalid RoboForma library")
+with ZipFile(io.BytesIO(payload)) as library:
+    if len(set(library.namelist())) != 522:
+        raise ValueError("Incomplete RoboForma library")
+    for item in library.namelist():
+        if not re.fullmatch(r"resources/roboforma/(cad|lib/geo)/[0-9]+\.js", item):
+            raise ValueError(item)
+        target = root / item
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(library.read(item))
+print("Restored 522 RoboForma part libraries")

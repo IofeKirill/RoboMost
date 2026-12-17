@@ -17,11 +17,11 @@ WEBVIEW2_BOOTSTRAPPER_SHA256 = "fc2972da71d43e0c57b8d85a5cb9b200ed221f723cf43052
 WEBVIEW2_STANDALONE_SHA256 = "47bc51387aff95c1275ce38cfbbb5fbab99b43b33214049877bbcdbcc7a970d5"
 VERSION = "0.4.5-alpha"
 BETA_VERSION = "0.8.1 Beta"
-INSTALLER_REVISION = 18
+INSTALLER_REVISION = 19
 SELECTION_SCHEMA = 2
 SELECTION_BITS = {
     "sim3d": 8, "ev3": 16, "nxt": 32, "spike": 64, "e6": 128, "m6": 256,
-    "e7": 512, "uno": 1024, "aquarobots": 2048, "nano": 4096, "mega": 8192, "vex": 16384,
+    "e7": 512, "uno": 1024, "aquarobots": 2048, "nano": 4096, "mega": 8192, "vex": 16384, "roboforma": 32768,
 }
 SELECTION_ALL = sum(SELECTION_BITS.values())
 LEGO = sum(SELECTION_BITS[controller] for controller in ("ev3", "nxt", "spike"))
@@ -31,7 +31,8 @@ SIM3D = SELECTION_BITS["sim3d"]
 AQUA = SELECTION_BITS["aquarobots"]
 VEX = SELECTION_BITS["vex"]
 SPATIAL = SIM3D | AQUA
-USES_WEBVIEW2 = LEGO | ZMROBO | SPATIAL | VEX
+FORMA = SELECTION_BITS["roboforma"]
+USES_WEBVIEW2 = LEGO | ZMROBO | SPATIAL | VEX | FORMA
 
 # A payload is selected by any of its first mask and all of its second mask.
 # The water workspace brings everything its three simulated robots need.
@@ -40,6 +41,7 @@ MODULES = {
     "nxt": (SELECTION_BITS["nxt"], 0),
     "spike": (SELECTION_BITS["spike"], 0),
     "vex": (VEX, 0),
+    "roboforma": (FORMA, 0),
     "native": (SELECTION_BITS["ev3"] | SELECTION_BITS["nxt"] | ZMROBO | AQUA | VEX, 0),
     "e6_c": (ZMROBO | AQUA, 0),
     "python": (SELECTION_BITS["ev3"] | SELECTION_BITS["spike"] | ZMROBO | AQUA | VEX, 0),
@@ -102,6 +104,8 @@ def model_module(name):
 
 
 def module_for(name):
+    if name.startswith("resources/roboforma/"):
+        return "roboforma"
     if name.startswith(("runtime/vex/", "resources/vex/", "resources/blocks/vex",
                         "resources/presentations/vex/")) or name == "docs/ROBOMOST_VEX_IQ_RU.md":
         return "vex"
@@ -250,7 +254,7 @@ def stage_installation(args):
 
 
 def prepare_installer(args, stage):
-    version = "1.0.1" if args.stable else BETA_VERSION if args.private_beta else VERSION
+    version = "1.1.0" if args.stable else BETA_VERSION if args.private_beta else VERSION
     sources = {path.relative_to(stage).as_posix(): path for path in stage.rglob("*") if path.is_file()}
     license_file = ROOT / "RoboMost-LICENSE.txt"
     sources[license_file.name] = license_file

@@ -248,7 +248,7 @@ void atomicWrite(const QString &path,const QByteArray &data) {
     QSaveFile f(path);
     require(f.open(QIODevice::WriteOnly) && f.write(data)==data.size() && f.commit(),"Cannot save");
 }
-Plan plan(const QString &root,const QString &version,const Release &release,const QByteArray &raw,const std::function<bool()> &cancel) {
+Plan plan(const QString &root,const QString &version,const Release &release,const QByteArray &raw,const std::function<bool()> &cancel,const ProgressSink &report) {
     require(newer(release.version,version) && raw.size()==release.manifest.size && digest(raw)==release.manifest.hash);
     checkRoot(root);
     auto old=object(readBounded(below(root,ownership),maxManifest));
@@ -259,6 +259,14 @@ Plan plan(const QString &root,const QString &version,const Release &release,cons
     require(previous.mask==next.mask && previous.modules==next.modules && previous.requiresBits==next.requiresBits,"Component schema changed");
     Plan result;
     QJsonArray rows;
+    int checked=0,total=int(next.index.size());
+    for(auto it=previous.index.begin();it!=previous.index.end();++it)
+        if(!next.index.contains(it.key()))++total;
+    auto tick=[&]{
+        if(cancel && cancel())throw Error("Cancelled");
+        if(report)report(Phase::Check,++checked,total);
+    };
+    if(report)report(Phase::Check,0,total);
     for(auto it=next.index.begin();it!=next.index.end();++it) {
         const auto &file=it.value();
         const auto prior=previous.index.value(it.key());
@@ -269,7 +277,7 @@ Plan plan(const QString &root,const QString &version,const Release &release,cons
         if(exists(local)) {
             require(!prior.path.isEmpty(),"File not owned by RoboMost");
             const auto h=fileHash(local,cancel);
-            if(h==file.data.hash && QFileInfo(local).size()==file.data.size)continue;
+            if(h==file.data.hash && QFileInfo(local).size()==file.data.size){tick();continue;}
             require(h==prior.data.hash,"Local modifications");
             before=prior.data;
         }
@@ -279,12 +287,14 @@ Plan plan(const QString &root,const QString &version,const Release &release,cons
             result.fetch.insert(file.data.hash,file.data);
         } else require(result.fetch[file.data.hash].size==file.data.size);
         result.staging+=file.data.size;
+        tick();
     }
     for(auto it=previous.index.begin();it!=previous.index.end();++it) {
         if(next.index.contains(it.key()))continue;
         auto local=below(root,it->path);
         if(exists(local) && fileHash(local,cancel)==it->data.hash)
             result.changes.append({it->path,it->data,{}});
+        tick();
     }
     doc["files"]=rows;doc["selectedMask"]=selected;
     result.inventory=QJsonDocument(doc).toJson(QJsonDocument::Compact);
@@ -365,13 +375,13 @@ void recover(const QString &root) {
     cleanup(txn);
 }
 void install(const QString &root,const QString &version,const QString &stage,
-             const QByteArray &key,const std::function<void(int)> &afterMove) {
+             const QByteArray &key,const std::function<void(int)> &afterMove,const ProgressSink &report) {
     checkRoot(root);checkRoot(stage);
     const auto release=verified(readBounded(below(stage,"release.json"),maxFeed),key);
     require(newer(release.version,version));
     const auto manifest=readObject(below(stage,release.manifest.hash),release.manifest);
     recover(root);
-    auto p=plan(root,version,release,manifest);
+    auto p=plan(root,version,release,manifest,{},report);
     const auto current=below(root,ownership);
     p.changes.append({ownership,{fileHash(current),QFileInfo(current).size()},
         {digest(p.inventory),p.inventory.size()}});
@@ -380,16 +390,20 @@ void install(const QString &root,const QString &version,const QString &stage,
     atomicWrite(txn+"/owner","RoboMost update 1");
     try {
         QJsonArray rows;
+        const int total=int(p.changes.size());
+        if(report)report(Phase::Prepare,0,total);
         for(int i=0;i<p.changes.size();++i) {
             const auto &c=p.changes.at(i);
             const auto newFile=below(txn,"n"+QString::number(i));
             if(c.path==ownership) atomicWrite(newFile,p.inventory);
             else if(!c.after.hash.isEmpty()) copyChecked(below(stage,c.after.hash),newFile,c.after);
             rows.append(QJsonObject{{"path",c.path},{"old",c.before.hash},{"new",c.after.hash}});
+            if(report)report(Phase::Prepare,i+1,total);
         }
         const auto log=QJsonDocument(QJsonObject{{"schema",1},{"changes",rows}}).toJson(QJsonDocument::Compact);
         require(log.size()<=96LL<<20);
         atomicWrite(txn+"/"+pending,log);
+        if(report)report(Phase::Replace,0,total);
         for(int i=0;i<p.changes.size();++i) {
             const auto &c=p.changes.at(i);
             const auto path=target(root,c.path);
@@ -404,6 +418,7 @@ void install(const QString &root,const QString &version,const QString &stage,
                 moveSafe(n,target(root,c.path));
             }
             if(afterMove)afterMove(i);
+            if(report)report(Phase::Replace,i+1,total);
         }
         require(QFile::remove(txn+"/"+pending));
     } catch(...) {

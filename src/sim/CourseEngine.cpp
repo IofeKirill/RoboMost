@@ -457,7 +457,7 @@ class Judge {
             rescue(r);
         else if (c["relay"].toBool() && !m["relayRestartRequired"].toBool())
             relay(dt);
-        const double elapsed = relay53() ? relayElapsed() : now;
+        const double elapsed = relay53() ? relayElapsed() : courseTime();
         if (m["status"].toString() == "running" && elapsed >= c["limit"].toDouble(180)) {
             if (c["relay"].toBool()) {
                 m.remove("relayRestartRequired");
@@ -891,7 +891,35 @@ class Judge {
         }
     }
 
+    double courseTime() const {
+        if (c["rallyVersion"].toInt() != 7)
+            return now;
+        return m.contains("rallyStart") ? std::max(0., now - m["rallyStart"].toDouble()) : 0.;
+    }
+
     void rally(const QJsonObject &r, double dt) {
+        if (c["rallyVersion"].toInt() == 7) {
+            const auto center = point(c["coordinateTranslationCm"].toArray());
+            const int direction = c["sign"].toInt(1);
+            double front = -1e9;
+            for (const auto &p : vertices(body(r)))
+                front = std::max(front, direction * (p.x() - center.x()));
+            const bool atLine = std::abs(pos(r).y() - center.y()) <= c["halfWidth"].toDouble(100);
+            const bool crossed = atLine && front >= 0 && m.value("rallyFront").toDouble(-1) < 0;
+            m["rallyFront"] = front;
+            if (!m.contains("rallyStart")) {
+                if (crossed)
+                    m["rallyStart"] = now;
+                return;
+            }
+            progress(r, c["route"].toArray());
+            if (crossed && m["route"].toObject()[id(r)].toInt() >= c["route"].toArray().size() &&
+                courseTime() <= c["limit"].toDouble(180)) {
+                setVariable("Круги", 1);
+                finish("success", "Круг завершён.");
+            }
+            return;
+        }
         progress(r, c["route"].toArray());
         const auto stop = c["stop"].toObject();
         const auto center = point(stop["point"].toArray());
@@ -973,7 +1001,7 @@ class Judge {
         const bool currentRelay = relay53();
         if (!currentRelay)
             score = std::max(0., score);
-        const double elapsed = currentRelay ? variable("Результат, с") : now;
+        const double elapsed = currentRelay ? variable("Результат, с") : courseTime();
         const auto status = m["status"].toString();
         QJsonArray checks;
         auto check = [&](QString key, QString title, double value, double target, QString unit = QString()) {
@@ -1023,7 +1051,8 @@ class Judge {
             check("route", "Маршрут по порядку",
                   robots.isEmpty() ? 0 : m["route"].toObject()[id(robots[0].toObject())].toInt(),
                   c["route"].toArray().size());
-            check("stop", "Обработка стоп-линии", m["stopDone"].toBool() ? 1 : 0, 1);
+            if (c["rallyVersion"].toInt() != 7)
+                check("stop", "Обработка стоп-линии", m["stopDone"].toBool() ? 1 : 0, 1);
             check("finish", "Финиш после маршрута", status == "success" ? 1 : 0, 1);
         }
         const QString metric = c["car"].toBool() ? "time" : c["relay"].toBool() ? "transfers" : "points";

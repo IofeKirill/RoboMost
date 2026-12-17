@@ -9,8 +9,7 @@ inline QMap<QString, double> avrCircuitInputs(const CircuitDocument &doc, const 
                                              const QMap<QString, double> &voltages) {
     QMap<QString, double> inputs;
     const auto prefix = board.id + ':';
-    for (auto it = voltages.cbegin(); it != voltages.cend(); ++it) {
-        if (!it.key().startsWith(prefix)) continue;
+    for (auto it = voltages.lowerBound(prefix); it != voltages.cend() && it.key().startsWith(prefix); ++it) {
         const auto pin = it.key().mid(prefix.size());
         if (pin == "RESET" || pin == "AREF" || pin == "AVCC") {
             const PinRef endpoint{board.id, pin};

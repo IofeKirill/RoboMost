@@ -340,7 +340,7 @@ void runtimeDisplay(QPainter *p, const ComponentDefinition &d, const QJsonObject
 void readout(QPainter *p,const ComponentDefinition &d,const QJsonObject &v,const QRectF &rect,double state){
     // User instrument artwork has a physical LCD window. Render the current
     // numerical value inside that window, not in a separate selection card.
-    if(d.id!="multimeter"&&d.id!="ammeter"&&d.id!="voltage-source"&&d.id!="signal-generator")return;
+    if(d.id!="multimeter"&&d.id!="ammeter"&&d.id!="voltage-source"&&d.id!="ac-source"&&d.id!="signal-generator")return;
     QRectF screen=ComponentAppearance::readoutBounds(d.id);
     screen=screen.intersected(rect);
     if(screen.isEmpty())return;
@@ -349,7 +349,8 @@ void readout(QPainter *p,const ComponentDefinition &d,const QJsonObject &v,const
         return value!=0&&std::abs(value)<1?number(value*1000)+" mA":number(value)+" A";
     };
     QString text;
-    if(d.id=="voltage-source")text=number(v.value("_outputVolts").toDouble(v.value("enabled").toBool(true)?v.value("voltage").toDouble(5):0))+" V";
+    if(d.id=="ac-source")text=number(v.value("enabled").toBool(true)?v.value("rmsVoltage").toDouble(220):0)+" V~";
+    else if(d.id=="voltage-source")text=number(v.value("_outputVolts").toDouble(v.value("enabled").toBool(true)?v.value("voltage").toDouble(5):0))+" V";
     else if(d.id=="signal-generator")text=number(v.value("frequency").toDouble(1))+" Hz";
     else if(d.id=="multimeter"&&v.value("_measurementInvalid").toDouble()>0)text=QStringLiteral("—");
     else if(d.id=="ammeter"||v.value("mode").toString()=="current")text=amperes(state);
@@ -359,9 +360,11 @@ void readout(QPainter *p,const ComponentDefinition &d,const QJsonObject &v,const
         else if(state>=1e6)text=number(state/1e6)+QStringLiteral(" МОм");
         else if(state>=1e3)text=number(state/1e3)+QStringLiteral(" кОм");
         else text=number(state)+QStringLiteral(" Ом");
-    }else text=number(state)+" V";
+    }else text=number(state)+(v.value("mode").toString()=="rms"?" V~":" V");
     p->setPen(d.id=="voltage-source"&&!v.value("enabled").toBool(true)?QColor("#788683"):QColor("#233234"));
     QFont font=p->font();font.setPixelSize(qMax(5,qRound(screen.height()*.58)));font.setBold(false);p->setFont(font);p->drawText(screen,Qt::AlignCenter,text);
+    if(d.id=="ac-source")
+        p->drawText(screen.translated(0,rect.height()*.375),Qt::AlignCenter,QStringLiteral("50 Hz"));
     if(d.id=="voltage-source"){
         p->drawText(screen.translated(0,rect.height()*.375),Qt::AlignCenter,amperes(v.value("_currentAmperes").toDouble()));
         const bool enabled=v.value("enabled").toBool(true),limited=v.value("_currentLimited").toDouble()>0;

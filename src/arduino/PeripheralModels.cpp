@@ -254,25 +254,26 @@ struct NecTransmission {
 // NEC timings follow Renesas AN-1184 and Arduino-IRremote ir_NEC.hpp.
 // A press sends one complete frame; holding sends the short repeat frame every
 // 110ms. The optical carrier is intentionally not part of the electrical net.
-bool necMark(double t, quint8 address, quint8 command, bool repeat)
+bool necMark(double t, quint8 address, quint8 command, bool repeat, CircuitResult *schedule)
 {
     if (t < 0) return false;
-    if (t < .009) return true;
+    auto edge=[&](double after,bool value){if(schedule)schedule->scheduleInput(after);return value;};
+    if (t < .009) return edge(.009-t,true);
     t -= .009;
     const double headerSpace = repeat ? .00225 : .0045;
-    if (t < headerSpace) return false;
+    if (t < headerSpace) return edge(headerSpace-t,false);
     t -= headerSpace;
-    if (repeat) return t < .0005625;
+    if (repeat) return t<.0005625 && edge(.0005625-t,true);
     const quint32 data = quint32(address) | (quint32(quint8(~address)) << 8) |
                          (quint32(command) << 16) | (quint32(quint8(~command)) << 24);
     for (int i = 0; i < 32; ++i) {
-        if (t < .0005625) return true;
+        if (t < .0005625) return edge(.0005625-t,true);
         t -= .0005625;
         const double space = data & (quint32(1) << i) ? .0016875 : .0005625;
-        if (t < space) return false;
+        if (t < space) return edge(space-t,false);
         t -= space;
     }
-    return t < .0005625;
+    return t<.0005625 && edge(.0005625-t,true);
 }
 NecTransmission necTransmission(const CircuitModelMemory &memory, const QString &key,
                                 const QJsonObject &parameters, double now)
@@ -340,7 +341,8 @@ bool remoteSignal(C &c, bool commit = false)
         // the committed UI edges. Newton stamps only project; update commits.
         const QString key = QStringLiteral("ir/remote:") + part.id + '/';
         const auto state = necTransmission(c.memory, key, part.parameters, c.time);
-        mark |= necActive(state, c.time) && necMark(c.time - state.start, state.address, state.command, state.repeat);
+        mark |= necActive(state, c.time) && necMark(c.time - state.start, state.address, state.command, state.repeat, commit?&c.result:nullptr);
+        if(commit&&(state.down||!state.pending.isEmpty()))c.result.scheduleInput(state.start+NecRepeatPeriod-c.time);
         if (commit) commitNec(c.memory, key, state);
     }
     return mark;
@@ -650,6 +652,11 @@ void updatePeripheralModel(C &c)
         double encoderPhase = std::fmod(m.value("motor/phase") + rpm * c.dt / 60.0 * parameter(c, "encoderPulses", 20, 1, 100000), 1.0);
         if (encoderPhase < 0) encoderPhase += 1.0;
         m["motor/phase"] = encoderPhase;
+        if(model(c,"encoder-motor")&&powered(c)){
+            const double rate=std::abs(rpm)*parameter(c,"encoderPulses",20,1,100000)/60;
+            if(rate>0)c.result.scheduleInput(std::clamp(.125/rate,.000020,.001));
+            else if(std::abs(c.relative("p","n"))>.001)c.result.scheduleInput(.000020);
+        }
         c.result.states[id] = rpm; c.result.texts[id] = QString::number(rpm, 'f', 0) + QStringLiteral(" об/мин");
     } else if (model(c, "micro-servo")) {
         if (powered(c, 4)) {
@@ -682,6 +689,7 @@ void updatePeripheralModel(C &c)
         if (wasResponding && c.time >= m.value("ping/start", 1e20)) {
             m["ping/high"] = 0;
             if (c.time >= m.value("ping/end", -1) + .0002) m["ping/responding"] = 0;
+            else c.result.scheduleInput(m.value("ping/end")+(echoActive?0:.0002)-c.time);
             c.result.states[id] = echoActive ? 1 : 0;
             return;
         }
@@ -693,6 +701,7 @@ void updatePeripheralModel(C &c)
                 m["ping/responding"] = 1;
             }
         }
+        if(m.value("ping/responding"))c.result.scheduleInput(m.value("ping/start")-c.time);
         m["ping/high"] = high; c.result.states[id] = echoActive ? 1 : 0;
     } else if (model(c, "seven-segment")) {
         int mask = 0; double total = 0; int bit = 0;

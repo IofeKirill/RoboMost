@@ -40,7 +40,8 @@ int main(int argc, char **argv)
         if (!definition.catalogVisible) continue;
         ++visible;
         check(definition.implemented, "selectable part has no model: " + definition.id);
-        check(artwork.contains(definition.id) || confirmedVectorParts.contains(definition.id),
+        check(artwork.contains(definition.id) || confirmedVectorParts.contains(definition.id) ||
+              (definition.id=="ac-source" && artwork.contains("voltage-source") && ComponentAppearance::has(definition.id)),
               "unsupplied part is selectable: " + definition.id);
         check(!duplicateImages.contains(definition.id), "duplicate artwork alias is selectable: " + definition.id);
         const bool leaded = definition.insertable || QStringList{"resistor", "capacitor", "diode", "zener",

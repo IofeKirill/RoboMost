@@ -324,3 +324,8 @@ LangString RML_e25cbf8a0e68a6 ${LANG_ENGLISH} "Administrator permission is requi
 LangString RML_e25cbf8a0e68a6 ${LANG_SIMPCHINESE} "卸载共享安装需要管理员权限。"
 LangString RML_e25cbf8a0e68a6 ${LANG_BELARUSIAN} "Для выдалення агульнага ўсталявання патрэбныя правы адміністратара."
 LangString RML_e25cbf8a0e68a6 ${LANG_KAZAKH} "Ортақ орнатымды жою үшін әкімші құқықтары қажет."
+LangString RML_robotDesigner ${LANG_RUSSIAN} "Конструктор роботов"
+LangString RML_robotDesigner ${LANG_ENGLISH} "Robot Designer"
+LangString RML_robotDesigner ${LANG_SIMPCHINESE} "机器人搭建器"
+LangString RML_robotDesigner ${LANG_BELARUSIAN} "Канструктар робатаў"
+LangString RML_robotDesigner ${LANG_KAZAKH} "Робот құрастырғыш"

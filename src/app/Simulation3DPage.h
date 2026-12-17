@@ -45,9 +45,12 @@ public:
     QMap<QString, QJsonObject> linkedProgramCells() const;
     void setProgramCells(const QString &path, const QJsonObject &cells);
     void assignProgramFromEditor(const QString &path, const QString &controller);
+    void applyForma(const QJsonObject &model);
     void focusProgram(const QString &path, const QString &controller);
 
 signals:
+    void formaRequested(const QJsonObject &intent);
+    void formaFinished(bool ok, const QString &error);
     void frontendReady();
     void arduinoSchematicRequested(const QString &robotId, const QJsonObject &pins, bool open);
     void arduinoEditorRequested(const QString &reference, const QJsonObject &pins, bool water, const QString &robotId);
@@ -100,7 +103,8 @@ private:
     bool m_fullscreen = false;
     bool m_frontendReady = false;
     bool m_waterOnly = false;
-    QJsonObject m_robotOffer;
+    QJsonObject m_robotOffer, m_formaPending;
+    int m_formaId = 0;
     QJsonObject m_editorPortsRequest;
     QPointer<QWidget> m_editorPortsOwner;
     QPointer<BlocksEditor> m_editorPortsDiagram;

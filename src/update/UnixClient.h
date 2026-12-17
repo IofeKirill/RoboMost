@@ -15,6 +15,7 @@
 #include <QPushButton>
 #include <QTemporaryDir>
 #include <QTimer>
+#include <QLocale>
 
 namespace studio::updates {
 namespace unixui {
@@ -67,7 +68,11 @@ inline void check(QWidget *parent) {
             while(child.canReadLine()){
                 const auto msg=QJsonDocument::fromJson(child.readLine()).object();
                 if(msg.contains("percent")){
-                    ui.setRange(0,100);ui.setValue(msg.value("percent").toInt());
+                    const auto mb=[&](const char *k){return QLocale().toString(msg.value(k).toDouble()/1048576.0,'f',2);};
+                    const int pct=msg.value("percent").toInt();
+                    if(msg.contains("total"))
+                        ui.setLabelText(text("Загружено %1 из %2 МБ").arg(mb("bytes"),mb("total"))+QStringLiteral("  ·  %1%").arg(pct));
+                    ui.setRange(0,100);ui.setValue(pct);
                 }else result=msg;
             }
         };

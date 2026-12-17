@@ -37,6 +37,8 @@
 #include "../ui/DesktopSound.h"
 #include "SimulationServer.h"
 #include "Simulation3DPage.h"
+#include "RoboFormaWorkspace.h"
+#include "RoboFormaStore.h"
 #include "PythonRunner.h"
 #include "../device/ZMROBOConnection.h"
 #include "../device/SpikeConnection.h"
@@ -599,6 +601,9 @@ MainWindow::MainWindow(QWidget *p, bool autoGuidedTours)
     m_blocks->setObjectName("blocksEditor");
     m_codeWorkspace->addWidget(m_blocks);
     m_simulation3D = new Simulation3DPage;
+    connect(m_simulation3D, &Simulation3DPage::formaRequested, this, [this](const QJsonObject &intent) {
+        if (m_simulation3D->isVisible()) openForma(intent);
+    }, Qt::QueuedConnection);
     connect(m_simulation3D, &Simulation3DPage::frontendReady, this, &MainWindow::scheduleGuidedTour);
     m_simulation3D->setLightTheme(Theme::isLight(), Theme::isBlue());
     const int simulation3DTab = m_workspace->addTab(m_simulation3D, "3D");
@@ -716,7 +721,7 @@ MainWindow::MainWindow(QWidget *p, bool autoGuidedTours)
     connect(m_stopAction, &QAction::changed, this, &MainWindow::refreshSimulationControls);
     syncWorkspaceLanguage();
     connect(m_stack, &QStackedWidget::currentChanged, this, [this] {
-        if (m_stack->currentWidget() != m_workspace) m_arduinoModelReturn = false;
+        if (m_stack->currentWidget() != m_workspace && m_stack->currentWidget() != m_forma) m_arduinoModelReturn = false;
         if (m_stack->currentIndex() == 0 && m_simulation3D->waterOnly()) {
             m_simulation3D->setWaterOnly(false);
             m_workspace->setTabText(m_workspace->indexOf(m_simulation3D), "3D");
@@ -1808,6 +1813,7 @@ QWidget *MainWindow::welcomePage() {
         {"arduino", {"arduino-uno", QColor("#53616a")}},
         {"2d", {light ? "model-2d-light" : "model-2d-dark", QColor("#52616a")}},
         {"3d", {"model-3d-big-journey", QColor("#53616a")}},
+        {"forma", {"roboforma-e7", QColor("#52616a")}},
         {"water", {"aqua-pool", QColor("#53616a")}}
     };
     auto makeCard = [&](const QString &name, const QString &text, const QString &detail,
@@ -1827,7 +1833,11 @@ QWidget *MainWindow::welcomePage() {
         row->setSpacing(16);
         auto *art = new QLabel;
         art->setProperty("role", "modeIcon");
-        const auto modeIcon = icon(symbol);
+        auto modeIcon = icon(symbol);
+        if (symbol == "forma") {
+            const QIcon mark(QDir(ApplicationPaths::dataDirectory()).filePath("resources/roboforma/app/mark.svg"));
+            modeIcon = mark.pixmap(34, 34).isNull() ? icon("3d") : mark;
+        }
         art->setPixmap(modeIcon.pixmap(34, 34));
         art->setFixedSize(46, 46);
         art->setAlignment(Qt::AlignCenter);
@@ -1883,6 +1893,8 @@ QWidget *MainWindow::welcomePage() {
                               [this] { open3D(); }), Component::Simulation3D);
     addComponentCard(makeCard("homeWaterPolygons", "Аквароботы", "Водные полигоны и испытания в бассейне", "water",
                               [this] { chooseWaterRobot(); }), Component::Aquarobots);
+    addComponentCard(makeCard("homeRoboForma", "Конструктор роботов", "Сборка, инструкции и запуск в 3D", "forma",
+                              [this] { openForma(); }), Component::RoboForma);
     layout->addWidget(modes);
 
     auto *recent = new WelcomeCardGrid(2, 268);
@@ -2615,6 +2627,10 @@ void MainWindow::refreshVariants() {
         for (const auto &preset : FieldLibrary::all(m_mode->currentData().toString())) {
             if (preset.id != presetId) continue;
             m_fieldVariantCount = preset.variants.size();
+            if (presetId.startsWith("rally") || presetId.startsWith("course:rally")) {
+                m_fieldVariantCount = 100000000;
+                m_fieldVariant = QRandomGenerator::global()->bounded(m_fieldVariantCount) + 1;
+            }
             break;
         }
     }
@@ -3729,8 +3745,16 @@ void MainWindow::createMenus() {
     studio::updates::addVersionAction(help, this);
 #endif
     help->addAction(studio::Localization::text("О программе"), this, [this] {
-        QMessageBox::about(this, "RoboMost",
-                           studio::Localization::text("RoboMost %1\nСреда программирования и моделирования роботов.\nLEGO Mindstorms и ZMROBO.\nC++, Python и блоки.\nОбщий 2D-симулятор и 3D для LEGO и ZMROBO.\nСторонние компоненты: THIRD_PARTY_NOTICES.md.").arg(QCoreApplication::applicationVersion()));
+        const auto about = QStringLiteral(
+            "<p><b>RoboMost %1</b><br>%2</p>"
+            "<p>LEGO Mindstorms, SPIKE, ZMROBO, VEX IQ, Arduino.<br>%3</p>"
+            "<p><b>%4</b></p><p><small>%5</small></p>")
+            .arg(QCoreApplication::applicationVersion().toHtmlEscaped(),
+                 studio::Localization::text("Среда программирования и моделирования роботов.").toHtmlEscaped(),
+                 studio::Localization::text("Код, блоки, блок-схемы и конструктор роботов.").toHtmlEscaped(),
+                 studio::Localization::text("RoboMost разработан с помощью искусственного интеллекта (ИИ).").toHtmlEscaped(),
+                 studio::Localization::text("Сторонние компоненты перечислены в THIRD_PARTY_NOTICES.md.").toHtmlEscaped());
+        QMessageBox::about(this, "RoboMost", about);
     });
     const auto addProgramButton = [navigation](QAction *action, const char *name) {
         auto *control = new QToolButton(navigation);
@@ -4218,6 +4242,7 @@ void MainWindow::clearEditors(bool include3D) {
 }
 
 void MainWindow::openProject(const QString &path) {
+    if (path.endsWith(".rforma", Qt::CaseInsensitive)) { openForma({}, path); return; }
     if (RoboCodeImport::supportedExtension(path)) {
         if (importRoboCodeProject(path)) UserPaths::rememberOpenedFile(path);
         return;
@@ -4269,8 +4294,25 @@ void MainWindow::openProject(const QString &path) {
             obj = typed;
         }
     }
+    if (obj.value("format")!="robomost-folder-project" && obj.contains("scene3D") &&
+        !RoboFormaStore::restore(obj,QDir(root))) {
+        QMessageBox::warning(this,Localization::text("Открыть проект"),Localization::text("Не удалось открыть сборку."));
+        return;
+    }
     if (obj.value("format") == "robomost-folder-project") {
-        if (loadFolderProject(path, obj) && !workspaceSwitching()) UserPaths::rememberOpenedFile(path);
+        QString manifestPath=path;
+        if (bundledSource) {
+            // A packaged folder project keeps its field files beside the
+            // extracted manifest. The original bundle is never overwritten.
+            const auto draft=QDir(UserPaths::draftDirectory()).filePath("draft-"+QUuid::createUuid().toString(QUuid::WithoutBraces));
+            manifestPath=QDir(draft).filePath("Untitled/Untitled.robomost");
+            if(!QDir().mkpath(draft) || !QDir().rename(root,QFileInfo(manifestPath).absolutePath()) ||
+               QFileInfo::exists(manifestPath) || !RoboFormaStore::write(manifestPath,QJsonDocument(obj).toJson(QJsonDocument::Compact))) {
+                QMessageBox::warning(this,Localization::text("Открыть проект"),Localization::text("Не удалось открыть сборку."));
+                return;
+            }
+        }
+        if (loadFolderProject(manifestPath, obj) && !workspaceSwitching()) UserPaths::rememberOpenedFile(path);
         return;
     }
     QMap<int, QString> blockFiles;
@@ -4398,6 +4440,7 @@ void MainWindow::openProject(const QString &path) {
     m_sourceFiles.clear(); m_sourceScopes.clear();
     m_projectPath = portableImport ? QString() : QFileInfo(path).absoluteFilePath();
     m_projectDir = root;
+    m_simulation3D->setProjectState(obj.value("scene3D").toObject(),root);
     for (const auto &value : obj["sourceScopes"].toArray()) {
         const auto scope = resolveScope(value.toString());
         if (!scope.isEmpty()) m_sourceScopes.append(scope);
@@ -4406,7 +4449,7 @@ void MainWindow::openProject(const QString &path) {
     m_assetFiles.clear();
     for (auto value : obj.value("assets").toArray()) {
         const auto path = value.toString();
-        if (ProjectResources::safeRelativePath(path))
+        if (ProjectResources::safeRelativePath(path) && !RoboFormaStore::isAssemblyAsset(path))
             m_assetFiles.append(path);
     }
     m_regions->setChecked(obj.value("regionsVisible").toBool(false));
@@ -4836,6 +4879,16 @@ bool MainWindow::writeBundle(const QString &path, QString *error) {
         bank["programs"] = rows; if (!bank.isEmpty()) banks[name] = bank;
     }
     manifest["robotBanks"] = banks;
+    QSet<QString> keys;
+    const auto scene = m_simulation3D->projectState(m_projectDir);
+    RoboFormaStore::collect(scene,keys);
+    if (!keys.isEmpty()) {
+        manifest["scene3D"] = scene;
+        QMap<QString,QString> copies;
+        if(!RoboFormaStore::attach(manifest,project,copies)){*error=Localization::text("Не удалось сохранить сборку.");return false;}
+        for(auto it=copies.cbegin();it!=copies.cend();++it)
+            if(!entries.contains(it.key())&&!write(it.value(),it.key(),RoboFormaStore::read(it.value())))return false;
+    }
     return ProjectBundle::save(path, manifest, staging.path(), entries, error);
 }
 
@@ -4873,6 +4926,7 @@ bool MainWindow::writeProject(const QString &p) {
 }
 
 void MainWindow::saveProject() {
+    if (m_forma && m_forma->isVisible()) { m_forma->save(); return; }
     if (m_schematic && m_stack->currentWidget() == m_schematic) { m_schematic->saveInteractive(); return; }
     if (m_arduino && m_stack->currentWidget() == m_arduino) { m_arduino->saveProjectInteractive(); return; }
     if (UserPaths::isDraftProject(m_projectPath)) {
@@ -4883,6 +4937,9 @@ void MainWindow::saveProject() {
         return;
     if (m_folderProject) { writeProject(m_projectPath); return; }
     if (!m_standaloneProgram.isEmpty() && m_projectPath.isEmpty()) {
+        QSet<QString> models;
+        RoboFormaStore::collect(m_simulation3D->projectState(),models);
+        if (!models.isEmpty()) { saveFolderProjectAs(); return; }
         statusBar()->showMessage(studio::Localization::text("Программа сохранена"), 4000);
         return;
     }
@@ -4899,6 +4956,7 @@ void MainWindow::saveProject() {
 }
 
 void MainWindow::saveProjectAs() {
+    if (m_forma && m_forma->isVisible()) { m_forma->save(true); return; }
     if (m_schematic && m_stack->currentWidget() == m_schematic) { m_schematic->saveInteractive(true); return; }
     if (m_arduino && m_stack->currentWidget() == m_arduino) { m_arduino->saveProjectInteractive(true); return; }
     saveFolderProjectAs();
@@ -7375,6 +7433,7 @@ void MainWindow::showHelp() {
 }
 
 void MainWindow::closeEvent(QCloseEvent *e) {
+    if (m_forma && !m_forma->confirmClose()) { e->ignore(); return; }
     if (!maybeSaveArduino() || (m_schematic && !m_schematic->confirmChanges()) || !confirmArduinoRobotEditors()) { e->ignore(); return; }
     const int previousPage = m_stack->currentIndex();
     // A robot project can remain open behind the independent circuits workspace.

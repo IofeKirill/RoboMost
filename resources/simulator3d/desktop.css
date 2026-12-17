@@ -274,3 +274,8 @@ button.primary:hover:not(:disabled), .run-tools button.primary:hover:not(:disabl
 :root:not([data-theme="light"]) .aqua-settings::backdrop {
     background: #101013b8;
 }
+
+.robot-roster .forma-actions {display:flex;gap:6px;flex-wrap:wrap;grid-column:1 / -1;width:100%}
+.robot-roster .forma-actions[hidden],.forma-actions button[hidden] {display:none!important}
+.robot-roster .forma-actions button {flex:1 1 auto}
+.robot-gallery footer:has(#galleryForma) {flex-wrap:wrap}

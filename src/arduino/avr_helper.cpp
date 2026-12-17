@@ -270,17 +270,35 @@ void gpioChanged(avr_irq_t *, uint32_t, void *) {
     if (twiCpu) { twiCpu->run_cycle_limit = 1; twiCpu->run_cycle_count = 0; }
 }
 
+struct KnownInputs {IoSnapshot drive;QJsonObject inputs;};
 bool exchangeIo(avr_t *avr, const QVector<Pin> &pinMap, AvrPowerController *power,
-                const IoSnapshot &snapshot, quint64 cycles, quint64 timestamp) {
+                const IoSnapshot &snapshot, quint64 cycles, quint64 timestamp, quint64 &quantum, QVector<KnownInputs> &known) {
     const auto id = ++bridgeRequestId;
+    // The table lasts one AVR batch at most. Preserve all PWM edge timestamps
+    // and apply the original voltages immediately on a repeated drive state.
+    if(!quantum)for(const auto &entry:known){
+        if(entry.drive.outputs!=snapshot.outputs||entry.drive.pullups!=snapshot.pullups)continue;
+        emitJson({{"event","io"},{"requestId",double(id)},{"request",QJsonObject{
+            {"outputs",snapshot.outputs},{"pullups",snapshot.pullups},{"cycles",double(cycles)},
+            {"cycle",double(timestamp)},{"replay",true}}}});
+        return applyInputs(avr,pinMap,power,entry.inputs);
+    }
     emitJson({{"event", "io"}, {"requestId", double(id)}, {"request", QJsonObject{
         {"outputs", snapshot.outputs}, {"pullups", snapshot.pullups}, {"cycles", double(cycles)}, {"cycle", double(timestamp)}}}});
     QJsonObject reply;
     if (!waitBridgeReply("io-reply", id, &reply)) return false;
+    if(reply.contains("ioQuantumCycles")){
+        const int next=reply.value("ioQuantumCycles").toInt(-1);
+        if(next<0||next>160000){bridgeError="Некорректный интервал опроса входов AVR.";return false;}
+        quantum=quint64(next);
+    }
     if (reply.contains("inputs") && !reply.value("inputs").isObject()) {
         bridgeError = "Некорректный ответ электрической модели AVR."; return false;
     }
-    return applyInputs(avr, pinMap, power, reply.value("inputs").toObject());
+    const auto inputs=reply.value("inputs").toObject();
+    if(quantum||!reply.value("repeatable").toBool())known.clear();
+    else if(known.size()<4)known.append(KnownInputs{snapshot,inputs});
+    return applyInputs(avr, pinMap, power, inputs);
 }
 
 struct GpioBridge {
@@ -290,6 +308,8 @@ struct GpioBridge {
     AvrPowerController *power;
     IoSnapshot lastSnapshot;
     quint64 lastBoundary = 0;
+    QVector<KnownInputs> known;
+    quint64 quantum = 0;
     int requests = 0;
     bool reactive = false;
     bool exchanging = false;
@@ -308,7 +328,7 @@ struct GpioBridge {
         // Preserve the edge even if a bridge boundary already passed that tick.
         const auto timestamp = qMax(now, lastBoundary);
         const QScopedValueRollback exchangeGuard(exchanging, true);
-        if (exchangeIo(avr, pinMap, power, snapshot, timestamp - lastBoundary, timestamp)) {
+        if (exchangeIo(avr, pinMap, power, snapshot, timestamp - lastBoundary, timestamp, quantum, known)) {
             lastBoundary = timestamp;
             lastSnapshot = snapshot;
         }
@@ -451,12 +471,14 @@ int main(int argc, char **argv) {
         const auto begin = clock.ticks(avr);
         auto now = begin;
         gpio.lastBoundary = begin;
+        gpio.known.clear();
         gpio.reactive = request.value("reactive").toBool(false);
         const double quantumValue = request.value("ioQuantumCycles").toDouble(0);
         if (!std::isfinite(quantumValue) || quantumValue < 0 || quantumValue > 160000 || quantumValue != std::floor(quantumValue)) {
             avr_terminate(avr); return error("Некорректный интервал опроса входов AVR.");
         }
-        const auto quantum = quint64(quantumValue);
+        auto &quantum=gpio.quantum;
+        quantum = quint64(quantumValue);
         const bool allowPartial = request.value("allowPartial").toBool(false);
         bool yielded = false;
         gpio.requests = 0; gpioDirty = false;

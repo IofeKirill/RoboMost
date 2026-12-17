@@ -22,8 +22,8 @@ RequestExecutionLevel user
 !ifdef STABLE_RELEASE
     !define APP "RoboMost"
     !define APP_SHORTCUT "RoboMost"
-    !define APP_VERSION "1.0.1"
-    !define APP_FILE_VERSION "1.0.1.0"
+    !define APP_VERSION "1.1.0"
+    !define APP_FILE_VERSION "1.1.0.0"
     !define APP_DESCRIPTION "Установщик RoboMost"
 !else ifdef PRIVATE_BETA
     !define LEGACY_BETA_MARKER "RoboMostBeta.install.ini"
@@ -312,9 +312,17 @@ Function .onInit
             IntOp $0 $2 & ${SELECTION_ALL}
             ${If} $0 == $2
                 StrCpy $SelectedComponents $2
+                ReadINIStr $0 "$INSTDIR\${INSTALL_MARKER}" "Components" "FormaOption"
+                ${If} $0 == ""
+                    IntOp $0 ${SELECTION_ALL} ^ ${SELECTION_ROBOFORMA}
+                    ${If} $2 == $0
+                        StrCpy $SelectedComponents ${SELECTION_ALL}
+                    ${EndIf}
+                ${EndIf}
                 ReadINIStr $0 "$INSTDIR\${INSTALL_MARKER}" "Components" "VexOption"
                 ${If} $0 == ""
                     IntOp $0 ${SELECTION_ALL} ^ ${SELECTION_VEX}
+                    IntOp $0 $0 ^ ${SELECTION_ROBOFORMA}
                     ${If} $2 == $0
                         StrCpy $SelectedComponents ${SELECTION_ALL}
                     ${EndIf}
@@ -761,6 +769,10 @@ Section "Mega 2560" ComponentMega
 SectionEnd
 SectionGroupEnd
 
+Section "$(RML_robotDesigner)" ComponentForma
+    !insertmacro InstallComponent "roboforma"
+SectionEnd
+
 Section "VEX IQ" ComponentVex
     !insertmacro InstallComponent "vex"
 SectionEnd
@@ -842,6 +854,7 @@ Section "-Finish"
     WriteINIStr "$INSTDIR\${INSTALL_MARKER}" "Components" "Schema" "${SELECTION_SCHEMA}"
     WriteINIStr "$INSTDIR\${INSTALL_MARKER}" "Components" "Selected" "$SelectedComponents"
     WriteINIStr "$INSTDIR\${INSTALL_MARKER}" "Components" "VexOption" "1"
+    WriteINIStr "$INSTDIR\${INSTALL_MARKER}" "Components" "FormaOption" "1"
     ${If} ${Errors}
         SetErrorLevel 5
         MessageBox MB_OK|MB_ICONSTOP "$(RML_c6f7bb87ea3cd7)" /SD IDOK
@@ -905,6 +918,7 @@ SectionEnd
     !insertmacro ${operation} ComponentNano ${SELECTION_NANO}
     !insertmacro ${operation} ComponentMega ${SELECTION_MEGA}
     !insertmacro ${operation} ComponentVex ${SELECTION_VEX}
+    !insertmacro ${operation} ComponentForma ${SELECTION_ROBOFORMA}
     !insertmacro ${operation} ComponentSim3D ${SELECTION_SIM3D}
     !insertmacro ${operation} ComponentAqua ${SELECTION_AQUAROBOTS}
 !macroend

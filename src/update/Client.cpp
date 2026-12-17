@@ -17,6 +17,8 @@
 #include <QThread>
 #include <QPointer>
 #include <atomic>
+#include <QProgressBar>
+#include <QLocale>
 
 namespace studio::updates {
 namespace {
@@ -38,11 +40,26 @@ class Progress : public QProgressDialog {
 public:
     explicit Progress(QWidget *w):QProgressDialog(text("Проверяем версию…"),text("Отмена"),0,0,w) {
         setWindowTitle("RoboMost");setWindowModality(Qt::ApplicationModal);
+        setMinimumWidth(390);
+        auto *bar=new QProgressBar(this);
+        bar->setRange(0,0);
+        setBar(bar);
         setMinimumDuration(0);setAutoClose(false);setAutoReset(false);show();
+    }
+    void report(const QString &label,qint64 done,qint64 total) {
+        if(wasCanceled() || total<=0)return;
+        int percent=int(done*100/total);
+        setLabelText(label+QStringLiteral("  ·  %1%").arg(percent));
+        if(maximum()!=100)setRange(0,100);
+        if(value()!=percent)setValue(percent);
+    }
+    void download(qint64 done,qint64 total) {
+        const auto mb=[](qint64 n){return QLocale().toString(n/1048576.0,'f',2);};
+        report(text("Загружено %1 из %2 МБ").arg(mb(done),mb(total)),done,total);
     }
 };
 // No shared cookies, cache or credentials. All object URLs are reconstructed locally.
-QByteArray receive(QNetworkAccessManager &net,Progress &ui,const QString &dir={},const Blob &blob={}) {
+QByteArray receive(QNetworkAccessManager &net,Progress &ui,const QString &dir={},const Blob &blob={},qint64 offset=0,qint64 total=0) {
     const bool feed=dir.isEmpty();
     const qint64 limit=feed?maxFeed:blob.size;
     QSaveFile file(dir+"/"+blob.hash);
@@ -78,9 +95,15 @@ QByteArray receive(QNetworkAccessManager &net,Progress &ui,const QString &dir={}
     QObject::connect(&clock,&QTimer::timeout,&loop,stop);
     QObject::connect(reply.data(),&QNetworkReply::readyRead,&loop,drain);
     QObject::connect(reply.data(),&QNetworkReply::finished,&loop,&QEventLoop::quit);
+    // Publish cumulative bytes from the GUI event loop, never inside drain().
+    QTimer meter;
+    if(total>0){
+        QObject::connect(&meter,&QTimer::timeout,&loop,[&]{ui.download(offset+count,total);});
+        meter.start(80);
+    }
     clock.start(feed?15000:int(qMin<qint64>(3600000,60000+limit/128)));
     if(!reply->isFinished())loop.exec();
-    clock.stop();
+    meter.stop();clock.stop();
     drain();
     const int status=reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
     ensure(!failed && !ui.wasCanceled() && reply->error()==QNetworkReply::NoError);
@@ -88,20 +111,31 @@ QByteArray receive(QNetworkAccessManager &net,Progress &ui,const QString &dir={}
     ensure(status==200);
     if(feed)ensure(!bytes.isEmpty());
     else ensure(count==limit && hash.result().toHex()==blob.hash.toLatin1() && file.commit());
+    if(total>0)ui.download(offset+count,total);
     return bytes;
 }
 Plan inspect(Progress &ui,const QString &root,const QString &current,const Release &release,const QByteArray &manifest) {
     std::atomic<bool> cancel{false};
+    std::atomic<int> done{0},total{0};
+    QTimer meter;
+    auto display=[&]{
+        int n=done.load(),limit=total.load();
+        if(limit>0)ui.report(text("Проверено файлов %1 из %2").arg(n).arg(limit),n,limit);
+    };
     Plan result;
     std::exception_ptr failure;
     QEventLoop loop;
     QScopedPointer<QThread> thread(QThread::create([&]{
-        try{result=plan(root,current,release,manifest,[&]{return cancel.load();});}
+        try{result=plan(root,current,release,manifest,[&]{return cancel.load();},
+            [&](Phase,int n,int limit){total=limit;done=n;});}
         catch(...){failure=std::current_exception();}
     }));
     QObject::connect(&ui,&QProgressDialog::canceled,&loop,[&](){cancel=true;});
     QObject::connect(thread.data(),&QThread::finished,&loop,&QEventLoop::quit);
-    thread->start();loop.exec();thread->wait();
+    QObject::connect(&meter,&QTimer::timeout,&loop,display);
+    meter.start(80);
+    thread->start();loop.exec();meter.stop();thread->wait();
+    display();
     if(failure)std::rethrow_exception(failure);
     ensure(!ui.wasCanceled());
     return result;
@@ -139,11 +173,13 @@ void check(QWidget *parent) {
         QStorageInfo disk(stage.path()),appDisk(root);
         ensure(disk.isValid() && disk.isReady() && disk.bytesAvailable()>changes.bytes+
                (disk.device()==appDisk.device()?changes.staging:0)+(64LL<<20));
-        int index=0;
+        qint64 offset=0;
+        ui.download(0,changes.bytes);
         for(const auto &file:changes.fetch) {
-            ui.setLabelText(text("Загружаем файлы (%1 из %2)…").arg(++index).arg(changes.fetch.size()));
-            receive(net,ui,stage.path(),file);
+            receive(net,ui,stage.path(),file,offset,changes.bytes);
+            offset+=file.size;
         }
+        ensure(!ui.wasCanceled());
         ui.hide();
         if(!ask(parent,text("Сохраните открытые проекты. RoboMost закроется и запустится после обновления."),
                 text("Закрыть и обновить"),text("Отмена")))return;

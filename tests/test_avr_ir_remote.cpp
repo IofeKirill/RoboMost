@@ -1,5 +1,7 @@
+#include <cmath>
 #include "arduino/ArduinoToolchain.h"
 #include "arduino/AvrSimulator.h"
+#include "arduino/AvrCircuitInputs.h"
 #include "arduino/CircuitSolver.h"
 #include "arduino/ComponentCatalog.h"
 #include <QCoreApplication>
@@ -101,13 +103,15 @@ void loop() {
             if (pin.id.startsWith('D') || pin.id.startsWith('A')) inputs[pin.id] = last.voltages.value("board:" + pin.id);
         return inputs;
     };
-    sim.setIoQuantum(320); // Actual MCU/receiver feedback every 20us between GPIO changes.
+    const bool adaptive=qEnvironmentVariableIsSet("ROBOMOST_TEST_ADAPTIVE_IO");
+    auto quantum=[&](){return adaptive?int(std::min(160000.,std::ceil(last.nextInputSeconds*16000000.))):320;};
+    sim.setIoQuantum(quantum()); // Actual MCU/receiver feedback every 20us between GPIO changes.
     sim.setIoHandler([&](const QJsonObject &request) {
         ++ioEvents; QMap<QString, double> outputs, pulls;
         const auto outputJson = request.value("outputs").toObject(), pullupJson = request.value("pullups").toObject();
         for (auto it = outputJson.begin(); it != outputJson.end(); ++it) outputs[it.key()] = it.value().toDouble();
         for (auto it = pullupJson.begin(); it != pullupJson.end(); ++it) pulls[it.key()] = it.value().toDouble();
-        return QJsonObject{{"inputs", evaluate(outputs, pulls, quint64(request.value("cycles").toDouble()))}};
+        return QJsonObject{{"inputs", evaluate(outputs, pulls, quint64(request.value("cycles").toDouble()))},{"ioQuantumCycles",quantum()}};
     });
     QObject::connect(&sim, &AvrSimulator::serialData, &app, [&](const QByteArray &data) { serial += data; });
     QObject::connect(&sim, &AvrSimulator::failed, &app, [&](const QString &message) { runtimeError = message; });
@@ -123,14 +127,17 @@ void loop() {
                 if (tail) evaluate(outputs, sim.pullups(), tail); ok = true; loop.quit();
             });
             QObject::connect(&sim, &AvrSimulator::failed, &loop, [&](const QString &) { loop.quit(); });
-            sim.advance(160000);
+            sim.setIoQuantum(quantum());
+            // Match CircuitWorkspace::tick. The trailing part of a batch may
+            // contain a new input event even when there is no GPIO callback.
+            sim.advance(160000, avrCircuitInputs(document, *document.component("board"), last.voltages));
         });
         expect(stepped, "advance actual AVR through optical frame: " + runtimeError); if (!stepped) break;
     }
     sim.stop();
     expect(electricalError.isEmpty(), "electrical receiver network remains valid: " + electricalError);
     expect(runtimeError.isEmpty(), "MCU bridge has no runtime failure: " + runtimeError);
-    expect(elapsed >= 13600000 && ioEvents > 1000, "complete 850ms scenario executes with real periodic receiver feedback");
+    expect(elapsed >= 13600000 && (adaptive?(ioEvents>50&&ioEvents<1500):ioEvents>1000), "complete 850ms scenario executes with real periodic receiver feedback");
     QJsonArray messages, payloads;
     const QRegularExpression pattern(QStringLiteral("IR=(\\d+),(\\d+),(\\d+),([01])\\r?\\n"));
     auto matches = pattern.globalMatch(QString::fromLatin1(serial));

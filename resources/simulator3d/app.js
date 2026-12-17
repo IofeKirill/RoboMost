@@ -74029,6 +74029,7 @@ void main() {
       },
       open(choices, current, allowAdd = true, notice = "", { canImport = true } = {}) {
         upload.hidden = !canImport;
+        for(const id of ["galleryForma","galleryFormaLibrary"]) if (document.getElementById(id)) document.getElementById(id).hidden=!canImport;
         status2.textContent = notice;
         entries = choices;
         selected = entries.find((e) => e.id === current);
@@ -74267,8 +74268,246 @@ void main() {
 
   // src/terrain-geometry.js
   var TERRAIN_KINDS = /* @__PURE__ */ new Set(["hill", "ramp", "platform"]);
-  function terrainHull(spec) {
+  // Begin rally7 core
+// RoboFinist 7.0 (07.12.2026), sections 3, 4.1 and 4.2. All lengths in metres.
+// One deterministic layout is used for preview, physics, save/reload and 2D.
+function rallyV7(id,seed,settings={}) {
+    const level=['rallyCircle','rallyEight','rallyHard','rallyExtreme'].indexOf(id);
+    if(level<0) throw Error('Unknown rally course');
+    let state=(seed>>>0)^Math.imul(level+1,0x85ebca6b);
+    const rnd=()=>{
+        let v=state=(state+0x6d2b79f5)|0;
+        v=Math.imul(v^(v>>>15),v|1);
+        v^=v+Math.imul(v^(v>>>7),v|61);
+        return ((v^(v>>>14))>>>0)/4294967296;
+    };
+    const between=(a,b)=>a+(b-a)*rnd();
+    const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+    const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]], len=a=>Math.hypot(...a);
+    const unit=a=>a.map(x=>x/len(a)), shift=(a,b,t)=>a.map((x,i)=>x+t*b[i]);
+    const normal=([x,z])=>[-z,x], dot=(a,b)=>a[0]*b[0]+a[1]*b[1], pi=Math.PI;
+    const obstacles=['none','all'].includes(settings.obstacles)?settings.obstacles:'random';
+    const final=settings.stage==='final', direction=['cw','ccw'].includes(settings.direction)?settings.direction:'auto';
+    const toss=rnd();
+    const sign=(direction==='auto'?toss<.5:direction==='cw')?1:-1;
+    const width=between(1.13,1.92), half=width/2, line=between(.012,.049);
+    const clear=obstacles==='none'||(obstacles==='random'&&rnd()<.12);
+    const crossing=level===1&&!clear&&!settings.flat;
+    // Keep at least 3.2 m clear on either side of the finish for either grid.
+    const left=between(7.5,8.9), right=level===1?between(13.6,15.2):between(7.6,9.3);
+    const h=level===1?between(9.4,11):level===0?between(7.5,10):between(15.6,18.3), crossX=between(6.75,7.25);
+    let path=[[-left,0],[right,0]];
+    if(crossing) {
+        const top=between(7.8,10);
+        path.push([right,h],[crossX,h],[crossX,-top],[-left,-top]);
+    } else if(level===0) path.push([right,h],[-left,h]);
+    else if(level===1){
+        // A flattened double loop with a clear neck for obstacle-free runs.
+        path.push([right,h],[6,h],[6,4.4],[1,4.4],[1,h],[-left,h]);
+    } else {
+        const w=between(2.25,2.65), d=between(5.4,h-6.0);
+        if(level===3 || rnd()<.5){
+            const side=between(4.6,5.4);
+            path[1]=[right+side,0];
+            path.push([right+side,4.6],[right,4.6]);
+        }
+        path.push([right,h],[w,h],[w,d],[-w,d],[-w,h],[-left,h]);
+        if(level===3)path.push([-left,h-4.6],[-left-4.6,h-4.6],[-left-4.6,0]);
+    }
+    // Eliminate collinear vertices on the start straight.
+    if(level===3){path.shift();path.unshift(path.pop());}
+    const rails=[], centres=[], spans=[], objects=[], features=[];
+    const board=.026, baseHeight=between(.165,.212);
+    const push=(kind,pos,size,heading,color,extra={})=>{
+        const item={kind,id:'r7-'+objects.length,x:pos[0],z:pos[1],size,heading,color,mass:0,...extra};
+        objects.push(item);return item;
+    };
+    const corner=path.map((p,i)=>{
+        const incoming=unit(sub(p,path.at(i-1))), outgoing=unit(sub(path[(i+1)%path.length],p));
+        const radius=between(1.52,2.08), a=shift(p,incoming,-radius), b=shift(p,outgoing,radius);
+        const center=shift(a,outgoing,radius), angle=Math.atan2(a[1]-center[1],a[0]-center[0]);
+        const turn=dot(normal(incoming),outgoing);
+        if(Math.abs(Math.abs(turn)-1)>1e-6)throw Error('Bad corner');
+        return {a,b,center,angle,turn,radius};
+    });
+    const deck=between(.254,.304), gap=deck-.036, rampLen=between(1.35,1.72), deckHalf=half+.105;
+    function segment(a,b,height=baseHeight,baseY=0){
+        const delta=sub(b,a), length=len(delta);
+        if(length<.0001)return;
+        rails.push([a,b]);
+        push('wall',shift(a,delta,.5),[length+.003,height,board],-Math.atan2(delta[1],delta[0]),'#a9b5c2',{rail:true,baseY});
+    }
+    for(let i=0;i<corner.length;i++){
+        const c=corner[i], start=corner.at(i-1).b, end=c.a, v=unit(sub(end,start)), n=normal(v);
+        const distance=len(sub(end,start)), at=t=>shift(start,v,t);
+        if(distance<.1)throw Error('Short straight');
+        centres.push(start);
+        if(i!==1){
+            if(crossing && i===4){
+                // Underpass. Reserve all space below the elevated section.
+                const t=start[1];
+                spans.push([start,v,t-half-.22],[at(t+half+.22),v,distance-t-half-.22]);
+            } else spans.push([start,v,distance]);
+        }
+        for(const side of [-1,1]){
+            const offset=side*(half+board/2), edge=t=>shift(at(t),n,offset);
+            if(crossing && i===1){
+                const x=crossX-start[0], lo=x-deckHalf, hi=x+deckHalf;
+                segment(edge(0),edge(lo-rampLen));
+                segment(edge(lo-rampLen),edge(lo),baseHeight+deck);
+                segment(edge(lo),edge(hi),baseHeight,deck);
+                segment(edge(hi),edge(hi+rampLen),baseHeight+deck);
+                segment(edge(hi+rampLen),edge(distance));
+            } else segment(edge(0),edge(distance));
+        }
+        // Concentric arcs keep the inner and outer boards the same distance apart.
+        for(let j=0;j<=10;j++){
+            const angle=c.angle+c.turn*j*pi/20, radial=[Math.cos(angle),Math.sin(angle)];
+            const p=shift(c.center,radial,c.radius);
+            centres.push(p);
+            if(j)for(const side of [-1,1]){
+                const r=c.radius+side*(half+board/2), prev=angle-c.turn*pi/20;
+                segment(shift(c.center,[Math.cos(prev),Math.sin(prev)],r),shift(c.center,radial,r));
+            }
+        }
+        centres.pop();
+    }
+    function bridge(p,v,under=false){
+        const a=-Math.atan2(v[1],v[0]);
+        push('platform',p,[deckHalf*2,.036,width],a,'#fafafa',{baseY:gap,surface:true,bridge:true});
+        for(const side of [-1,1]){
+            push('ramp',shift(p,v,side*(deckHalf+rampLen/2)),[rampLen,deck,width],a+(side>0?pi:0),'#fafafa',{surface:true,rallyRamp:true});
+            if(!under)push('wall',shift(p,normal(v),side*(half+.014)),[2*(rampLen+deckHalf),deck+baseHeight,.026],a,'#a9b5c2',{rail:true});
+        }
+        features.push({kind:'bridge',p,v,deck,rampLen,length:2*(rampLen+deckHalf)});
+        if(under)features.push({kind:'tunnel',p,v:normal(v),gap,length:width});
+    }
+    if(crossing)bridge([crossX,0],[1,0],true);
+    const available=shuffle(spans.filter(s=>s[2]>.5));
+    function reserve(length) {
+        const suitable=available.filter(s=>s[2]>=length+.24);
+        if(!suitable.length)return null;
+        const chosen=suitable.sort((a,b)=>b[2]-a[2])[0];
+        available.splice(available.indexOf(chosen),1);
+        const [start,v,dist]=chosen, t=between(.12,dist-length-.12);
+        if(t>.65)available.push([start,v,t]);
+        const rest=dist-t-length;
+        if(rest>.65)available.push([shift(start,v,t+length),v,rest]);
+        return [shift(start,v,t+length/2),v];
+    }
+    const kinds=crossing?['stones','brick','bump']:['bridge','tunnel','stones','brick','bump'];
+    let selected=clear?[]:obstacles==='all'?kinds:shuffle(kinds.slice()).slice(0,1+Math.floor(rnd()*kinds.length));
+    if(!clear && obstacles==='random' && level>1 && rnd()<.6)selected.push(rnd()<.5?'bump':'brick');
+    const sizes={bridge:2*(rampLen+deckHalf),stones:2.25,tunnel:between(.9,1.42),brick:.48,bump:.76};
+    for(const kind of selected.sort((a,b)=>sizes[b]-sizes[a])){
+        const length=sizes[kind], space=reserve(length);
+        if(!space) {
+            if(obstacles==='all')throw Error('Insufficient space');
+            continue;
+        }
+        const [p,v]=space,n=normal(v), a=-Math.atan2(v[1],v[0]);
+        if(kind==='bridge'){bridge(p,v);continue;}
+        if(kind==='tunnel'){
+            push('wall',p,[length,.036,width],a,'#414857',{baseY:gap,tunnel:true});
+            features.push({kind,p,v,length,gap});
+        }else if(kind==='brick'){
+            const q=shift(p,n,between(-.34,.34)*width);
+            for(const side of [-1,1])push('wall',shift(q,v,side*.0325),[.065,.25,.12],a,'#ac5137',{brick:true});
+            features.push({kind,p:q,v,length:.13});
+        }else if(kind==='stones'){
+            const spacing=between(.8,.975), w=width*between(.32,.47), first=rnd()<.5?1:-1;
+            for(let j=-1;j<=1;j++){
+                const q=shift(shift(p,v,spacing*j),n,(j===0?-first:first)*(half-w/2));
+                const count=Math.ceil(w/.125);
+                for(let k=0;k<count;k++)for(let col=-1;col<=1;col++){
+                    const pt=shift(shift(q,v,col*.1),n,(k+.5-count/2)*w/count);
+                    push('rock',pt,[.1,between(.016,.034),w/count*.98],a,'#615a54',{shapeSeed:(rnd()*4294967295)>>>0});
+                }
+                features.push({kind,p:q,v,width:w,length:.30});
+            }
+        }else{
+            const count=1+Math.floor(rnd()*3);
+            for(let j=0;j<count;j++){
+                const q=shift(p,v,(j-(count-1)/2)*.24), length=between(.096,.104);
+                push('hill',q,[length,between(.0205,.0295),width],a,'#535968',{bump:true,surface:true});
+                features.push({kind,p:q,v,length});
+            }
+        }
+    }
+    const xs=path.map(p=>p[0]), zs=path.map(p=>p[1]),pad=half+.55;
+    const bounds=[Math.min(...xs)-pad,Math.min(...zs)-pad,Math.max(...xs)-Math.min(...xs)+pad*2,Math.max(...zs)-Math.min(...zs)+pad*2];
+    const starts=Array.from({length:final?6:1},(_,i)=>[-sign*i*.5,final?sign*(i%2?1:-1)*width*.24:0,sign===1?0:pi]);
+    const split=centres.findIndex((p,i)=>p[0]>0 && centres.at(i-1)[0]<0 && Math.abs(p[1])<1e-7);
+    if(split<0)throw Error('No start straight');
+    const ring=centres.slice(split).concat(centres.slice(0,split));
+    if(sign<0)ring.reverse();
+    const centerline=[[0,0],...ring,[0,0]];
+    const shapes=[{id:'shape-0',kind:'line',points:[[0,-half],[0,half]],stroke:'#e12626',width:line,lineCap:'butt',fill:null}];
+    for(const f of features)if(f.kind==='bump'){
+        const n=normal(f.v);
+        shapes.push({id:'bump-'+shapes.length,kind:'line',points:[shift(f.p,n,-half),shift(f.p,n,half)],stroke:'#535968',width:f.length,lineCap:'butt',fill:null});
+    }
+    // Check clearances at 10 cm intervals along the entire loop. A crossing
+    // has two different floor heights. Exclude only the opposite level.
+    const wallDistance=(p,[a,b])=>{
+        const d=sub(b,a), t=Math.min(1,Math.max(0,dot(sub(p,a),d)/dot(d,d)));
+        return len(sub(p,shift(a,d,t)));
+    };
+    if(crossing) {
+        const lower=objects.filter(o=>o.rail && Math.abs(o.x-crossX)<half+.06 && Math.abs(o.z)<3 && Math.abs(Math.sin(o.heading))>.99);
+        if(lower.length!==2 || lower.some(o=>o.size[1]>=gap) || deckHalf<half+board)
+            throw Error('Rally crossing clearance');
+    }
+    for(const f of features) {
+        // Test a 40 cm wide passage on either side of solid obstacles.
+        if(f.kind==='brick'||f.kind==='stones'){
+            const blocked=f.kind==='brick' ? .12 : f.width;
+            if(width-blocked < (f.kind==='brick' ? .82 : .41))throw Error('Insufficient free width');
+        }
+        if(f.kind==='tunnel' && f.gap<.21)throw Error('Tunnel clearance');
+    }
+    if(objects.length>512 || Math.max(bounds[2],bounds[3])>40)throw Error('Rally size');
+    for(let i=1;i<centerline.length;i++){
+        const p=centerline[i-1],d=sub(centerline[i],p),steps=Math.ceil(len(d)/.10);
+        for(let k=0;k<steps;k++){
+            const q=shift(p,d,k/steps);
+            if(crossing && Math.abs(q[0]-crossX)<half+1 && Math.abs(q[1])<half+1)continue;
+            if(rails.some(([a,b])=>Math.abs(q[0]-a[0])<Math.abs(b[0]-a[0])+half &&
+                Math.abs(q[1]-a[1])<Math.abs(b[1]-a[1])+half && wallDistance(q,[a,b])<half-.025))throw Error('Blocked corridor');
+        }
+    }
+    if(features.some(f=>Math.abs(f.p[1])<half&&Math.abs(f.p[0])<3.25+f.length/2))throw Error('Blocked start');
+    return {version:1,presetId:id,seed:seed>>>0, family:'rally',courseGeometryVersion:2,surfaceLayoutVersion:1,
+        rallyGeometryVersion:7,title:['Ралли · круг','Ралли · восьмёрка','Ралли · сложная','Ралли · очень сложная'][level],
+        bounds,shapes,objects,guides:[],background:null,start:starts[0].slice(),starts,
+        rally:{width,sign,line,features,centerline,rails,stage:final?'final':'qualifying',direction,obstacles,limit:final?600:180}};
+}
+// A new qualifying run draws only the direction, never a new course.
+function rallyAttempt(field,toss) {
+    const rules=field?.rally;
+    if(field?.rallyGeometryVersion!==7 || rules?.stage!=='qualifying' ||
+       rules.direction!=='auto' || field.manualStarts?.[0])return;
+    const sign=toss<.5?1:-1;
+    if(sign===rules.sign)return;
+    rules.sign=sign;
+    rules.centerline.reverse();
+    field.start[2]=sign>0 ? 0 : Math.PI;
+    if(field.starts?.[0])field.starts[0][2]=field.start[2];
+}
+rallyV7.attempt=rallyAttempt;
+
+// Convex transverse bump. Rendering, ray tests and contacts use the same hull.
+function rallyBumpHull(x,y,z) {
+  const edge=Array.from({length:13},(_,i)=>{const u=i/6-1;return [u*x,y*(1-2*u*u)];});
+  const n=edge.length, vertices=[...edge.map(([a,b])=>[a,b,-z]),...edge.map(([a,b])=>[a,b,z])];
+  const faces=[edge.map((_,i)=>i),edge.map((_,i)=>2*n-i-1)];
+  for(let i=0;i<n;i++){const j=(i+1)%n;faces.push([i,i+n,j+n,j]);}
+  return {vertices,faces};
+}
+// End rally7 core
+function terrainHull(spec) {
     const [length, height, width] = spec.size, x = length / 2, y = height / 2, z = width / 2;
+    if(spec.kind==="hill" && spec.bump)return rallyBumpHull(x,y,z);
     if (spec.kind === "platform") return { vertices: [[-x, -y, -z], [x, -y, -z], [x, -y, z], [-x, -y, z], [-x, y, -z], [x, y, -z], [x, y, z], [-x, y, z]], faces: [[0, 1, 2, 3], [4, 5, 1, 0], [5, 6, 2, 1], [6, 7, 3, 2], [7, 4, 0, 3], [7, 6, 5, 4]] };
     if (spec.kind === "ramp") return { vertices: [[-x, -y, -z], [x, -y, -z], [x, y, -z], [-x, -y, z], [x, -y, z], [x, y, z]], faces: [[0, 2, 1], [3, 4, 5], [0, 1, 4, 3], [1, 2, 5, 4], [0, 3, 5, 2]] };
     if (spec.kind === "hill") return { vertices: [[-x, -y, -z], [x, -y, -z], [0, y, -z], [-x, -y, z], [x, -y, z], [0, y, z]], faces: [[0, 2, 1], [3, 4, 5], [0, 1, 4, 3], [0, 3, 5, 2], [2, 5, 4, 1]] };
@@ -74279,6 +74518,7 @@ void main() {
     const c2 = Math.cos(spec.heading || 0), s = Math.sin(spec.heading || 0), dx = x - spec.x, dz = z - spec.z, u = c2 * dx - s * dz, v = s * dx + c2 * dz, [length, height, width] = spec.size;
     if (Math.abs(u) > length / 2 + 1e-10 || Math.abs(v) > width / 2 + 1e-10) return null;
     const base = (spec.y ?? (spec.baseY || 0) + height / 2) - height / 2;
+    if(spec.kind==="hill" && spec.bump)return base + height*(1-(2*u/length)**2);
     return base + (spec.kind === "platform" ? height : spec.kind === "ramp" ? height * (u / length + 0.5) : height * (1 - Math.abs(u) / (length / 2)));
   }
   function fieldHeightAt(data, x, z) {
@@ -74292,7 +74532,7 @@ void main() {
 
   // src/course-generator.js
   var import_course_fields = __toESM(require_course_fields());
-  var MUTABLE_COURSES = /* @__PURE__ */ new Set(["mazeBeginner", "mazeReturn", "ringMacro", "travelJunior", "travelSenior", "rescue", "slalom", "twins"]);
+  var MUTABLE_COURSES = /* @__PURE__ */ new Set(["rallyCircle","rallyEight","rallyHard","rallyExtreme","mazeBeginner", "mazeReturn", "ringMacro", "travelJunior", "travelSenior", "rescue", "slalom", "twins"]);
   function generateCourse(id, seed2) {
     if (!import_course_fields.default.catalog.some((c2) => c2.id === id)) throw Error("\u041D\u0435\u0438\u0437\u0432\u0435\u0441\u0442\u043D\u044B\u0439 \u043F\u043E\u043B\u0438\u0433\u043E\u043D.");
     return import_course_fields.default.generate(id, Number(seed2) >>> 0);
@@ -74684,6 +74924,8 @@ void main() {
     d.courseGeometryVersion = 1;
   }
   function fieldFrom2D(scene2) {
+    if (/^rally(Circle|Eight|Hard|Extreme)$/.test(scene2.id) && (scene2.rallyV7 || scene2.rallySource === 7))
+      return validateField(rallyV7(scene2.id,scene2.seed??1,scene2.rallyV7 || {}));
     const presetId = scene2.id || scene2.fieldProfile?.id, family = scene2.family || (/^rally/.test(presetId || "") ? "rally" : /^travel/.test(presetId || "") ? "travel" : presetId === "rescue" ? "rescue" : /^parking/.test(presetId || "") ? "parking" : /^maze/.test(presetId || "") ? "maze" : null);
     const start = scene2.starts?.[0] || scene2.robots?.[0]?.start || scene2.start || [0, 0, 0], [min, max] = sourceBounds(scene2), center = [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2];
     const point2 = (p) => [(p[0] - center[0]) / 100, (p[1] - center[1]) / 100];
@@ -75685,6 +75927,7 @@ void main() {
         if (size.length !== 3 || size.some((v) => !Number.isFinite(v) || v <= 0 || v > max)) throw Error("\u041D\u0435\u043A\u043E\u0440\u0440\u0435\u043A\u0442\u043D\u044B\u0439 \u0440\u0430\u0437\u043C\u0435\u0440 \u043F\u0440\u0435\u0434\u043C\u0435\u0442\u0430.");
         if (spec.kind === "rock" || terrain && spec.kind !== "platform") {
           const hull = spec.kind === "rock" ? rockHull(spec) : terrainHull(spec);
+        if(spec.kind==="ramp" && spec.rallyRamp)for(const v of hull.vertices)v[1]+=size[1]/6;
           shape = new ConvexPolyhedron({ vertices: hull.vertices.map((v) => new Vec3(...v)), faces: hull.faces });
         } else shape = new Box(new Vec3(...size.map((v) => v / 2)));
         y = (spec.baseY || 0) + size[1] / 2;
@@ -75716,7 +75959,7 @@ void main() {
         }
       }
       const b2 = new Body({ mass, type: moving ? Body.KINEMATIC : mass ? Body.DYNAMIC : Body.STATIC, material, position: new Vec3(x, spec.y ?? y, z), linearDamping: spec.kind === "ball" ? 0.04 : 0.03, angularDamping: 0.05, collisionFilterGroup: terrain ? 1 : 4, collisionFilterMask: -1 });
-      b2.addShape(compactSATDirections(shape));
+      b2.addShape(compactSATDirections(shape),spec.kind==="ramp" && spec.rallyRamp ? new Vec3(0,-size[1]/6,0) : undefined);
       if (Number.isFinite(spec.heading)) b2.quaternion.setFromEuler(0, spec.heading, 0);
       b2.userData = { spec: { ...spec, radius, height, size, mass, color: spec.color || (spec.kind === "ball" ? ball.color : "#eeeeee") }, surface: terrain };
       if (moving) {
@@ -76564,6 +76807,36 @@ void main() {
     fieldPreset.setAttribute("aria-label", "\u0412\u044B\u0431\u043E\u0440 \u043F\u043E\u043B\u0438\u0433\u043E\u043D\u0430");
     const groundControls = document.createElement("div");
     groundControls.id = "groundFieldControls";
+// Begin rally7 controls
+    const rallyOptions=document.createElement("div");
+    rallyOptions.id="rallyOptions";
+    const rallyChoice=(name,caption,entries)=>{
+      const label=document.createElement("label"), box=document.createElement("select");
+      label.textContent=caption;
+      box.id="rally-"+name;
+      for(const [key,text] of entries)box.add(new Option(text,key));
+      label.append(box);rallyOptions.append(label);
+      return box;
+    };
+    const grid=rallyChoice("stage","Старт",[["qualifying","Квалификация"],["final","Финал"]]);
+    const variety=rallyChoice("obstacles","Препятствия",[["random","Случайные препятствия"],["none","Без препятствий"],["all","Все препятствия"]]);
+    const directionChoice=rallyChoice("direction","Направление движения",[["auto","Случайное направление"],["cw","По часовой стрелке"],["ccw","Против часовой стрелки"]]);
+    const generateRally=menuButton(rallyOptions,"Новый вариант ралли",()=>variant.click());
+    groundControls.prepend(rallyOptions);
+    function rallySelection(){
+      return {stage:grid.value,obstacles:variety.value,direction:directionChoice.value};
+    }
+    function syncRally(field,disabled){
+      rallyOptions.hidden=!field.presetId?.startsWith("rally");
+      generateRally.disabled=disabled;
+      if(field.rally && field.seed!==syncRally.seed) {
+        syncRally.seed=field.seed;
+        grid.value=field.rally.stage;
+        variety.value=field.rally.obstacles;
+        directionChoice.value=field.rally.direction;
+      }
+    }
+// End rally7 controls
     const cameraFields = document.createElement("optgroup");
     cameraFields.label = "Камера";
     cameraFields.append(new Option("Линия и карточки", "vision-practice"));
@@ -77028,6 +77301,7 @@ void main() {
     }
     function variantState() {
       const mutable = enabled && MUTABLE_COURSES.has(getData().presetId), disabled = !mutable || busy() || working;
+      syncRally(getData(),disabled);
       if (variant.hidden !== !mutable) variant.hidden = !mutable;
       if (variant.disabled !== !!disabled) variant.disabled = !!disabled;
     }
@@ -77045,7 +77319,9 @@ void main() {
       const d = getData();
       if (selected && !isPositionSelection() && !row()) selected = null;
       if (isPositionSelection() && selected.robotId !== getStartMarkers()[getRobotIndex()]?.robotId) selected = null;
-      $2("fieldName").textContent = d.title + " \xB7 \u0444\u0438\u0433\u0443\u0440 " + d.shapes.length + " \xB7 \u043F\u0440\u0435\u0434\u043C\u0435\u0442\u043E\u0432 " + d.objects.length;
+      const translate = globalThis.RoboMostLocalize || (text => text);
+      const counts = translate("Фигур %1 · предметов %2").replace("%1",d.shapes.length).replace("%2",d.objects.length);
+      $2("fieldName").textContent = translate(d.title) + " · " + counts;
       syncPreset();
       variantState();
       $2("fieldW").value = d.bounds[2];
@@ -77459,6 +77735,10 @@ void main() {
       const d = getData();
       if (!enabled || busy() || working || !MUTABLE_COURSES.has(d.presetId)) return;
       const seed2 = (d.seed ?? 1) + 1 >>> 0;
+      if(d.presetId.startsWith("rally")){
+        void commit(validateField(rallyV7(d.presetId,seed2,rallySelection())));
+        return;
+      }
       void commit(fieldFrom2D(generateCourse(d.presetId, seed2)));
     };
     let presets = [];
@@ -77490,11 +77770,11 @@ void main() {
       }
       try {
         const preset = presets.find((p) => p.id === value);
-        const data = preset ? fieldFrom2D(preset) : value === "vision-practice" ? roboMostVision.visionPractice(blankField) : null;
+        const data = preset?.family==="rally" ? validateField(rallyV7(value,Math.floor(Math.random()*4294967296),rallySelection())) : preset ? fieldFrom2D(preset) : value === "vision-practice" ? roboMostVision.visionPractice(blankField) : null;
         if (!data) return;
         const alreadySelected = !enabled && getData().presetId === value;
         if (!enabled && (!aqua || !await aqua.select(false))) return;
-        if (alreadySelected || await commit(data)) {
+        if (alreadySelected && preset?.family!=="rally" || await commit(data)) {
           fit2("orbit");
           showPolygons(false);
           groundToggle.focus();
@@ -79461,7 +79741,7 @@ void main() {
     if (field2.manualStarts?.[index]) return [x - Math.sin(h) * offset, z + Math.cos(h) * offset, heading];
     const id = courseId(field2), rally = field2.family === "rally" || /^rally/.test(id);
     if (rally || FRONT_STARTS.has(id)) {
-      const [a2, b2, c2, d] = footprintBounds(options2), projection = Math.max(...[a2, c2].flatMap((xx) => [b2, d].map((zz) => xx * Math.cos(angle) - zz * Math.sin(angle)))), back = projection + (rally ? lineClearance(field2, start) : 0);
+      const [a2, b2, c2, d] = footprintBounds(options2), projection = Math.max(...[a2, c2].flatMap((xx) => [b2, d].map((zz) => xx * Math.cos(angle) - zz * Math.sin(angle)))), back = projection + (rally && field2.rally?.stage!=="final" ? lineClearance(field2, start) : 0);
       return [x - Math.sin(h) * offset - Math.cos(h) * back, z + Math.cos(h) * offset - Math.sin(h) * back, heading];
     }
     const [cx, cz] = id ? footprintCentre(options2) : [0, 0];
@@ -87801,8 +88081,14 @@ var CameraFeatures = (() => {
     else if (landEv3 && !programs) $("run").title = "Назначь программу выбранному роботу EV3.";
     $("run").setAttribute("aria-label", $("run").title);
     const noController = ORDER.every((controller) => controllerError(controller));
-    $("addRobot").disabled = !ready || busy || noController || slots.length >= (aquaMode ? 1 : teamField(fieldData) ? 2 : MAX_ROBOTS);
+    $("addRobot").disabled = !ready || busy || noController || slots.length >= (aquaMode ? 1 : fieldData.rally?.stage==="final" ? 6 : teamField(fieldData) ? 2 : MAX_ROBOTS);
     $("addRobot").title = noController ? "Установи LEGO, ZMROBO или Arduino через установщик RoboMost." : "";
+    if ($("formaNew")) {
+      $("formaNew").parentElement.hidden=aquaMode;
+      $("formaNew").disabled=$("formaLibrary").disabled=$("addRobot").disabled;
+      $("formaEdit").hidden=!slots[activeIndex]?.options.studio;
+      $("formaEdit").disabled=!ready || busy || !hasRobot;
+    }
     $("removeRobot").disabled = !ready || busy || !hasRobot;
     $("activeRobot").disabled = !hasRobot || starting || fieldUpdating || manual;
     $("stop").disabled = !(running || starting || manual || aquaMode && aquaSession?.active);
@@ -88067,6 +88353,7 @@ var CameraFeatures = (() => {
         variableReadouts.clearAll();
         variableReadouts.activate(slots[0]?.id || "robot-1");
       }
+      if(data.rally?.stage==="final" && slots.length>6)throw Error("В финале допускается до шести роботов.");
       robotBanks.enter(data, previous);
       fieldData = data;
       fieldSurface = next;
@@ -88923,6 +89210,75 @@ var CameraFeatures = (() => {
       finishMatchingProgramOffer(offer, bindDesktopProgram(offer, added));
     return true;
   }
+  // RoboForma uses the same slot insertion and rollback path as the robot gallery.
+  function requestForma(action) {
+    if (!desktopProject || !saved.desktopComponents?.roboforma || aquaMode || sceneBusy()) return;
+    const slot = slots[activeIndex], editing = action === "edit";
+    const offer = matchingProgramOffer;
+    const intent = {kind:"desktopFormaOpen",library:action === "library",offer:!!offer,
+      controller:offer?.controller || "", bank:participantBank(fieldData)};
+    if (editing) {
+      if (!slot?.options.studio) return;
+      Object.assign(intent, {target:slot.id, sourceKey:slot.options.studio.formaId || "",
+        controller:slot.options.controller, previous:{ports:slot.options.ports,reversed:slot.options.reversed,
+          devices:slot.options.devices}});
+    }
+    matchingProgramOffer = null;
+    gallery.close();
+    vscode.postMessage(intent);
+  }
+  async function applyForma(m) {
+    const reply = {kind:"desktopFormaResult",requestId:m.requestId,success:false};
+    const t = globalThis.RoboMostLocalize || (text=>text);
+    try {
+      if (!saved.desktopComponents?.roboforma || aquaMode || sceneBusy()) throw Error(t("Останови 3D-модель."));
+      if (m.bank && participantBank(fieldData)!==m.bank) throw Error(t("Проект изменился."));
+      const model = m.options;
+      if (model?.profile!=="studio" || !/^[a-f0-9]{64}$/.test(model.studio?.formaId || "") ||
+          model.controller!==model.studio.descriptor?.controller) throw Error(t("Проверь сборку робота."));
+      const definition=fullOptions(model);
+      if (m.program && (m.target || definition.controller!==m.program.controller)) throw Error(t("Проверь контроллер робота."));
+      if (m.target) {
+        const active=slots[activeIndex];
+        if (!active || active.id!==m.target || !active.options.studio ||
+            (active.options.studio.formaId||"")!==(m.sourceKey||"") ||
+            active.options.controller!==definition.controller) throw Error(t("Проект изменился."));
+      }
+      const state=options();
+      // Respect the same packed scene limits as an ordinary project reload.
+      const packed=import_project_assets.packAssets({options:state, candidate:model,robotLibrary:bench.robotLibrary});
+      import_project_assets.unpackAssets(packed);
+      if(new TextEncoder().encode(JSON.stringify(packed)).length>62*1024*1024)throw Error(t("Слишком большая модель."));
+      const slot = await changeRoster(model, m.target);
+      if(!slot)throw Error(t("Не удалось поставить робота на поле."));
+      if (m.program) {
+        reply.name = bindDesktopProgram(m.program, slot);
+        if (!reply.name) {
+          await changeRoster();
+          throw Error(t("Проверь назначение программы."));
+        }
+        persist();
+      }
+      reply.success=true;
+    } catch (e) { reply.error=String(e.message || e); }
+    finally { vscode.postMessage(reply); }
+  }
+  if (desktopProject && saved.desktopComponents?.roboforma && !desktopWaterOnly) {
+    const t = globalThis.RoboMostLocalize || (text=>text);
+    const addAction = (parent,id,text,action)=>{
+      const b = el("button",t(text),parent);
+      b.id=id; b.onclick=()=>requestForma(action);
+      return b;
+    };
+    const tools=el("div","",roster);
+    tools.className="forma-actions";
+    addAction(tools,"formaNew","Создать робота","new");
+    addAction(tools,"formaLibrary","Мои роботы","library");
+    addAction(tools,"formaEdit","Изменить сборку","edit").hidden=true;
+    const anchor=$("galleryImport");
+    for (const [id,label,act] of [["galleryForma","Создать робота","new"],["galleryFormaLibrary","Мои роботы","library"]])
+      anchor.before(addAction(anchor.parentElement,id,label,act));
+  }
   function openGallery(profile = slots[activeIndex]?.options.profile, notice) {
     finishMatchingProgramOffer(matchingProgramOffer);
     gallery.open(robotChoices(bench.robotLibrary, profile, aquaMode), profile, true, notice, { canImport: !aquaMode });
@@ -88978,7 +89334,7 @@ var CameraFeatures = (() => {
     vscode.postMessage({ kind: "importStudio", front: "auto" });
   }
   $("removeRobot").onclick = () => void changeRoster();
-  async function changeRoster(newOptions) {
+  async function changeRoster(newOptions, replaceId) {
     if (!ready || running || starting || manual || fieldUpdating || aquaSession?.active) return false;
     const definition = newOptions && (aquaMode ? aquaOptions(newOptions) : fullOptions(newOptions));
     const reason = controllerError(definition?.controller);
@@ -89015,13 +89371,18 @@ var CameraFeatures = (() => {
     });
     data.manualStarts = next.map((_, i) => !!fieldData.manualStarts?.[i] || i > 0 && !fieldData.starts?.[i]);
     try {
-      if (newOptions) {
+      if (replaceId) {
+        if (next[activeIndex]?.id !== replaceId) return false;
+        next[activeIndex].options = robotOptions(newOptions);
+      } else if (newOptions) {
         if (next.length >= (teamField(data) ? 2 : MAX_ROBOTS)) return false;
         const desired = fieldData.starts?.[next.length] || fieldData.start;
         const obstacles = startMarkers.map(({ pose: [x, z] }, i) => ({ position: { x, z }, radius: robotRadius(fullOptions(slots[i].options)) }));
-        const start = freeStart(definition, obstacles, { x: desired[0], z: desired[1] }, desired[2]);
+        const finalGrid = data.rally?.stage==="final" && next.length<6;
+        if(data.rally?.stage==="final" && !finalGrid)return false;
+        const start = finalGrid ? [-data.rally.sign*next.length*.5,data.rally.sign*(next.length%2?1:-1)*data.rally.width*.24,data.start[2]] : freeStart(definition, obstacles, { x: desired[0], z: desired[1] }, desired[2]);
         data.starts.push(start);
-        data.manualStarts.push(true);
+        data.manualStarts.push(!finalGrid);
         next.push({ id: "robot-" + (next.length + 1), name: "\u0420\u043E\u0431\u043E\u0442 " + (next.length + 1), options: robotOptions(newOptions), cells: {}, program: null });
         activeIndex = next.length - 1;
       } else {
@@ -89030,6 +89391,9 @@ var CameraFeatures = (() => {
         poses = new Map(next.map((slot, i) => ["robot-" + (i + 1), previousPoses.get(slot.id)]));
         data.starts.splice(activeIndex, 1);
         data.manualStarts.splice(activeIndex, 1);
+        if(data.rally?.stage==="final" && !data.manualStarts.some(Boolean)) {
+          data.starts=next.map((_,i)=>[-data.rally.sign*i*.5,data.rally.sign*(i%2?1:-1)*data.rally.width*.24,data.start[2]]);
+        }
         activeIndex = Math.max(0, Math.min(activeIndex, next.length - 1));
         next.forEach((slot, i) => {
           if (/^Робот \d+$/.test(slot.name)) slot.name = "\u0420\u043E\u0431\u043E\u0442 " + (i + 1);
@@ -89263,6 +89627,7 @@ var CameraFeatures = (() => {
       for (const replica2 of screenReplicas.values()) replica2.destroy();
       screenReplicas.clear();
       if (!aquaMode && $("realistic").checked) attemptSeed = (Date.now() ^ Math.floor(Math.random() * 4294967295)) >>> 0;
+      if(!aquaMode && fieldData.rally)rallyAttempt(fieldData,Math.random());
       const landEv3 = !aquaMode && robots[slots.indexOf(candidates[0])]?.options.controller === "EV3";
       rebuild({ preserveView: true, resetPose: true });
       if (!aquaMode && multiWorld?.startConflict) throw Error(startConflictMessage);
@@ -89663,6 +90028,7 @@ var CameraFeatures = (() => {
       fail2(e);
       return;
     }
+    if (desktopProject && m.kind === "desktopFormaApply") { void applyForma(m); return; }
     if (desktopProject && m.kind === "desktopLoadProject") {
       void restoreDesktopProject(m);
       return;

@@ -80,6 +80,29 @@ int main(int argc, char **argv) {
     editor.setFont(font);
     editor.setTabStopDistance(editor.fontMetrics().horizontalAdvance(QLatin1Char(' ')) * 4);
     editor.show();
+    {
+        studio::CodeEditor basic;
+        basic.setLanguage("basic");
+        const QString original="Sub Move\nWhile 1\nIf x Then ' text\nFor i = 1 To 4\nx = \"Else\"\nEndFor\nElseIf y Then\nRem EndWhile\nElse\nx = 0\nEndIf\nEndWhile\nEndSub";
+        const QString expected="Sub Move\n    While 1\n        If x Then ' text\n            For i = 1 To 4\n                x = \"Else\"\n            EndFor\n        ElseIf y Then\n            Rem EndWhile\n        Else\n            x = 0\n        EndIf\n    EndWhile\nEndSub";
+        basic.setSource(original);
+        basic.formatIndentation();
+        check(basic.toPlainText()==expected,"BASIC nested indentation and literals");
+        basic.formatIndentation();
+        basic.undo();
+        check(basic.toPlainText()==original,"format once, undo once");
+        basic.setSource("For i = 1 To 9");
+        basic.moveCursor(QTextCursor::End);
+        key(basic,Qt::Key_Return);
+        check(basic.toPlainText().endsWith("\n    "),"BASIC auto indent");
+        basic.insertPlainText("EndFor");
+        key(basic,Qt::Key_Return);
+        check(basic.toPlainText().endsWith("\nEndFor\n"),"BASIC close outdent");
+        basic.setLanguage("cpp");
+        basic.setSource("task main() {\nwriteDebugStream(\"}\"); /* { */\nif(true) {\nrun();\n}\n}");
+        basic.formatIndentation();
+        check(basic.toPlainText().endsWith("\n    if(true) {\n        run();\n    }\n}"),"brace indentation ignores literal braces");
+    }
     const QString sample = QString::fromUtf8(R"CPP(int main()
 {
     for (int lap = 0; lap < 3; ++lap) {

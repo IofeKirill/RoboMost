@@ -40,6 +40,7 @@ class CodeEditor : public QPlainTextEdit {
     static constexpr int maximumFontSize = 32;
     QString source() const;
     void setSource(const QString &text);
+    void formatIndentation();
     void setDeviceConfiguration(const QJsonObject &configuration);
     bool isModified() const;
     void markSaved();

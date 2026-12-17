@@ -79,7 +79,7 @@ async function transfer(input,r,file){
                 let off=0;
                 while(off<b.length){const n=fs.writeSync(fd,b,off,b.length-off);requireOK(n>0);off+=n;}
                 const pct=Math.floor(count*100/r.size);
-                if(pct!==last){last=pct;output({percent:pct});}
+                if(pct!==last){last=pct;output({percent:pct,bytes:count,total:r.size});}
             }
         }
         requireOK(count===r.size&&hash.digest('hex')===r.sha256);

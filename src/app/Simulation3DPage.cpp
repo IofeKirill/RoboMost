@@ -3,12 +3,15 @@
 #include "ApplicationPaths.h"
 #include <utility>
 #include "Simulation3DPage.h"
+#include "Localization.h"
+#include <QDialogButtonBox>
+#include <QComboBox>
+#include <QPushButton>
 #include "../ui/PortMapWidget.h"
 
 #include "BuildManager.h"
 #include "EV3PythonCompiler.h"
 #include "InstalledComponents.h"
-#include "Localization.h"
 #include "PythonPortDeclarations.h"
 #include "ProgramPortNames.h"
 #include "ProgramDevices.h"
@@ -194,6 +197,25 @@ Simulation3DPage::Simulation3DPage(QWidget *parent)
             } else if (kind == "editorPortsData" || kind == "editorPortsSaved") {
                 QTimer::singleShot(0, this, [this, data] { receiveEditorPorts(data); });
                 return;
+            } else if (kind == "desktopFormaOpen") {
+                if (!m_waterOnly && isVisible() && !m_projectLoadPending && !m_projectLoadId && !m_formaId) {
+                    auto intent = data;
+                    if (data.value("offer").toBool() && m_programRequest["kind"] == "desktopOfferMatchingRobot") {
+                        intent["program"] = m_programRequest;
+                        m_programRequest = {};
+                    }
+                    emit formaRequested(intent);
+                }
+                return;
+            } else if (kind == "desktopFormaResult") {
+                if (m_formaId && data.value("requestId").toInt() == m_formaId) {
+                    m_formaId = 0;
+                    const auto path = m_formaPending.value("program").toObject().value("path").toString();
+                    m_formaPending = {};
+                    if (data.value("success").toBool() && !path.isEmpty()) emit programAssigned(path, data.value("name").toString());
+                    emit formaFinished(data.value("success").toBool(), data.value("error").toString());
+                }
+                return;
             } else if (kind == "desktopRobotDevices") {
                 if (isVisible()) QTimer::singleShot(0, this, [this, data] {
                     if (!isVisible()) return;
@@ -341,6 +363,7 @@ QString Simulation3DPage::activeController() const {
 }
 
 void Simulation3DPage::setProjectState(const QJsonObject &state, const QString &projectDirectory) {
+    if (m_formaId) { m_formaId = 0; m_formaPending = {}; emit formaFinished(false, tr("Проект изменился.")); }
     m_projectDirectory = projectDirectory;
     m_projectState = projectDirectory.isEmpty() ? state :
         projectReferences(state, QDir(projectDirectory), false).toObject();
@@ -658,6 +681,38 @@ void Simulation3DPage::chooseProgramRobot(const QJsonObject &data) {
         choices.append(robot.value("name").toString());
         ids.append(robot.value("id").toString());
     }
+    if (!m_waterOnly && InstalledComponents::available(InstalledComponents::Component::RoboForma)) {
+        QDialog dialog(this);
+        dialog.setWindowTitle(tr("Передать в 3D"));
+        auto *layout = new QVBoxLayout(&dialog);
+        layout->addWidget(new QLabel(choices.isEmpty() ? tr("На поле нет свободного робота с контроллером %1.").arg(controller)
+                                                        : tr("Выбери робота"), &dialog));
+        auto *combo = new QComboBox(&dialog);
+        combo->addItems(choices);
+        if (!choices.isEmpty()) layout->addWidget(combo); else combo->hide();
+        auto *buttons = new QDialogButtonBox(QDialogButtonBox::Cancel, &dialog);
+        layout->addWidget(buttons);
+        auto action = [&](const char *name,int id) {
+            auto *b = buttons->addButton(Localization::text(name), QDialogButtonBox::ActionRole);
+            connect(b,&QPushButton::clicked,&dialog,[&dialog,id]{ dialog.done(id); });
+        };
+        if (!choices.isEmpty()) action("Выбрать", 1);
+        action("Добавить робота", 2);
+        action("Создать робота", 3);
+        action("Мои роботы", 4);
+        const int result = dialog.exec();
+        if (m_programRequest != request) return;
+        if (!result || !isVisible() || m_projectLoadPending || m_projectLoadId) { m_programRequest = {}; return; }
+        if (result >= 3) {
+            m_programRequest = {};
+            emit formaRequested({{"program", request}, {"controller", controller}, {"library", result == 4}});
+            return;
+        }
+        m_programRequest["kind"] = result == 1 ? "desktopAssignProgram" : "desktopOfferMatchingRobot";
+        if (result == 1) m_programRequest["robotId"] = ids.value(combo->currentIndex());
+        m_view->send({{"type", "scene"}, {"message", m_programRequest}});
+        return;
+    }
     if (choices.isEmpty()) {
         if (!robots.isEmpty()) {
             m_programRequest = {};
@@ -921,6 +976,10 @@ void Simulation3DPage::deliverPending() {
                       {"state", projectState()}, {"waterOnly", m_waterOnly}, {"requestId", m_projectLoadId}}}});
         return;
     }
+    if (m_formaId && !m_formaPending.isEmpty() && !m_formaPending.contains("requestId")) {
+        m_formaPending["requestId"] = m_formaId;
+        m_view->send({{"type", "scene"}, {"message", m_formaPending}});
+    }
     const auto pendingCells = std::exchange(m_pendingCells, {});
     for (auto it = pendingCells.cbegin(); it != pendingCells.cend(); ++it)
         m_view->send({{"type", "scene"}, {"message", QJsonObject{{"kind", "desktopProgramCells"},
@@ -933,6 +992,20 @@ void Simulation3DPage::deliverPending() {
         m_view->send({{"type", "scene"}, {"message", m_robotOffer}});
         m_robotOffer = {};
     }
+}
+
+void Simulation3DPage::applyForma(const QJsonObject &model) {
+    if (m_formaId || m_waterOnly) { emit formaFinished(false, tr("Останови 3D-модель.")); return; }
+    m_formaPending = model;
+    m_formaPending["kind"] = "desktopFormaApply";
+    const auto request = m_formaId = ++m_projectSequence;
+    QTimer::singleShot(90000, this, [this,request] {
+        if (m_formaId != request) return;
+        m_formaId = 0;
+        m_formaPending = {};
+        emit formaFinished(false, tr("Нет ответа от 3D-модели."));
+    });
+    deliverPending();
 }
 
 void Simulation3DPage::showEvent(QShowEvent *event) {
@@ -1015,6 +1088,7 @@ void Simulation3DPage::readHost() {
                 const auto id = QString::fromLatin1(controller);
                 components[id.toLower()] = InstalledComponents::available(InstalledComponents::forController(id));
             }
+            components["roboforma"] = InstalledComponents::available(Component::RoboForma);
             QJsonObject state{{"desktopProject", projectState()}, {"desktopLibrary", saved},
                               {"desktopComponents", components}, {"desktopWaterOnly", m_waterOnly}};
             boot["state"] = state;

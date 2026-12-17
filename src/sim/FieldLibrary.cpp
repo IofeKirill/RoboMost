@@ -4,6 +4,7 @@
 #include "RobotGeometry.h"
 #include "ZMRobotData.h"
 #include <QSet>
+#include <QProcess>
 #include "../device/SensorGeometry.h"
 #include <QCoreApplication>
 #include <QDir>
@@ -1112,7 +1113,8 @@ QList<FieldPreset> FieldLibrary::all(const QString &mode) {
             p.title = o["title"].toString();
             p.category = category(o["family"].toString());
             p.taskOnly = o["taskOnly"].toBool();
-            p.mutableVariants = QStringList{"mazeBeginner", "mazeReturn", "ringMacro", "travelJunior",
+            p.mutableVariants = QStringList{"rallyCircle", "rallyEight", "rallyHard", "rallyExtreme",
+                                            "mazeBeginner", "mazeReturn", "ringMacro", "travelJunior",
                                             "travelSenior", "rescue",     "slalom",    "twins"}
                                     .contains(p.id);
             for (const auto &a : o["variants"].toArray())
@@ -1295,6 +1297,42 @@ QJsonObject FieldLibrary::load(const QString &rawId, int variant, const QString 
         s = readJson(resourceDirectory() + "/" + filename, error);
         if (s.isEmpty())
             return s;
+        // The first ten seeds ship as offline fallbacks for minimal installations.
+        // Never execute code from a project or a field imported by the user.
+        if (variant > 10 && s["courseRules"].toObject()["rallyVersion"].toInt() == 7) {
+            const QDir root(ApplicationPaths::dataDirectory());
+            const auto script = root.filePath("resources/fields/rally-v7.cjs");
+            const auto node = ApplicationPaths::nodeExecutable(QDir(root.filePath("runtime/zmrobo3d")));
+            if (QFileInfo(script).isFile() && QFileInfo(node).isExecutable()) {
+                QProcess process;
+                auto env = QProcessEnvironment::systemEnvironment();
+                env.remove("NODE_OPTIONS");
+                env.remove("NODE_PATH");
+                process.setProcessEnvironment(env);
+                process.setWorkingDirectory(root.absolutePath());
+                process.start(node, {script, id, QString::number(variant)});
+                if (process.waitForFinished(1800) && process.exitStatus() == QProcess::NormalExit &&
+                    process.exitCode() == 0) {
+                    auto field = QJsonDocument::fromJson(process.readAllStandardOutput()).object();
+                    auto robots = s["robots"].toArray();
+                    const auto pose = field["startPosition"].toArray();
+                    if (field["id"].toString() == id && pose.size() == 3 && !robots.isEmpty() &&
+                        field["seed"].toInt() == variant && !field["items"].toArray().isEmpty()) {
+                        auto robot = robots.first().toObject();
+                        robot["x"] = pose[0].toDouble();
+                        robot["y"] = pose[1].toDouble();
+                        robot["angle"] = pose[2].toDouble();
+                        robots[0] = robot;
+                        field["robots"] = robots;
+                        s = field;
+                    }
+                } else if (process.state() != QProcess::NotRunning) {
+                    process.kill();
+                    process.waitForFinished(300);
+                }
+            }
+            variant = s["seed"].toInt(variant);
+        }
     }
     // These bundled courses predate the measured LEGO artwork. Migrate only
     // their exact old stock dimensions; imported files and custom profiles are

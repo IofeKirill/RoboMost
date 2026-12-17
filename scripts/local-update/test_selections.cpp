@@ -11,7 +11,7 @@ int main(int argc,char** argv){
     assert(!fs::exists(empty));
     unsigned count=0;
     for(unsigned mask=1;mask<65536;mask++){
-        if(mask&~32760u){assert(!validSelection(mask));continue;}
+        if(mask&~65528u){assert(!validSelection(mask));continue;}
         assert(validSelection(mask));
         const bool timing=argc==3;
         const bool spatial=mask&(8|2048);
@@ -46,6 +46,6 @@ int main(int argc,char** argv){
         assert(requestGroups(mask,empty)==(64u|(spatial?1:0)|(zm?30:0)));
         ++count;
     }
-    assert(count==4095);
+    assert(count==8191);
     std::cout<<count<<" nonempty bit combinations: OK\n";
 }

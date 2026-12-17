@@ -31,6 +31,9 @@ struct ComponentDefinition {
 
 class ComponentCatalog {
 public:
+    static bool fixedBattery(const QString &id) {
+        return id == "battery-9v" || id == "battery-1v5" || id == "battery-3v";
+    }
     static const QList<ComponentDefinition>& all();
     static const ComponentDefinition* find(const QString& id);
 };

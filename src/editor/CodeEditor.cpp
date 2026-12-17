@@ -2144,6 +2144,107 @@ void CodeEditor::updateSignatureHelp() {
     hint->raise();
 }
 
+namespace {
+int indentationLength(const QString &s) {
+    int n=0;
+    while(n<s.size()&&(s.at(n)==' '||s.at(n)=='\t'))++n;
+    return n;
+}
+struct BasicIndent {
+    bool close=false,open=false;
+};
+BasicIndent basicIndent(const QString &text) {
+    // Only the leading statement can change the nesting level. Ignore strings,
+    // comments, identifiers such as ForEach and single-line conditions.
+    static const QRegularExpression first(QStringLiteral(R"(^\s*(EndWhile|EndIf|EndSub|EndFor|ElseIf|Else|While|For|Sub|If)\b)"),
+                                           QRegularExpression::CaseInsensitiveOption);
+    const auto word=first.match(text).captured(1).toLower();
+    if(word.isEmpty())return {};
+    if(word.startsWith("end"))return {true,false};
+    if(word=="else"||word=="elseif")return {true,true};
+    if(word=="if"){
+        QString code;
+        bool quote=false;
+        for(auto ch:text){
+            if(ch=='"')quote=!quote;
+            if(!quote&&ch=='\'')break;
+            if(!quote)code+=ch;
+            else code+=QLatin1Char('_');
+        }
+        if(!code.trimmed().endsWith("Then",Qt::CaseInsensitive))return {};
+    }
+    return {false,true};
+}
+struct BraceIndent {
+    bool comment=false,continued=false;
+    QChar quote;
+    QString rawEnd;
+    int line(const QString &text,int &level){
+        const bool protect=!rawEnd.isEmpty()||!quote.isNull()||continued;
+        const bool directive=continued||(!comment&&rawEnd.isEmpty()&&quote.isNull()&&text.trimmed().startsWith('#'));
+        continued=directive&&text.endsWith('\\');
+        if(directive)return -1;
+        int target=level;
+        bool leading=true;
+        for(int i=0;i<text.size();++i){
+            const auto c=text.at(i);
+            const auto next=i+1<text.size()?text.at(i+1):QChar();
+            if(!rawEnd.isEmpty()){
+                if(text.mid(i,rawEnd.size())==rawEnd){i+=rawEnd.size()-1;rawEnd.clear();}
+                continue;
+            }
+            if(comment){if(c=='*'&&next=='/'){comment=false;++i;}continue;}
+            if(!quote.isNull()){
+                if(c=='\\')++i;
+                else if(c==quote)quote=QChar();
+                continue;
+            }
+            if(c=='/'&&next=='/')break;
+            if(c=='/'&&next=='*'){comment=true;++i;continue;}
+            if(c.isSpace())continue;
+            if(c=='}'){level=qMax(0,level-1);if(leading)target=level;continue;}
+            leading=false;
+            if(c=='R'&&next=='"'){
+                const int start=text.indexOf('(',i+2);
+                if(start>=i+2&&start<=i+18){rawEnd=')'+text.mid(i+2,start-i-2)+'"';i=start;continue;}
+            }
+            if(c=='"'||c=='\'')quote=c;
+            else if(c=='{')++level;
+        }
+        if(!text.endsWith('\\'))quote=QChar();
+        return protect?-1:target;
+    }
+};
+}
+
+void CodeEditor::formatIndentation() {
+    if(isReadOnly()||language_=="python")return;
+    int level=0;
+    BraceIndent braces;
+    auto selection=textCursor();
+    QTextCursor edit(document());
+    edit.beginEditBlock();
+    for(auto line=document()->firstBlock();line.isValid();line=line.next()){
+        const auto text=line.text();
+        int target;
+        if(language_=="basic"){
+            const auto rule=basicIndent(text);
+            if(rule.close)level=qMax(0,level-1);
+            target=level;
+            if(rule.open)++level;
+        }else target=braces.line(text,level);
+        if(target<0||text.trimmed().isEmpty())continue;
+        const int length=indentationLength(text);
+        const QString spaces(target*4,' ');
+        if(text.left(length)==spaces)continue;
+        edit.setPosition(line.position());
+        edit.setPosition(line.position()+length,QTextCursor::KeepAnchor);
+        edit.insertText(spaces);
+    }
+    edit.endEditBlock();
+    setTextCursor(selection);
+}
+
 void CodeEditor::indentSelection(bool unindent) {
     auto cursor = textCursor();
     cursor.beginEditBlock();
@@ -2214,6 +2315,11 @@ void CodeEditor::toggleLineComments() {
 }
 
 void CodeEditor::keyPressEvent(QKeyEvent *event) {
+    if(!isReadOnly() && language_!="python" && event->key()==Qt::Key_I &&
+       event->modifiers()==(Qt::ControlModifier|Qt::ShiftModifier)){
+        formatIndentation();
+        return;
+    }
     if (event->matches(QKeySequence::Find)) {
         openSearch();
         event->accept();
@@ -2279,6 +2385,31 @@ void CodeEditor::keyPressEvent(QKeyEvent *event) {
             indentation += character;
         }
         const bool python = language_ == QLatin1String("python");
+        if(language_=="basic" && !isReadOnly() && !cursor.hasSelection()){
+            const auto rule=basicIndent(before);
+            cursor.beginEditBlock();
+            if(rule.close){
+                int level=0;
+                for(auto line=document()->firstBlock();line.isValid() && line!=cursor.block();line=line.next()){
+                    const auto prev=basicIndent(line.text());
+                    if(prev.close)level=qMax(0,level-1);
+                    if(prev.open)++level;
+                }
+                const auto expected=QString(qMax(0,level-1)*4,' ');
+                if(expected!=indentation){
+                    auto leading=cursor;
+                    leading.setPosition(cursor.block().position());
+                    leading.setPosition(cursor.block().position()+indentation.size(),QTextCursor::KeepAnchor);
+                    leading.insertText(expected);
+                    indentation=expected;
+                }
+            }
+            if(rule.open)indentation+=QStringLiteral("    ");
+            cursor.insertText('\n'+indentation);
+            cursor.endEditBlock();
+            setTextCursor(cursor);
+            return;
+        }
         const auto pyLine = pythonLine(before, cursor.block().previous().userState());
         const bool brace = python ? (!pyLine.inString &&
                                      (pyLine.code.trimmed().endsWith(QLatin1Char(':')) || pyLine.openBrackets > 0))
@@ -2378,6 +2509,12 @@ void CodeEditor::contextMenuEvent(QContextMenuEvent *event) {
     menu->addAction(Localization::text("Найти…"), this, [this] { openSearch(); });
     if (!isReadOnly())
         menu->addAction(Localization::text("Заменить…"), this, [this] { openSearch(true); });
+    if(!isReadOnly()&&language_!="python"){
+        auto *action=menu->addAction(Localization::text("Форматировать код"));
+        action->setObjectName("formatCode");
+        action->setShortcut(QKeySequence(QStringLiteral("Ctrl+Shift+I")));
+        connect(action,&QAction::triggered,this,&CodeEditor::formatIndentation);
+    }
     const auto colors = themePalette_;
     menu->setPalette(colors);
     menu->setStyleSheet(

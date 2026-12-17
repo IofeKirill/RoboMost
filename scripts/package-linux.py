@@ -10,6 +10,7 @@ import re
 import runpy
 import shutil
 import subprocess
+import sys
 import tempfile
 
 SOURCE = Path(__file__).resolve().parent.parent
@@ -113,6 +114,66 @@ def qt_runtime(installed, qt):
     )
 
 
+def supplement_zmrobo_arm(staged, full):
+    """Fill the two omissions in the compact Linux 1.0.1 toolchain from its matching full GCC."""
+    def query(root, *flags):
+        return subprocess.check_output([str(root/'bin/arm-none-eabi-gcc'),*flags],
+                                       text=True,timeout=15).strip()
+    if any(query(staged, flag)!=query(full, flag) for flag in ('-dumpmachine','-dumpfullversion')):
+        raise ValueError('The compact and full GNU Arm toolchains must match.')
+    if sha256_file(staged/'bin/arm-none-eabi-gcc') != sha256_file(full/'bin/arm-none-eabi-gcc'):
+        raise ValueError('Use the exact original Linux GNU Arm compiler distribution.')
+    for root in (staged,full):
+        if query(root,'-dumpmachine')!='arm-none-eabi':
+            raise ValueError('An ARM bare-metal compiler is required.')
+    driver = Path(query(full,'-print-prog-name=cc1plus')).resolve()
+    rel = driver.relative_to(full)
+    if not driver.is_file() or not os.access(driver,os.X_OK):
+        raise ValueError('Full compiler must include cc1plus')
+    target = staged/rel
+    target.parent.mkdir(parents=True,exist_ok=True)
+    shutil.copy2(driver,target)
+    flags = ['-mcpu=cortex-m7','-mthumb','-mfpu=fpv5-d16','-mfloat-abi=hard']
+    # Preserve the multilib paths selected by the actual GCC version.
+    for archive in ('libgcc.a','libc_nano.a'):
+        source = Path(query(full,*flags,'-print-file-name='+archive)).resolve()
+        relative = source.parent.relative_to(full)
+        if not source.is_file() or 'thumb' not in relative.parts:
+            raise ValueError('Missing Cortex-M7 archive '+archive)
+        shutil.copytree(source.parent,staged/relative,dirs_exist_ok=True,copy_function=materialize)
+
+
+def sha256_file(path):
+    with path.open('rb') as stream:
+        return hashlib.file_digest(stream,'sha256').digest()
+
+
+def verify_zmrobo_arm(installed):
+    """Compile and link from the files that will actually ship, without a host fallback."""
+    tools = installed / 'toolchains/e6/bin'
+    builder = installed / 'runtime/zmrobo/e6c/builder.py'
+    env = {k: v for k,v in os.environ.items() if k not in
+           ('GCC_EXEC_PREFIX','COMPILER_PATH','LIBRARY_PATH','C_INCLUDE_PATH','CPATH','CPLUS_INCLUDE_PATH')}
+    env.update(ROBOMOST_E6_ARM_BIN=str(tools), PATH=str(tools))
+    failures = []
+    with tempfile.TemporaryDirectory(prefix='robomost-linux-arm-') as name:
+        for board in ('E6','M6','E7'):
+            for language in ('c','cpp'):
+                example = Path(name) / (board + '.' + language)
+                image = example.with_suffix('.' + language + '.bin')
+                example.write_text('#define _TASK_1_ 1\n#include "zmrobo.h"\n'
+                                   'void task1(void) { SetMotor(1, 10); SetMotorStop(1); }\n',
+                                   encoding='utf-8')
+                p = subprocess.run([sys.executable,'-I','-B',str(builder),'brick',str(example),
+                                    str(image),'--board',board,'--language',language],env=env,
+                                   capture_output=True,encoding='utf-8',timeout=120)
+                if p.returncode or not image.is_file() or image.stat().st_size < 8:
+                    failures.append(f'{board} {language}: {p.stderr.strip()[:360]}')
+    if failures:
+        raise ValueError('Incomplete Linux ZMROBO compiler. Check cc1plus and both Cortex-M4/M7 '
+                         'multilib directories.\n' + '\n'.join(failures))
+
+
 def stage(args, installed):
     for binary in ("RoboMost", "robomost-avr-helper"):
         copy_file(args.build / binary, installed / binary)
@@ -124,6 +185,9 @@ def stage(args, installed):
         if not (args.e6_toolchain / "bin/arm-none-eabi-gcc").is_file():
             raise ValueError("--e6-toolchain must contain the Linux ARM GCC")
         shutil.copytree(args.e6_toolchain, installed / "toolchains/e6", copy_function=materialize)
+        if getattr(args, "e6_complete", None):
+            supplement_zmrobo_arm(installed / "toolchains/e6", args.e6_complete)
+        verify_zmrobo_arm(installed)
     copy_file(SOURCE / "THIRD_PARTY_NOTICES.md", installed / "THIRD_PARTY_NOTICES.md")
     shutil.copytree(args.qt_licenses, installed / "licenses/qt", copy_function=materialize)
     copy_file(args.node / "bin/node", installed / "bin/node")
@@ -207,10 +271,14 @@ def main():
         parser.add_argument(f"--{name}", required=True, type=lambda text: Path(text).resolve())
     parser.add_argument("--e6-toolchain", type=lambda path: Path(path).resolve(),
                         help="Staged GNU Arm Embedded Toolchain for Linux")
+    parser.add_argument("--e6-complete", type=lambda path: Path(path).resolve(),
+                        help="Matching full Linux Arm GCC to supplement a compact --e6-toolchain")
     parser.add_argument("--legacy-manifest", type=Path,
                         help="File ownership manifest for an earlier release")
     parser.add_argument("--version", required=True)
     args = parser.parse_args()
+    if args.e6_complete and not args.e6_toolchain:
+        parser.error("--e6-complete requires --e6-toolchain")
     if not re.fullmatch(r"\d+\.\d+\.\d+(?:-(?:alpha(?:\.\d+)?|beta))?", args.version):
         parser.error("Expected a version such as 1.0.0, 0.4.5-alpha or 0.5.0-beta")
     args.output.parent.mkdir(parents=True, exist_ok=True)

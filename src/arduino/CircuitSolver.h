@@ -2,10 +2,16 @@
 #include "CircuitDocument.h"
 #include "CircuitModelSupport.h"
 #include <QStringList>
+#include <QSharedPointer>
 
 namespace studio { namespace arduino {
 struct CircuitResult {
     bool success = false;
+    double nextInputSeconds = 0;
+    bool repeatableInputs = false;
+    void scheduleInput(double seconds) {
+        if(seconds>0 && (!nextInputSeconds||seconds<nextInputSeconds))nextInputSeconds=seconds;
+    }
     QString error;
     QStringList warnings;
     QMap<QString, double> voltages; // PinRef::key() -> volts relative to circuit ground
@@ -30,6 +36,9 @@ public:
     QJsonObject transferI2c(const CircuitDocument &document, const QString &boardComponentId,
                            const QJsonObject &request);
 private:
+    struct DriveFrame;
+    QList<QSharedPointer<const DriveFrame>> driveFrames_;
+    CircuitDocument driveCircuit_;
     QMap<QString, double> capacitorVoltages_;
     QMap<QString, double> inductorCurrents_;
     QMap<QString, double> previousVoltages_;
