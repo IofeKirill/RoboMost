@@ -15,21 +15,21 @@ jobs:
         run: |
           set -eu
           apt-get update -qq
-          apt-get install -y --no-install-recommends ca-certificates curl python3-venv tar zstd
-      - name: Fetch Qt 6.8.2 for MinGW and libsodium
-        run: |
-          set -eu
-          python3 -m venv venv
-          venv/bin/pip install -q aqtinstall
-          venv/bin/aqt install-qt windows desktop 6.8.2 win64_mingw -O qt --archives qtbase
-          curl -fsSL --retry 3 https://download.libsodium.org/libsodium/releases/libsodium-1.0.20-mingw.tar.gz -o sodium.tgz
-          sha256sum sodium.tgz
-          tar -C qt/6.8.2/mingw_64 -cf - include lib mkspecs bin plugins | zstd -5 -o qt.tar.zst
+          apt-get download 7zip
       - uses: actions/upload-artifact@v4
         with:
-          name: kit-qt
-          path: |
-            qt.tar.zst
-            sodium.tgz
+          name: kit-archive
+          path: '*.deb'
+          retention-days: 1
+      - name: Fetch Windows smoke test runtime
+        run: |
+          set -eu
+          mkdir -p kit/debs/partial
+          apt-get -y --no-install-recommends -o Dir::Cache::archives="$PWD/kit/debs" --download-only install wine64 xvfb xauth xfonts-base
+          tar -cf kit-test.tar kit/debs/*.deb
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kit-smoke
+          path: kit-test.tar
           compression-level: 0
           retention-days: 1
