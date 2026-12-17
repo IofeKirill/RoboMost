@@ -32,6 +32,15 @@ int main(int argc,char **argv){
         VERIFY(available(Component::RoboForma,root)==bool(mask&32768));
         VERIFY(available(Component::Simulation3D,root)==bool(mask&8));
     }
+    VERIFY(RF::write(root.filePath("distribution-manifest.json"),"{}"));
+    for (int mask : {8, 2048, 16, 32760}) {
+        QSettings cfg(ApplicationPaths::installMarker(root), QSettings::IniFormat);
+        cfg.setValue("Components/Selected",mask);
+        cfg.remove("Components/FormaOption"); cfg.sync();
+        VERIFY(available(Component::RoboForma,root)==bool(mask & 2056));
+        cfg.setValue("Components/FormaOption",1); cfg.sync();
+        VERIFY(!available(Component::RoboForma,root));
+    }
     const auto source=QByteArray(R"({"format":"RoboForma","version":1,"items":[{"id":"one"}]})");
     const auto key=RF::hash(source);
     VERIFY(RF::remember(key,source));

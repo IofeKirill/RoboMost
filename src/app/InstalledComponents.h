@@ -77,7 +77,13 @@ inline const char *requiredFile(Component component) {
 inline bool available(Component component, const QDir &root = QDir(ApplicationPaths::dataDirectory())) {
     if (component == Component::RoboForma) {
         const QSettings marker(ApplicationPaths::installMarker(root), QSettings::IniFormat);
-        if (marker.value("Components/Schema").toInt() == 2 && !(marker.value("Components/Selected").toUInt() & bit(component)) &&
+        const auto selected = marker.value("Components/Selected").toUInt();
+        // The Windows 1.0.x updater can only deliver files using the old component map.
+        // An explicit choice in a 1.1+ installer always takes precedence.
+        const bool legacy3D = !marker.contains("Components/FormaOption") &&
+            (selected & (bit(Component::Simulation3D) | bit(Component::Aquarobots))) &&
+            QFileInfo(root.filePath("distribution-manifest.json")).isFile();
+        if (marker.value("Components/Schema").toInt() == 2 && !(selected & bit(component)) && !legacy3D &&
             !QFileInfo(root.filePath("resources/roboforma/local-110.test")).isFile()) return false;
         return QFileInfo(root.filePath("resources/roboforma/index.html")).isFile() && QFileInfo(root.filePath("resources/roboforma/forma-host.js")).isFile();
     }

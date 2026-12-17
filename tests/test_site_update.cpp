@@ -79,6 +79,31 @@ int main(int argc,char **argv){
         return 2;
     }
     for(auto s:{"0.8.1","1.1","1.0.0 Beta","1.0.0\n","1.001.1","1000000.1.1","1.2.3.4","0.1.0-alpha"})CHECK(!stable(s));
+    for(int mask:{8,2048,16,32760}){
+        QTemporaryDir d;CHECK(d.isValid());
+        const auto exe=row("RoboMost.exe","orig");
+        const auto part="resources/roboforma/index.html";
+        auto legacy=manifest("1.1.0",{exe});
+        legacy["selectedMask"]=mask;legacy["selectionMask"]=32760;
+        auto modules=legacy["modules"].toObject();modules["spatial"]=2056;
+        legacy["modules"]=modules;
+        if(mask&2056) legacy["files"]=QJsonArray{exe,row(part,"old","spatial")};
+        atomicWrite(d.filePath(ownership),json(legacy));
+        auto next=manifest("1.1.1",{exe,row(part,"new","roboforma")});
+        next["selectionMask"]=65528;
+        modules["roboforma"]=32768;next["modules"]=modules;
+        auto inspect=[&](){
+            const auto body=json(next);
+            Release r;r.version="1.1.1";r.manifest={digest(body),body.size()};
+            return plan(d.path(),"1.1.0",r,body);
+        };
+        auto migrated=inspect();
+        const auto installed=QJsonDocument::fromJson(migrated.inventory).object();
+        CHECK(installed["selectedMask"].toInt()==(mask|((mask&2056)?32768:0)));
+        CHECK(migrated.fetch.contains(digest("new"))==bool(mask&2056));
+        modules["ev3"]=8;next["modules"]=modules;
+        reject([&]{inspect();});
+    }
     CHECK(newer("1.10.0","1.9.9"));CHECK(!newer("1.0.0","1.0.0"));CHECK(!newer("1.0.0","2.1.2"));
     for(auto s:{"../x","NUL","lpt1.txt","NUL .txt","conin$","a/COM¹.b","foo/./x","a//x","a\\..\\b","/f",
             "D:/a","a::$DATA","A.","m/../x","m/ ","m. /a","profiles/x","PROGRA~1/x",".robomost-repair/a","distribution-manifest.json"})CHECK(!validPath(s));

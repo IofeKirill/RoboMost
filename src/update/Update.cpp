@@ -252,9 +252,17 @@ Plan plan(const QString &root,const QString &version,const Release &release,cons
     require(newer(release.version,version) && raw.size()==release.manifest.size && digest(raw)==release.manifest.hash);
     checkRoot(root);
     auto old=object(readBounded(below(root,ownership),maxManifest));
-    const int selected=int(number(old["selectedMask"],0x7fffffff,1));
+    int selected=int(number(old["selectedMask"],0x7fffffff,1));
     auto previous=parse(old,version,selected,true);
     auto doc=object(raw);
+    // A 1.0.x → 1.1.0 update had to ship RoboForma as part of spatial.
+    // On the next update accept exactly this one additive schema transition.
+    if(version=="1.1.0" && previous.mask==32760 && doc["selectionMask"].toInt()==65528 &&
+       previous.modules.value("spatial").toInt()==2056 && !previous.modules.contains("roboforma")) {
+        previous.mask |= 32768;
+        previous.modules.insert("roboforma",32768);
+        if(selected & 2056)selected |= 32768;
+    }
     auto next=parse(doc,release.version,selected,false);
     require(previous.mask==next.mask && previous.modules==next.modules && previous.requiresBits==next.requiresBits,"Component schema changed");
     Plan result;
