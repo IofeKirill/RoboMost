@@ -6,11 +6,11 @@
 namespace studio::PlanarSimulationTiming {
 constexpr int nominalStepMs = 10;
 constexpr double maximumStepSeconds = .020;
-constexpr double maximumShortWaitCarrySeconds = .005;
 
-constexpr int wallIntervalMs(int speedMultiplier, bool zmroboOnly = false) {
-    // ZMROBO light reads and waits yield for as little as a millisecond.
-    if (zmroboOnly)
+
+constexpr int wallIntervalMs(int speedMultiplier, bool preciseController = false) {
+    // Compiled programs and Python controllers both issue 1 ms waits.
+    if (preciseController)
         return 1;
     return std::max(1, nominalStepMs / std::max(1, speedMultiplier));
 }
@@ -24,8 +24,12 @@ constexpr double advanceSeconds(std::int64_t wallNanoseconds, int speedMultiplie
 // releases at most one deadline. No held motor command crosses the next scan.
 constexpr double maximumScanDebtSeconds = .100;
 template<class Runner>
-double synchronizedStep(const Runner &runner, std::int64_t elapsed, int rate, double &credit) {
-    const double deadline = runner.stepBeforeWait(maximumStepSeconds, true);
+double synchronizedStep(const Runner &runner, std::int64_t elapsed, int rate, double &credit,
+                        bool lockstep = true) {
+    // All controllers pay for the actual model time advanced, not a nominal
+    // GUI frame. Free-running native tasks must still progress when polling.
+    const double deadline = runner.stepBeforeWait(maximumStepSeconds, lockstep);
+    if (!lockstep && credit < 0.) credit = 0.;
     // Interpreter startup and paused time are not simulated time.
     if (credit < 0.) {
         if (deadline > 0.) credit = 0.;
@@ -35,7 +39,8 @@ double synchronizedStep(const Runner &runner, std::int64_t elapsed, int rate, do
     credit = std::min(maximumScanDebtSeconds, credit + accrued);
     if (deadline <= 0.) return 0.;
     // Avoid solving geometry and scoring five times for a single 5 ms scan.
-    if (credit + 1e-9 < std::min(deadline, .005)) return 0.;
+    const double minimum = lockstep ? .005 : .001;
+    if (credit + 1e-9 < std::min(deadline, minimum)) return 0.;
     const double dt = std::min(credit, deadline);
     credit = std::max(0., credit - dt);
     return dt;

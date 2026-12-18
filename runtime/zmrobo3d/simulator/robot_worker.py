@@ -18,6 +18,8 @@ inp,out = sys.stdin,sys.stdout
 protocol_lock = threading.RLock()
 
 def send(kind, **data):
+    if kind in ('log', 'buttonWait') and request and request.get('_drain_frames'):
+        request['_drain_frames']()
     with protocol_lock:
         out.write(json.dumps(dict(kind=kind,**data))+'\n')
         out.flush()
@@ -81,11 +83,19 @@ if __name__ == '__main__':
     request=None
     try:
         request = json.loads(inp.readline())
+        if request.get('timedFrames'):
+            from timed_frames import TimedFrames
+            queue = TimedFrames(call)
+            call = queue
+            request['_drain_frames'] = queue.flush
         # The 3D environment can also be installed without ZMROBO.
         if request.get('robot',{}).get('model') in ('E6','E7','M6'):
             helper=Path(__file__).resolve().parents[2]/'zmrobo'/'simulator'/'control_scan.py'
             if helper.is_file():
                 import runpy
+                frames=helper.with_name('scan_frames.py')
+                if request.get('controllerFrames') and frames.is_file():
+                    call=runpy.run_path(str(frames))['transport'](call)
                 request['_scan']=(runpy.run_path(str(helper))['prepare'],call)
         run(request,send,Robot(request['robot']),lambda d: call('advance',d))
     except SystemExit as exc:

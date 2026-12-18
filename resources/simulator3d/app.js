@@ -74063,13 +74063,232 @@ void main() {
   // src/scene-clock.js
   function simulationPacer(now = () => performance.now(), delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms))) {
     let deadline;
-    return (duration, startedAt, maxLag = 20) => {
+    return (duration, startedAt, maxLag = 100) => {
       // Reuse time spent on physics, dispatch and timer rounding across short waits.
       // Batches can repay up to 100 ms of rendering debt. Ignore long stalls.
       deadline = Math.max(deadline ?? startedAt, startedAt - maxLag) + duration * 1e3;
       const remaining = deadline - now();
       return remaining > 0 ? delay(remaining) : null;
     };
+  }
+  // Free-running hosts (EV3, NXT and native VEX) can poll between draws.
+  // Account for elapsed time once, whether the next event is a call or a frame.
+  function nativeSceneClock(step,rate,now=()=>performance.now()){
+    let last=now(), debt=0;
+    return ()=>{
+      const t=now();
+      if(t>last) debt=Math.min(.100,debt+(t-last)*.001*rate());
+      last=Math.max(t,last);
+      // Bound the work in one callback and carry the rest to the next event.
+      for(let k=0;k<3 && debt>=1e-9;k++){
+        const dt=Math.min(.020,debt);
+        step(dt);
+        debt-=dt;
+      }
+    };
+  }
+  // The field owns positive waits. Only a loop polling the same device
+  // without a wait, or a program doing long computations, needs a wall tick.
+  function steppedSceneClock(step,rate,pace,alive,now=()=>performance.now()){
+    let last=now(), busy=false, seen=new Set(), active=false, resetPace=false, pollingClock=false, explicit=false;
+    function tick(op) {
+      if(busy||!alive())return;
+      const t=now();
+      if(!active && op){ last=t; active=true; }
+      if(!active)return;
+      const poll=op && seen.has(op);
+      if(op){
+        pollingClock=Boolean(poll && (op==="time:" || op==="vex_time:"));
+        seen.add(op);
+      }
+      // Once the program supplies its own deadlines, a stalled draw
+      // between the reply and the next command must not create time.
+      // Polling loops, including zero-wait heartbeats, still advance.
+      if(!poll && explicit){if(op)last=t;return;}
+      if(!poll && t-last<80)return;
+      // During a tight timer poll, give the program a chance to act on
+      // the deadline even when a slow draw held up message dispatch.
+      const dt=Math.min(pollingClock ? .008 : .100,Math.max(0,(t-last)*.001*rate()));
+      if(dt>0){step(dt);last=t;resetPace=true;}
+    }
+    async function wait(ms){
+      if(!Number.isInteger(ms)||ms<0||ms>64||busy)throw Error("Invalid 3D wait");
+      if(!ms){tick("yield");return;}
+      seen.clear();pollingClock=false;explicit=true;busy=true;
+      try{
+        while(ms && alive()){
+          const at=now(), dt=Math.min(ms,20);
+          step(dt*.001);
+          ms-=dt;
+          const sleep=pace(dt*.001/rate(),at,resetPace?0:100);
+          resetPace=false;
+          if(sleep)await sleep;
+        }
+      }finally{last=now();active=true;busy=false;}
+    }
+    function poll(limit) {
+      if(!Number.isInteger(limit)||limit<1||limit>8||busy)throw Error("Invalid 3D polling deadline");
+      const at=now();
+      const elapsed=active ? Math.max(0,at-last)*rate() : 0;
+      const dt=Math.min(limit,Math.floor(elapsed));
+      if(dt) {
+        step(dt*.001);
+        resetPace=true;
+      }
+      if(!active || dt) last=at;
+      active=true;
+      seen.clear();pollingClock=false;
+      return dt;
+    }
+    return {tick,wait,poll};
+  }
+  // Bound the whole message before the first motor command is applied.
+  // Sensor reads and timers are barriers in the worker.
+  function playTimedFrames(robot, args, step) {
+    const [duration,reads,moves,batch]=args;
+    if(args.length!==4 || !Array.isArray(batch) || !batch.length || batch.length>16 ||
+       !Number.isFinite(duration) || duration<=0 || duration>.016000001 ||
+       !Array.isArray(reads) || reads.length || !Array.isArray(moves) || moves.length)
+      throw Error("Invalid 3D frame batch");
+    let sum=0;
+    for(const frame of batch){
+      if(!Array.isArray(frame)||frame.length!==2||!Number.isFinite(frame[0])||frame[0]<=0||frame[0]>.004||
+          !Array.isArray(frame[1])||frame[1].length>2)throw Error("Invalid 3D frame");
+      sum+=frame[0];
+      for(const m of frame[1]){
+        if(!Array.isArray(m)||m.length!==2||!Number.isInteger(m[0])||m[0]<1||m[0]>(robot.count||4)||
+            !Number.isFinite(m[1]))throw Error("Invalid 3D motor frame");
+      }
+    }
+    if(Math.abs(sum-duration)>1e-10)throw Error("Invalid 3D frame duration");
+    for(const [dt,commands] of batch){
+      for(const command of commands)robot.call("motor",command);
+      step(dt);
+    }
+    return sum;
+  }
+  // An optional frame travels with a normal wait. No user expressions or
+  // device commands other than validated motor writes are accepted here.
+  function beginControlFrame(robot,args){
+    if(args.length!==3)return null;
+    const [,reads,moves]=args;
+    if(!Array.isArray(reads)||reads.length>16||!Array.isArray(moves)||moves.length>2)
+      throw Error("Invalid controller frame");
+    for(const move of moves){
+      if(!Array.isArray(move)||move.length!==2||!Number.isInteger(move[0])||!Number.isFinite(move[1]))
+        throw Error("Invalid motor command");
+      robot.call("motor",move);
+    }
+    return ()=>reads.map(query=>{
+      if(!Array.isArray(query))return null;
+      const [op,...a]=query;
+      if(!(op==="system_time" && !a.length ||
+           op==="read" && a.length===3 && a[1]==="light" && a[2]===null ||
+           op==="get_default" && a.length===3 && a[0]==="cells" && a[2]===0))return null;
+      try{
+        const v=robot.call(op,a);
+        return Number.isFinite(v)?v:null;
+      }catch{return null;} // Report device errors at the actual Python call.
+    });
+  }
+  // Execute a bounded scalar plan. Branches only jump forward. Commit both motor
+  // commands and advance once per tick, never once for an entire group of ticks.
+  function runStateScans(robot, args, advance) {
+    if (!Array.isArray(args)) return null;
+    const [dt,count,code,drives,initial,types] = args;
+    const index = (i,n) => Number.isInteger(i) && i>=0 && i<n;
+    const scalar = v => typeof v==="number" ? Number.isFinite(v) && Math.abs(v)<=2**52 :
+      typeof v==="string" && v.length<=96;
+    if (![.001,.002,.003,.004].includes(dt) || !index(count-1,16) || count*dt>.016001 ||
+        !Array.isArray(initial) || !initial.length || initial.length>48 || !initial.every(scalar) ||
+        !Array.isArray(types) || types.length!==initial.length || types.some(f=>typeof f!=="boolean") ||
+        !Array.isArray(code) || !code.length || code.length>192 || !Array.isArray(drives) || drives.length!==2)
+      return null;
+    const binary = ["+","-","*","/","==","!=","<",">","<=",">="];
+    const validPort = p => index(p-1,robot.count??4) && Number.isInteger(p);
+    for(const d of drives)
+      if(!Array.isArray(d) || !validPort(d[0]) || !index(d[1],code.length)) return null;
+    if(drives[0][0]===drives[1][0]) return null;
+    for(let i=0;i<code.length;i++){
+      if(!Array.isArray(code[i])) return null;
+      const [op,a,b]=code[i];
+      const jump = x => Number.isInteger(x) && x>i && x<=code.length;
+      const valid = op==="const" ? scalar(a) && typeof b==="boolean"
+        : op==="load" ? index(a,initial.length)
+        : op==="store" ? index(a,initial.length) && index(b,i)
+        : op==="clock" ? true
+        : op==="cell" ? Number.isInteger(a) && index(a-1,156)
+        : op==="light" || op==="sonar" ? Number.isInteger(a) && index(a-1,8)
+        : op==="neg" ? index(a,i)
+        : op==="unless" ? index(a,i) && jump(b)
+        : op==="jump" ? jump(a)
+        : binary.includes(op) && index(a,i) && index(b,i);
+      if(!valid) return null;
+    }
+
+    // Keep Python ints, floats and string labels distinct across JSON boundaries.
+    // On an unsupported value, return only completed ticks to the interpreter.
+    let values=initial.slice(), floats=types.slice(), done=0;
+    const result = () => done ? [done,values,floats] : null;
+    const previous=robot.scanOptics;
+    robot.scanOptics=[];
+    try {
+      while(done<count){
+        const next=values.slice(), tags=floats.slice(), r=new Array(code.length), f=new Array(code.length);
+        for(let i=0;i<code.length;i++){
+          const [op,a,b]=code[i];
+          let v, float=false;
+          if(op==="jump"){i=a-1;continue;}
+          if(op==="unless"){
+            if(typeof r[a]!=="boolean") return result();
+            if(!r[a]) i=b-1;
+            continue;
+          }
+          if(op==="store"){
+            if(!scalar(r[b])) return result();
+            next[a]=r[b];tags[a]=f[b];continue;
+          }
+          if(op==="const"){v=a;float=b;}
+          else if(op==="load"){v=next[a];float=tags[a];}
+          else if(op==="light" || op==="sonar") v=robot.call("read",[a,op,null]);
+          else if(op==="cell"){
+            v=robot.call("get_default",["cells",a,0]);
+            float=!Number.isInteger(v);
+          } else if(op==="clock"){
+            // Python rounds model milliseconds to six decimals. Only a
+            // zero timer origin and integer-millisecond waits are eligible.
+            v=Math.round(Math.max(0,robot.call("system_time",[]))*1e9)/1e6;
+            float=true;
+          } else if(op==="neg"){
+            if(typeof r[a]!=="number") return result();
+            v=-r[a];float=f[a];
+          } else {
+            const x=r[a], y=r[b];
+            if(!scalar(x) || !scalar(y)) return result();
+            if(op==="==" || op==="!="){r[i]=op==="==" ? x===y : x!==y;continue;}
+            if(typeof x!=="number" || typeof y!=="number") return result();
+            if(op==="<"){r[i]=x<y;continue;}
+            if(op===">"){r[i]=x>y;continue;}
+            if(op==="<="){r[i]=x<=y;continue;}
+            if(op===">="){r[i]=x>=y;continue;}
+            float=op==="/" || f[a] || f[b];
+            if(op==="+") v=x+y;
+            if(op==="-") v=x-y;
+            if(op==="*") v=x*y;
+            if(op==="/") v=x/y;
+          }
+          if(!scalar(v)) return result();
+          r[i]=v;f[i]=float;
+        }
+        if(drives.some(([,i])=>typeof r[i]!=="number")) return result();
+        for(const [p,i] of drives) robot.call("motor",[p,r[i]]);
+        advance(dt);
+        values=next;floats=tags;done++;
+      }
+      return result();
+    } finally {
+      robot.scanOptics=previous;
+    }
   }
   // Execute just the numeric scan, not Python code, on the same thread that
   // owns the field. Read from the live robot again before every motor update.
@@ -76156,7 +76375,7 @@ function terrainHull(spec) {
       this.mecanumContacts = this.isMecanum ? installMecanumContacts(this) : null;
       this.wheelDirt = createWheelDirt(this, cannon_es_exports);
       this.initDevices();
-      if (o.controller === "EV3") this.ev3State = {
+      if (o.controller === "EV3" || o.controller === "NXT") this.ev3State = {
         motors: Array.from({ length: this.count + 1 }, (_, port) => ({
           reversed: !o.ports.includes(port) && o.nativeMotorReverse?.[String.fromCharCode(64 + port)] === true,
           defaultBrake: true, brake: true, speed: 0, target: 0, stopAt: Infinity
@@ -76500,6 +76719,7 @@ function terrainHull(spec) {
   function ev3LandMotor(robot, op, args) {
     const [output, a, b, c, mode, extent] = args;
     const portOf = (name) => {
+      if (robot.options.controller==="NXT" && !/^[A-C]$/.test(name)) throw Error("Моторный порт NXT должен быть от A до C.");
       if (typeof name !== "string" || !/^[A-D]$/.test(name)) throw Error("Моторный порт EV3 должен быть от A до D.");
       return name.charCodeAt(0) - 64;
     };
@@ -76699,6 +76919,11 @@ function terrainHull(spec) {
   }
 
   function ev3LandCommand(robot, op, args) {
+    if (op === "nxt_power" && robot.options.controller === "NXT") {
+      robot.ev3State.powered = args[0] === "on";
+      if (!robot.ev3State.powered) robot.stop();
+      return true;
+    }
     if (op.startsWith("motor_") || ["motor", "encoder", "encoder_reset"].includes(op)) return ev3LandMotor(robot, op, args);
     if (ev3LandSensorCalls.has(op) || ["sensor_type", "sensor_mode", "sensor_mode_set", "sensor_values", "gyro_reset", "color_mode", "color_mode_set", "touch_bumps", "touch_bumps_reset"].includes(op))
       return ev3LandSensor(robot, op, args);
@@ -87800,7 +88025,23 @@ var CameraFeatures = (() => {
   var activeIndex = 0;
   var multiWorld;
   var runClock;
-  var paceSingleProgram;
+  var paceSingleProgram, syncNativeTime, timerSamples, steppedClock;
+  // VEX Python polls the timer directly, unlike the ZMROBO worker which
+  // already yields on a repeated read. Account for unfinished physics steps.
+  async function readVexTime(robot, id) {
+    const samples = timerSamples;
+    if (samples.get(robot) === runElapsed) {
+      if (id && runClock) await runClock.advance(id, .001);
+      else {
+        const before = performance.now();
+        stepProgram(.001);
+        const delay = paceSingleProgram(.001 / +$("rate").value, before);
+        if (delay) await delay;
+      }
+    }
+    samples.set(robot, runElapsed);
+    return Math.round(runElapsed * 1e9) / 1e6;
+  }
   var runElapsed = 0;
   var runTimeLabel = $("runElapsed");
   var followView;
@@ -87818,7 +88059,8 @@ var CameraFeatures = (() => {
   var lastTelemetry = -Infinity;
   var telemetryWorld;
   var needsRender = true;
-  var lastDraw = -Infinity;
+  var lastDraw = -Infinity, lastVisual = -Infinity, renderPeriod = 0;
+  let avrDeadline = 0, avrLag = 0;
   var lastPose = "";
   var graphicsValue = () => graphicsPrefs?.value || { detail: "full", resolution: 0.75, shadows: "off", grain: true, reflections: false, fps: 60, sensors: true };
   var baseOptions = { wheelDiameter: 66.271, track: 140, sensorForward: 80, sensorGap: 40, sensorHeight: 8 };
@@ -89131,7 +89373,7 @@ var CameraFeatures = (() => {
     frameTime = t;
     if (aquaMode && aquaSession) {
       if (!starting && (!running || aquaEv3) && (!aquaSession.craft || aquaSession.started)) {
-        if (running) stepProgram(elapsed);
+        if (running) syncNativeTime?.();
         else aquaSession.step(elapsed);
       }
       if (aquaProgramEndedAt !== null && aquaSession.active && aquaSession.result().status === "armed" && t - aquaProgramEndedAt > 1e4) {
@@ -89139,15 +89381,22 @@ var CameraFeatures = (() => {
         recordAqua(aquaSession.result());
         aquaProgramEndedAt = null;
       }
-      aquaSession.draw(elapsed, camera);
+      if (!running || t-lastVisual >= renderPeriod-0.1) aquaSession.draw(Math.min(.1,(t-lastVisual)*.001), camera);
     } else if (running && landEv3RobotId && multiWorld) {
-      stepProgram(elapsed * Number($("rate").value));
+      syncNativeTime?.();
     } else if (!running && !starting && multiWorld) {
       const before = world?.time;
       manualDriver?.update();
       if (manual || !sceneAtRest(robots, multiWorld.obstacles)) multiWorld.step(elapsed);
       if (!manual) for (const robot of robots) robot.time = before;
     }
+    // Keep input, collision steps and program time independent of the
+    // cost of drawing on a slow GPU. Shed visual frames before physics.
+    if(running && t-lastVisual < renderPeriod-0.1){
+      requestAnimationFrame(animate);
+      return;
+    }
+    lastVisual=t;
     followView?.update();
     controls.update();
     update();
@@ -89155,7 +89404,12 @@ var CameraFeatures = (() => {
     if (needsRender && t - lastDraw >= 1e3 / graphicsValue().fps - 0.1) {
       cameraRange();
       if (world && graphicsValue().shadows !== "off") shadowTracker.update(world.chassis.position, robotVisuals.flatMap((v) => robotVisualRoots(v)), obstacleVisuals);
+      const renderStart=performance.now();
       renderPipeline.render();
+      const cost=performance.now()-renderStart;
+      if(running) renderPeriod=Math.min(120,Math.max(1000/graphicsValue().fps,renderPeriod*.94,cost*3,
+        arduinoRun && avrLag>12 ? 2*avrLag : 0));
+      else renderPeriod=0;
       lastDraw = t;
       needsRender = false;
     }
@@ -90062,25 +90316,64 @@ var CameraFeatures = (() => {
       const index = slots.findIndex((slot) => slot.id === m.robotId), robot = robots[index];
       if (!arduinoRun || !running || !robot || robot.options.controller !== UNO) return;
       const dt = Math.min(0.016, m.cycles / 16e6);
+      // Back off drawing under sustained AVR load. Do not predict a line
+      // or sonar reading or run the next CPU slice before sensors arrive.
+      const now = performance.now();
+      avrDeadline = dt && avrDeadline ? Math.max(now-100,avrDeadline+dt*1000) : now;
+      avrLag = now-avrDeadline;
       for (const [i, power] of m.motors.entries()) robot.motor(robot.options.ports[i], power);
       for (const [i, value] of m.servos.entries()) {
         if (aquaMode) robot.setCargoServo(i, value);
         else setArduinoServo(robot, i, value);
       }
       stepProgram(dt);
-      update();
+      needsRender = true;
       vscode.postMessage({ kind: "arduinoFrameReply", robotId: m.robotId, id: m.id, ...robot.arduinoSensors() });
       return;
     }
     if (m.kind === "call") {
+      const nativeRequest = m.op==="ev3" || m.op==="vex_native" || m.op==="water_ev3";
+      if(nativeRequest && steppedClock && running &&
+          (aquaEv3 ? m.op==="water_ev3" : landEv3RobotId && m.robotId===landEv3RobotId)){
+        const operation=m.args[0];
+        if(operation==="field_poll"){
+          const reply={kind:"reply",id:m.id,robotId:m.robotId};
+          try{
+            const advanced=steppedClock.poll(Number(m.args[1]));
+            reply.result=[advanced,Math.round(runElapsed*1e9)/1e6].join(",");
+          }catch(e){reply.error=e.message;}
+          vscode.postMessage(reply);
+          return;
+        }
+        if(operation==="field_step"){
+          const current=generation;
+          const respond=error=>{
+            if(current===generation && running)
+              vscode.postMessage({kind:"reply",id:m.id,robotId:m.robotId,...(error?{error:String(error)}:{result:null})});
+          };
+          steppedClock.wait(Number(m.args[1])).then(()=>respond(),respond);
+          return;
+        }
+        // A task group has overlapping waits. Resume the common wall clock.
+        // Also negotiate this path with an older cached native executable.
+        if(operation==="field_free" || operation==="field_clock"){
+          steppedClock=null;
+          syncNativeTime=nativeSceneClock(stepProgram,()=>aquaMode ? 1 : Number($("rate").value));
+          if(operation==="field_free"){
+            vscode.postMessage({kind:"reply",id:m.id,robotId:m.robotId,result:null});
+            return;
+          }
+        } else steppedClock.tick(operation+":"+(m.args[1]??""));
+      }
       if (m.op === "ev3" || m.op === "vex_native") {
         if (!running || !landEv3RobotId || m.robotId !== landEv3RobotId) return;
         const robot = robots[slots.findIndex((slot) => slot.id === landEv3RobotId)];
         try {
-          const result = m.op === "vex_native"
-            ? globalThis.RoboMostVexPhysics.nativeCall(robot, m.args) : robot.call(m.op, m.args);
+          syncNativeTime?.();
+          const result = m.args[0]==="field_clock" ? [Math.round(runElapsed*1e9)/1e6, +$("rate").value].join(",") :
+            m.args[0]==="time" || m.args[0]==="vex_time" ? Math.round(runElapsed*1e9)/1e6 :
+            m.op === "vex_native" ? globalThis.RoboMostVexPhysics.nativeCall(robot, m.args) : robot.call(m.op, m.args);
           vscode.postMessage({ kind: "reply", id: m.id, robotId: m.robotId, result: result ?? null });
-          update();
         } catch (error) {
           vscode.postMessage({ kind: "reply", id: m.id, robotId: m.robotId, error: error.message });
         }
@@ -90093,9 +90386,11 @@ var CameraFeatures = (() => {
           if (running && gen2 === generation) vscode.postMessage({ kind: "reply", id: m.id, robotId: m.robotId, ...error ? { error: error.message || String(error) } : { result: result ?? null } });
         };
         try {
-          if (m.op === "control_scan") respond(null);
+          if (m.op === "control_scan" || m.op === "state_scan") respond(null);
+          else if (m.op === "vex_time" && robot.options.controller === "IQ2")
+            readVexTime(robot,m.robotId).then((value)=>respond(value),(error)=>respond(null,error));
           else if (m.op === "advance") runClock.advance(m.robotId, m.args?.[0]).then((result) => respond(result), (error) => respond(null, error));
-          else respond(robot.call(m.op, m.args));
+          else respond(m.op==="system_time" && aquaMode ? runElapsed : robot.call(m.op,m.args));
         } catch (error) {
           respond(null, error);
         }
@@ -90106,18 +90401,27 @@ var CameraFeatures = (() => {
         if (!running || gen !== generation) return;
         try {
           let result = null;
-          if (m.op === "control_scan") {
+          if (m.op === "vex_time" && world.options.controller === "IQ2") {
+            result=await readVexTime(world);
+          } else if (m.op === "control_scan" || m.op === "state_scan") {
             if (!aquaMode && robots.length===1 && ["E6","M6","E7"].includes(world.options.controller)) {
               const before=performance.now();
-              result=runControlScans(world,m.args,stepProgram);
+              const state=m.op==="state_scan";
+              result=(state ? runStateScans : runControlScans)(world,m.args,stepProgram);
               if(result!==null) {
-                const delay=paceSingleProgram(m.args[0]*m.args[1] / +$("rate").value,before,100);
+                const delay=paceSingleProgram(m.args[0]*(state ? result[0] : m.args[1]) / +$("rate").value,before,100);
                 if(delay) await delay;
               }
             }
+          } else if (m.op === "advance" && m.args?.length===4) {
+            const before=performance.now();
+            const sum=playTimedFrames(world,m.args,stepProgram);
+            const delay=paceSingleProgram(sum/(aquaMode ? 1 : +$("rate").value),before);
+            if(delay)await delay;
           } else if (m.op === "advance") {
             let remaining = m.args?.[0];
             if (typeof remaining !== "number" || !Number.isFinite(remaining) || remaining < 0 || remaining > 3600) throw Error("\u041E\u0436\u0438\u0434\u0430\u043D\u0438\u0435: \u043E\u0442 0 \u0434\u043E 3600 \u0441\u0435\u043A\u0443\u043D\u0434.");
+            const sample=beginControlFrame(world,m.args);
             while (remaining > 1e-9 && running && gen === generation) {
               const dt = Math.min(0.02, remaining), before = performance.now();
               stepProgram(dt);
@@ -90125,8 +90429,12 @@ var CameraFeatures = (() => {
               const wait = paceSingleProgram(dt / (aquaMode ? 1 : +$("rate").value), before);
               if (wait) await wait;
             }
+            if(sample && running && gen===generation) result=sample();
           } else {
-            result = world.call(m.op, m.args);
+            if(m.op==="water_ev3" && aquaEv3)syncNativeTime?.();
+            result = m.op==="water_ev3" && m.args[0]==="field_clock" ? [Math.round(runElapsed*1e9)/1e6,1].join(",") :
+              m.op==="water_ev3" && m.args[0]==="time" ? Math.round(runElapsed*1e9)/1e6 :
+              aquaMode && m.op==="system_time" ? runElapsed : world.call(m.op,m.args);
           }
           if (running && gen === generation) vscode.postMessage({ kind: "reply", id: m.id, result });
         } catch (e) {
@@ -90143,6 +90451,11 @@ var CameraFeatures = (() => {
       running = true;
       generation++;
       paceSingleProgram = simulationPacer();
+      timerSamples = new WeakMap();
+      renderPeriod=0; avrDeadline=0; avrLag=0;
+      const session=generation, speed=()=>aquaMode ? 1 : Number($("rate").value);
+      steppedClock=m.ev3 && m.stepped ? steppedSceneClock(stepProgram,speed,paceSingleProgram,()=>running && generation===session) : null;
+      syncNativeTime=steppedClock ? ()=>steppedClock?.tick() : m.ev3 ? nativeSceneClock(stepProgram,speed) : null;
       if (aquaMode) try {
         aquaSession.start();
       } catch (e) {
@@ -90165,6 +90478,7 @@ var CameraFeatures = (() => {
       generation++;
       runClock?.stop();
       runClock = null;
+      steppedClock=null; syncNativeTime=null;
       arduinoRun = false;
       aquaEv3 = false;
       landEv3RobotId = null;

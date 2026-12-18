@@ -4,6 +4,7 @@ import io
 import json
 import sys
 import time
+import subprocess  # Load host process management with the real clock.
 import traceback
 import types
 from pathlib import Path
@@ -332,7 +333,14 @@ def run(request, send, world=None, remote_advance=None):
     try:
         if judge and judge.status in ('success','failed','incomplete'):raise TaskEnded()
         with contextlib.redirect_stdout(Log()), contextlib.redirect_stderr(Log()):
-            time.sleep = wait
+            # Never change sleep on the module used by the compiler or by
+            # subprocess.wait(timeout): its backoff must not move the robot.
+            # Program imports (including "from time import sleep") see the
+            # virtual delay, while host modules retain the original clock.
+            program_time = types.ModuleType('time')
+            vars(program_time).update(vars(time))
+            program_time.sleep = wait
+            sys.modules['time'] = program_time
             if remote_advance:
                 sys.settrace(observe)
             scope={'__name__':'__main__','__file__':filename}
@@ -346,7 +354,7 @@ def run(request, send, world=None, remote_advance=None):
     except TaskEnded:
         pass
     finally:
-        time.sleep = wall_sleep
+        sys.modules['time'] = time
         if judge:judge.finish()
         sys.settrace(None)
         stop_all()

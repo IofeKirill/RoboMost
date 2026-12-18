@@ -32,7 +32,8 @@ write_budget = 0
 def call(op,*args):
     global write_budget
     with protocol_lock:
-        single = threading.active_count() == 1
+        # A negotiated frame replaces the earlier light-only cache.
+        single = threading.active_count() == 1 and not (request or {}).get('controllerFrames')
         if not single:
             next_lights.clear()
             write_budget = 0
@@ -128,6 +129,9 @@ if __name__ == '__main__':
             helper=Path(__file__).resolve().parents[2]/'zmrobo'/'simulator'/'control_scan.py'
             if helper.is_file():
                 import runpy
+                frames=helper.with_name('scan_frames.py')
+                if request.get('controllerFrames') and frames.is_file():
+                    call=runpy.run_path(str(frames))['transport'](call)
                 request['_scan']=(runpy.run_path(str(helper))['prepare'],call)
         run(request,send,Robot(request['robot']),lambda d: call('advance',d))
     except SystemExit as exc:

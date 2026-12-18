@@ -1077,29 +1077,18 @@ MainWindow::MainWindow(QWidget *p, bool autoGuidedTours)
     m_timer.setInterval(PlanarSimulationTiming::nominalStepMs);
     const auto advancePlanar = [this] {
         const int multiplier = m_running && m_unoProcesses.isEmpty() ? int(m_factor) : 1;
-        const bool pythonDrivesWorld = m_running && m_processes.isEmpty() && m_unoProcesses.isEmpty() &&
-                                       m_python->runningOnlyZmrobo(true);
-        const bool synchronized = pythonDrivesWorld && m_python->runningOnlyZmrobo();
-        const bool alignWaits = synchronized || (pythonDrivesWorld && multiplier == 1);
-        const int interval = PlanarSimulationTiming::wallIntervalMs(multiplier, pythonDrivesWorld);
-        if (m_timer.interval() != interval)
-            m_timer.setInterval(interval);
-        if (!alignWaits)
-            m_shortWaitCarry = 0;
         if (!m_running || m_unoFrameClock)
             return;
+        m_server->setClockRate(multiplier);
+        const bool pythonOnly = m_processes.isEmpty() && m_unoProcesses.isEmpty() && m_python->running();
+        const bool synchronized = pythonOnly && m_python->synchronizedTiming();
+        const bool precise = pythonOnly || !m_processes.isEmpty() || m_python->running();
+        const int interval = PlanarSimulationTiming::wallIntervalMs(multiplier, precise);
+        if (m_timer.interval() != interval)
+            m_timer.setInterval(interval);
         const auto elapsed = m_clock.nsecsElapsed();
         m_clock.restart();
-        double step = PlanarSimulationTiming::advanceSeconds(elapsed, multiplier);
-        if (synchronized) {
-            step = PlanarSimulationTiming::synchronizedStep(*m_python, elapsed, multiplier, m_shortWaitCarry);
-            if (step <= 0.) return;
-        } else if (alignWaits) {
-            m_shortWaitCarry = std::max(0., m_shortWaitCarry);
-            const double budget = std::min(step + m_shortWaitCarry, PlanarSimulationTiming::maximumStepSeconds);
-            step = m_python->stepBeforeWait(budget, synchronized);
-            m_shortWaitCarry = std::min(budget - step, PlanarSimulationTiming::maximumShortWaitCarrySeconds);
-        }
+        double step = PlanarSimulationTiming::synchronizedStep(*m_python, elapsed, multiplier, m_shortWaitCarry, synchronized);
         // A late UI tick can cover several short deadlines. Execute each
         // separately so the controller reads sensors between physics steps.
         for(int count=0;step>0 && count<16;++count) {
@@ -1121,8 +1110,7 @@ MainWindow::MainWindow(QWidget *p, bool autoGuidedTours)
     connect(&m_timer, &QTimer::timeout, this, advancePlanar);
     // Queue this outside receive(): a relay restart can destroy the current worker.
     connect(m_python, &PythonRunner::scanReady, this, [this, advancePlanar] {
-        if (m_running && m_processes.isEmpty() && m_unoProcesses.isEmpty() && m_python->runningOnlyZmrobo())
-            advancePlanar();
+        if (m_running && m_python->running()) advancePlanar();
     }, Qt::QueuedConnection);
     m_monitorTimer.setInterval(100);
     connect(&m_monitorTimer, &QTimer::timeout, this, [this] {
@@ -1737,9 +1725,13 @@ QWidget *MainWindow::welcomePage() {
             const auto bundled = localized.isArray() ? localized.toArray() : release.value(english ? "en" : "ru").toArray();
             for (const auto &line : bundled) lines.append(Localization::text(line.toString()));
 #if defined(Q_OS_WIN) || defined(ROBOMOST_BUILD_UPDATE_TESTS)
-            const auto saved = updates::cachedReleaseNotes(version, language, updates::pinnedKey());
-            // Do not replace the complete 1.0.0 history with the old short summary.
-            if (!saved.isEmpty() && (version != "1.0.0" || saved.size() >= lines.size())) lines = saved;
+            // The original signed 1.1.0 feed contains superseded copy.
+            // Keep the corrected localized history even on upgraded Windows installations.
+            if (version != "1.1.0") {
+                const auto saved = updates::cachedReleaseNotes(version, language, updates::pinnedKey());
+                if (!saved.isEmpty() && (version != "1.0.0" || saved.size() >= lines.size()))
+                    lines = saved;
+            }
 #endif
             for (const auto &line : lines)
                 html += QStringLiteral("<li>%1</li>").arg(line.toHtmlEscaped());
@@ -3689,14 +3681,6 @@ void MainWindow::createMenus() {
         auto *fields = new QLabel(studio::Localization::text("Мои полигоны: ") + QDir::toNativeSeparators(UserPaths::fieldDirectory()));
         fields->setWordWrap(true);
         layout->addWidget(fields);
-        auto *downloadLink = new QLabel(&dialog);
-        downloadLink->setObjectName("robomostDownloadLink");
-        downloadLink->setTextFormat(Qt::RichText);
-        downloadLink->setTextInteractionFlags(Qt::TextBrowserInteraction);
-        downloadLink->setOpenExternalLinks(true);
-        downloadLink->setText(QStringLiteral("<a href=\"https://disk.yandex.ru/d/IRVmetzfcKGCKg\">%1</a>")
-            .arg(Localization::text("Скачать RoboMost").toHtmlEscaped()));
-        layout->addWidget(downloadLink);
         auto *buttons = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel);
         buttons->button(QDialogButtonBox::Save)->setText(studio::Localization::text("Сохранить"));
         buttons->button(QDialogButtonBox::Cancel)->setText(studio::Localization::text("Отмена"));
@@ -6406,7 +6390,7 @@ void MainWindow::setPlanarRunning(bool running) {
         return;
     }
     m_clock.restart();
-    m_timer.start(PlanarSimulationTiming::nominalStepMs);
+    m_timer.start(1);
 }
 
 void MainWindow::launchPrograms() {
@@ -6482,6 +6466,8 @@ void MainWindow::launchPrograms() {
         env.insert("EV3STUDIO_HOST", "127.0.0.1");
         env.insert("EV3STUDIO_PORT", QString::number(m_server->port()));
         env.insert("EV3STUDIO_TOKEN", m_server->token());
+        m_server->setClockRate(m_unoProcesses.isEmpty() ? int(m_factor) : 1);
+        env.insert("EV3STUDIO_FIELD_CLOCK", "1");
         env.insert("EV3STUDIO_ROBOT", QString::number(id));
         const auto stage = QFileInfo(it.value()).absolutePath();
         env.insert("EV3STUDIO_CONFIG", QDir(stage).filePath("studio-config.txt"));

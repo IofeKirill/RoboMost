@@ -465,7 +465,7 @@ function activate(context,vscode=require('vscode'),desktop={}){
   const lines=createInterface({input:proc.stdout});lines.on('line',line=>{if(child!==proc||line.length>500000)return;let m;try{m=JSON.parse(line);}catch{return;}if(m.kind==='call'){if(pending){output({kind:'error',text:'Ошибка обмена с Python.'});stop();return;}pending={id:++seq,proc};output({...m,id:seq});clearTimeout(timer);timer=setTimeout(()=>{if(child===proc){output({kind:'error',text:'3D-сцена (beta) не отвечает. Повтори запуск.'});stop();}},30000+(m.op==='advance'?Math.max(0,Math.min(3600,Number(m.args?.[0])||0))*1000:0));timer.unref?.();pending.timer=timer;}else if(['log','error','variables','display','buttonWait'].includes(m.kind))output(m);});
   proc.stderr.setEncoding('utf8').on('data',b=>{stderr=(stderr+b).slice(-6000);});proc.stdin.on('error',()=>{});proc.on('error',e=>output({kind:'error',text:'Не удалось запустить Python: '+e.message}));
   proc.on('close',code=>{clearTimeout(timer);lines.close();if(child!==proc)return;pending=null;if(stderr)output({kind:'error',text:stderr});else if(code&&code!==1)output({kind:'error',text:'Python завершился с кодом '+code});child=null;post({kind:'finished'},current);});
-  proc.stdin.write(JSON.stringify({scene:{},program,robot,rate:1})+'\n');
+  proc.stdin.write(JSON.stringify({scene:{},program,robot,rate:1,timedFrames:true,controllerFrames:!o.water && zmControllers.includes(o.controller||'E6')})+'\n');
  }
  function releasePanel(current){
   disposedPanels.add(current);

@@ -30,8 +30,13 @@ def request(op, *args):
 class Console:
     encoding = "utf-8"
 
+    def __init__(self, barrier=None):
+        self.barrier = barrier
+
     def write(self, text):
         if text:
+            if self.barrier:
+                self.barrier()
             send("log", text=text)
         return len(text)
 
@@ -42,11 +47,20 @@ class Console:
 def main():
     job = json.loads(sys.stdin.readline())
     program = job["program"]
-    vex._bind(request, job.get("robot", {}))
-    sys.stdout = Console()
+    wire = request
+    if job.get("timedFrames"):
+        import runpy
+        helper = Path(__file__).resolve().parents[1] / "zmrobo3d" / "simulator" / "timed_frames.py"
+        wire = runpy.run_path(str(helper))["TimedFrames"](request)
+    vex._bind(wire, job.get("robot", {}))
+    sys.stdout = Console(wire.flush if wire is not request else None)
     scope = {"__name__": "__main__", "__file__": program["filename"], "__builtins__": builtins}
     try:
-        exec(compile(program["source"], program["filename"], "exec"), scope)
+        try:
+            exec(compile(program["source"], program["filename"], "exec"), scope)
+        finally:
+            if wire is not request:
+                wire.flush()
     except SystemExit as error:
         if error.code:
             send("error", text=str(error))

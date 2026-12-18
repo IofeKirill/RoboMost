@@ -14,6 +14,7 @@
 #include <QSettings>
 #include <QStandardPaths>
 #include <QTimer>
+#include <QElapsedTimer>
 #include <algorithm>
 #include <cmath>
 
@@ -21,11 +22,14 @@ namespace studio {
 struct PythonRunner::Session {
     QPointer<QProcess> process;
     QByteArray buffer;
+    QElapsedTimer turn;
+    unsigned callsSinceWake = 0;
     double resumeAt = 0;
     bool shortWait = false;
     bool synchronizedScan = false, batchAllowed = false;
     ControlScan scan;
-    QJsonArray nextLights;
+    QJsonArray nextLights, frameReads;
+    bool frameRequest = false;
     bool waiting = false, failed = false, spike = false, vex = false, exited = false, normalExit = false;
 };
 
@@ -158,6 +162,19 @@ bool PythonRunner::runningOnlyZmrobo(bool includeVex) const {
     return !m_sessions.isEmpty();
 }
 
+bool PythonRunner::synchronizedTiming() const {
+    // SPIKE and VEX can poll the clock or a motor until it changes without
+    // issuing a wait. Allow those loops to progress, but keep the world
+    // still during a normal round trip after waking a sleeping controller.
+    for (const auto *session : m_sessions)
+        if ((session->spike || session->vex) && !session->waiting &&
+            session->turn.isValid() &&
+            (session->turn.elapsed() >= 100 ||
+             (session->callsSinceWake >= 3 && session->turn.elapsed() >= 4)))
+            return false;
+    return !m_sessions.isEmpty();
+}
+
 double PythonRunner::stepBeforeWait(double budget, bool synchronized) const {
     const double now = time();
     for (auto *session : m_sessions) {
@@ -165,7 +182,7 @@ double PythonRunner::stepBeforeWait(double budget, bool synchronized) const {
         session->batchAllowed = synchronized && m_sessions.size()==1;
         if (synchronized && (!session->waiting || session->resumeAt <= now + 1e-9))
             return 0;
-        if (session->waiting && (synchronized || session->shortWait) && session->resumeAt > now + 1e-9)
+        if (session->waiting && session->resumeAt > now + 1e-9)
             budget = std::min(budget, session->resumeAt - now);
     }
     return budget;
@@ -225,7 +242,9 @@ bool PythonRunner::start(int id, const QString &filename, const QString &source,
         if (code == QProcess::FailedToStart) finish(id, false);
     });
     connect(process, &QProcess::started, this, [this, id, filename, source, spike, vex] {
-        reply(id, QJsonObject{{"program", QJsonObject{{"filename", filename}, {"source", source}}},
+        if (auto *s = m_sessions.value(id)) s->turn.start();
+        reply(id, QJsonObject{{"controllerFrames", !spike && !vex},
+                             {"program", QJsonObject{{"filename", filename}, {"source", source}}},
                              {"robot", spike ? m_world->spikeMetadata(id) : vex ? QJsonObject{{"rightPort", m_world->robotConfig(id).value("vexRightPort").toInt(6)}} : m_world->zmMetadata(id)}});
     });
     process->start(python, {"-I", "-B", "-u", worker});
@@ -246,6 +265,10 @@ void PythonRunner::wake() {
         auto *session = m_sessions.value(id, nullptr);
         if (session && session->waiting && session->resumeAt <= now + 1e-9) {
             session->waiting = false;
+            if (session->spike || session->vex) {
+                session->turn.start();
+                session->callsSinceWake = 0;
+            }
             if (session->scan.period>0) {
                 if (session->scan.remaining>0) {
                     scheduleScan(id,session);
@@ -269,6 +292,22 @@ void PythonRunner::wake() {
                 }
                 response.insert("lights", lights);
             }
+            if (session->frameRequest && session->synchronizedScan && m_sessions.size()==1) {
+                QJsonArray values;
+                for (auto item : std::as_const(session->frameReads)) {
+                    auto query = item.toArray();
+                    const auto op = query.isEmpty() ? QString() : query.takeAt(0).toString();
+                    const bool safe = (op=="system_time" && query.isEmpty()) ||
+                        (op=="read" && query.size()==3 && query.at(1)=="light" && query.at(2).isNull()) ||
+                        (op=="get_default" && query.size()==3 && query.at(0)=="cells");
+                    QString error;
+                    const auto v = safe ? m_world->zmCommand(id,op,query,&error) : QJsonValue();
+                    values.append(error.isEmpty() && v.isDouble() ? v : QJsonValue(QJsonValue::Null));
+                }
+                response.insert("result", values);
+            }
+            session->frameReads = {};
+            session->frameRequest = false;
             session->synchronizedScan = false;
             session->nextLights = {};
             reply(id, response);
@@ -311,6 +350,8 @@ void PythonRunner::receive(int id) {
         const auto message = doc.object();
         const auto kind = message["kind"].toString();
         if (kind == "call") {
+            if ((session->spike || session->vex) && session->callsSinceWake < 3)
+                ++session->callsSinceWake;
             const auto op = message["op"].toString();
             const auto args = message["args"].toArray();
             if (op == "control_scan") {
@@ -329,11 +370,26 @@ void PythonRunner::receive(int id) {
                 if (!std::isfinite(duration) || duration < 0 || duration > 3600) {
                     reply(id, QJsonObject{{"error", QStringLiteral("Некорректная длительность ожидания.")}});
                 } else {
+                    if (!session->spike && !session->vex && args.size()==3) {
+                        auto reads=args.at(1).toArray(), drives=args.at(2).toArray();
+                        if (reads.size()>16 || drives.size()>2) {
+                            reply(id,{{"error",QStringLiteral("Некорректный запрос симулятора.")}});
+                            continue;
+                        }
+                        QString error;
+                        for(auto entry:std::as_const(drives)) {
+                            m_world->zmCommand(id,"motor",entry.toArray(),&error);
+                            if(!error.isEmpty()) break;
+                        }
+                        if(!error.isEmpty()){reply(id,{{"error",error}}); continue;}
+                        session->frameRequest=true;
+                        session->frameReads=reads;
+                    }
                     session->waiting = true;
                     session->shortWait = duration > 0 && duration <= .004;
                     session->resumeAt = time() + duration;
                     if (duration == 0) QTimer::singleShot(0, this, &PythonRunner::wake);
-                    else if (!session->spike && !session->vex) {
+                    else {
                         auto lights = message.value("lights").toArray();
                         if (lights.size() <= 8) session->nextLights = lights;
                         emit scanReady();

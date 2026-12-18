@@ -313,6 +313,7 @@ struct GpioBridge {
     int requests = 0;
     bool reactive = false;
     bool exchanging = false;
+    quint64 fieldSliceStart = 0;
 
     void publish(quint64 now, bool force = false) {
         if (!reactive || exchanging || !bridgeError.isEmpty()) return;
@@ -326,7 +327,10 @@ struct GpioBridge {
         }
         // A timer may be serviced after the instruction containing its edge.
         // Preserve the edge even if a bridge boundary already passed that tick.
-        const auto timestamp = qMax(now, lastBoundary);
+        // Updating an OCR can reschedule a PWM edge with the old period's
+        // origin. Do not rewind a field that has executed past that point.
+        // Leave the separate electrical solver's timeline unchanged.
+        const auto timestamp = qMax(qMax(now, lastBoundary), fieldSliceStart);
         const QScopedValueRollback exchangeGuard(exchanging, true);
         if (exchangeIo(avr, pinMap, power, snapshot, timestamp - lastBoundary, timestamp, quantum, known)) {
             lastBoundary = timestamp;
@@ -471,6 +475,8 @@ int main(int argc, char **argv) {
         const auto begin = clock.ticks(avr);
         auto now = begin;
         gpio.lastBoundary = begin;
+        const bool robotField = request.value("robotField").toBool(false);
+        gpio.fieldSliceStart = robotField ? begin : 0;
         gpio.known.clear();
         gpio.reactive = request.value("reactive").toBool(false);
         const double quantumValue = request.value("ioQuantumCycles").toDouble(0);
@@ -486,6 +492,7 @@ int main(int argc, char **argv) {
             avr_terminate(avr); return error(bridgeError);
         }
         while (now - begin < requested) {
+            if (robotField) gpio.fieldSliceStart = now;
             if (power && power->poll()) gpioDirty = true;
             if (gpioDirty) gpio.publish(now);
             auto tickBudget = requested - (now - begin);

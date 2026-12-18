@@ -32,6 +32,7 @@ class PythonRunner final : public QObject {
                        EditorTarget target = EditorTarget::Generic);
     bool running(int robotId = -1) const;
     bool runningOnlyZmrobo(bool includeVex = false) const;
+    bool synchronizedTiming() const;
     double stepBeforeWait(double budget, bool synchronized) const;
     void stop(int robotId);
     void stopAll();

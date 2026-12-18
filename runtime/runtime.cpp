@@ -169,7 +169,37 @@ static void CloseSocket(Socket value) {
 #endif
 class Connection {
   public:
-    ev3studio::platform::Mutex mutex;
+    // A thread polling Time() must not take the socket back before a
+    // pending motor command or another task's field_clock request.
+    class Turn;
+    std::mutex gate;
+    std::condition_variable changed;
+    std::vector<const Turn*> line;
+    class Turn {
+        Connection &owner;
+      public:
+        explicit Turn(Connection &c): owner(c) {
+            std::unique_lock<std::mutex> lock(c.gate);
+            c.line.push_back(this);
+            try {
+                while (c.line.front()!=this) {
+                    CheckCancelled();
+                    c.changed.wait_for(lock,std::chrono::milliseconds(5));
+                }
+            } catch (...) {
+                c.line.erase(std::find(c.line.begin(),c.line.end(),this));
+                c.changed.notify_all();
+                throw;
+            }
+        }
+        Turn(const Turn&)=delete;
+        Turn& operator=(const Turn&)=delete;
+        ~Turn() {
+            std::lock_guard<std::mutex> lock(owner.gate);
+            owner.line.erase(owner.line.begin());
+            if (!owner.line.empty()) owner.changed.notify_all();
+        }
+    };
     Socket socket = InvalidSocket;
     std::string buffer;
 
@@ -305,14 +335,10 @@ static Connection &Transport() {
     return connection;
 }
 
-std::string Request(const std::string &operation, const std::initializer_list<std::string> &args) {
+static std::string Exchange(const std::string &operation, const std::initializer_list<std::string> &args) {
     CheckCancelled();
     auto &connection = Transport();
-    std::unique_lock<ev3studio::platform::Mutex> lock(connection.mutex, std::defer_lock);
-    while (!lock.try_lock()) {
-        CheckCancelled();
-        ev3studio::platform::SleepMs(1);
-    }
+    Connection::Turn turn(connection);
     CheckCancelled();
     try {
         connection.Connect();
@@ -336,6 +362,274 @@ std::string Request(const std::string &operation, const std::initializer_list<st
         connection.Reset();
         throw;
     }
+}
+
+// An EV3 task may call Wait(1) thousands of times. Time is owned by the
+// simulator. Between samples, pace short consecutive waits locally, using
+// one cumulative deadline. A device access is always a synchronization point.
+struct FieldWait {
+    using Clock = std::chrono::steady_clock;
+    using Millis = std::chrono::duration<double, std::milli>;
+    Clock::time_point sampled{}, returned{};
+    double model = 0., rate = 1., target = 0.;
+    bool active = false;
+
+    void sample() {
+        const auto text = Exchange("field_clock", {});
+        sampled = Clock::now();
+        std::istringstream input(text);
+        input.imbue(std::locale::classic());
+        char separator;
+        if (!(input >> model >> separator >> rate) || separator != ',' ||
+            !std::isfinite(model) || !std::isfinite(rate) || rate <= 0.)
+            throw std::runtime_error("Invalid field clock");
+    }
+
+    void pace(bool confirm) {
+        while (target > model + 1e-6) {
+            CheckCancelled();
+            const double remaining = (target - model) / rate;
+            const double elapsed = Millis(Clock::now() - sampled).count();
+            if (elapsed < remaining && elapsed < 16.) {
+                // Release the socket between samples so other tasks keep running.
+                std::this_thread::sleep_for(Millis(std::min({remaining - elapsed, 16. - elapsed, 5.})));
+                continue;
+            }
+            if (!confirm && elapsed < 16. && remaining <= 16.) break;
+            sample();
+        }
+    }
+
+    void wait(int ms) {
+        if (!ms) {
+            // Generated loop guard. Keep a heartbeat even for an empty
+            // loop so closing the simulator still terminates the child.
+            const auto now = Clock::now();
+            if (now - sampled >= std::chrono::milliseconds(100))
+                sample();
+            // The visual editors insert a zero-wait guard on every lap.
+            // A positive wait has just yielded. Do not lose a second CPU
+            // timeslice; a loop with only guards must still yield.
+            if (!active || now - returned >= std::chrono::milliseconds(1))
+                std::this_thread::yield();
+            return;
+        }
+        if (!active || Clock::now() - returned > std::chrono::milliseconds(2)) {
+            if (active) pace(true);
+            sample();
+            target = model;
+            active = true;
+        }
+        // Do not turn a long OS suspension into an unbounded burst of tasks.
+        target = std::max(target, model - 100.) + ms;
+        pace(ms >= 16);
+        returned = Clock::now();
+    }
+};
+
+// On a single 3D task the field can own the wait. Coalesce only adjacent
+// delays. A request, a task launch or shutdown must first drain the delay.
+// The 2D and legacy concurrent protocols continue to sample field_clock.
+static bool stepRequested() {
+    static const bool enabled = [] {
+        const auto *v = std::getenv("EV3STUDIO_STEP_CLOCK");
+        return v && std::string(v) == "1";
+    }();
+    return enabled;
+}
+static std::atomic<bool> parallelClock{false};
+// NXC's launcher parks the calling thread and runs main in its first
+// worker. Only starting a further task introduces concurrent user code.
+static thread_local bool nxtMainPending = false;
+static thread_local int bufferedMs = 0;
+static void drainSteps() {
+    if (!bufferedMs) return;
+    const int duration = bufferedMs;
+    bufferedMs = 0;
+    Exchange("field_step", {std::to_string(duration)});
+}
+static void stepWait(int ms) {
+    if (!ms) {
+        static thread_local auto heartbeat = FieldWait::Clock::now();
+        if (FieldWait::Clock::now() - heartbeat >= std::chrono::milliseconds(100)) {
+            drainSteps();
+            Exchange("field_step", {"0"});
+            heartbeat = FieldWait::Clock::now();
+        }
+        if (!bufferedMs) std::this_thread::yield();
+        return;
+    }
+    while (ms > 0) {
+        CheckCancelled();
+        const int portion = std::min(ms, 64 - bufferedMs);
+        bufferedMs += portion;
+        ms -= portion;
+        if (bufferedMs >= 16) drainSteps();
+    }
+}
+// A group may advance the field only while every running task is
+// asleep or joining another one. One earliest deadline, one physics step.
+// Do not serialize overlapping waits or include RPC latency in their sum.
+struct SharedDeadlines {
+    std::mutex mutex;
+    std::condition_variable changed;
+    std::vector<int*> sleepers;
+    std::vector<TaskState*> joins;
+    std::atomic<bool> enabled{false};
+    bool nxtLauncher = false;
+    int pending = 0;
+    unsigned revision = 0;
+    void progress() {
+        ++revision;
+        changed.notify_all();
+    }
+
+    bool ready() {
+        std::size_t active = nxtLauncher ? 0 : 1;
+        std::lock_guard<ev3studio::platform::Mutex> guard(tasksMutex);
+        for (auto *task : tasks) if (!task->done.load()) ++active;
+        for (auto *task : joins) if (!task->done.load() && active) --active;
+        return active == sleepers.size() &&
+            std::all_of(sleepers.begin(),sleepers.end(),[](int *left){return *left>0;});
+    }
+    void flushLocked() {
+        if (!pending) return;
+        const int duration = pending;
+        pending = 0;
+        Exchange("field_step", {std::to_string(duration)});
+    }
+    void barrier() {
+        if (!enabled.load() || parallelClock.load()) return;
+        std::lock_guard<std::mutex> guard(mutex);
+        flushLocked();
+    }
+    // A runnable task may wait by reading Time() in a loop. The field
+    // returns both its clock and the exact part of the sleepers' interval
+    // already simulated by this read. Never bill that part twice.
+    std::string poll() {
+        std::lock_guard<std::mutex> guard(mutex);
+        if (parallelClock.load() || sleepers.empty()) return {};
+        int limit=8;
+        for (auto *left : sleepers) limit=std::min(limit,*left);
+        if (!limit) return {};
+        flushLocked();
+        const auto text=Exchange("field_poll",{std::to_string(limit)});
+        const auto split=text.find(',');
+        if (split==std::string::npos) throw std::runtime_error("Invalid field poll");
+        const int dt=std::stoi(text.substr(0,split));
+        if (dt<0 || dt>limit) throw std::runtime_error("Invalid field interval");
+        for (auto *left : sleepers) *left-=dt;
+        progress();
+        return text.substr(split+1);
+    }
+    void wait(int &left) {
+        std::unique_lock<std::mutex> guard(mutex);
+        sleepers.push_back(&left);
+        auto leave = [&]{
+            sleepers.erase(std::find(sleepers.begin(),sleepers.end(),&left));
+            progress();
+        };
+        try {
+            while (left && !parallelClock.load()) {
+                CheckCancelled();
+                const auto before=revision;
+                if (ready()) {
+                    int part = 64-pending;
+                    for (auto *ms : sleepers) part=std::min(part,*ms);
+                    for (auto *ms : sleepers) *ms-=part;
+                    pending+=part;
+                    if (pending>=16) flushLocked();
+                    progress();
+                // Do not mistake a descheduled or newly started worker
+                // for a blocked user task. Allow one heartbeat before
+                // handing the whole group back to the real-time clock.
+                } else if (!changed.wait_for(guard,std::chrono::milliseconds(100),[&]{
+                           return revision!=before || !left || parallelClock.load() || ready();
+                       })) {
+                    // A running task can be polling, computing or blocked in
+                    // user code. Resume the ordinary clock without replaying
+                    // the interval the group has already completed.
+                    flushLocked();
+                    Exchange("field_free", {});
+                    parallelClock.store(true);
+                    progress();
+                }
+            }
+        } catch (...) { leave(); throw; }
+        leave();
+    }
+};
+static SharedDeadlines sharedDeadlines;
+
+struct JoiningTask {
+    TaskState *target;
+    explicit JoiningTask(TaskState *task): target(nullptr) {
+        if (!sharedDeadlines.enabled.load() || parallelClock.load() || task->done.load()) return;
+        std::lock_guard<std::mutex> lock(sharedDeadlines.mutex);
+        sharedDeadlines.joins.push_back(task);
+        target=task;
+        sharedDeadlines.progress();
+    }
+    ~JoiningTask() {
+        if (!target) return;
+        std::lock_guard<std::mutex> lock(sharedDeadlines.mutex);
+        auto &joins=sharedDeadlines.joins;
+        joins.erase(std::find(joins.begin(),joins.end(),target));
+        sharedDeadlines.progress();
+    }
+};
+static void enableParallelClock() {
+    if (!stepRequested() || parallelClock.load()) return;
+    drainSteps();
+    if (nxtMainPending) {
+        nxtMainPending = false;
+        sharedDeadlines.nxtLauncher = true;
+        return;
+    }
+    sharedDeadlines.barrier();
+    sharedDeadlines.enabled.store(true);
+}
+static thread_local FieldWait fieldWait;
+static bool usesFieldClock() {
+    static const bool enabled = [] {
+        const char *v = std::getenv("EV3STUDIO_FIELD_CLOCK");
+        return v && std::string(v) == "1";
+    }();
+    return enabled;
+}
+
+std::string Request(const std::string &operation, const std::initializer_list<std::string> &args) {
+    drainSteps();
+    if (sharedDeadlines.enabled.load() && !parallelClock.load() &&
+            (operation=="time" || operation=="vex_time") && !args.size()) {
+        auto sample=sharedDeadlines.poll();
+        if (!sample.empty()) return sample;
+    }
+    sharedDeadlines.barrier();
+    if (stepRequested() && operation == "nxt_power" && !currentTask)
+        nxtMainPending = args.size() == 1 && *args.begin() == "on";
+    if (!fieldWait.active) return Exchange(operation,args);
+    // Keep an absolute deadline through adjacent, synchronous motor commands.
+    // Always finish the preceding wait before touching a device. A blocking
+    // request, a clock read or unrelated code starts a new timing interval.
+    using Timer = FieldWait::Clock;
+    const bool chain = Timer::now()-fieldWait.returned <= std::chrono::milliseconds(2)
+        && (operation=="motor_speed_percent" || operation=="motor_speed_pair"
+            || operation=="motor_speed" || operation=="motor_stop" || operation=="motor");
+    fieldWait.active = false;
+    const bool resampled = fieldWait.target > fieldWait.model + 1e-6;
+    fieldWait.pace(true);
+    if (resampled && operation=="time" && args.size()==0)
+        return Number(fieldWait.model);
+    const auto sent = Timer::now();
+    auto result = Exchange(operation,args);
+    const auto done = Timer::now();
+    if (chain && done-sent <= std::chrono::milliseconds(4)
+            && done-fieldWait.sampled <= std::chrono::milliseconds(8)) {
+        fieldWait.active = true;
+        fieldWait.returned = done;
+    }
+    return result;
 }
 #endif
 void Shutdown() noexcept {
@@ -815,6 +1109,20 @@ void Wait(int milliseconds) {
     if (milliseconds < 0)
         throw std::invalid_argument("Wait duration cannot be negative");
     ev3studio::detail::CheckCancelled();
+#ifndef EV3STUDIO_BRICK
+    if (ev3studio::detail::usesFieldClock()) {
+        if (ev3studio::detail::stepRequested() && !ev3studio::detail::parallelClock.load()) {
+            if (!milliseconds || !ev3studio::detail::sharedDeadlines.enabled.load()) {
+                ev3studio::detail::stepWait(milliseconds);
+                return;
+            }
+            ev3studio::detail::sharedDeadlines.wait(milliseconds);
+            if (!milliseconds) return;
+        }
+        ev3studio::detail::fieldWait.wait(milliseconds);
+        return;
+    }
+#endif
     const auto start = Time();
     while (Time() - start < milliseconds) {
         ev3studio::detail::CheckCancelled();
@@ -877,6 +1185,9 @@ bool ReadBoolean(const std::string &mailbox) {
 
 static ev3studio::detail::TaskState *StartTaskState(std::function<void()> function, bool named) {
     ev3studio::detail::CheckCancelled();
+#ifndef EV3STUDIO_BRICK
+    ev3studio::detail::enableParallelClock();
+#endif
     auto owner = std::unique_ptr<ev3studio::detail::TaskState>(new ev3studio::detail::TaskState);
     auto state = owner.get();
     state->named = named;
@@ -893,6 +1204,9 @@ static ev3studio::detail::TaskState *StartTaskState(std::function<void()> functi
                 ev3studio::detail::currentTask = state;
                 try {
                     function();
+#ifndef EV3STUDIO_BRICK
+                    ev3studio::detail::drainSteps();
+#endif
                 } catch (const ev3studio::detail::Cancelled &) {
                 } catch (...) {
                     std::lock_guard<ev3studio::platform::Mutex> lock(state->mutex);
@@ -901,6 +1215,10 @@ static ev3studio::detail::TaskState *StartTaskState(std::function<void()> functi
                         ev3studio::detail::namedFailurePending.store(true);
                 }
                 state->done.store(true);
+#ifndef EV3STUDIO_BRICK
+                if (ev3studio::detail::sharedDeadlines.enabled.load())
+                    ev3studio::detail::sharedDeadlines.changed.notify_all();
+#endif
                 state->changed.notify_all();
                 ev3studio::detail::currentTask = nullptr;
             });
@@ -927,6 +1245,9 @@ void WaitTask(const Task &task) {
         return;
     if (ev3studio::detail::currentTask == task.state_)
         throw std::logic_error("A task cannot wait for itself");
+#ifndef EV3STUDIO_BRICK
+    ev3studio::detail::JoiningTask joining(task.state_);
+#endif
     while (!task.state_->done.load()) {
         ev3studio::detail::CheckCancelled();
         ev3studio::platform::SleepMs(1);

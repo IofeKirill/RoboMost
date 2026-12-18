@@ -14,6 +14,7 @@ class SimulationServer : public QObject {
     bool listen();
     quint16 port() const;
     QString token() const;
+    void setClockRate(int rate) { m_clockRate = qMax(1, rate); }
     void disconnectAll();
   signals:
     void log(const QString &);
@@ -21,6 +22,7 @@ class SimulationServer : public QObject {
   private:
     World *m_world;
     QTcpServer m_server;
+    int m_clockRate = 1;
     QString m_token;
     QHash<QTcpSocket *, int> m_clients;
     QHash<QTcpSocket *, QByteArray> m_buffers;

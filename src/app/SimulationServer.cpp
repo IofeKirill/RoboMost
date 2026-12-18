@@ -9,6 +9,8 @@ SimulationServer::SimulationServer(World *w, QObject *p)
     connect(&m_server, &QTcpServer::newConnection, this, [this] {
         while (m_server.hasPendingConnections()) {
             auto *s = m_server.nextPendingConnection();
+            // Small request/reply traffic, including timers and sensor polls.
+            s->setSocketOption(QAbstractSocket::LowDelayOption, 1);
             m_clients.insert(s, -1);
             m_buffers.insert(s, {});
             connect(s, &QTcpSocket::readyRead, this, [this, s] { receive(s); });
@@ -69,6 +71,12 @@ void SimulationServer::receive(QTcpSocket *s) {
         if (parts.isEmpty())
             continue;
         QString op = QString::fromUtf8(parts.takeFirst());
+        // A single atomic snapshot for a native task's sequence of short waits.
+        if (op == "field_clock") {
+            s->write("OK\t" + QByteArray::number(m_world->simulationTime()*1000., 'f', 6) +
+                     "," + QByteArray::number(m_clockRate) + "\n");
+            continue;
+        }
         QStringList args;
         for (auto &p : parts)
             args << QUrl::fromPercentEncoding(p);

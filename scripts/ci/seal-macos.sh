@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The public certificate is only for delivery of this pair of builds.
 set -euo pipefail
-images=(dist/RoboMost-1.1.0-macOS-*.dmg)
+images=(dist/RoboMost-1.1.1-macOS-*.dmg)
 test "${#images[@]}" -eq 1
 image="${images[0]}"
 test -s "$image"

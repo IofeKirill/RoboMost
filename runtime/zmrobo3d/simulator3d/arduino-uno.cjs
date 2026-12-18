@@ -11,6 +11,21 @@ const HZ=16000000, FRAME=128000, MICROSECOND=16;
 const high=(outputs,pin)=>!!pin&&outputs[pin]>=2.5;
 const clamp=(value,lo,hi)=>Math.min(hi,Math.max(lo,value));
 
+// Both 2D and 3D use this host. Pace by completed oscillator cycles, including
+// partial batches and instruction overshoot. Never bill a pause as CPU work.
+function framePacer(now=()=>performance.now()) {
+    let deadline;
+    return {
+        reset(){deadline=now();},
+        complete(cycles){
+            const t=now();
+            deadline=Math.max(deadline??t,t-100)+cycles*1000/HZ;
+        },
+        delay(){return Math.max(0,(deadline??now())-now());}
+    };
+}
+exports.framePacer=framePacer;
+
 function electronics(pins, water) {
     let outputs={}, lastCycle=0, triggerRise=null, echoStart=Infinity, echoEnd=Infinity;
     let sensor={line:Array(5).fill(water?0:100),distance:4};
@@ -31,6 +46,13 @@ function electronics(pins, water) {
     };
     return {
         inputs,
+        // The helper reports GPIO changes at instruction boundaries. An echo
+        // rising/falling edge is the only asynchronous input within this frame.
+        nextInputCycles(){
+            if(!pins.echo || echoStart>=echoEnd || lastCycle>=echoEnd)return 0;
+            const next=lastCycle<echoStart ? echoStart : echoEnd;
+            return Math.max(1,Math.min(160000,next-lastCycle));
+        },
         observe(next,cycle){
             if(!Number.isSafeInteger(cycle)||cycle<lastCycle)throw Error('Неверное время Arduino.');
             const delta=cycle-lastCycle;
@@ -73,7 +95,8 @@ function electronics(pins, water) {
 function runArduino({appRoot,storage,source,pins,robotId,emit,editorBuffer,onEnd,compileOnly=false,water=false}) {
     const io=electronics(unoPins(pins),water);
     let processHandle, temp, frameId=0, waiting=0, cycle=0, stopped=false, timer;
-    let frameStarted=Date.now(),pendingDelay,paused=false,awaitingSensors=false;
+    const pace=framePacer();
+    let pendingDelay,paused=false,awaitingSensors=false;
     const win=process.platform==='win32', executable=(name)=>name+(win?'.exe':'');
     function stop(error){
         if(stopped)return;
@@ -88,9 +111,8 @@ function runArduino({appRoot,storage,source,pins,robotId,emit,editorBuffer,onEnd
         if(!stopped&&processHandle)processHandle.stdin.write(JSON.stringify(message)+'\n');
     }
     function step(){
-        frameStarted=Date.now();
         deadline(()=>stop(Error('AVR перестал отвечать.')),10000);
-        send({op:'step',cycles:FRAME,inputs:io.inputs(),reactive:true,ioQuantumCycles:256,allowPartial:true});
+        send({op:'step',cycles:FRAME,inputs:io.inputs(),reactive:true,robotField:true,ioQuantumCycles:io.nextInputCycles(),allowPartial:true});
     }
     async function compile(){
         const sdk=process.env.ROBOMOST_ARDUINO_SDK||path.join(appRoot,'arduino-sdk');
@@ -140,7 +162,10 @@ function runArduino({appRoot,storage,source,pins,robotId,emit,editorBuffer,onEnd
                 config=path.join(workspace,'arduino-cli.yaml');
                 await fs.writeFile(config,JSON.stringify({directories:{data:path.join(sdk,'data'),user:path.join(sdk,'user'),downloads:path.join(workspace,'downloads')},updater:{enable_notification:false}}));
             }
-            const helper=process.env.ROBOMOST_AVR_HELPER||path.join(appRoot,executable('robomost-avr-helper'));
+            // Local field updates leave the installed circuit simulator alone.
+            const fieldHelper=path.join(appRoot,executable('robomost-avr-field'));
+            const helper=process.env.ROBOMOST_AVR_HELPER||
+                (existsSync(fieldHelper)?fieldHelper:path.join(appRoot,executable('robomost-avr-helper')));
             if(!existsSync(helper))throw Error('Не найден robomost-avr-helper.');
             emit({kind:'log',robotId,text:'Компиляция скетча для Arduino Uno…\n'});
             await new Promise((resolve,reject)=>{
@@ -166,7 +191,10 @@ function runArduino({appRoot,storage,source,pins,robotId,emit,editorBuffer,onEnd
             function sendFrame(){
                 waiting=++frameId;
                 if(!paused)deadline(()=>stop(Error('Поле не ответило Arduino.')),10000);
-                emit({kind:'arduinoFrame',id:waiting,robotId,...io.frame()});
+                const frame=io.frame();
+                if(!frame.cycles)pace.reset();
+                else pace.complete(frame.cycles);
+                emit({kind:'arduinoFrame',id:waiting,robotId,...frame});
             }
             createInterface({input:avr.stdout}).on('line',line=>{
                 if(stopped)return;
@@ -177,7 +205,9 @@ function runArduino({appRoot,storage,source,pins,robotId,emit,editorBuffer,onEnd
                     if(msg.event==='io'){
                         cycle=msg.request.cycle;
                         io.observe(msg.request.outputs,cycle);
-                        return send({op:'io-reply',requestId:msg.requestId,inputs:io.inputs()});
+                        if(msg.request.replay)return;
+                        return send({op:'io-reply',requestId:msg.requestId,inputs:io.inputs(),
+                            ioQuantumCycles:io.nextInputCycles()});
                     }
                     if(msg.event==='i2c')return send({op:'i2c-reply',requestId:msg.requestId,ack:false,data:255});
                     if(msg.event==='step'){
@@ -197,14 +227,21 @@ function runArduino({appRoot,storage,source,pins,robotId,emit,editorBuffer,onEnd
     function scheduleStep(){
         if(!paused&&awaitingSensors){
             awaitingSensors=false;
+            const remaining=pace.delay();
+            if(remaining<=0){step();return;}
             pendingDelay=setTimeout(()=>{
+                pendingDelay=null;
+                if(stopped)return;
                 if(paused){awaitingSensors=true;return;}
                 step();
-            },Math.max(0,FRAME/HZ*1000-(Date.now()-frameStarted)));
+            },Math.ceil(remaining));
         }
     }
     return {stop,pause(value){
+        if(stopped || Boolean(value)===paused)return;
         paused=Boolean(value);
+        if(paused&&pendingDelay){clearTimeout(pendingDelay);pendingDelay=null;awaitingSensors=true;}
+        if(!paused)pace.reset();
         if(paused&&waiting)clearTimeout(timer);
         if(!paused){
             if(waiting)deadline(()=>stop(Error('Поле не ответило Arduino.')),10000);

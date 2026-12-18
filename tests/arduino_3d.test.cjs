@@ -63,3 +63,29 @@ test('Geared jaws contact and lift a 66 mm can',()=>{
     assert(Math.abs(right.angle+left.angle)<.001);
     assert(can.position.y>.082);
 });
+
+test('2D/3D UNO requests a timed input only at the two echo boundaries',()=>{
+    const io=electronics(unoPins({}));
+    io.setSensors({line:[0,0,0,0,0],distance:.343});
+    assert.equal(io.nextInputCycles(),0);
+    io.observe({D11:5},0);io.observe({},160);
+    assert.equal(io.nextInputCycles(),3200);
+    io.observe({D3:5},1600);
+    assert.equal(io.nextInputCycles(),1760);
+    io.observe({D3:5},3360);
+    assert.equal(io.inputs().D12,5);assert.equal(io.nextInputCycles(),32000);
+    io.observe({},35360);assert.equal(io.inputs().D12,0);assert.equal(io.nextInputCycles(),0);
+    assert.equal(io.frame().cycles,35360);
+});
+test('2D/3D UNO paces actual cycles, repays short stalls and forgets pauses',()=>{
+    const {framePacer}=require('../runtime/zmrobo3d/simulator3d/arduino-uno.cjs');
+    let t=0;
+    const c=framePacer(()=>t);c.reset();
+    for(let i=0;i<1000;i++){
+        const cycles=i%2?128000:32000;
+        t+=i%25?1:14;c.complete(cycles);
+        t+=Math.ceil(c.delay());
+    }
+    assert.equal(t,5000);
+    t+=12345;c.reset();c.complete(16000);assert.equal(c.delay(),1);
+});

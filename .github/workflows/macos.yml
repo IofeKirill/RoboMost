@@ -1,8 +1,8 @@
-name: RoboMost 1.1.0 macOS (encrypted)
+name: RoboMost 1.1.1 macOS (encrypted)
 
 on:
   push:
-    branches: [build/1.1.0-macos]
+    branches: [build/1.1.1-macos]
   workflow_dispatch:
 
 permissions:

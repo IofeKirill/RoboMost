@@ -7,6 +7,7 @@
 #include <QJsonArray>
 #include <QTemporaryDir>
 #include <QTimer>
+#include <QFile>
 #include <cstdio>
 
 using namespace studio;
@@ -17,12 +18,19 @@ int main(int argc, char **argv) {
     const int cycles = argc > 3 ? std::max(1, atoi(argv[3])) : 200;
     const int ms = argc > 4 ? std::max(1, atoi(argv[4])) : 1;
     const int busy = argc > 5 ? std::max(0, atoi(argv[5])) : 0;
+    const auto model = argc > 6 ? QString::fromUtf8(argv[6]) : QStringLiteral("E6");
+    const bool machine = argc > 7;
+    const int left=model=="M6"?1:5,right=model=="M6"?2:6,sonar=model=="M6"?3:8;
     World world;
     auto scene = World::defaultScene("empty");
-    auto robot = ZMRobotData::defaults("E6","e6-standard",0);
+    auto robot = ZMRobotData::defaults(model,"e6-standard",0);
     robot["x"]=400.; robot["y"]=606.;
     robot["sensors"]=QJsonArray{QJsonObject{{"port",7},{"type","light"},{"x",75.},{"y",-17.}},
                                QJsonObject{{"port",5},{"type","light"},{"x",75.},{"y",17.}}};
+    if (machine) robot["sensors"]=QJsonArray{
+        QJsonObject{{"port",left},{"type","light"},{"x",75.},{"y",-17.}},
+        QJsonObject{{"port",right},{"type","light"},{"x",75.},{"y",17.}},
+        QJsonObject{{"port",sonar},{"type","sonar"},{"x",80.},{"y",0.}}};
     scene["robots"]=QJsonArray{robot};
     scene["items"]=QJsonArray{QJsonObject{{"type","line"},{"x",100},{"y",600},{"x2",1800},{"y2",600},
                                           {"strokeWidth",30},{"color","#141414"}}};
@@ -32,7 +40,7 @@ int main(int argc, char **argv) {
     if(!error.isEmpty()) qFatal("%s",qPrintable(error));
     world.zmCommand(0,"set",{"cells",2,3},&error);
     if(!error.isEmpty()) qFatal("%s",qPrintable(error));
-    const auto source = QString::fromUtf8(R"PY(import motor
+    auto source = QString::fromUtf8(R"PY(import motor
 import rcu
 import sensor
 
@@ -56,6 +64,24 @@ def _diagram_main():
 
 _diagram_main()
 )PY").arg(cycles).arg(ms*.001, 0, 'f', 3).arg(ms);
+    if(machine) {
+        QFile file(QString::fromUtf8(argv[7]));
+        if(!file.open(QFile::ReadOnly))qFatal("missing state machine");
+        source=QString::fromUtf8(file.readAll());
+        // M6 has fewer sensor ports. Leave scaled memory independent of speed.
+        if(model=="M6") source.replace("LEFT_LIGHT = 5","LEFT_LIGHT = 1")
+                               .replace("RIGHT_LIGHT = 6","RIGHT_LIGHT = 2")
+                               .replace("SONAR = 8","SONAR = 3")
+                               .replace("GetData(port)","GetData(port+4)");
+        source.replace("while True:",QString("for _n in range(%1):").arg(cycles));
+        source.replace("SetWaitForTime(0.001)",QString("SetWaitForTime(%1)").arg(ms*.001,0,'f',3));
+        source+=QString("\nassert rcu.GetSysTime()==%1,rcu.GetSysTime()\n").arg(cycles*ms);
+        for(int i=1;i<=8;++i) {
+            const int v[]={0,40,4,1,130,40,40,15,5};
+            world.zmCommand(0,"set",{"cells",i,v[i]},&error);
+            if(!error.isEmpty())qFatal("%s",qPrintable(error));
+        }
+    }
     PythonRunner runner(&world);
     QTemporaryDir directory;
     QTimer tick; tick.setTimerType(Qt::PreciseTimer);
@@ -68,7 +94,7 @@ _diagram_main()
     int steps=0;
     quint64 trace=0;
     QObject::connect(&world, &World::advanced, &app, [&]{
-        for(auto port : {7,5}){
+        for(auto port : {machine?left:7,machine?right:5}){
             const auto v=world.zmCommand(0,"read",{port,"light"},&error);
             trace=(trace*31)+quint64(v.toInt());
         }
@@ -102,6 +128,7 @@ _diagram_main()
     QObject::connect(&runner,&PythonRunner::errorOccurred,&app,[](int,const QString& e){qWarning("%s",qPrintable(e));});
     QObject::connect(&runner,&PythonRunner::finished,&app,[&](int,bool ok){
         const double sim=world.simulationTime(), real=wall.isValid()?wall.nsecsElapsed()/1e9:0;
+        printf("%s %s ",qPrintable(model),machine?"fsm":"line");
         printf("period=%dms busy=%dms trace=%llx ",ms,busy,static_cast<unsigned long long>(trace));
         printf("timer=%dms rate=%dx cycles=%d steps=%d simulation=%.6fs elapsed=%.6fs ratio=%.3f ok=%d\n",
                interval,rate,cycles,steps,sim,real,real>0?sim/real:0,ok);

@@ -86,12 +86,12 @@ function runEv3Program({build, source, options, robotId, nextCallId, emit, onEnd
         server.listen(0, HOST, () => {
             if (ended) { server.close(); return; }
             const env = {...process.env, EV3STUDIO_HOST:HOST, EV3STUDIO_PORT:String(server.address().port),
-                EV3STUDIO_TOKEN:token, EV3STUDIO_ROBOT:'0', EV3STUDIO_CONFIG:result.config,
+                EV3STUDIO_TOKEN:token, EV3STUDIO_FIELD_CLOCK:'1', EV3STUDIO_STEP_CLOCK:'1', EV3STUDIO_ROBOT:'0', EV3STUDIO_CONFIG:result.config,
                 EV3STUDIO_ASSET_DIR:stage, EV3STUDIO_DATA_DIR:data};
             child = spawn(result.executable, [], {cwd:path.dirname(source), env, windowsHide:true,
                 shell:false, stdio:['ignore','pipe','pipe']});
             child.once('error', error => finish(Error('Не удалось запустить программу EV3: '+error.message)));
-            child.once('spawn', () => safeEmit({kind:'started', ev3:true, ...(water ? {} : {robotId})}));
+            child.once('spawn', () => safeEmit({kind:'started', ev3:true, stepped:true, ...(water ? {} : {robotId})}));
             for (const stream of [child.stdout, child.stderr])
                 stream.setEncoding('utf8').on('data', data => safeEmit({kind:'log', robotId, text:data}));
             child.once('close', (code, signal) => finish(signal ? Error('Программа EV3 прервана ('+signal+').')
