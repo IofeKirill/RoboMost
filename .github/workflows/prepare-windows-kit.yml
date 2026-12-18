@@ -15,7 +15,7 @@ jobs:
         run: |
           set -eu
           apt-get update -qq
-          apt-get install -y --no-install-recommends ca-certificates curl python3-venv tar zstd unzip
+          apt-get install -y --no-install-recommends ca-certificates curl python3-venv tar zstd unzip xz-utils
       - name: Fetch Qt 6.8.2 for MinGW and libsodium
         run: |
           set -eu
