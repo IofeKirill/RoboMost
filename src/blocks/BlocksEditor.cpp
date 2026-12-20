@@ -414,6 +414,69 @@ bool BlocksEditor::flush(QString *error, int timeoutMs) {
     return received;
 }
 
+bool BlocksEditor::waitForSnapshot(QString *error) {
+    if (error) error->clear();
+    if (!m_ready && m_active && m_loadingProject) {
+        QEventLoop loop;
+        QTimer timer;
+        timer.setSingleShot(true);
+        connect(&timer, &QTimer::timeout, &loop, &QEventLoop::quit);
+        connect(this, &BlocksEditor::readyChanged, &loop, [&](bool ready) {
+            if (ready) loop.quit();
+        });
+        connect(this, &BlocksEditor::errorOccurred, &loop, [&](const QString &message) {
+            if (error) *error = message;
+            loop.quit();
+        });
+        timer.start(8000);
+        loop.exec(QEventLoop::ExcludeUserInputEvents);
+    }
+    if (!m_active || !m_ready) {
+        if (error && error->isEmpty()) *error = Localization::text("Блочный редактор не ответил. Повтори попытку.");
+        return false;
+    }
+    // Blockly sends 'initialized' after publishing its project. Diagrams do
+    // this in the opposite order. Require a fresh snapshot in both cases.
+    QScopedValueRollback<bool> snapshot(m_dispatchingSnapshot, false);
+    return flush(error) && m_ready;
+}
+
+bool BlocksEditor::switchZmProject(const QJsonObject &candidate, bool previewOnly, QString *error) {
+    if (!m_ready || !m_active || m_flushing || property("switchingZm").toBool() ||
+        !ControllerProfile::zmDevice(m_project.value("controller").toString()) ||
+        !ControllerProfile::zmDevice(candidate.value("controller").toString()) ||
+        VisualProgram::kind(m_project) != VisualProgram::kind(candidate) ||
+        !validateProject(candidate, error)) return false;
+    const auto original = m_project, robot = m_robot;
+    const auto scene = property("scene3D");
+    const auto before = m_errors;
+    setProperty("switchingZm", true);
+    const auto load = [&](const QJsonObject &project, const QJsonObject &configuration, QVariant context) {
+        m_robot = configuration;
+        setProperty("scene3D", context);
+        // The 3D Blockly page takes its toolbar mode from the URL at startup.
+        const bool navigate = scene.toBool() || !m_transportReady;
+        if (navigate) m_transportReady = false;
+        setProject(project);
+        if (navigate) reload();
+    };
+    load(candidate, {}, false);
+    bool ok = waitForSnapshot(error);
+    if (ok && m_project != candidate) {
+        ok = false;
+        if (error) *error = Localization::text("Редактор изменил блоки или параметры команд. Проверь порты. Исходная программа сохранена.");
+    }
+    if (ok && !m_errors.isEmpty() && m_errors != before) {
+        ok = false;
+        if (error) *error = m_errors.join('\n');
+    }
+    if (!ok || previewOnly) load(original, robot, scene);
+    setProperty("switchingZm", QVariant());
+    if (ok && !previewOnly) emit workspaceChanged();
+    return ok;
+}
+
+
 QString BlocksEditor::assetDirectory() {
     QStringList candidates{ApplicationPaths::dataDirectory() + "/resources/blocks"};
 #ifdef STUDIO_SOURCE_DIR
@@ -506,7 +569,7 @@ void BlocksEditor::synchronize() {
     const auto controller = m_robot.value("controller").toString();
     if (!controller.isEmpty() && controller != m_project.value("controller").toString()) return;
     m_view->send({{"type", "initialize"}, {"project", m_project}, {"robot", robotForGenerator()},
-                  {"scene3D", property("scene3D").toBool()},
+                  {"scene3D", property("scene3D").toBool()}, {"hostZmSelector", true},
                   {"dark", m_dark}, {"blue", m_blueAccent}, {"revision", QString::number(m_revision)}});
     m_view->send({{"type", "connection"}, {"connected", m_connected}, {"name", m_deviceName},
         {"available", (m_project["controller"] == "IQ2" || (m_project["controller"] == "SPIKE" && m_robot["spikeModel"] != "Essential" && m_robot["spikeFirmware"] != "pybricks"))}});
@@ -766,7 +829,7 @@ void BlocksEditor::receive(const QJsonObject &message) {
     m_project = next;
     m_errors = stringList(message.value("errors"));
     if (m_code != code) { m_code = code; emit generatedCodeChanged(m_code); }
-    if (changed && !message.value("initial").toBool()) emit workspaceChanged();
+    if (changed && !property("switchingZm").toBool() && !message.value("initial").toBool()) emit workspaceChanged();
     if (type == "state") { emit stateSynchronized(message.value("requestId").toString()); return; }
     if (type == "change") return;
     const auto revision = m_revision;

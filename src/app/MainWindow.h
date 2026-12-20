@@ -66,6 +66,7 @@ class MainWindow : public QMainWindow {
     void runVerification(const QString &reportPath, bool pair = false);
     void showEditor();
     void openProject(const QString &path);
+    void openWebRequest(const QString &action, const QString &board, const QString &path);
     void showArduinoCircuits(const QString &path = {}, bool waterProgram = false);
     void makeDemo();
     void takeScreenshot(const QString &path);
@@ -220,6 +221,7 @@ class MainWindow : public QMainWindow {
         QString connectAction = {};
         QString destination;
         QByteArray binary = {};
+        QString visualLanguage = {};
         QString filename() const;
     };
     ZMROBOProgram m_zmPendingProgram;
@@ -315,11 +317,15 @@ class MainWindow : public QMainWindow {
     QJsonArray textCommandCatalog(const QJsonObject &robot, bool includeReference = false) const;
     void filterPlatformCommands();
     void connectZMROBO(bool usbOnly = false);
+    bool switchZmController(const QString &target, bool forUpload = false);
+    bool retargetZmUpload(const QString &model, const ZMROBOProgram &program);
     void sendPendingZMROBOProgram();
     BlocksEditor *activeZMVisualForHardware() const;
     QString zmroboDiagramProgramName(const QString &diagramPath) const;
     enum class ZMVisualAction { Check, Upload, Run };
-    void processZMVisual(BlocksEditor *diagram, ZMVisualAction action, QString source = {});
+    void processZMVisual(BlocksEditor *diagram, ZMVisualAction action, QString source = {},
+                         const QString &disk = {}, const QString &volumeId = {});
+    void queueZmVisualUpload(const QString &language, const QString &disk = {}, const QString &volumeId = {});
     void checkZMROBOFirmware();
     bool editingSpike() const;
     void initializeSpikeConnection();
@@ -437,7 +443,8 @@ class MainWindow : public QMainWindow {
     BlocksEditor *activeE6Visual() const;
     QString e6VisualUploadLanguage() const;
     QMenu *e6VisualUploadMenu();
-    void buildE6C(bool uploading, BlocksEditor *visual = nullptr);
+    void buildE6C(bool uploading, BlocksEditor *visual = nullptr,
+                  const QString &disk = {}, const QString &volumeId = {}, const QString &requestedLanguage = {});
     BlocksEditor *activeEv3Visual() const;
     QString ev3VisualUploadLanguage() const;
     QMenu *ev3VisualUploadMenu();

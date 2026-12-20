@@ -145,11 +145,11 @@ function sceneParts(){
  }
  root.updateMatrixWorld(true);drawLeads(visibleList);rebuildGrid();drawPorts();schedule();
  surface.domElement.title='';
- surface.domElement.style.cursor=mode!=='edit'?'default':tool==='link'||tool==='wire'?'crosshair':tool==='move'?'move':'default'
+ surface.domElement.style.cursor=mode!=='edit'?'default':tool==='link'||cableTool()?'crosshair':tool==='move'?'move':'default'
 }
 function drawPorts(){
  disposeNodes(portsRoot);marks.length=0;
- if(mode!=='edit'||tool==='wire'||(!prefs.holes&&tool!=='link'))return;
+ if(mode!=='edit'||cableTool()||(!prefs.holes&&tool!=='link'))return;
  const start=pendingPort&&byUid(pendingPort.u),origin=start&&port(start,pendingPort.i);
  let points=[],occupied=start?occupiedPorts(project,selection):null;
  for(let a of visible()){

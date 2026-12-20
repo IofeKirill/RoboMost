@@ -1,6 +1,7 @@
 #include "../app/Localization.h"
 #include "../app/ApplicationPaths.h"
 #include "CodeEditor.h"
+#include "StudentSymbols.h"
 #include "../app/ProgramDevices.h"
 #include "CommandCatalog.h"
 #include "SignatureHelp.h"
@@ -1325,6 +1326,10 @@ CodeEditor::CodeEditor(QWidget *parent) : QPlainTextEdit(parent) {
     pythonDiagnosticsTimer_->setSingleShot(true);
     pythonDiagnosticsTimer_->setInterval(350);
     connect(pythonDiagnosticsTimer_, &QTimer::timeout, this, [this] {
+        if (language_ == "basic") {
+            setPythonDiagnostics(pythonDiagnosticsRevision_,StudentSymbols::basic(pythonDiagnosticSource_,portAliases_));
+            return;
+        }
         if (pythonDiagnosticSource_.trimmed().isEmpty())
             return;
         if(language_=="cpp"){
@@ -1347,7 +1352,7 @@ CodeEditor::CodeEditor(QWidget *parent) : QPlainTextEdit(parent) {
         // palette/format changes, and discard them as soon as that text changes.
         if (!diagnostics_.isEmpty() && toPlainText() != diagnosticSource_)
             clearDiagnostics();
-        if ((language_ == "python" || language_ == "cpp") && toPlainText() != pythonDiagnosticSource_)
+        if ((language_ == "python" || language_ == "cpp" || language_=="basic") && toPlainText() != pythonDiagnosticSource_)
             schedulePythonDiagnostics();
     });
     qApp->installEventFilter(this);
@@ -1666,7 +1671,7 @@ void CodeEditor::schedulePythonDiagnostics() {
         QToolTip::hideText();
         highlightSelections();
     }
-    if (language_ == "python" || language_ == "cpp") {
+    if (language_ == "python" || language_ == "cpp" || language_ == "basic") {
         pythonDiagnosticsTimer_->setInterval(language_=="cpp" ? 550 : 350);
         pythonDiagnosticSource_ = toPlainText();
         pythonDiagnosticsTimer_->start();
@@ -1677,7 +1682,7 @@ void CodeEditor::schedulePythonDiagnostics() {
 }
 
 void CodeEditor::setPythonDiagnostics(quint64 revision, const QJsonArray &diagnostics) {
-    if (revision != pythonDiagnosticsRevision_ || (language_ != "python" && language_ != "cpp"))
+    if (revision != pythonDiagnosticsRevision_ || (language_ != "python" && language_ != "cpp" && language_ != "basic"))
         return;
     pythonDiagnostics_.clear();
     for (const auto &value : diagnostics) {
@@ -1935,6 +1940,24 @@ void CodeEditor::showCompletion(bool explicitRequest) {
         if (line.inString || line.inComment) { completer_->popup()->hide(); return; }
     }
     const QString prefix = completionPrefix();
+    if(language_=="python" && (explicitRequest || prefix.size()>=2)) {
+        auto *model=qobject_cast<QStandardItemModel *>(baseCompletionModel_);
+        if(model) {
+            while(model->rowCount() && model->item(model->rowCount()-1)->data(Qt::UserRole+77).toBool())
+                model->removeRow(model->rowCount()-1);
+            if(!prefix.contains('.')){
+                QStringList lines;
+                for(auto block=document()->begin();block.isValid();block=block.next())
+                    lines.append(pythonLine(block.text(),block.previous().userState()).code);
+                for(const auto &sym:StudentSymbols::python(lines,textCursor().blockNumber())){
+                    if(!sym.startsWith(prefix, Qt::CaseInsensitive)||!model->findItems(sym).isEmpty())continue;
+                    auto *item=new QStandardItem(sym);
+                    item->setData(sym,Qt::UserRole);item->setData(true,Qt::UserRole+77);
+                    model->appendRow(item);
+                }
+            }
+        }
+    }
     if(language_=="cpp"&&cppCatalogLoaded_){
         const auto object=prefix.contains('.')?prefix.section('.',0,-2):QString();
         const auto owner=cppOwnerForObject(object);

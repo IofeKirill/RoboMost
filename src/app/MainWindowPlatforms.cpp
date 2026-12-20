@@ -23,6 +23,7 @@
 #include "../sim/LegoModelData.h"
 #include "../sim/UnoRobotGeometry.h"
 #include "../blocks/BlocksEditor.h"
+#include "../blocks/ZmVisualController.h"
 #include "../device/ZMROBOConnection.h"
 #include "../device/EV3Connection.h"
 #include "../device/SensorCatalog.h"
@@ -474,7 +475,8 @@ QString MainWindow::zmroboDiagramProgramName(const QString &diagramPath) const {
     return name + QStringLiteral(".py");
 }
 
-void MainWindow::processZMVisual(BlocksEditor *diagram, ZMVisualAction action, QString source) {
+void MainWindow::processZMVisual(BlocksEditor *diagram, ZMVisualAction action, QString source,
+                                 const QString &disk, const QString &volumeId) {
     if (!diagram || activeZMVisualForHardware() != diagram || buildBusy()) return;
     const bool sending = action != ZMVisualAction::Check;
     const auto controller = diagram->project().value("controller").toString();
@@ -533,8 +535,232 @@ void MainWindow::processZMVisual(BlocksEditor *diagram, ZMVisualAction action, Q
         statusBar()->showMessage(studio::Localization::text("Загрузка «%1» на контроллер…").arg(filename), 6000);
     auto sourcePath = path.isEmpty() ? m_projectPath : path;
     if (sourcePath.isEmpty()) sourcePath = filename;
-    m_zmPendingProgram = {sourcePath, source, controller, action == ZMVisualAction::Run, {}, filename};
+    if (!disk.isEmpty()) {
+        if (!m_zmDevice->uploadToUsb(filename, source, controller, disk, volumeId, sourcePath, {}))
+            QMessageBox::warning(this, "ZMROBO", Localization::text("Выбранный USB-диск изменился или отключён. Повтори загрузку."));
+        return;
+    }
+    m_zmPendingProgram = {sourcePath, source, controller, action == ZMVisualAction::Run, {}, filename, {}, "python"};
     connectZMROBO();
+}
+
+bool MainWindow::switchZmController(const QString &target, bool forUpload) {
+    auto *visual = activeE6Visual();
+    auto *code = visual ? nullptr : editor();
+    QWidget *tab = visual ? static_cast<QWidget *>(visual) : code;
+    const auto path = activeProgramPath();
+    const bool embedded = visual && visual == m_blocks;
+    if (!tab || (path.isEmpty() && !embedded) || !ControllerProfile::zmDevice(target)) return false;
+    const auto profile = editorRobotProfile(code);
+    const auto board = profile.value("controller").toString();
+    if (!ControllerProfile::zmDevice(board)) return false;
+    if (board == target) return true;
+    const auto kind = visual ? VisualProgram::kind(visual->project()) : ControllerProfile::sourceKind(path);
+    if (!visual && kind != "python" && !ControllerProfile::zmNative(target, kind)) return false;
+    const auto current = [&] {
+        return activeProgramPath() == path && (visual ? activeE6Visual() == visual : editor() == code) &&
+            editorRobotProfile(code).value("controller").toString() == board;
+    };
+    const auto busy = [&] {
+        return m_running || buildBusy() || !m_unoProcesses.isEmpty() || m_zmDevice->running() ||
+            m_zmDevice->busy() || !m_zmPendingProgram.path.isEmpty();
+    };
+    if (busy()) {
+        statusBar()->showMessage(Localization::text("Останови программу и дождись завершения сборки или загрузки."), 6500);
+        return false;
+    }
+    const auto required = InstalledComponents::forController(target);
+    if (!InstalledComponents::available(required)) {
+        QMessageBox::warning(this, "ZMROBO", InstalledComponents::unavailableReason(required));
+        return false;
+    }
+    QString error;
+    if (visual && (!visual->isReady() || !visual->flush(&error) || !current())) {
+        statusBar()->showMessage(error.isEmpty() ? Localization::text("Дождись открытия программы.") : error, 6500);
+        return false;
+    }
+    const auto project = visual ? visual->project() : QJsonObject{};
+    QList<int> bindings;
+    const auto &files = visual ? m_blockProgramFiles : m_programs;
+    if (!embedded)
+        for (auto it = files.cbegin(); it != files.cend(); ++it)
+            if (!it.value().isEmpty() && QFileInfo(it.value()) == QFileInfo(path)) bindings.append(it.key());
+    const bool three = !embedded && !m_simulation3D->boundRobotName(path).isEmpty();
+    const QJsonObject limits{{"controller",target}};
+    const int motors = ZMRobotData::motorCount(limits), sensors = ZMRobotData::sensorCount(limits);
+    auto cfg = visual ? project.value("deviceConfiguration").toObject()
+                      : ProgramDevices::readText(code->source(), kind == "python");
+    if (cfg.isEmpty() && (embedded || !bindings.isEmpty())) cfg = ProgramDevices::extract(profile);
+    if (visual && cfg.isEmpty() && three) {
+        const auto robot = m_simulation3D->portsRobotConfiguration(tab->property("robot3D").toString());
+        if (robot.value("controller") == board) cfg = ProgramDevices::extract(robot);
+    }
+    const auto previous = cfg;
+    auto perModel = embedded ? QJsonObject{} : tab->property("zmDeviceProfiles").toJsonObject();
+    if (perModel.contains(target)) cfg = perModel.value(target).toObject();
+    QStringList warnings;
+    cfg = ZmVisualController::devicesFor(cfg, target, warnings);
+    const auto text = visual ? visual->cppSource() : code->toPlainText();
+    const QRegularExpression uses(R"((?:\bMotor\s+|\bSensor\s+|(?:motor\.|sensor\.)\w+\s*\(\s*)([1-8])\b)",QRegularExpression::CaseInsensitiveOption);
+    auto matches = uses.globalMatch(text);
+    while (matches.hasNext()) {
+        const auto match = matches.next();
+        bool sensor = match.captured().startsWith("sensor",Qt::CaseInsensitive);
+        if (match.captured(1).toInt() > (sensor ? sensors : motors))
+            warnings << (sensor ? "P" : "M") + match.captured(1);
+    }
+    warnings.removeDuplicates();
+    QStringList unsupported;
+    if (visual) {
+        const auto catalog = [&](const QString &model) {
+            QSet<QString> result;
+            for (const auto row : textCommandCatalog({{"controller",model},{"platform","zmrobo"}}))
+                result.insert(row.toObject().value("id").toString());
+            return result;
+        };
+        auto unavailable = catalog(board);
+        unavailable.subtract(catalog(target));
+        const QRegularExpression call(R"(\b(\w+\.\w+)\s*\()");
+        auto calls = call.globalMatch(text);
+        while (calls.hasNext()) {
+            const auto id = calls.next().captured(1);
+            if (unavailable.contains(id) && !unsupported.contains(id)) unsupported << id;
+        }
+    }
+    const bool review = visual && (!unsupported.isEmpty() || !warnings.isEmpty());
+    QString prompt = (forUpload && !review ? Localization::text("Подключён %2. Переключить программу с %1 на %2 и загрузить её?") :
+        Localization::text("Сменить контроллер программы с %1 на %2?")).arg(board,target);
+    prompt += "\n\n" + (visual ? Localization::text("Блоки и связи сохранятся. Доступны M1–M%1 и P1–P%2.") :
+        Localization::text("Текст программы сохранится. Проверь команды и порты. Доступны M1–M%1 и P1–P%2.")).arg(motors).arg(sensors);
+    if (!warnings.isEmpty()) prompt += "\n" + Localization::text("Недоступные порты в настройках или коде") + " — " + warnings.join(", ");
+    if (!unsupported.isEmpty()) prompt += "\n" + Localization::text("Проверь команды") + " — " + unsupported.join(", ");
+    if (embedded) prompt += "\n" + Localization::text("Откроется отдельная копия программы. У модели останется исходная программа.");
+    if (three || !bindings.isEmpty() || (!embedded && tab->property("controller3D").isValid()))
+        prompt += "\n" + Localization::text("Программа отсоединится от прежних моделей. Сами модели останутся в проекте.");
+    if (forUpload && review) prompt += "\n" + Localization::text("Загрузка приостановлена. Проверь программу и повтори загрузку.");
+    else if (visual || kind != "python") prompt += "\n" + Localization::text("При загрузке программа будет собрана заново.");
+    if (QMessageBox::question(this,"ZMROBO",prompt,QMessageBox::Yes|QMessageBox::No,QMessageBox::No)!=QMessageBox::Yes) return false;
+    if (!current() || busy()) return false;
+    perModel[board] = previous;
+    if (visual) {
+        if (visual->project() != project) {
+            statusBar()->showMessage(Localization::text("Программа изменилась. Повтори выбор контроллера."), 6500);
+            return false;
+        }
+        const auto candidate = ZmVisualController::projectFor(project, target, cfg);
+        if (!visual->switchZmProject(candidate, embedded, &error)) {
+            QMessageBox::warning(this, "ZMROBO", error.isEmpty() ? Localization::text("Не удалось сменить контроллер.") : error);
+            return false;
+        }
+        if (embedded) {
+            // Inline programs belong to their 2D robot. Never overwrite another
+            // robot's generated Python or change the shared editor's model.
+            if (m_projectDir.isEmpty()) m_projectDir = projectWorkspace();
+            const auto base = QString("robot-%1-%2").arg(m_contextRobot + 1).arg(target);
+            const auto extension = VisualProgram::extension(kind);
+            const QDir folder(m_projectDir);
+            QString copy = folder.absoluteFilePath(base + extension);
+            for (int n = 2; QFileInfo::exists(copy); ++n)
+                copy = folder.absoluteFilePath(base + "-" + QString::number(n) + extension);
+            QFile file(copy);
+            const auto bytes = QJsonDocument(candidate).toJson();
+            if (!file.open(QIODevice::WriteOnly | QIODevice::NewOnly)) {
+                QMessageBox::warning(this, "ZMROBO", file.errorString());
+                return false;
+            }
+            if (file.write(bytes) != bytes.size() || !file.flush()) {
+                error = file.errorString();
+                file.remove();
+                QMessageBox::warning(this, "ZMROBO", error);
+                return false;
+            }
+            file.close();
+            rememberProgramController(copy, target);
+            openBlockProgramFile(copy, target);
+            if (activeProgramPath() != copy || !activeE6Visual() || activeE6Visual() == m_blocks) return false;
+            tab = activeE6Visual();
+            setProgramCells(copy, programCells(path, profile.value("cells").toObject()), false);
+        }
+    }
+    if (three) {
+        auto state=m_simulation3D->projectState(m_projectDir);
+        auto options=state.value("options").toObject();
+        auto robots=options.value("participants").toArray();
+        for (int i=0;i<robots.size();++i) {
+            auto robot=robots.at(i).toObject();
+            auto program=robot.value("program").toObject();
+            auto ref=program.value("reference").toObject().value("path").toString();
+            if (!ref.isEmpty() && QFileInfo(QDir(m_projectDir).absoluteFilePath(ref)) == QFileInfo(path)) {
+                robot["program"]=QJsonObject{{"assigned",false}};
+                robots[i]=robot;
+            }
+        }
+        options["participants"]=robots;
+        state["options"]=options;
+        m_simulation3D->setProjectState(state,m_projectDir);
+    }
+    tab->setProperty("zmDeviceProfiles", perModel);
+    tab->setProperty("controller3D",QVariant());
+    tab->setProperty("robot3D",QVariant());
+    tab->setProperty("water3D",QVariant());
+    for (int id : bindings) removeRobotProgram2D(id);
+    if (!embedded) {
+        rememberProgramController(path,target);
+        if (m_defaultProgramController == board && m_sourceFiles.size() <= 1) m_defaultProgramController=target;
+    }
+    if (code) {
+        code->setDeviceConfiguration(cfg);
+        code->clearDiagnostics();
+    }
+    syncWorkspaceLanguage();
+    refreshPlatformCommands();
+    refreshHardwareControls();
+    updateFileWorkspaceControls();
+    statusBar()->showMessage("ZMROBO · " + target, 4500);
+    if (forUpload && review) {
+        QMessageBox::information(this, "ZMROBO", Localization::text("Контроллер изменён. Проверь порты и команды перед повторной загрузкой."));
+        return false;
+    }
+    return true;
+}
+
+bool MainWindow::retargetZmUpload(const QString &model, const ZMROBOProgram &program) {
+    auto *visual = activeZMVisualForHardware();
+    if (program.play || !ControllerProfile::zmDevice(model) ||
+        (program.visualLanguage.isEmpty() ? (!editor() || visual) : !visual) ||
+        editorRobotProfile(editor()).value("controller").toString() != program.controller) return false;
+    auto path = activeProgramPath();
+    if (path.isEmpty() && visual == m_blocks && visual) {
+        path = program.binary.isEmpty() ? m_projectPath : m_programs.value(m_contextRobot, m_entry);
+        if (path.isEmpty() && program.binary.isEmpty()) path = zmroboDiagramProgramName({});
+    }
+    if (path.isEmpty() || QFileInfo(path) != QFileInfo(program.path)) return false;
+    return switchZmController(model, true);
+}
+
+void MainWindow::queueZmVisualUpload(const QString &language, const QString &disk, const QString &volumeId) {
+    auto *visual = activeZMVisualForHardware();
+    if (!visual) return;
+    const auto path = activeProgramPath();
+    const auto target = visual->project().value("controller").toString();
+    // Complete the device dialog first. Never send the source or binary
+    // generated before switching, even when both controllers support it.
+    QTimer::singleShot(0, this, [this, guard=QPointer<BlocksEditor>(visual), path, target, language, disk, volumeId] {
+        const auto current = [&] {
+            return guard && activeZMVisualForHardware() == guard && activeProgramPath() == path &&
+                guard->project().value("controller").toString() == target;
+        };
+        QString error;
+        if (!current() || !guard->waitForSnapshot(&error) || !current() || !guard->errors().isEmpty()) {
+            if (error.isEmpty() && current()) error = guard->errors().join('\n');
+            statusBar()->showMessage(error.isEmpty() ? Localization::text("Загрузка отменена.") : error, 9000);
+            return;
+        }
+        if (language == "python")
+            processZMVisual(guard, ZMVisualAction::Upload, guard->cppSource(), disk, volumeId);
+        else if (ControllerProfile::zmNative(target, language))
+            buildE6C(true, guard, disk, volumeId, language);
+    });
 }
 
 void MainWindow::sendPendingZMROBOProgram() {
@@ -547,7 +773,13 @@ void MainWindow::sendPendingZMROBOProgram() {
     const auto transport = m_zmDevice->transport();
     const auto model = m_zmDevice->controllerModel();
     if (!model.isEmpty() && ZMRobotData::supportedController(program.controller) && model != program.controller) {
-        statusBar()->showMessage(studio::Localization::text("Подключи контроллер %1 для этой программы.").arg(program.controller), 9000);
+        if (retargetZmUpload(model, program)) {
+            if (!program.visualLanguage.isEmpty()) { queueZmVisualUpload(program.visualLanguage); return; }
+            QTimer::singleShot(0, this, [this, model, path=program.path] {
+                if (editor() && QFileInfo(activeProgramPath())==QFileInfo(path) &&
+                    editorRobotProfile(editor()).value("controller").toString()==model) upload();
+            });
+        } else statusBar()->showMessage(studio::Localization::text("Загрузка отменена."), 9000);
         return;
     }
     if (program.play && program.destination == "E6Play.py") {
@@ -804,7 +1036,10 @@ void MainWindow::connectZMROBO(bool usbOnly) {
             if (method == ZMROBOConnection::USBStorage) {
                 const auto expected = m_zmPendingProgram.controller;
                 if (uploadingProgram && ZMRobotData::supportedController(expected) &&
-                    ZMRobotData::supportedController(model) && model != expected) continue;
+                    ZMRobotData::supportedController(model) && model != expected) {
+                    if ((!editor() && !activeZMVisualForHardware()) || !ControllerProfile::zmDevice(model)) continue;
+                    title += " · " + expected + " → " + model;
+                }
             } else if (method == ZMROBOConnection::USBSerial) {
                 if (ZMRobotData::supportedController(model)) title = "ZMROBO " + model + " · " + address;
                 else title = address + (device.value("identifying").toBool() ? " · определяем модель…"
@@ -857,6 +1092,28 @@ void MainWindow::connectZMROBO(bool usbOnly) {
 #ifdef Q_OS_WIN
         if (uploadingProgram && transport == ZMROBOConnection::USBStorage) {
             automaticDiskUpload = false;
+            const auto selected = ZMROBOConnection::usbStorageDevice(address);
+            const auto model = selected.value("controller").toString();
+            if (ControllerProfile::zmDevice(model) && model != m_zmPendingProgram.controller &&
+                !identity.isEmpty() && identity == selected.value("volumeId").toString()) {
+                const auto pending = std::exchange(m_zmPendingProgram, {});
+                if (!retargetZmUpload(model, pending)) { dialog.reject(); return; }
+                if (!pending.visualLanguage.isEmpty()) {
+                    dialog.accept();
+                    queueZmVisualUpload(pending.visualLanguage, address, identity);
+                    return;
+                }
+                if (!pending.binary.isEmpty()) {
+                    dialog.accept();
+                    QTimer::singleShot(0, this, [this, model, address, identity, path=pending.path] {
+                        if (editor() && QFileInfo(activeProgramPath())==QFileInfo(path) &&
+                            editorRobotProfile(editor()).value("controller").toString()==model) buildE6C(true, nullptr, address, identity);
+                    });
+                    return;
+                }
+                m_zmPendingProgram = pending;
+                m_zmPendingProgram.controller = model;
+            }
             if (sendOnUsbDisk(address, identity)) dialog.accept();
             else {
                 connecting = false;

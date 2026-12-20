@@ -352,7 +352,7 @@ QString EV3Connection::activeProgramDirectory() const {
 QString EV3Connection::uploadedProgramPath() const { return uploadedRbf_; }
 QString EV3Connection::uploadedProgramMenuName() const { return uploadedMenuName_; }
 
-QStringList EV3Connection::discoverUSB() {
+static QStringList discoverEv3Hid(bool updating) {
     QStringList paths;
 #ifdef Q_OS_WIN
     GUID guid;
@@ -377,14 +377,14 @@ QStringList EV3Connection::discoverUSB() {
         if (!SetupDiGetDeviceInterfaceDetailW(info, &entry, detail, needed, nullptr, &device))
             continue;
         const auto path = QString::fromWCharArray(detail->DevicePath);
-        if (isEv3HardwareId(path) || (!path.contains(u"vid_", Qt::CaseInsensitive) &&
+        if (updating ? path.contains(u"vid_0694&pid_0006", Qt::CaseInsensitive) : isEv3HardwareId(path) || (!path.contains(u"vid_", Qt::CaseInsensitive) &&
                                      hasEv3HardwareId(info, device)))
             paths.append(path);
     }
     SetupDiDestroyDeviceInfoList(info);
 #elif defined(Q_OS_MACOS)
     QMutexLocker lock(&macHidManagerMutex);
-    auto *devices = hid_enumerate(0x0694, 0x0005);
+    auto *devices = hid_enumerate(0x0694, updating ? 0x0006 : 0x0005);
     for (auto *device = devices; device; device = device->next) {
         if (device->bus_type == HID_API_BUS_USB && device->path)
             paths.append(QString::fromUtf8(device->path));
@@ -397,13 +397,18 @@ QStringList EV3Connection::discoverUSB() {
         QFile f(QStringLiteral("/sys/class/hidraw/%1/device/uevent").arg(entry));
         if (f.open(QIODevice::ReadOnly)) {
             const auto data = f.readAll().toUpper();
-            if (data.contains("00000694:00000005"))
+            if (data.contains(updating ? "00000694:00000006" : "00000694:00000005"))
                 paths.append(QStringLiteral("/dev/") + entry);
         }
     }
 #endif
     return paths;
 }
+
+
+// The bootloader is never returned for application upload or execution.
+QStringList EV3Connection::discoverUSB() { return discoverEv3Hid(false); }
+QStringList EV3Connection::discoverUpdateUSB() { return discoverEv3Hid(true); }
 
 QStringList EV3Connection::discoverBluetoothPorts() {
     QStringList ports;
@@ -743,8 +748,7 @@ QByteArray EV3Connection::readPacket(const QDeadlineTimer &deadline) {
         FD_ZERO(&fds);
         FD_SET(native_->handle, &fds);
         const auto waitMs = std::clamp<qint64>(deadline.remainingTime(), 1, 100);
-        timeval tv{};
-        tv.tv_usec = static_cast<decltype(tv.tv_usec)>(waitMs * 1000);
+        timeval tv{0, long(waitMs * 1000)};
         int ready = select(native_->handle + 1, &fds, nullptr, nullptr, &tv);
         if (ready < 0 && errno != EINTR) {
             fail(QStringLiteral("Ошибка ожидания EV3: ") + QString::fromLocal8Bit(strerror(errno)));

@@ -159,7 +159,7 @@ function showDraft(){
  d.grabAt=(d.kind==='new'?d.pivot:d.grab).clone().add(delta);
  items=d.base.map(a=>({...a,p:pretty(V(a.p).add(delta)),q:a.q.slice()}));
  hit=nearestSnap(d,items,rect,mouse);
- if(hit){let op=alignment(hit.a,hit.i,hit.b,hit.j);rigid(items,op.pivot,op.rotation,op.shift)}
+ if(hit){let op=pairAlignment(project,hit.a,hit.i,hit.b,hit.j,new Set(items.map(n=>n.u)));rigid(items,op.pivot,op.rotation,op.shift)}
  }
  d.shown=items;d.snap=hit;ghostRoot.visible=true;cueFor(hit);
  items.forEach((a,i)=>{
@@ -687,7 +687,11 @@ function wireUndo(redo){
  dest.push(wireSnapshot());
  const s=src.pop();route=s.w;wireSelect(s.index,s.whole);wireCursor=null;wireRender()
 }
-function cableTool(){return mode==='edit'&&tool==='wire'}
+function cableTool(){return mode==='edit'&&(tool==='wire'||tool==='air')}
+function airTool(){return tool==='air'}
+function acceptsSocket(p){return !!p&&(wireFamily(byUid(p.u))==='air')===airTool()&&(!airTool()||!!p.slot)}
+function toolForRoute(w){if(!w)return null;return wireFamily(byUid(w.from.u))==='air'?'air':'wire'}
+function routeText(cable,air){return rfT(airTool()?'rm2.'+air:cable)}
 function drawLeads(rows=visible()){
  freeParts(wireRoot);
  const map=wireMap(rows);
@@ -705,7 +709,7 @@ function routeBounds(rows,i=-1){
 }
 function wireList(i){
  const map=wireMap(project.items);
- return (project.wires||[]).filter(w=>w.s===i).map(w=>btn('wire:edit/'+w.u,ic('wire')+'<span>'+esc(leadTitle(w,map,project.kit))+'</span>','wireRow'+(route?.u===w.u&&wholeWire?' active':''),rfT("interaction.35086486a"))).join('')
+ return (project.wires||[]).filter(w=>w.s===i&&(!cableTool()||tool===toolForRoute(w))).map(w=>btn('wire:edit/'+w.u,ic(toolForRoute(w))+'<span>'+esc(leadTitle(w,map,project))+'</span>','wireRow'+(route?.u===w.u&&wholeWire?' active':''),rfT("interaction.35086486a"))).join('')
 }
 function socketTaken(p){
  return (project.wires||[]).some(w=>w.u!==route?.u&&(sameSocket(p,w.from)||sameSocket(p,w.to)))
@@ -729,7 +733,7 @@ function wireMarks(){
  if(route?.to)mark(route.to,'to',route.to.slot||'2');
  route?.via.forEach((v,j)=>mark(v,'bend',String(j+1),j));
  if(!route?.to)for(const a of rows)for(const p of wireSockets(a)){
-  if(!socketTaken(p)&&!wirePair(route?.from,p,map))mark(p,'socket',p.slot)
+  if(acceptsSocket(p)&&!socketTaken(p)&&!wirePair(route?.from,p,map))mark(p,'socket',p.slot)
  }
  return all
 }
@@ -813,7 +817,7 @@ function wireDown(e){
   wireDrag={id:e.pointerId,current:wirePoint(m.p,map),anchor:m.p.u,x:e.clientX,y:e.clientY,before:wireSnapshot()};
   surface.domElement.setPointerCapture?.(e.pointerId);wireRender();return
  }
- if(e.shiftKey){
+ if(!airTool()&&e.shiftKey){
   const h=wireSurface(e);if(!h)return notify(rfT("interaction.e101965ab"));
   return chooseEnd({...localBend(h.p,h.a),slot:'',n:pretty(h.n.applyQuaternion(Q(h.a.q).invert()).toArray())})
  }
@@ -821,7 +825,7 @@ function wireDown(e){
  if(m?.type==='from'||m?.type==='to'){wireSelect();wireRender();return}
  // An unfinished lead ends exactly under the pointer. It cannot pick itself.
  const wire=(!route||route.to)&&!e.altKey&&pickWire(e);
- if(wire&&(!route||route.u===wire))return wireAction('edit/'+wire);
+ if(wire&&(!route||route.u===wire)&&toolForRoute(project.wires.find(x=>x.u===wire)||route)===tool)return wireAction('edit/'+wire);
  if(!route)return notify(rfT("interaction.a80602aeb"));
  appendBend(placeBend(e))
 }
@@ -858,9 +862,9 @@ function appendBend(v,at=route.via.length){
  rememberWire();route.via.splice(at,0,v);wireSelect(at);wireCursor=null;wireRender()
 }
 function chooseEnd(p){
- if(!p)return;
+ if(!acceptsSocket(p))return;
  if(socketTaken(p))return notify(rfT("interaction.dababf16a"));
- if(!route)route={u:uid(),from:clone(p),to:null,via:[],s:stepIdx,color:wireFamily(byUid(p.u))==='z'?'#90949a':'#242830',length:0};
+ if(!route)route={u:uid(),from:clone(p),to:null,via:[],s:stepIdx,color:wireColor(byUid(p.u)),length:0};
  else{
   const msg=wirePair(route.from,p,wireMap(project.items));if(msg)return notify(msg);
   if(route.to)return notify(rfT("interaction.1a2b0f48c"));
@@ -894,15 +898,15 @@ function wireAction(id){
  }
  if(a==='edit'){
   const w=project.wires?.find(q=>q.u===v);if(!w)return;
-  if(!cableTool()){cancelMove();selection.clear();tool='wire';pendingPort=null;editNode=''}
-  resetWire(w);refresh();return
+  if(!cableTool()){cancelMove();selection.clear();pendingPort=null;editNode=''}
+  tool=toolForRoute(w);resetWire(w);refresh();return
  }
  if(a==='new'){resetWire();wireRender();return}
  if(a==='exit'){setTool('select');return}
  if(!route)return;
  const w=route,map=wireMap(project.items);
  if(a==='save'){
-  if(!w.to)return notify(rfT("interaction.8b1a2d6d8"));
+  if(!w.to)return notify(routeText('interaction.8b1a2d6d8','end'));
   const msg=wirePair(w.from,w.to,map);if(msg||socketTaken(w.from)||socketTaken(w.to))return notify(msg||rfT("interaction.5476ea998"));
   const data=clone(w),add=w.s===project.steps.length;
   if(add&&project.steps.length>=1000)return notify(rfT("interaction.5a7d6654c"));
@@ -917,7 +921,7 @@ function wireAction(id){
    const j=project.wires.findIndex(o=>o.u===w.u);
    if(j<0)project.wires.push(data);else project.wires[j]=data;
    stepIdx=data.s=availableStep(project,data)
-  });return notify((rfT("interaction.f1e14e4e2")+" ")+(stepIdx+1)+'.')
+  });return notify((routeText('interaction.f1e14e4e2','save')+" ")+(stepIdx+1)+'.')
  }
  if(a==='remove'){
   resetWire();
@@ -965,7 +969,7 @@ function wireChange(el){
 function wireReadout(){
  if(!route)return;
  const map=wireMap(project.items),mm=leadShape(route,map).mm;
- const len=leadSize(route,mm,map,project.kit),bad=route.to&&wireFamily(byUid(route.from.u))==='mind'&&(!len||len<mm);
+ const len=leadSize(route,mm,map,project),bad=route.to&&wireFamily(byUid(route.from.u))==='mind'&&(!len||len<mm);
  const n=$('wireMeasure');
  if(n){
   n.textContent=(route.to?(rfT("interaction.9de9103a9")+" "):(rfT("interaction.011f09646")+" "))+Math.ceil(mm)+(" "+rfT("engine.b8d125b76"))+(len?("  "+rfT("interaction.e32751124")+" ")+len/10+(" "+rfT("engine.df5763ef7")):'')+(bad?("  "+rfT("interaction.c73bee9d8")):'');
@@ -984,17 +988,18 @@ function wireInspector(){
  const own=w&&project.wires?.some(q=>q.u===w.u),begin=w?.from,finish=w?.to;
  const name=p=>{const a=map.get(p.u);return esc(meta(a.id).name)+' №'+(project.items.indexOf(a)+1)+(p.slot?' · '+p.slot:'')};
  const end=(p,key)=>'<div class="wEnd"><span>'+name(p)+'</span>'+wb('end/'+key,'×','mini',rfT("interaction.096e00c32"))+'</div>';
- let h='<div class="section wirePane"><div class="row"><h3>'+ic('wire')+' '+(own?rfT("ui.f52eadedc"):rfT("ui.4accd1439"))+'</h3>'+wb('exit',ic('left'),'mini',rfT("interaction.4ea428434"))+'</div>';
- h+='<div class="wTip">'+(!begin?rfT("interaction.2e33ab67b"):!finish?rfT("interaction.16350ec58"):rfT("interaction.8d7528270"))+'</div>';
+ let h='<div class="section wirePane"><div class="row"><h3>'+ic(tool)+' '+(airTool()?rfT('rm2.air'):own?rfT("ui.f52eadedc"):rfT("ui.4accd1439"))+'</h3>'+wb('exit',ic('left'),'mini',rfT("interaction.4ea428434"))+'</div>';
+ h+='<div class="wTip">'+(!begin?routeText('interaction.2e33ab67b','begin'):!finish?routeText('interaction.16350ec58','mid'):routeText('interaction.8d7528270','done'))+'</div>';
  if(begin)h+=end(begin,'from');
  if(finish)h+=end(finish,'to');
  else{
   const available=[['',rfT("interaction.cfeab63f3")]];
-  for(const a of list)for(const [i,p] of wireSockets(a).entries())if(!socketTaken(p)&&!wirePair(begin,p,map))available.push([a.u+'/'+i,meta(a.id).name+' №'+(project.items.indexOf(a)+1)+' · '+p.slot]);
+  for(const a of list)for(const [i,p] of wireSockets(a).entries())if(acceptsSocket(p)&&!socketTaken(p)&&!wirePair(begin,p,map))available.push([a.u+'/'+i,meta(a.id).name+' №'+(project.items.indexOf(a)+1)+' · '+p.slot]);
+  if(airTool()&&available.length===1)h+='<div class="wTip">'+esc(rfT('rm2.free'))+'</div>';
   h+=("<select aria-label=\""+rfT("interaction.256b01063")+"\" data-change=\"wire:socket\">")+opts(available,'')+("</select><small>"+rfT("interaction.4ee96358e")+"</small>")
  }
  if(begin){
-  h+=("<div class=\"wSub row\"><span>"+rfT("ui.3226fe57c")+"</span>")+wb('whole',rfT("interaction.8a278a829"),wholeWire?'flat active':'flat',rfT("interaction.9dc14973b"))+'</div><div class="wSteps">';
+  h+=("<div class=\"wSub row\"><span>"+rfT("ui.3226fe57c")+"</span>")+wb('whole',routeText('interaction.8a278a829','whole'),wholeWire?'flat active':'flat',rfT("interaction.9dc14973b"))+'</div><div class="wSteps">';
   for(let i=0;i<w.via.length;i++)h+=wb('point/'+i,''+(i+1),i===bendIndex?'flat active':'flat',rfT("interaction.d7e8d8159"));
   h+=(finish?wb('insert',ic('plus'),'flat',rfT("interaction.4774ef738"))+(w.via.length?wb('insert/0',rfT("interaction.83a12e07b"),'flat',rfT("interaction.de1fe2157")):''):'')+(w.via[bendIndex]?wb('drop',ic('trash'),'flat',rfT("interaction.d965ac9f0")):'')+'</div>';
   if(w.via[bendIndex]){
@@ -1015,7 +1020,8 @@ function wireInspector(){
   h+='<div class="wButtons">'+wb('save',rfT("interaction.398c7d4f7"),'solid','Enter')+wb('new',rfT("ui.0ec753be8"),'flat','Esc')+(own?wb('remove',ic('trash'),'flat',rfT("interaction.52ebf759f")):'')+'</div>'
  }
  h+='</div>';
- if(project.wires?.length)h+=("<div class=\"section\"><h3>"+rfT("interaction.7b03e5251")+" ")+project.wires.length+'</h3>'+project.steps.map((t,i)=>wireList(i)).join('')+'</div>';
+ const routes=project.wires?.filter(w=>toolForRoute(w)===tool)||[];
+ if(routes.length)h+=("<div class=\"section\"><h3>"+routeText('interaction.7b03e5251','tubes')+" ")+routes.length+'</h3>'+project.steps.map((t,i)=>wireList(i)).join('')+'</div>';
  box.innerHTML=h;box.scrollTop=prev;wireReadout()
 }
 

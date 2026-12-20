@@ -21,6 +21,7 @@ class EV3Connection final : public QObject {
     explicit EV3Connection(QObject *parent = nullptr);
     ~EV3Connection() override;
     static QStringList discoverUSB();
+    static QStringList discoverUpdateUSB();
     static QStringList discoverBluetoothPorts();
     bool connectUSB(const QString &path = QString());
     bool connectBluetooth(const QString &port);

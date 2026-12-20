@@ -2,13 +2,22 @@ param(
     [Parameter(Mandatory)][ValidateSet('Prepare', 'BackupProjects', 'Finish')][string]$Mode,
     [Parameter(Mandatory)][string]$Directory,
     [Parameter(Mandatory)][int]$Selection,
-    [string]$BackupDirectory
+    [string]$BackupDirectory,
+    [string]$DiagnosticFile
 )
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
+$check = 'Read component plan'
+$component = ''
+$relativeFile = ''
 trap {
-    [Console]::Error.WriteLine($_.Exception.Message)
+    $record = $_
+    $message = "RoboMost $Mode | $check | module=$component | file=$relativeFile | line=$($record.InvocationInfo.ScriptLineNumber)" + [Environment]::NewLine + $record.Exception.Message
+    [Console]::Error.WriteLine($message)
+    if ($DiagnosticFile) {
+        try { [IO.File]::WriteAllText($DiagnosticFile, $message, [Text.Encoding]::UTF8) } catch { }
+    }
     exit 1
 }
 
@@ -46,6 +55,7 @@ function Get-Target([string]$Relative) {
 }
 
 if ($Mode -eq 'Prepare') {
+    $check = 'Read previous distribution-manifest.json'
     $old = @{}
     $ownership = Get-Target 'distribution-manifest.json'
     if ($plan.schema -eq 1 -and [IO.File]::Exists($ownership)) {
@@ -55,7 +65,10 @@ if ($Mode -eq 'Prepare') {
         }
         foreach ($row in $prior.files) { $old[$row.path] = $row.sha256 }
     }
+    $check = 'Verify destination files'
     foreach ($file in $plan.files) {
+        $component = $file.module
+        $relativeFile = $file.path
         if (Test-Selected $file.module) {
             $destination = Get-Target $file.path
             if ($plan.schema -eq 1 -and [IO.File]::Exists($destination)) {
@@ -67,6 +80,9 @@ if ($Mode -eq 'Prepare') {
         }
     }
     [void](Get-Target 'distribution-manifest.json')
+    $relativeFile = ''
+    $component = ''
+    $check = 'Prepare optional packages'
     $packages = @($plan.packages.PSObject.Properties)
     if ($packages.Count) {
         [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
@@ -74,6 +90,7 @@ if ($Mode -eq 'Prepare') {
         [void][IO.Directory]::CreateDirectory($parts)
         foreach ($entry in $packages) {
             if (-not (Test-Selected $entry.Name)) { continue }
+            $component = $entry.Name
             $archive = Join-Path $parts ($entry.Name + '.zip')
             Write-Output "Downloading $($entry.Name)"
             Invoke-WebRequest -UseBasicParsing -TimeoutSec 600 -Uri $entry.Value.url -OutFile $archive
@@ -87,6 +104,7 @@ if ($Mode -eq 'Prepare') {
     exit 0
 }
 
+$check = 'Copy and verify selected components'
 if ($Mode -eq 'BackupProjects') {
     if (-not $BackupDirectory) { throw 'Project backup directory is missing.' }
     $backupRoot = [IO.Path]::GetFullPath($BackupDirectory)
@@ -143,6 +161,8 @@ if ([IO.File]::Exists($manifestPath)) {
 $installed = [Collections.Generic.List[object]]::new()
 $removeDirectories = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
 foreach ($file in $plan.files) {
+    $component = $file.module
+    $relativeFile = $file.path
     if (Test-Selected $file.module) {
         $installed.Add($file)
         if ($null -ne $plan.packages.PSObject.Properties[$file.module]) {
@@ -170,6 +190,7 @@ foreach ($directoryPath in ($removeDirectories | Sort-Object Length -Descending)
     }
 }
 
+$check = 'Write distribution-manifest.json'
 $record = [ordered]@{
     schema = 1
     selectedMask = $Selection

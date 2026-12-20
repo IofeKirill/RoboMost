@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(EV3Studio VERSION 1.1.1 LANGUAGES CXX)
+project(EV3Studio VERSION 2.0.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
@@ -117,9 +117,9 @@ add_executable(EV3Studio
  src/ui/FeedbackDialog.h src/ui/FeedbackDialog.cpp
  src/ui/RobotSettingsPanel.h src/ui/RobotSettingsPanel.cpp
  src/ui/ControllerConsole.h src/ui/ControllerConsole.cpp
- src/blocks/BlocksEditor.h src/blocks/BlocksEditor.cpp
+ src/blocks/ZmVisualController.h src/blocks/BlocksEditor.h src/blocks/BlocksEditor.cpp
  src/blocks/BlocksWebView.h src/blocks/BlocksWebView.cpp
- src/editor/CodeEditor.h src/editor/CodeEditor.cpp
+ src/editor/StudentSymbols.h src/editor/CodeEditor.h src/editor/CodeEditor.cpp
  src/editor/CommandCatalog.h src/editor/CommandCatalog.cpp
  src/device/EV3Connection.h src/device/EV3Connection.cpp src/device/SensorCatalog.h src/device/SensorCatalog.cpp src/device/SensorGeometry.h src/device/SensorGeometry.cpp
  src/sim/World.h src/sim/World.cpp src/sim/Canvas.h src/sim/Canvas.cpp src/sim/PlanarSimulationTiming.h

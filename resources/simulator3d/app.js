@@ -75143,6 +75143,7 @@ function terrainHull(spec) {
     d.courseGeometryVersion = 1;
   }
   function fieldFrom2D(scene2) {
+    if(scene2.id==="coordinateGrid" && scene2.field3d)return validateField(scene2.field3d);
     if (/^rally(Circle|Eight|Hard|Extreme)$/.test(scene2.id) && (scene2.rallyV7 || scene2.rallySource === 7))
       return validateField(rallyV7(scene2.id,scene2.seed??1,scene2.rallyV7 || {}));
     const presetId = scene2.id || scene2.fieldProfile?.id, family = scene2.family || (/^rally/.test(presetId || "") ? "rally" : /^travel/.test(presetId || "") ? "travel" : presetId === "rescue" ? "rescue" : /^parking/.test(presetId || "") ? "parking" : /^maze/.test(presetId || "") ? "maze" : null);
@@ -75278,6 +75279,18 @@ function terrainHull(spec) {
         ctx.restore();
       }
       this.pixels = ctx.getImageData(0, 0, this.canvas.width, this.canvas.height).data;
+      // Labels on the visual texture only. Optical samples were captured above.
+      if(d.presetId==="coordinateGrid"){
+        ctx.save();
+        ctx.scale(.001,.001);
+        ctx.fillStyle="#263e52";ctx.font="bold 76px sans-serif";
+        ctx.textAlign="center";ctx.textBaseline="middle";
+        for(let i=0;i<9;i++){
+          const p=-1440+360*i;
+          ctx.fillText(String(i),p,-1680);ctx.fillText(String(i),-1680,p);
+        }
+        ctx.restore();
+      }
       this.guideImages = /* @__PURE__ */ new Map();
       await Promise.all(Object.entries(d.guideTextures || {}).map(async ([name, src]) => {
         this.guideImages.set(name, await this.image(src));
@@ -79916,8 +79929,12 @@ function terrainHull(spec) {
   };
 
   // src/default-field.js
-  async function defaultField() {
-    return blankField();
+  async function defaultField(base) {
+    if (desktopWaterOnly) return blankField();
+    const response = await fetch(new URL("all-presets.json",base));
+    if(!response.ok) return blankField();
+    const preset=(await response.json()).find(item=>item.id==="wide");
+    return preset ? fieldFrom2D(preset) : blankField();
   }
 
   // src/start-pose.js
@@ -89060,7 +89077,20 @@ var CameraFeatures = (() => {
       controls.maxPolarAngle = Math.PI / 2 - 0.015;
     }
     if (mode === "follow") {
-      setFollow(!followView?.enabled);
+      const enable=!followView?.enabled;
+      const body=world?.chassis || world;
+      if(enable && body?.position) {
+        const {x,y,z}=body.position;
+        const axis=new Vector3(1,0,0);
+        if(body.quaternion)axis.applyQuaternion(body.quaternion);
+        axis.y=0;axis.normalize();
+        controls.target.set(x+axis.x*.18,y+.06,z+axis.z*.18);
+        camera.position.set(x-axis.x*.65,y+.47,z-axis.z*.65);
+        camera.lookAt(controls.target);
+        controls.update();
+        $("top").classList.remove("selected");$("orbit").classList.remove("selected");
+      }
+      setFollow(enable);
       return;
     }
     setFollow(false);
@@ -89314,7 +89344,7 @@ var CameraFeatures = (() => {
       }
     };
     $("cells").value = saved.cells || "{}";
-    fieldData = validateField(saved.options?.fieldData || saved.fieldData || (desktopProject ? blankField() : await defaultField(assets)));
+    fieldData = validateField(saved.options?.fieldData || saved.fieldData || await defaultField(assets));
     fieldSurface = await new FieldSurface(fieldData).build();
     obstacleSpecs = fieldData.objects;
     participantState = createParticipants(saved.options?.participantBanks, fieldData, saved.options || { profile: "robot1" });
@@ -90127,7 +90157,7 @@ var CameraFeatures = (() => {
       attemptSeed = Number.isFinite(o.seed) ? o.seed : 1;
       $("showGrid").checked = state.showGrid === true;
       success = await applyProject({
-        options: { ...o, profile: o.profile || "robot1", fieldData: o.fieldData || state.fieldData || blankField(),
+        options: { ...o, profile: o.profile || "robot1", fieldData: o.fieldData || state.fieldData || await defaultField(assets),
                    participants: Array.isArray(o.participants) ? o.participants : [],
                    aqua: o.aqua || { active: false, slots: [] } },
         startOffset: state.startOffset,

@@ -22,8 +22,8 @@ RequestExecutionLevel user
 !ifdef STABLE_RELEASE
     !define APP "RoboMost"
     !define APP_SHORTCUT "RoboMost"
-    !define APP_VERSION "1.1.1"
-    !define APP_FILE_VERSION "1.1.1.0"
+    !define APP_VERSION "2.0.0"
+    !define APP_FILE_VERSION "2.0.0.0"
     !define APP_DESCRIPTION "Установщик RoboMost"
 !else ifdef PRIVATE_BETA
     !define LEGACY_BETA_MARKER "RoboMostBeta.install.ini"
@@ -680,13 +680,24 @@ Function ConfirmDestination
 FunctionEnd
 
 !macro RunComponentScript mode
-    nsExec::ExecToLog '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$PLUGINSDIR\install-components.ps1" -Mode ${mode} -Directory "$INSTDIR" -Selection $SelectedComponents'
+    GetTempFileName $R8 "$TEMP"
+    FileOpen $R9 "$R8" w
+    FileWrite $R9 "RoboMost ${mode} - PowerShell did not complete. See installer details.$\r$\n"
+    FileClose $R9
+    nsExec::ExecToLog '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$PLUGINSDIR\install-components.ps1" -Mode ${mode} -Directory "$INSTDIR" -Selection $SelectedComponents -DiagnosticFile "$R8"' 
     Pop $0
     ${If} $0 != 0
         SetErrorLevel 5
-        MessageBox MB_OK|MB_ICONSTOP "$(RML_4874dc301f1264)" /SD IDOK
+        FileOpen $R9 "$R8" a
+        FileSeek $R9 0 END
+        FileWrite $R9 "$\r$\n${mode} - PowerShell exit: $0$\r$\n"
+        FileClose $R9
+        DetailPrint "RoboMost ${mode} - $0 - $R8"
+        MessageBox MB_YESNO|MB_ICONSTOP "$(RML_4874dc301f1264)$\r$\n${mode} ($0)$\r$\n$R8$\r$\n$\r$\nОткрыть журнал? / Open log?" /SD IDNO IDNO +2
+        Exec '"$SYSDIR\notepad.exe" "$R8"' 
         Abort
     ${EndIf}
+    Delete "$R8"
 !macroend
 
 !macro CheckCopyResult

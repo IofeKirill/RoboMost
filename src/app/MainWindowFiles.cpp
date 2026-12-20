@@ -12,6 +12,7 @@
 #include "RoboFormaStore.h"
 #include "UserPaths.h"
 #include "arduino/ComponentCatalog.h"
+#include "arduino/CircuitWorkspace.h"
 #include "../blocks/BlocksEditor.h"
 #include "../editor/CodeEditor.h"
 #include "../sim/Canvas.h"
@@ -546,6 +547,25 @@ void MainWindow::updateFileWorkspaceControls() {
         hasFile || inlineVisual ? studio::Localization::text("Назначить текущую программу роботу и открыть 3D") : studio::Localization::text("Открыть 3D"));
     const bool zm = ZMRobotData::supportedController(controller) ||
                     (path.endsWith(".py", Qt::CaseInsensitive) && activePlatform() == "zmrobo");
+    const auto *visual = codePage ? activeE6Visual() : nullptr;
+    if (auto *choice = findChild<QComboBox *>("zmVisualController")) {
+        choice->setVisible(visual != nullptr);
+        choice->setEnabled(visual && visual->isReady() && !buildBusy() && !m_running);
+        if (visual) choice->setCurrentText(visual->project().value("controller").toString());
+    }
+    if (auto *choice = findChild<QComboBox *>("zmProgramController")) {
+        const auto board = codePage && !blocksPage && !visual && code && !path.isEmpty() ?
+            editorRobotProfile(code).value("controller").toString() : QString();
+        const auto kind = ControllerProfile::sourceKind(path);
+        const bool available = ControllerProfile::zmDevice(board) &&
+            (kind == "python" || ControllerProfile::zmNative(board, kind));
+        choice->setVisible(available);
+        if (available) choice->setCurrentText(board);
+        if (auto *action = findChild<QAction *>("changeZmController")) {
+            action->setVisible(available || visual);
+            action->setEnabled(!visual || (visual->isReady() && !buildBusy() && !m_running));
+        }
+    }
     m_programMemoryButton->setVisible(hasFile && zm);
     QStringList assignments;
     if (!bound2D.isEmpty()) assignments << "2D — " + bound2D;
@@ -681,7 +701,9 @@ void MainWindow::resetFileWorkspace(const QString &directory, const QString &pat
     m_robotProgramBanks.clear();
     m_activeRobotBank = "normal";
     m_blocks->setProject(BlocksEditor::emptyProject());
-    auto blank = World::defaultScene("empty");
+    auto blank = FieldLibrary::load("wide", 1, "tasks");
+    if (blank.isEmpty()) blank = World::defaultScene("empty");
+    blank["robotStarts"] = blank.value("robots").toArray();
     blank["robots"] = QJsonArray{};
     m_world->loadScene(blank);
     m_canvas->clearHistory();
@@ -1172,6 +1194,117 @@ void MainWindow::createDiagramFile(const QJsonObject &project, const QString &fi
         return;
     }
     openStandaloneProgram(path);
+}
+
+// This entry point is enabled only in the local preview. The web client
+// sends an isolated snapshot. Hardware writes require a native confirmation.
+void MainWindow::openWebRequest(const QString &action,const QString &controller,const QString &path) {
+    auto warn=[this](const QString &text){
+        QMessageBox::warning(this,QStringLiteral("RoboMost Web"),text);
+    };
+    if (action=="water") { openWaterPolygons(); return; }
+    if (action=="circuits") {showArduinoCircuits();return;}
+    if (!QStringList{"upload","editor","two","three"}.contains(action)) return;
+    const QFileInfo info(path);
+    if (!info.isFile() || info.isSymLink() || info.size()>2097152 ||
+        !info.dir().dirName().startsWith("rmweb-")) {
+        warn("Нет доступной копии программы из браузера.");return;
+    }
+    const auto full=info.absoluteFilePath();
+    const bool arduino=info.suffix()=="ino";
+    const auto kind=VisualProgram::fileKind(full);
+    if (arduino) {
+        const auto board=controller.toLower();
+        if (!QStringList{"uno","nano","mega"}.contains(board)) return;
+        QFile source(full);
+        if (!source.open(QIODevice::ReadOnly)) {warn(source.errorString());return;}
+        openArduinoWorkspace({},false,board);
+        if (!m_arduino) return;
+        if (m_arduino->document().boardId!=board ||
+            !m_arduino->setSourceFile("sketch.ino",QString::fromUtf8(source.readAll()))) {
+            warn("Не удалось открыть выбранную плату Arduino.");return;
+        }
+        m_arduino->showCode();
+    } else {
+        const auto supported=controllersForFile(full);
+        if (!supported.contains(controller)) {
+            warn("Проверь выбранный контроллер и формат программы. Автоматическая смена контроллера отключена.");return;
+        }
+        const auto component=InstalledComponents::forController(controller);
+        if (!InstalledComponents::available(component)) {warn(InstalledComponents::unavailableReason(component));return;}
+        resetFileWorkspace(info.absolutePath());
+        m_standaloneProgram=full;
+        rememberProgramController(full,controller);
+        QString error,profile;
+        if(controller=="SPIKE"&&!kind.isEmpty())
+            profile=readBlockProgramFile(full,&error).value("spikeProfile").toString();
+        m_stack->setCurrentWidget(m_workspace);
+        const int id=addBareRobot2D(controller,{},profile);
+        if(id<0) {warn("Не удалось подготовить контроллер "+controller);return;}
+        if(!setRobotProgram2D(id,full))return;
+        m_robotCombo->setCurrentIndex(m_robotCombo->findData(id));
+        if(kind=="blocks"){
+            // Use the robot's blocks page, as in a native project. A loose
+            // visual tab may be reserved for simulation on some controllers.
+            m_blockProgramFiles.remove(id);
+            m_pendingImportedBlocks.remove(id);
+            m_blocks->setActive(true);
+            showCodePage(true);
+        } else {
+            showRobotProgram2D(id);
+            showCodePage(false);
+            if(QFileInfo(activeProgramPath()).absoluteFilePath()!=full){warn("Проверь открытую программу перед загрузкой.");return;}
+        }
+        m_dirty=false;
+        refreshFiles();updateFileWorkspaceControls();
+    }
+    setWindowTitle(info.fileName()+" · "+controller+" — RoboMost Web");
+    if (action=="editor") return;
+    if (action=="two" || action=="three") {
+        if (action=="three" && controller=="SPIKE") {
+            warn("Для SPIKE выбери симулятор 2D.");return;
+        }
+        if (arduino) openCircuitRobotModel(action=="three");
+        else transferCurrentProgram(action=="three");
+        return;
+    }
+    auto ask=[this,controller,full,arduino,kind](){
+        if (arduino) {
+            m_arduino->configureConnection();
+        } else if (kind=="blocks") {
+            if (!robotBlocksPageActive() || m_world->robotConfig(m_contextRobot)["controller"].toString()!=controller) return;
+        } else if (activeProgramPath()!=full) return;
+        const bool exporting=controller=="IQ1";
+        const QString label=exporting ? "Экспорт в VEXcode IQ" : "Загрузить на робота";
+        QMessageBox confirm(QMessageBox::Question,label,
+            QFileInfo(full).fileName()+"\n"+controller+"\n\n"+
+            (exporting ? QString("Сохранить программу для VEXcode IQ?") :
+             QString("Передать программу из браузера на выбранный контроллер? Проверь, что робот готов к загрузке.")),
+             QMessageBox::Cancel,this);
+        confirm.setTextFormat(Qt::PlainText);
+        if(arduino) {
+            auto *port=m_arduino->findChild<QComboBox*>("arduinoPort");
+            if(!port||port->currentText().trimmed().isEmpty()) {m_arduino->appendLog("Выбери COM-порт и нажми «Загрузить на плату».");return;}
+            confirm.setInformativeText(m_arduino->document().boardId+" · "+port->currentText().trimmed());
+        }
+        auto send=confirm.addButton(label,QMessageBox::AcceptRole);
+        confirm.setDefaultButton(QMessageBox::Cancel);
+        confirm.exec();
+        if(confirm.clickedButton()!=send)return;
+        if(arduino){
+            if(auto *command=m_arduino->findChild<QAction*>("arduinoUpload"))command->trigger();
+        }else upload();
+    };
+    BlocksEditor *visual=kind=="blocks"?m_blocks:(kind=="diagram"?activeDiagramEditor():nullptr);
+    if(visual && !visual->isReady()){
+        QPointer<BlocksEditor> watched(visual);
+        auto *timer=new QTimer(this);timer->setInterval(160);
+        connect(timer,&QTimer::timeout,this,[this,timer,watched,ask,ticks=0]() mutable{
+            if(!watched||++ticks>150) {timer->stop();timer->deleteLater();statusBar()->showMessage("Проверь редактор и запусти загрузку клавишей F6.",10000);return;}
+            if(watched->isReady()){timer->stop();timer->deleteLater();ask();}
+        });timer->start();
+    }else if(!kind.isEmpty()&&!visual){warn("Проверь программу и нажми F6 в редакторе.");}
+    else ask();
 }
 
 bool MainWindow::openStandaloneProgram(const QString &path) {

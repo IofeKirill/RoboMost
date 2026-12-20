@@ -23,6 +23,8 @@ public:
     static QString assetDirectory();
 
     void setProject(const QJsonObject &project);
+    bool switchZmProject(const QJsonObject &candidate, bool previewOnly, QString *error);
+    bool waitForSnapshot(QString *error);
     QJsonObject project() const;
     // The host binds this widget to a program, independently of which tab is
     // visible. Text programs and a closed project must not run a hidden loader.

@@ -57,3 +57,7 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+
+RoboForma 1.2.0 local test · LEGO Education 9580, 9585, 45300, 9686, 9688, 9641
+Studio palettes supplied by the project owner. LDraw sources in Sources/Education/LDraw. Mesh conversion, changes of scale, colors and connection data for local tests.

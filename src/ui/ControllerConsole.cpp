@@ -84,6 +84,7 @@ void ControllerConsole::setSnapshot(const QJsonObject &snapshot, const QImage &z
     const QString resource = VexIQ::isController(c) ? QString() :
                              c == "NXT"     ? "nxt_brick.png"
                              : c == "SPIKE" ? "spike_hub.png"
+                             : c == "E7"    ? "zm_controller_e7.png"
                              : c == "M6"    ? "zm_robot_m6.png"
                                             : "zm_controller.png";
     if (resource != m_artwork) {

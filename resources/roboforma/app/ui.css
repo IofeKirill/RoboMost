@@ -295,3 +295,24 @@ nav button.active:hover:not(:disabled){background:var(--a);color:var(--at)}
 #rfExamples{position:fixed;max-height:calc(100vh - 12px);overflow:auto;width:max-content;max-width:min(385px,calc(100vw - 12px));min-width:190px;background:var(--panel);padding:5px;border-radius:8px;box-shadow:0 6px 24px #0005;border:1px solid var(--line);z-index:16}
 #rfPhoto[data-jobs]{position:relative}
 #rfPhoto[data-jobs]:after{content:attr(data-jobs);position:absolute;top:-6px;right:-5px;padding:1px 5px;background:var(--a);color:var(--at);border-radius:11px;font-size:10px;font-weight:650}
+#rfkeys{width:min(640px,95vw);max-height:85dvh;border:1px solid #80868f77;border-radius:12px;padding:0 18px 16px;color:inherit;background:var(--panel,#282a30);overflow:auto}
+#rfkeys .rkh{position:sticky;top:0;padding:16px 0 12px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:inherit}
+#rfkeys .rkh strong{flex:1}
+#rfkeys .rkr{display:grid;grid-template-columns:1fr minmax(100px,28%) 32px 32px;align-items:center;gap:6px;padding:5px 0;border-bottom:1px solid #80868f40}
+#rfkeys .rkr button{padding:5px 1px}
+#rfkeys::backdrop{background:#080b1177}
+
+#kit{width:100%;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left;padding:6px 10px}
+#kit::after{content:"…";float:right}
+#kitOptions{max-height:min(44vh,460px);overflow-y:auto;margin:8px 0 14px;padding-right:6px}
+#kitChoices #kitSearch{width:100%}
+#kitOptions section{padding:0 6px}
+#kitOptions h3{margin:12px 0 5px}
+#kitOptions .kitChoice{display:flex;align-items:center;gap:6px;min-height:44px;border-bottom:1px solid var(--line,#8884)}
+#kitOptions .kitChoice[hidden],#kitOptions section[hidden]{display:none}
+#kitOptions .kitChoice label,#kitChoices>label{display:flex;flex:1;align-items:center;gap:12px;margin:0;padding:7px 0;cursor:pointer}
+#kitOptions .kitChoice input[type=number]{width:70px;flex-shrink:0}
+#kitChoices input[type=checkbox]{width:17px;height:17px;flex:0 0 17px;accent-color:var(--a)}
+#kitChoices .row{justify-content:space-between;flex-wrap:wrap}
+#kitChoices small,#kitChoices p{color:var(--muted)}
+.wirePane h3{white-space:normal}

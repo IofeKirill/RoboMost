@@ -500,6 +500,16 @@ MainWindow::MainWindow(QWidget *p, bool autoGuidedTours)
     });
     m_sendTo3D->setObjectName("workspace3D");
     m_sendTo3D->setCheckable(true);
+    // Embedded robot programs have no file toolbar. Both visual editors share the mode strip.
+    auto *visualController = new QComboBox(modes);
+    visualController->setObjectName("zmVisualController");
+    visualController->addItems({"E6", "M6", "E7"});
+    visualController->setToolTip(studio::Localization::text("Сменить контроллер программы"));
+    visualController->hide();
+    modesLayout->addWidget(visualController);
+    connect(visualController, &QComboBox::textActivated, this, [this](const QString &target) {
+        if (!switchZmController(target)) updateFileWorkspaceControls();
+    });
     auto *modesTool = navigation->addWidget(modes);
     modesTool->setObjectName("workspaceModesTool");
     modesTool->setVisible(false);
@@ -585,6 +595,15 @@ MainWindow::MainWindow(QWidget *p, bool autoGuidedTours)
     m_programMemoryButton->hide();
     m_modelProgramStatus = new QLabel(assignment);
     m_modelProgramStatus->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    auto *zmChoice = new QComboBox(assignment);
+    zmChoice->setObjectName("zmProgramController");
+    zmChoice->addItems({"E6","M6","E7"});
+    zmChoice->setToolTip(studio::Localization::text("Сменить контроллер программы"));
+    zmChoice->hide();
+    assignmentLayout->addWidget(zmChoice);
+    connect(zmChoice, &QComboBox::textActivated, this, [this](const QString &target) {
+        if (!switchZmController(target)) updateFileWorkspaceControls();
+    });
     assignmentLayout->addWidget(m_modelProgramStatus, 1);
     m_codeMinimapButton = tool("codeMinimapButton", "Миникарта кода", "minimap");
     m_codeMinimapButton->setCheckable(true);
@@ -755,7 +774,7 @@ MainWindow::MainWindow(QWidget *p, bool autoGuidedTours)
         updateWorkspaceVisibility();
     });
     auto synchronizeBlocks = [this] {
-        if (m_loading || !VisualProgram::isVisual(m_kind) || m_contextRobot < 0 || !m_blocks->isReady() ||
+        if (m_loading || m_blocks->property("switchingZm").toBool() || !VisualProgram::isVisual(m_kind) || m_contextRobot < 0 || !m_blocks->isReady() ||
             m_blockProgramFiles.contains(m_contextRobot) || !programCompatible(m_contextRobot)) return;
         m_blockProjects[m_contextRobot] = m_blocks->project();
         if (!m_blocks->errors().isEmpty() || m_blocks->cppSource().trimmed().isEmpty()) m_programs.remove(m_contextRobot);
@@ -797,14 +816,7 @@ MainWindow::MainWindow(QWidget *p, bool autoGuidedTours)
         if (!robotBlocksPageActive()) return;
         m_pendingBlocksAction.clear();
         if (VexIQ::isController(m_blocks->project().value("controller").toString())) { buildVex(true, m_blocks); return; }
-        if (activeE6Visual() == m_blocks && e6VisualUploadLanguage() != "python") {
-            buildE6C(true, m_blocks);
-            return;
-        }
-        if (activeZMVisualForHardware() == m_blocks) {
-            processZMVisual(m_blocks, ZMVisualAction::Upload, code);
-            return;
-        }
+        if (activeZMVisualForHardware() == m_blocks) { upload(); return; }
         if (activeEv3Visual() == m_blocks && ev3VisualUploadLanguage() != "cpp") {
             uploadEv3Visual(m_blocks);
             return;
@@ -1121,9 +1133,12 @@ MainWindow::MainWindow(QWidget *p, bool autoGuidedTours)
     });
     m_monitorTimer.start();
     m_loading = true;
-    auto initialScene = World::defaultScene("empty");
+    auto initialScene = FieldLibrary::load("wide", 1, "tasks");
+    if (initialScene.isEmpty()) initialScene = World::defaultScene("empty");
+    initialScene["robotStarts"] = initialScene.value("robots").toArray();
     initialScene["robots"] = QJsonArray{};
     m_world->loadScene(initialScene);
+    syncFieldControls();
     m_kind = "field";
     m_contextRobot = -1;
     m_loading = false;
@@ -2586,6 +2601,12 @@ void MainWindow::updateWorkspaceVisibility() {
         action->setVisible((editing && !activeDiagramEditor()) || (circuits && m_arduino->isCodePage()));
     if (auto *action = findChild<QAction *>("arduinoSchematicEditorAction"))
         action->setVisible(circuits);
+    if (auto *action = findChild<QAction *>("codeEv3RecoveryTool")) {
+        const auto *v = robotBlocksPageActive() ? m_blocks : visualEditor;
+        const auto name = v ? v->project().value("controller").toString() :
+            codePage ? editorRobotProfile(editor()).value("controller").toString("EV3") : QString();
+        action->setVisible(codePage && name == "EV3");
+    }
     if (auto *action = findChild<QAction *>("codeZmFirmwareTool")) {
         const auto *blocks = robotBlocksPageActive() ? m_blocks : visualEditor;
         const bool zmrobo = blocks ? ZMRobotData::supportedController(blocks->project().value("controller").toString())
@@ -3463,6 +3484,13 @@ void MainWindow::createMenus() {
     addActions(edit->actions());
     menuBar()->removeAction(edit->menuAction());
     auto *run = menuBar()->addMenu(studio::Localization::text("Программа"));
+    auto *changeZm = run->addAction(studio::Localization::text("Сменить контроллер…"));
+    changeZm->setVisible(false);
+    changeZm->setObjectName("changeZmController");
+    connect(changeZm, &QAction::triggered, this, [this] {
+        auto *choice = findChild<QComboBox *>(activeE6Visual() ? "zmVisualController" : "zmProgramController");
+        if (choice && choice->isVisible() && choice->isEnabled()) choice->showPopup();
+    });
     run->setObjectName("mainProgramMenu");
     m_runAction =
         run->addAction(studio::Localization::text("▶ Старт в 2D"), this, &MainWindow::runSimulation, QKeySequence(Qt::CTRL | Qt::Key_F5));
@@ -3522,6 +3550,35 @@ void MainWindow::createMenus() {
     auto *firmwareTool = navigation->addWidget(firmware);
     firmwareTool->setObjectName("codeZmFirmwareTool");
     firmwareTool->setVisible(false);
+    auto *ev3Recovery = run->addAction(QStringLiteral("Прошивка EV3…"), this, [this] {
+        for (;;) {
+            auto normal = EV3Connection::discoverUSB(), recovery = EV3Connection::discoverUpdateUSB();
+            QMessageBox box(this);
+            box.setWindowTitle(QStringLiteral("Прошивка LEGO EV3"));
+            const QString state = normal.size()+recovery.size()>1 ? QStringLiteral("Найдено несколько устройств. Оставьте один EV3.") :
+                !recovery.isEmpty() ? QStringLiteral("EV3 в режиме Updating… (USB 0694:0006).") :
+                !normal.isEmpty() ? QStringLiteral("EV3 подключён (USB 0694:0005). Сохраните файлы с блока перед восстановлением.") :
+                QStringLiteral("EV3 не обнаружен. Подключите блок к компьютеру кабелем USB.");
+            box.setText(state);
+            box.setInformativeText(QStringLiteral("Тестовая версия только проверяет подключение. Запись прошивки отключена. Для восстановления доступна инструкция LEGO."));
+            box.setDetailedText(QStringLiteral("Если EV3 не загружается, удерживайте кнопки «Назад», центральную и правую. При перезапуске отпустите «Назад». Когда появится Updating…, отпустите остальные кнопки. Дальнейшие действия выполняйте по инструкции LEGO."));
+            auto *refresh = box.addButton(QStringLiteral("Проверить ещё раз"), QMessageBox::ActionRole);
+            auto *manual = box.addButton(QStringLiteral("Инструкция LEGO"), QMessageBox::HelpRole);
+            box.addButton(QMessageBox::Close);
+            box.exec();
+            if (box.clickedButton() == refresh) continue;
+            if (box.clickedButton() == manual)
+                QDesktopServices::openUrl(QUrl(QStringLiteral("https://education.lego.com/en-gb/product-resources/mindstorms-ev3/downloads/firmware-update/")));
+            break;
+        }
+    });
+    ev3Recovery->setIconText(QStringLiteral("Прошивка…"));
+    auto *ev3Button = new QToolButton(navigation);
+    ev3Button->setToolButtonStyle(Qt::ToolButtonTextOnly);
+    ev3Button->setDefaultAction(ev3Recovery);
+    auto *ev3Tool = navigation->addWidget(ev3Button);
+    ev3Tool->setObjectName("codeEv3RecoveryTool");
+    ev3Tool->setVisible(false);
     m_compileAction = run->addAction(studio::Localization::text("Скомпилировать программу"), this, &MainWindow::compileProgram,
                                     QKeySequence(Qt::Key_F7));
     m_compileAction->setObjectName("compileProgramAction");
@@ -4078,14 +4135,11 @@ void MainWindow::openVisualProgram(const QString &path, const QString &controlle
                 if (blocks->property("scene3D").toBool()) m_workspace->setCurrentWidget(m_simulation3D);
                 else runSimulation();
             });
-            connect(blocks, &BlocksEditor::uploadRequested, this, [this, blocks](const QString &code) {
+            connect(blocks, &BlocksEditor::uploadRequested, this, [this, blocks](const QString &) {
                 if (activeDiagramEditor() != blocks && activeZMVisualForHardware() != blocks) return;
                 if (VexIQ::isController(blocks->project().value("controller").toString())) { buildVex(true, blocks); return; }
                 if (activeEv3Visual() == blocks && ev3VisualUploadLanguage() != "cpp") return;
-                if (activeE6Visual() == blocks && e6VisualUploadLanguage() != "python") return;
-                if (activeZMVisualForHardware() == blocks)
-                    processZMVisual(blocks, ZMVisualAction::Upload, code);
-                else if (!blocks->property("scene3D").toBool()) upload();
+                if (!blocks->property("scene3D").toBool()) upload();
             });
             connect(blocks, &BlocksEditor::connectDeviceRequested, this, &MainWindow::connectDevice);
             connect(blocks, &BlocksEditor::stopRequested, this, &MainWindow::stopSimulationByUser);
@@ -4268,7 +4322,9 @@ void MainWindow::openProject(const QString &path) {
         QJsonParseError parse;
         obj = QJsonDocument::fromJson(file.readAll(), &parse).object();
         if (parse.error != QJsonParseError::NoError) {
-            QMessageBox::warning(this, studio::Localization::text("Открытие"), parse.errorString());
+            const bool known=QStringList{"robomost","ev3project","ev3field","zmfield","json"}.contains(QFileInfo(path).suffix().toLower());
+            QMessageBox::warning(this, studio::Localization::text("Открытие"),
+                known ? parse.errorString() : studio::Localization::text("Неподдерживаемый тип файла"));
             return;
         }
         root = QFileInfo(path).absolutePath();
@@ -6588,6 +6644,15 @@ void MainWindow::stop() {
 
 void MainWindow::upload() {
     if (activeE6Visual() && editing3DProgram()) return;
+    if ((editor() || activeE6Visual()) && m_zmDevice->isConnected()) {
+        const auto model = m_zmDevice->controllerModel();
+        const auto board = editorRobotProfile(editor()).value("controller").toString();
+        if (ControllerProfile::zmDevice(model) && ControllerProfile::zmDevice(board) && model != board) {
+            const auto language = activeE6Visual() ? e6VisualUploadLanguage() : QString();
+            if (!switchZmController(model, true)) return;
+            if (!language.isEmpty()) { queueZmVisualUpload(language); return; }
+        }
+    }
     if (VexIQ::matches(editorRobotProfile(editor()))) { buildVex(true); return; }
     if (auto *visual = activeE6Visual(); visual && e6VisualUploadLanguage() != "python") {
         buildE6C(true, visual);

@@ -518,7 +518,7 @@ function slotHTML(pg,i,q,plan=nodePlan(project)){
  if(leads.length){
   const map=wireMap(items);
   html+='<div class="pLeads" style="font-size:'+u(wireFont)+'">'+leads.map((o,j)=>{
-   const label=leadTitle(o,map,project.kit),r=Math.min(1,sw*.94/(wireFont*(label.length*.55+2)));
+   const label=leadTitle(o,map,project),r=Math.min(1,sw*.94/(wireFont*(label.length*.55+2)));
    return '<div style="font-size:'+r+'em"><i style="background:'+pathInk(j)+'"></i>'+esc(label)+'</div>'
   }).join('')+'</div>'
  }

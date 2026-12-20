@@ -9,6 +9,8 @@
   </qresource>
   <qresource prefix="/">
     <file>home/logo.png</file>
+    <file>images/zm_robot_e7.png</file>
+    <file alias="images/zm_controller_e7.png">simulator3d/controller-e7.png</file>
     <file>home/changelog.json</file>
     <file>home/card-layers-2x/lego-ev3.png</file>
     <file>home/card-layers-2x/zmrobo-mecanum.png</file>

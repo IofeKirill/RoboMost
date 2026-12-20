@@ -60,11 +60,11 @@ QMenu *MainWindow::e6VisualUploadMenu() {
     return menu;
 }
 
-void MainWindow::buildE6C(bool uploading, BlocksEditor *visual) {
+void MainWindow::buildE6C(bool uploading, BlocksEditor *visual, const QString &disk, const QString &volumeId, const QString &requestedLanguage) {
     if (buildBusy() || (uploading && (m_zmDevice->busy() || !m_zmPendingProgram.path.isEmpty()))) return;
     QString error;
     const auto board = (visual ? visual->project() : editorRobotProfile(editor())).value("controller").toString();
-    const auto language = visual ? (uploading ? e6VisualUploadLanguage() : visual->project().value("codeLanguage").toString()) : activeLanguage();
+    const auto language = visual ? (uploading ? (requestedLanguage.isEmpty() ? e6VisualUploadLanguage() : requestedLanguage) : visual->project().value("codeLanguage").toString()) : activeLanguage();
     if (!ControllerProfile::zmNative(board, language)) return;
     QElapsedTimer elapsed;
     elapsed.start();
@@ -121,7 +121,7 @@ void MainWindow::buildE6C(bool uploading, BlocksEditor *visual) {
         process->setProperty("timedOut", true);
         process->kill();
     });
-    const auto finish = [this, process, timeout, board, uploading, elapsed, name, output, path,
+    const auto finish = [this, process, timeout, board, disk, volumeId, language, uploading, elapsed, name, output, path,
                          sourcePath, code, blocks, originalText, originalBlocks, active, project, robotId, fail](QString problem) {
         if (m_zmBuilder != process) return;
         timeout->stop();
@@ -171,7 +171,12 @@ void MainWindow::buildE6C(bool uploading, BlocksEditor *visual) {
             fail(validation);
             return;
         }
-        m_zmPendingProgram = {path.isEmpty() ? sourcePath : path, {}, board, false, {}, destination, image};
+        if (!disk.isEmpty()) {
+            if (!m_zmDevice->uploadToUsb(destination, {}, board, disk, volumeId, path, image))
+                fail(Localization::text("Выбранный USB-диск изменился или отключён. Повтори загрузку."));
+            return;
+        }
+        m_zmPendingProgram = {path.isEmpty() ? sourcePath : path, {}, board, false, {}, destination, image, blocks ? language : QString()};
         connectZMROBO();
     };
     connect(process, &QProcess::errorOccurred, this, [process, finish](QProcess::ProcessError reason) {

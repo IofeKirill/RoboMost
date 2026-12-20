@@ -47,3 +47,13 @@ with ZipFile(io.BytesIO(payload)) as library:
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(library.read(item))
 print("Restored 522 RoboForma part libraries")
+
+added = root / "assets/education-200.zip"
+if hashlib.sha256(added.read_bytes()).hexdigest() != "377cf5d176c6202bc35ad43ba65ad4dca7a0cb820ff073d4161c87706af46fcd":
+    raise ValueError("Invalid RoboForma education package")
+with ZipFile(added) as package:
+    for name in package.namelist():
+        if not re.fullmatch(r"resources/(images/zm_robot_e7\.png|roboforma/lib/geo/04[0-9]\.js)", name):
+            raise ValueError(name)
+        (root / name).write_bytes(package.read(name))
+print("Restored RoboForma education kits and E7 artwork")

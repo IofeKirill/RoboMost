@@ -209,6 +209,8 @@ document.addEventListener('keydown',event=>{
 function incoming(message){
     try{
         if(message.type==='initialize'||message.type==='load'){
+            if(bridge.embedded && message.hostZmSelector)
+                $('controller').closest('.controllerLabel').style.display='none';
             const nextRobot=message.robot||robot;
             if(message.project?.controller==='H'||nextRobot.controller==='H')throw Error('Контроллер H-RCU больше не поддерживается в RoboMost.');
             if(nextRobot.platform==='zmrobo'&&message.project?.controller!==nextRobot.controller)

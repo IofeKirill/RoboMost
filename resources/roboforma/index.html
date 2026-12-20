@@ -10,7 +10,7 @@
 <button data-act="files" class="filebtn">[[rf.pagesFile.94b8df93b]] <i data-icon="down"></i></button>
 <div class="headsep"></div><button id="title" data-act="rename" title="[[rf.pagesFile.64a4a8c32]]">[[rf.engine.48b486d9c]]</button><span id="saved"></span>
 <nav><button data-mode="edit">[[rf.ui.930d47253]]</button><button data-mode="guide">[[rf.pagesFile.a949d7419]]</button><button data-mode="page">[[rf.print.aeb17a3c8]]</button></nav>
-<div class="spacer"></div><select id="language"></select><button data-act="options" data-icon="settings" title="[[rf.ui.6744ad4c7]]"></button><button data-act="help" data-icon="help" title="[[rf.pagesFile.0a286c845]]"></button>
+<div class="spacer"></div><select id="language"></select><button id="hotkeySettings" title="Горячие клавиши" aria-label="Горячие клавиши" style="font-size:20px">⌨</button><button data-act="options" data-icon="settings" title="[[rf.ui.6744ad4c7]]"></button><button data-act="help" data-icon="help" title="[[rf.pagesFile.0a286c845]]"></button>
 <button id="rfPhoto" hidden data-act="photoStudio" class="flat"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M3 6h4l2-3h6l2 3h4v14H3z"/><circle cx="12" cy="13" r="4"/></svg><span>[[rf.render.name]]</span></button>
 <button data-act="export" class="solid"><i data-icon="out"></i>[[rf.pagesFile.dd5016c82]]</button>
 </header>
@@ -25,6 +25,7 @@
 <button data-act="rotate" title="[[rf.pagesFile.9b108097c]]"><i data-icon="rotate"></i>[[rf.pagesFile.1072129ad]]</button>
 <button data-tool="link" title="[[rf.pagesFile.93aefe790]]"><i data-icon="link"></i>[[rf.ui.008f44953]]</button>
 <button data-tool="wire" title="[[rf.pagesFile.d3958c7d3]]"><i data-icon="wire"></i>[[rf.ui.a4c6b9909]]</button>
+<button data-tool="air" title="[[rf.rm2.air]]" aria-label="[[rf.rm2.air]]"><i data-icon="air"></i>[[rf.rm2.air]]</button>
 <button data-act="clone" data-icon="copy" title="[[rf.pagesFile.209eda95a]]"></button>
 <button data-act="hide" data-icon="eye" title="[[rf.pagesFile.221765879]]"></button>
 <button data-act="del" data-icon="trash" title="[[rf.pagesFile.55c02c926]]"></button>
@@ -42,8 +43,7 @@
 <aside id="library">
 <div class="libhead"><h3>[[rf.pagesFile.85a76a73d]]</h3><span id="count" class="num"></span></div>
 <div class="filters"><div class="librarymode"><button data-act="insertMode" id="insertMode" class="active">[[rf.pagesFile.eeb8caeb9]]</button><button data-act="swapMode" id="swapMode" title="[[rf.pagesFile.2f9682d69]]">[[rf.pagesFile.d772cc53b]]</button></div>
-<div class="row"><select id="brand" aria-label="[[rf.formats.3ac98f278]]"><option value="l">LEGO</option><option value="z">ZMROBO</option><option value="v">VEX IQ</option><option value="*">[[rf.engine.9b362ca85]]</option></select><button data-act="kits" title="[[rf.pagesFile.3acaf84a2]]" id="kits"></button></div>
-<select id="kit" aria-label="[[rf.pagesFile.eef72181f]]"></select><div class="search"><i data-icon="search"></i><input id="query" type="search" placeholder="[[rf.pagesFile.316c7361f]]" autocomplete="off"></div>
+<button id="kit" data-act="kits" title="[[rf.rm2.kits]]" aria-label="[[rf.rm2.kits]]"></button><div class="search"><i data-icon="search"></i><input id="query" type="search" placeholder="[[rf.pagesFile.316c7361f]]" autocomplete="off"></div>
 <div class="row"><select id="category" aria-label="[[rf.pagesFile.19c85838e]]"></select><button data-act="fav" data-icon="star" title="[[rf.pagesFile.f1d6dc01f]]"></button></div></div>
 <div id="shelf"></div></aside>
 <aside id="stepsPane"><div class="libhead"><h3>[[rf.ui.1a4319d95]]</h3></div><div id="sequence"></div></aside>
@@ -58,7 +58,7 @@
 
 </div>
 <img id="cursorPart" hidden alt="" draggable="false"><div id="menu" hidden></div><dialog id="dialog"><div id="modal"></div></dialog><div id="toast" role="status"></div><input hidden type="file" id="upload" accept=".rforma,.json,.io,.rbb,.mpd,.ldr"><input type="file" id="artUpload" hidden accept="image/png,image/jpeg,image/webp"><div id="prints"></div>
-<script src="native-bridge.js"></script><script src="app/locales.js"></script><script src="app/i18n.js"></script><script src="lib/three.js"></script><script src="lib/parts.js"></script><script src="lib/examples.js"></script>
-<script src="app/engine.js"></script><script src="app/formats.js"></script><script src="app/view.js"></script><script src="app/interaction.js"></script><script src="app/print.js"></script><script src="app/ui.js"></script>
+<script src="native-bridge.js"></script><script src="app/locales.js"></script><script src="app/i18n.js"></script><script src="lib/three.js"></script><script src="lib/parts.js"></script><script src="lib/education.js"></script><script src="lib/examples.js"></script>
+<script src="app/engine.js"></script><script src="app/formats.js"></script><script src="app/view.js"></script><script src="app/interaction.js"></script><script src="app/print.js"></script><script src="app/keys.js"></script><script src="app/ui.js"></script>
 <script src="forma-host.js"></script>
 </body></html>

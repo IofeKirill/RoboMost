@@ -539,13 +539,13 @@ void drawZMMechanism(QPainter &painter, const QJsonObject &robot) {
 
 void drawZMBody(QPainter &painter, const QJsonObject &robot, double steering) {
     const QString chassis = robot.value("chassis").toString("e6-standard");
-    const QString file = chassis == "m6" ? "robot_m6" : chassis == "car" ? "robot_car"
+    const QString file = robot["controller"].toString()=="E7" && chassis!="car" ? "robot_e7" : chassis == "m6" ? "robot_m6" : chassis == "car" ? "robot_car"
                        : chassis == "e6-sport" ? "robot_e6" : "robot_e6_standard";
     const auto image = originalPixmap(":/images/zm_" + file + ".png");
     const double size = robot.value("bodySize").toDouble(chassis == "car" ? 392 : 180);
     if (chassis != "car") {
         painter.save();
-        painter.rotate(chassis == "m6" ? 90 : chassis == "e6-sport" ? 0 : -90);
+        painter.rotate(file=="robot_e7" ? 0 : chassis == "m6" ? 90 : chassis == "e6-sport" ? 0 : -90);
         painter.drawPixmap(QRectF(-size / 2, -size / 2, size, size), image, image.rect());
         painter.restore();
         return;
@@ -2107,6 +2107,17 @@ void Canvas::paintEvent(QPaintEvent *) {
     }
     const auto items =
         state.value("items").isArray() ? state.value("items").toArray() : scene.value("items").toArray();
+    if(scene["id"].toString()=="coordinateGrid" || scene["fieldProfile"].toObject()["id"].toString()=="coordinateGrid") {
+        painter.save();
+        QFont label=painter.font();label.setPixelSize(76);label.setBold(true);
+        painter.setFont(label);painter.setPen(QColor("#263e52"));
+        for(int i=0;i<9;++i){
+            const int pos=300+360*i;
+            painter.drawText(QRectF(pos-50,10,100,100),Qt::AlignCenter,QString::number(i));
+            painter.drawText(QRectF(10,pos-50,100,100),Qt::AlignCenter,QString::number(i));
+        }
+        painter.restore();
+    }
     const auto &dirt = m_world->fieldDirtImage();
     QVector<int> raisedItems;
     for (int i = 0; i < items.size(); ++i) {
