@@ -1,0 +1,6 @@
+.gateway .choice.webmost h2{font-size:clamp(28px,3vw,41px);gap:.19em;white-space:nowrap;letter-spacing:-.055em}
+.gateway .webmost h2 span{color:#486328;font-weight:650}
+[data-theme=dark] .gateway .webmost h2 span{color:#c1e86b}
+.gateway .choice.webmost .forma-art img{width:103%;max-height:116%;height:auto;object-fit:contain;top:50%}
+@media(max-width:960px){.gateway .choice.webmost h2{font-size:clamp(20px,5.25vw,37px)}.gateway .choice.webmost .forma-art img{max-height:103%;width:112%}}
+@media(min-width:961px){.gateway .choice.webmost .forma-art img{width:120%;left:33%;max-height:133%}}

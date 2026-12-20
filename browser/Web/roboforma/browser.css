@@ -1,0 +1,71 @@
+header a.brand{color:inherit;text-decoration:none;flex:none;border-radius:7px}
+header a.brand:focus-visible,header a.brand:hover{outline:2px solid var(--a);outline-offset:3px}
+header a.brand .home-back{width:15px;height:17px;margin-right:5px;color:var(--muted)}
+#rf-dock{display:none}
+#shelf [data-key="32009"] small{font-size:10px;line-height:1.04;display:block;white-space:normal;overflow:visible}
+#shelf [data-key="32009"] img{max-height:52%}
+@media screen and (max-width:1340px){
+ header nav{position:static;transform:none;margin-inline:auto;flex:none}
+ header #title{min-width:40px;flex-shrink:2}
+ header .spacer{display:none}
+ header .brand{margin-right:1px}
+ header .brand .home-back{display:none}
+ header{gap:4px}
+ #toolbar,#guidebar{overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
+ .bar button,.bar em{flex:none}
+}
+@media screen and (max-width:1050px){
+ #shell{min-width:0}
+ header .brand{font-size:0;gap:0}
+ header .brand img{margin:0}
+ header #title{max-width:84px}
+}
+@media screen and (max-width:910px){
+ #work{position:relative;display:flex;isolation:isolate}
+ #stage{flex:1}
+ #work>aside{position:absolute;inset:0 auto 0 0;z-index:6;width:min(315px,93vw);box-shadow:0 12px 25px #0004}
+ #work>#inspector{left:auto;right:0}
+ #work:not([data-tray="parts"]) #library,#work:not([data-tray="parts"]) #stepsPane,
+ #work:not([data-tray="steps"]) #inspector{display:none}
+ #rf-dock{display:flex;flex:none;gap:4px;padding:5px 7px calc(5px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--base)}
+ #rf-dock button{flex:1;justify-content:center;min-height:34px;padding:4px 2px;font-size:12px}
+ #rf-dock [aria-pressed=true]{background:var(--a);color:var(--at)}
+ header{overflow:auto;scrollbar-width:thin;flex-wrap:nowrap}
+ header>*{flex:none}
+ header #title{min-width:55px}
+ header .filebtn{padding-inline:5px}
+ header nav button{padding-inline:8px}
+ .bar{height:41px}
+ #library .filters{max-height:44%;overflow-y:auto;flex-shrink:0}
+ #shelf .tile{height:96px}
+ #shelf .tile small{font-size:11px}
+ #shelf [data-key="32009"] small{font-size:11px}
+ #menu{max-width:96vw;max-height:77dvh;overflow:auto}
+ #modal{overflow:auto;max-height:85dvh}
+ .stamp #axis{display:none}
+}
+@media screen and (max-width:690px){
+ #shell>header{height:auto;display:grid;grid-template-columns:auto auto minmax(0,1fr) auto auto auto auto;gap:3px;padding:5px}
+ header #saved,header .headsep,header #rfPhoto,header #language{display:none}
+ header #title{max-width:100%;padding-inline:3px;font-size:12px;min-width:0}
+ header nav{grid-row:2;grid-column:1/-1;width:100%;padding:2px}
+ header nav button{flex:1;justify-content:center;padding:4px 2px;font-size:12px}
+ header button{font-size:12px;gap:2px}
+ header [data-act="export"]{font-size:0;gap:0}
+ .bar button{padding-inline:7px}
+ #toast{max-width:92vw;white-space:normal;bottom:60px}
+}
+@media screen and (max-height:470px) and (max-width:910px){
+ #shell>header{display:flex;height:40px}
+ #shell>header nav{width:auto}
+ #shell>header #title{max-width:60px}
+ #library .filters{max-height:42%}
+ #library .libhead{display:none}
+ #rf-dock{padding:2px 6px}
+ #rf-dock button{min-height:26px}
+}
+#rf-cancel{display:none}
+@media screen and (max-width:910px){
+ #rf-cancel{display:flex;position:absolute;bottom:10px;left:50%;transform:translateX(-50%);z-index:4;padding:8px 14px;box-shadow:0 2px 6px #0003;background:var(--ctrl);border:1px solid var(--line);border-radius:8px}
+ #rf-cancel[hidden]{display:none}
+}

@@ -1,0 +1,62 @@
+ЛИЦЕНЗИОННОЕ СОГЛАШЕНИЕ ROBOMOST
+Редакция 1.0
+
+© Иофе Кирилл Дмитриевич
+
+1. Предмет лицензии
+
+Иофе Кирилл Дмитриевич, автор и правообладатель принадлежащих ему частей программы RoboMost, предоставляет физическим и юридическим лицам простую (неисключительную) безвозмездную лицензию на условиях настоящего соглашения. Оно применяется к официальным выпускам RoboMost, которые сопровождаются этим текстом. Лицензия действует во всём мире на весь срок действия исключительного права правообладателя.
+
+2. Использование программы
+
+Разрешается бесплатно копировать, устанавливать, запускать и использовать RoboMost на любом количестве устройств, в том числе для личной и учебной работы, в школах, кружках, на соревнованиях, на бесплатных и платных уроках и курсах. За использование RoboMost правообладателю не уплачивается вознаграждение. Преподаватель или организация вправе брать плату за обучение. Получение экземпляра RoboMost должно быть бесплатным и не должно зависеть от оплаты обучения.
+
+3. Распространение и указание авторства
+
+Оригинальные установщики и архивы RoboMost, выпущенные правообладателем, можно бесплатно передавать другим пользователям и размещать на сайтах, в каталогах и на зеркалах. При распространении сохраняются состав и содержимое дистрибутива, настоящее соглашение и прилагаемые уведомления об авторстве и лицензиях компонентов. При публичном размещении дистрибутива укажите рядом с файлом или ссылкой на него «RoboMost — автор Кирилл Дмитриевич Иофе» или «RoboMost — authored by Kirill Dmitrievich Iofe».
+
+Получение копии RoboMost всегда бесплатно, в том числе из официального источника. Запрещается продавать экземпляры RoboMost, брать плату за скачивание или предоставлять копию только при условии покупки другого товара, услуги, подписки или доступа к платному разделу.
+
+4. Изменение программы
+
+Изменение принадлежащих правообладателю частей RoboMost и распространение изменённых сборок требуют его предварительного письменного разрешения, кроме случаев, допускаемых применимым законодательством или лицензиями компонентов, указанными в разделе 5. Настройка программы штатными средствами, создание и редактирование пользовательских программ, проектов и полигонов не являются изменением RoboMost.
+
+5. Сторонние компоненты
+
+На сторонние компоненты распространяются их собственные лицензии. Сведения о них приведены в THIRD_PARTY_NOTICES.md и сопровождающих файлах. Настоящее соглашение не ограничивает права, предоставленные этими лицензиями. В частности, оно не препятствует разрешённым лицензией LGPL изменению или замене библиотек, повторной компоновке приложения с ними и обратной разработке в целях отладки изменений библиотек.
+
+6. Принятие условий
+
+Установка, запуск или распространение экземпляра RoboMost после предоставления возможности ознакомиться с соглашением означают принятие его условий. Русский и английский тексты описывают одну лицензию. При расхождениях применяется русский текст.
+
+
+ROBOMOST SOFTWARE LICENSE AGREEMENT
+Version 1.0
+
+© Kirill Dmitrievich Iofe (Иофе Кирилл Дмитриевич)
+
+1. Scope of the license
+
+Kirill Dmitrievich Iofe, author and rightsholder of the parts of RoboMost that he owns, grants individuals and legal entities a non-exclusive, royalty-free license under this agreement. This agreement applies to official RoboMost releases accompanied by this text. The license applies worldwide for the full term of the rightsholder’s exclusive rights.
+
+2. Use of the software
+
+You may copy, install, run, and use RoboMost free of charge on any number of devices, including for personal and educational work, in schools and clubs, at competitions, and in both free and paid lessons and courses. No fee is payable to the rightsholder for using RoboMost. Instructors and organizations may charge for teaching. Obtaining a copy of RoboMost must be free of charge and must not depend on paying for instruction.
+
+3. Redistribution and attribution
+
+You may share original RoboMost installers and archives released by the rightsholder with other users free of charge and publish them on websites, in software directories, and on mirrors. Redistributed copies must retain all original contents, this agreement, and the accompanying copyright and license notices. When publishing the distribution, include either “RoboMost — authored by Kirill Dmitrievich Iofe” or “RoboMost — автор Кирилл Дмитриевич Иофе” next to the file or its link.
+
+Copies of RoboMost are always free to obtain, including from the official source. You may not sell copies of RoboMost, charge for downloading it, or make access to a copy conditional on buying another product, service, subscription, or access to a paid section.
+
+4. Modification of the software
+
+Modifying the parts of RoboMost owned by the rightsholder and distributing modified builds require his prior written permission, except as permitted by applicable law or the component licenses described in section 5. Changing settings through the software’s built-in controls and creating or editing user programs, projects, and simulation fields do not constitute modifying RoboMost.
+
+5. Third-party components
+
+Third-party components are governed by their own licenses. Details are provided in THIRD_PARTY_NOTICES.md and the accompanying files. This agreement does not restrict any rights granted by those licenses. In particular, it does not prevent library modification or replacement, relinking the application with those libraries, or reverse engineering to debug library modifications as permitted by the LGPL.
+
+6. Acceptance
+
+Installing, running, or redistributing a copy of RoboMost after being given an opportunity to review this agreement constitutes acceptance of its terms. The Russian and English texts describe the same license. In case of any discrepancy, the Russian text prevails.
