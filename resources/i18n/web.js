@@ -4,6 +4,7 @@
     const language = new URLSearchParams(location.search).get('robomostLanguage');
     const messages = window.RoboMostTranslations?.[language];
     if (!messages) return;
+    messages["Координатная сетка"] = {"en": "Coordinate grid", "be": "Каардынатная сетка", "kk": "Координаталық тор", "zh-Hans": "坐标网格"}[language] || "Координатная сетка";
 
     document.documentElement.lang = language;
     const isRussian = /[А-Яа-яЁё]/;
