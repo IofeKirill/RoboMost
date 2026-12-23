@@ -79,6 +79,10 @@ jobs:
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_OSX_ARCHITECTURES="$TARGET_ARCH" \
             -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0
+          # The macOS 26 SDK no longer ships AGL. Qt 6.8 still adds this unused link flag.
+          if [ ! -d "$(xcrun --show-sdk-path)/System/Library/Frameworks/AGL.framework" ]; then
+            python3 -c 'from pathlib import Path; p=Path("build-macos/build.ninja"); p.write_text(p.read_text().replace("-framework AGL ", ""))'
+          fi
           cmake --build build-macos --parallel 3 --target EV3Studio -- -k 0
 
       - name: Save C++ compilation cache
