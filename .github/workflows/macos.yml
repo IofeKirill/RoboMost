@@ -2,7 +2,7 @@ name: RoboMost 2.0.1 macOS (encrypted)
 
 on:
   push:
-    branches: [release/2.0.1]
+    branches: [build/2.0.1-macos-arm64]
   workflow_dispatch:
 
 permissions:
@@ -22,9 +22,7 @@ jobs:
       matrix:
         include:
           - arch: arm64
-            runner: macos-15
-          - arch: x86_64
-            runner: macos-15-intel
+            runner: macos-26
     env:
       QT_VERSION: '6.8.3'
       TARGET_ARCH: ${{ matrix.arch }}
