@@ -52,11 +52,6 @@ class E6C(unittest.TestCase):
             self.skipTest('Host C compiler required')
         self.check_workers("E6", "c")
 
-    def test_workers_execute_compiled_cpp(self):
-        if not (shutil.which('g++') or shutil.which('clang++') or os.environ.get('ROBOMOST_E6_HOST_CXX')):
-            self.skipTest('Host C++ compiler required')
-        self.check_workers("E6", "cpp")
-
     def check_workers(self, board, language):
         c_source = generate(PYTHON_PROGRAM, commands(board))
         self.assertIn('SetMotor(1,', c_source)

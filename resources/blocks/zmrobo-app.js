@@ -31,7 +31,8 @@ function compile(){
     const ast=RoboBlocks.workspaceToProgram(workspace,controller);
     const generated=ZmPython.generate(ast,catalog,{scene3D,portNames:robot.programPortNames});
     return {...generated,code:generated.source,errors:[],warnings:generated.unsupported.length?
-        [(scene3D?'В 3D-модели недоступны: ':'В 2D-модели недоступны: ')+generated.unsupported.join(', ')]:[],ast};
+        [(scene3D?'В 3D-модели недоступны: ':'В 2D-модели недоступны: ')+generated.unsupported.join(', ')]:generated.compatibility?.length?
+        ['Без физической модели, режим совместимости: '+generated.compatibility.join(', ')]:[],ast};
 }
 function diagnosticText(value){return typeof value==='string'?value:value?.message||String(value);}
 function render(){

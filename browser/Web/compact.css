@@ -1,0 +1,59 @@
+#menuline #theme{font:inherit;width:100%;height:auto}
+#commands{width:clamp(285px,23vw,370px)}
+#tree .cmdRow{display:grid;grid-template-columns:minmax(0,1fr) 25px 24px;align-items:center;margin-left:10px}
+#tree .cmdRow button{padding:5px 3px;line-height:1.35;min-height:28px;display:flex;align-items:center;justify-content:center;color:var(--mute)}
+#tree .cmdRow .signature{gap:6px;min-width:0;justify-content:start;overflow-wrap:anywhere;white-space:normal;color:var(--tone,var(--ink));font-size:12px}
+#tree .signature img{flex:none;width:15px;height:15px}
+#tree .cmdRow .cmdStar[aria-pressed=true]{color:#e2af39}
+#tree .cmdRow .cmdHelp{font-weight:bold}
+#info:has(.guide){width:min(590px,94vw);max-width:94vw;max-height:88dvh;overflow:auto}
+.guide{line-height:1.5}.guide h3{margin:18px 0 6px}.guide ol{padding-left:21px}
+.guide a{color:var(--accent);text-decoration:underline;text-underline-offset:2px}.guide .decks{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:7px}
+.guide .decks a,.guide summary{border:1px solid var(--line);border-radius:6px;padding:10px;cursor:pointer;background:var(--base);text-decoration:none}
+.guide details{margin-top:8px}.guide summary{color:var(--ink)}.guide details p{padding:0 10px}
+#mobileDock{display:none}
+.compact #mobileDock #deleteVisual{display:grid;place-items:center;flex:0 0 44px;min-height:40px;padding:0;color:#ffaca6;touch-action:manipulation}
+.compact.light #mobileDock #deleteVisual{color:#a72920}
+.compact #mobileDock #deleteVisual:disabled{visibility:hidden}
+.compact #mobileDock #deleteVisual:active{background:#a72920;color:#fff}
+@media(max-width:355px){.compact #mobileDock:has(#deleteVisual) [data-panel]{font-size:11px}}
+@media(max-height:520px){.compact #mobileDock #deleteVisual{min-height:34px}}
+
+.compact:not(.front) header>:not(#home,#codeTab,#twoTab,#threeTab,#doc,#into3d){display:none}
+.compact:not(.front) header{gap:4px;padding:0 5px;align-items:center;overflow:hidden}
+.compact:not(.front) header button{padding:2px 7px;font-size:12px;flex-shrink:0}
+.compact:not(.front) #doc{min-width:35px}
+.compact:not(.front) #menuline{height:30px}
+.compact:not(.front) #menuline summary{padding:5px 8px}
+.compact:not(.front) #menuline button{padding:10px 13px}
+.compact:not(.front) #work{height:calc(100dvh - 64px)}
+.compact #bar{padding:0 4px;gap:4px;flex-basis:44px}
+.compact #bar #memory,.compact #bar #map{display:none}
+.compact #bar #connect{min-width:0;padding:3px 6px;font-size:12px}
+.compact #bar #target{margin-left:auto}
+.compact #out[open] #console{max-height:23dvh}
+.compact #commands,.compact #help{position:fixed;inset:64px 0 0 auto;z-index:10;max-width:97vw;width:min(380px,97vw);background:var(--panel);box-shadow:-7px 0 20px #0004}
+.compact .cmdRow button{min-height:39px!important}
+.compact #tree .cmdRow{grid-template-columns:minmax(0,1fr) 37px 36px}
+.compact #tree summary,.compact .docktitle{min-height:37px}
+.compact #mobileDock:not(:empty){display:flex;flex:none;gap:3px;padding:4px;background:var(--panel);border-top:1px solid var(--line)}
+#mobileDock button{flex:1 1 0;padding:6px 2px;min-height:36px;font-size:12px;white-space:nowrap;min-width:0}
+#mobileDock button[aria-pressed=true]{color:var(--accent);border-color:var(--accent);background:var(--base)}
+.compact #two{display:block;position:relative;overflow:hidden}
+.compact #paper{width:100%;height:100%;min-height:0;padding:5px}
+.compact #two aside{display:none;position:absolute;inset:0 0 0 auto;height:100%;width:min(365px,100%);max-height:100%;background:var(--panel);overflow:auto;z-index:3}
+.compact[data-drawer=field] #two aside{display:block}
+.compact #split{height:2px}
+@media(max-height:520px){.compact #foot,.compact #split{display:none}.compact #out:not([open]){display:none}
+.compact #mobileDock:not(:empty){padding:2px}.compact #mobileDock button{min-height:31px;padding:4px 1px}
+.compact #bar{position:absolute;top:31px;right:3px;height:33px;max-width:50vw;background:var(--panel)}
+.compact:not(.front) header{padding-right:51vw}
+.compact #bar :is(#run,#stop,#uploadRobot){height:30px;width:33px}
+.compact #bar #connect{min-width:85px}
+.compact:not(.front).forma header{padding-right:4px}}
+
+.compact #paper canvas{touch-action:none;transform-origin:center}
+#tree .cmdRow .signature{color:inherit}
+#tree details{color:var(--ink)}
+#guide{font:inherit}
+@media(max-height:520px){.compact #menuline details:first-child>div{max-height:calc(100dvh - 34px);overflow-y:auto}}

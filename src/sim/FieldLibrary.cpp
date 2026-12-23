@@ -1147,6 +1147,14 @@ QList<FieldPreset> FieldLibrary::all(const QString &mode) {
                          "история матча и решения судьи ведутся отдельно.";
     tennis.ruleText = tennis.description;
     out.append(tennis);
+    if (mode == "tasks") {
+        FieldPreset p;
+        p.id = "crossings";
+        p.title = "Линия с перекрёстками";
+        p.category = category("free");
+        p.variants = QStringList{p.id};
+        out.append(p);
+    }
     return out;
 }
 

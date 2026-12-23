@@ -1,3 +1,4 @@
+#include "LocalAccount.h"
 #include "../ui/KeyboardShortcuts.h"
 #if (defined(__APPLE__) || defined(__linux__)) && !defined(ROBOMOST_BUILD_UPDATE_TESTS)
 #include "../update/UnixClient.h"
@@ -1305,9 +1306,9 @@ void MainWindow::refreshHardwareControls() {
     }
     m_connectRobotButton->setText(connectionLabel);
     if (m_blocks) m_blocks->setDeviceConnected(connected, deviceName);
-    if (auto *diagram = qobject_cast<BlocksEditor *>(m_editors->currentWidget());
-        diagram && VisualProgram::kind(diagram->project()) == "diagram")
-        diagram->setDeviceConnected(connected, deviceName);
+    if (auto *activeVisual = qobject_cast<BlocksEditor *>(m_editors->currentWidget());
+        activeVisual && activeVisual != m_blocks)
+        activeVisual->setDeviceConnected(connected, deviceName);
     m_connectRobotButton->setToolTip(!installed ? InstalledComponents::unavailableReason(component) :
         connected ? studio::Localization::text("Робот подключён · ") + deviceName : studio::Localization::text("Подключить робота"));
     QPixmap indicator(12, 12);
@@ -1481,7 +1482,8 @@ void MainWindow::syncWorkspaceLanguage() {
         m_uploadAction->setText(QString(label).replace('&', "&&"));
         const auto *visual = activeEv3Visual();
         const auto *e6 = activeE6Visual();
-        const bool visualUpload = (visual && visual->isReady() && !buildBusy() && ev3VisualUploadLanguage() != "cpp") ||
+        const bool visualUpload = (visual && visual->isReady() && !buildBusy() && !modelProgram &&
+            (ev3VisualUploadLanguage() != "cpp" || (compatible && m_world->robotConfig(m_contextRobot)["controller"].toString() == "EV3"))) ||
             (e6 && e6->isReady() && !buildBusy() && !modelProgram &&
              (e6VisualUploadLanguage() != "python" || (zm && (compatible || hardwareVisual))));
         m_uploadAction->setEnabled(visualUpload || (executable && (activePlatform() == "vex" || ev3Python || zm || editingSpike() || QStringList{"EV3","NXT"}.contains(m_world->robotConfig(m_contextRobot)["controller"].toString("EV3")))));
@@ -1774,6 +1776,10 @@ QWidget *MainWindow::welcomePage() {
     settingsActions->setSpacing(14);
     actionRows->addLayout(settingsActions);
     actionRows->setAlignment(settingsActions, Qt::AlignRight | Qt::AlignTop);
+    if(!account201)account201=new LocalAccount(this,[this]{applyTheme();});
+    auto *accountButton = new QPushButton(Localization::text("Вход"));
+    connect(accountButton,&QPushButton::clicked,this,[this]{account201->open(this);});
+
     auto *preferences = new QPushButton(Localization::text("Настройки…"));
     preferences->setObjectName("homeSettings");
     connect(preferences, &QPushButton::clicked, this, [this] {
@@ -1786,6 +1792,8 @@ QWidget *MainWindow::welcomePage() {
     addAppearanceMenus(appearanceMenu);
     appearance->setMenu(appearanceMenu);
     settingsActions->addWidget(appearance, 0, Qt::AlignTop);
+    settingsActions->addWidget(accountButton,0,Qt::AlignTop);
+    account201->attach(accountButton,appearance);
     auto *header = new WelcomeHeader(brandPanel, controls);
     layout->addWidget(header);
 
@@ -2665,6 +2673,13 @@ void MainWindow::refreshVariants() {
 
 void MainWindow::loadNextFieldVariant() {
     if (m_fieldVariantCount < 2 || m_loading) return;
+    const auto id = m_preset->currentData().toString();
+    if (id == "travelJunior" || id == "travelSenior") {
+        // The circular deck guarantees a different face even at the wrap-around.
+        m_fieldVariant = m_fieldVariant % m_fieldVariantCount + 1;
+        loadPreset();
+        return;
+    }
     const int next = QRandomGenerator::global()->bounded(m_fieldVariantCount - 1) + 1;
     m_fieldVariant = next >= m_fieldVariant ? next + 1 : next;
     loadPreset();

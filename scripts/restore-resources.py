@@ -58,6 +58,18 @@ with ZipFile(added) as package:
         (root / name).write_bytes(package.read(name))
 print("Restored RoboForma education kits and E7 artwork")
 
+
+stock=b"".join((root/"assets/stock201"/f"pack.{n:03d}").read_bytes() for n in range(34))
+if hashlib.sha256(stock).hexdigest()!="5b1229d2176468838b09836536f396a8e0c96ff50925fc2d6d8645585c8002d6":
+    raise ValueError("Invalid RoboForma stock models")
+with ZipFile(io.BytesIO(stock)) as lib:
+    for name in lib.namelist():
+        if not re.fullmatch(r"resources/roboforma/lib/stock(?:/[A-Za-z0-9-]+)?\.js",name):
+            raise ValueError(name)
+        for target in [root/name,root/"browser/Web"/name[10:]]:
+            target.parent.mkdir(exist_ok=True,parents=True)
+            target.write_bytes(lib.read(name))
+
 # Restore shared desktop files first. The client-specific modules live in browser/Web.
 import shutil
 web = root / "browser/Web"

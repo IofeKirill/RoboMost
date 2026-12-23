@@ -128,6 +128,7 @@ else
         B.defineBlocksWithJsonArray([{type:'rc_sensor_port',message0:'%1',args0:[{type:'field_dropdown',name:'PORT',options:Array.from({length:sensorPortCount()},(_,i)=>['P'+(i+1),String(i+1)])}],colour:'#0BB5D8',colourSecondary:'#0BB5D8',colourTertiary:'#0894B1',extensions:['output_number']}]);
         B.defineBlocksWithJsonArray([{type:'rc_motor_port',message0:'%1',args0:[{type:'field_dropdown',name:'PORT',options:motorPortOptions}],colour:'#4C97FF',colourSecondary:'#4C97FF',colourTertiary:'#3B77CA',extensions:['output_number']}]);
         B.defineBlocksWithJsonArray([{type:'rc_arithmetic',message0:'%1 %2 %3',args0:[{type:'input_value',name:'NUM1'},{type:'field_dropdown',name:'OP',options:[['+','+'],['−','-'],['×','*'],['÷','/']]},{type:'input_value',name:'NUM2'}],extensions:['colours_operators','output_number']}]);
+        B.defineBlocksWithJsonArray([{type:'rc_negate',message0:'− %1',args0:[{type:'input_value',name:'NUM'}],tooltip:'Изменить знак числа.',extensions:['colours_operators','output_number']}]);
         const portInit=B.Blocks.rc_sensor_port.init;
         B.Blocks.rc_sensor_port.init=function(){portInit.call(this);this.getField('PORT').menuGenerator_=()=>sensorPortOptions(this);};
         const prototypeInit=B.Blocks.procedures_prototype.init;
@@ -204,7 +205,7 @@ else
     function block(type, values = '', gap = 16) { return '<block type="' + type + '" gap="' + gap + '">' + values + '</block>'; }
     const builtin = {
         control: () => block('control_wait', val('math_positive_number', 'DURATION', 1), 36) + block('control_repeat', val('math_whole_number', 'TIMES', 10)) + block('control_forever', '', 36) + block('control_if') + block('control_if_else') + block('control_wait_until') + block('control_repeat_until', '', 36) + block('control_RunPython') + block('control_RunPythonMultiline'),
-        operators: () => block('rc_arithmetic', val('math_number','NUM1',0)+val('math_number','NUM2',0),8) + block('operator_random', val('math_number', 'FROM', 1) + val('math_number', 'TO', 10), 36) + ['operator_gt', 'operator_lt', 'operator_equals'].map(type => block(type, val('text', 'OPERAND1', '') + val('text', 'OPERAND2', 50))).join('') + ['operator_and', 'operator_or', 'operator_not'].map(type => block(type)).join('') + block('operator_join', val('text', 'STRING1', 'яблоко') + val('text', 'STRING2', 'банан')) + block('operator_letter_of', val('math_whole_number', 'LETTER', 1) + val('text', 'STRING', 'яблоко')) + block('operator_length', val('text', 'STRING', 'яблоко')) + block('operator_contains', val('text', 'STRING1', 'яблоко') + val('text', 'STRING2', 'я')) + block('operator_mod', val('math_number', 'NUM1', '') + val('math_number', 'NUM2', '')) + block('operator_round', val('math_number', 'NUM', '')) + block('operator_mathop', val('math_number', 'NUM', '')) + block('operator_strToNum', val('text', 'STRING', '')) + block('operator_numToStr', val('math_number', 'NUM', ''))
+        operators: () => block('rc_arithmetic', val('math_number','NUM1',0)+val('math_number','NUM2',0),8) + block('rc_negate', val('math_number','NUM',1),36) + block('operator_random', val('math_number', 'FROM', 1) + val('math_number', 'TO', 10), 36) + ['operator_gt', 'operator_lt', 'operator_equals'].map(type => block(type, val('text', 'OPERAND1', 0) + val('text', 'OPERAND2', 50))).join('') + ['operator_and', 'operator_or', 'operator_not'].map(type => block(type)).join('') + block('operator_join', val('text', 'STRING1', 'яблоко') + val('text', 'STRING2', 'банан')) + block('operator_letter_of', val('math_whole_number', 'LETTER', 1) + val('text', 'STRING', 'яблоко')) + block('operator_length', val('text', 'STRING', 'яблоко')) + block('operator_contains', val('text', 'STRING1', 'яблоко') + val('text', 'STRING2', 'я')) + block('operator_mod', val('math_number', 'NUM1', '') + val('math_number', 'NUM2', 1)) + block('operator_round', val('math_number', 'NUM', '')) + block('operator_mathop', val('math_number', 'NUM', '')) + block('operator_strToNum', val('text', 'STRING', 0)) + block('operator_numToStr', val('math_number', 'NUM', ''))
     };
     function available(d,controller) {
         if(d.controllers&&!d.controllers.includes(controller))return false;
@@ -342,7 +343,26 @@ else
         }
         return xml;
     }
-    function loadXml(xml, ws) {restoring=true;try{return B.Xml.domToWorkspace(upgradeXml(xml),ws);}finally{restoring=false;} }
+    function loadXml(xml, ws) {
+        if (ws.rendered) return importXml(xml,ws);
+        // Headless Scratch builds argument reporters during deserialization.
+        // Only these temporary children have no SVG to initialize or repaint.
+        const prev=B.mainWorkspace, create=ws.newBlock;
+        const owned=Object.hasOwn(ws,'newBlock');
+        ws.options.pathToMedia ??= '';
+        ws.newBlock=function(type,...args) {
+            const b=create.call(this,type,...args);
+            if (/^argument_reporter_/.test(type) && !b.initSvg) b.initSvg=b.render=()=>{};
+            return b;
+        };
+        B.mainWorkspace=ws;
+        try {return importXml(xml,ws);}
+        finally {
+            B.mainWorkspace=prev;
+            if(owned)ws.newBlock=create;else delete ws.newBlock;
+        }
+    }
+    function importXml(xml, ws) {restoring=true;try{return B.Xml.domToWorkspace(upgradeXml(xml),ws);}finally{restoring=false;} }
 
     function updatePorts(ws, controller) {
         validateController(controller);
@@ -426,6 +446,7 @@ else
                 return n({ type: 'variable', id: ctx.get(name) });
             }
             if(t==='rc_arithmetic')return n({type:'binary',op:b.getFieldValue('OP'),left:numeric(input(b,'NUM1',ctx)),right:numeric(input(b,'NUM2',ctx))});
+            if(t==='rc_negate')return n({type:'negate',value:numeric(input(b,'NUM',ctx,1))});
             const binary = { operator_add: ['+', 'NUM1', 'NUM2'], operator_subtract: ['-', 'NUM1', 'NUM2'], operator_multiply: ['*', 'NUM1', 'NUM2'], operator_divide: ['/', 'NUM1', 'NUM2'], operator_gt: ['>', 'OPERAND1', 'OPERAND2'], operator_lt: ['<', 'OPERAND1', 'OPERAND2'], operator_equals: ['==', 'OPERAND1', 'OPERAND2'], operator_and: ['and', 'OPERAND1', 'OPERAND2'], operator_or: ['or', 'OPERAND1', 'OPERAND2'], operator_mod: ['%', 'NUM1', 'NUM2'] };
             if (binary[t]) {
                 const [op, a, c] = binary[t];

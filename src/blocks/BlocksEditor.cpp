@@ -351,7 +351,7 @@ void BlocksEditor::setDeviceConnected(bool connected, const QString &name) {
     m_connected = connected;
     m_deviceName = name;
     if (m_active && m_transportReady) m_view->send({{"type", "connection"}, {"connected", connected}, {"name", name},
-        {"available", (m_project["controller"] == "IQ2" || (m_project["controller"] == "SPIKE" && m_robot["spikeModel"] != "Essential" && m_robot["spikeFirmware"] != "pybricks"))}});
+        {"available", (m_project["controller"] == "EV3" || m_project["controller"] == "IQ2" || (m_project["controller"] == "SPIKE" && m_robot["spikeModel"] != "Essential" && m_robot["spikeFirmware"] != "pybricks"))}});
 }
 void BlocksEditor::setBusy(bool busy, const QString &text) {
     m_busy = busy;
@@ -572,7 +572,7 @@ void BlocksEditor::synchronize() {
                   {"scene3D", property("scene3D").toBool()}, {"hostZmSelector", true},
                   {"dark", m_dark}, {"blue", m_blueAccent}, {"revision", QString::number(m_revision)}});
     m_view->send({{"type", "connection"}, {"connected", m_connected}, {"name", m_deviceName},
-        {"available", (m_project["controller"] == "IQ2" || (m_project["controller"] == "SPIKE" && m_robot["spikeModel"] != "Essential" && m_robot["spikeFirmware"] != "pybricks"))}});
+        {"available", (m_project["controller"] == "EV3" || m_project["controller"] == "IQ2" || (m_project["controller"] == "SPIKE" && m_robot["spikeModel"] != "Essential" && m_robot["spikeFirmware"] != "pybricks"))}});
     m_view->send({{"type", "busy"}, {"busy", m_busy}, {"text", m_busyText}});
 }
 void BlocksEditor::requestAction(const QString &action) {

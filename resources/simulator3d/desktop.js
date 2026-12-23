@@ -72,8 +72,7 @@
             RoboBlocks.updatePorts(workspace, normalized.controller);
             return ZmPython.generate(RoboBlocks.workspaceToProgram(workspace, normalized.controller), ZM_CATALOG);
         } finally {
-            workspace.dispose();
-            Blockly.Events.enable();
+            try { workspace.dispose(); } finally { Blockly.Events.enable(); }
         }
     }
 

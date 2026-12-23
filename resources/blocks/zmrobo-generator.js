@@ -90,7 +90,7 @@
                 throw e;
             }
         }
-        function call(n, ctx) {
+        function call(n, ctx, argNames) {
             const c = commands.get(n.id);
             if (!c || !c.sets[program.controller])
                 throw Error('Команда недоступна для ' + program.controller + ': ' + n.id);
@@ -100,7 +100,7 @@
                 checkDrive(n.id, n.args.map(a => a.type === 'literal' ? a.value : undefined));
             imports.add(c.name.split('.')[0]);
             used.add(c.id);
-            return c.name + '(' + n.args.map(x => expr(x, ctx)).join(', ') + ')';
+            return c.name + '(' + (argNames || n.args.map(x => expr(x, ctx))).join(', ') + ')';
         }
         function expr(n, ctx) {
             return visit(n, () => {
@@ -116,9 +116,15 @@
                     case 'variable': return name(n.id, ctx);
                     case 'list': return '[' + n.items.map(x => expr(x, ctx)).join(', ') + ']';
                     case 'binary':
+                        if (['<','>','<=','>='].includes(n.op) && n.left.type==='literal' && n.right.type==='literal'
+                            && typeof n.left.value!==typeof n.right.value && [n.left.value,n.right.value].some(v=>typeof v==='string'))
+                            throw Error('Заполни оба поля сравнения. Используй два числа или две строки.');
+                        if (['/','%'].includes(n.op) && n.right.type==='literal' && n.right.value===0)
+                            throw Error('Делитель не может быть нулём.');
                         if (!['+', '-', '*', '/', '%', '**', '<', '<=', '>', '>=', '==', '!=', 'and', 'or', 'in'].includes(n.op))
                             throw Error('Неизвестный оператор.');
                         return '(' + expr(n.left, ctx) + ' ' + n.op + ' ' + expr(n.right, ctx) + ')';
+                    case 'negate': return '(-(' + expr(n.value,ctx) + '))';
                     case 'not': return '(not ' + expr(n.value, ctx) + ')';
                     case 'command': return call(n, ctx);
                     case 'procedure': {
@@ -131,6 +137,8 @@
                         const allowed = { sgn: 1, abs: 1, round: 1, int: 1, float: 1, str: 1, len: 1, bool: 1, sum: 1, min: 1, max: 1, sorted: 1, list: 1 };
                         if (allowed[n.name] !== n.args.length)
                             throw Error('Неизвестная функция.');
+                        if (n.name==='float' && n.args[0]?.type==='literal' && typeof n.args[0].value==='string' && !n.args[0].value.trim())
+                            throw Error('Введи число для преобразования строки.');
                         if (n.name === 'sgn') helpers.add('sgn');
                         return n.name + '(' + n.args.map(x => expr(x, ctx)).join(', ') + ')';
                     }
@@ -209,6 +217,21 @@
                         imports.add('motor');
                         return p + encoderSetup(program.controller, expr(n.port, ctx), n.pulses) + '\n';
                     case 'command': {
+                        // Only the last direct, continuous motion in the main stack owns the idle wait.
+                        // Timed moves, calls inside loops/procedures and subsequent instructions remain nonblocking.
+                        const speeds = {'motor.SetMotor':[1],'motor.SetMotorConstSpeed':[1],
+                            'move.SetMoveRun':[1],'move.SetMovePower':[0,1],'move.SetMoveSpeed':[0,1]};
+                        if (rows===program.body && rows[rows.length-1]===n && Object.hasOwn(speeds,n.id)) {
+                            const slots=speeds[n.id];
+                            const dynamic=slots.some(i=>n.args[i]?.type!=='literal');
+                            if (dynamic || slots.some(i=>Number(n.args[i].value)!==0)) {
+                                imports.add('rcu');used.add('rcu.SetWaitForTime');
+                                const vars=dynamic?n.args.map((_,i)=>'_zm_motion_'+i):null;
+                                const prepare=dynamic?n.args.map((arg,i)=>p+vars[i]+' = '+expr(arg,ctx)+'\n').join(''):'';
+                                const guard=dynamic?slots.map(i=>vars[i]+' != 0').join(' or '):'True';
+                                return prepare+p+call(n,ctx,vars)+'\n'+p+'while '+guard+':\n'+p+'    rcu.SetWaitForTime(0.05)\n';
+                            }
+                        }
                         const code = call(n, ctx);
                         const wait = program.controller === 'E7' && commands.get(n.id).e7ButtonWait;
                         return wait ? p + 'while ' + wait + ':\n' + p + '    rcu.SetWaitForTime(0.01)\n' : p + code + '\n';
@@ -308,7 +331,8 @@
             return !command?.sim && !(scene3D && command?.sim3d) &&
                 !(program.controller === 'E7' && command?.e7ButtonWait);
         });
-        return { source: source.trim() + '\n', commands: [...used], unsupported, raw: JSON.stringify(program).includes('"type":"raw"') };
+        const compatibility=[...used].filter(id=>scene3D?commands.get(id)?.compat3d:commands.get(id)?.compat2d);
+        return { source: source.trim() + '\n', commands: [...used], unsupported, compatibility, raw: JSON.stringify(program).includes('"type":"raw"') };
     }
     return { generate, identifier, literal, encoderSetup, checkDrive };
 });

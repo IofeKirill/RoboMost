@@ -1,43 +1,64 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>RoboMost · 2.0.0</title><link rel="icon" href="home/logo.png"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="studio.css">
-<script src="editor.js" defer></script><script type="module" src="app.js"></script></head>
+<title>RoboMost · 2.0.1</title><link rel="icon" href="home/logo.png"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="compact.css">
+<link rel="stylesheet" href="workbench.css"><script src="editor.js" defer></script><script type="module" src="app.js"></script><link rel="stylesheet" href="account.css"><script src="i18n/mobile.js"></script></head>
 <body class="front">
 <div id="menuline">
 <details><summary>Проект</summary><div><button data-act="createAll">Создать проект…</button><button data-act="openProjects">Открыть проект…</button><button id="openFolder">Открыть папку</button><button id="open">Открыть файл…</button><button id="save">Сохранить</button><button id="export">Скачать</button><button data-act="home">На главную</button></div></details>
-<details><summary>Программа</summary><div><button data-act="openProgram">Открыть программу…</button><button id="chooseZm">Сменить контроллер…</button><button data-act="ports">Настроить порты…</button><button data-act="connect">Подключить</button><button data-act="checkCode">Проверить</button><button data-act="uploadRobot">Загрузить　 F6</button></div></details>
+<details><summary>Программа</summary><div><button data-act="openProgram">Открыть программу…</button><button data-act="debugRobot">Отладка на роботе…</button><button id="chooseZm">Сменить контроллер…</button><button data-act="ports">Настроить порты…</button><button data-act="connect">Подключить</button><button data-act="checkCode">Проверить</button><button data-act="uploadRobot">Загрузить　 F6</button></div></details>
 <details><summary>Вид</summary><div><button id="toggleTree">Панель команд</button><button id="toggleOut">Вывод и сборка</button><button id="theme">Переключить тему</button><button data-act="settings">Настройки…</button></div></details>
-<details><summary>Справка</summary><div><button data-act="changes">Список изменений</button><button data-act="about">О программе</button></div></details>
+<details><summary>Справка</summary><div><button data-act="guide">Справка и презентации</button><button data-act="changes">Список изменений</button><button data-act="about">О программе</button></div></details>
 </div>
 <input id="folder" type="file" webkitdirectory multiple hidden>
 <header><button id="home">На главную</button><span id="ver" hidden></span><button data-act="createAll">Создать проект…</button><button data-act="openProjects">Открыть проект…</button><button data-act="openProgram">Открыть программу…</button>
 <button id="codeTab">Код</button><button id="twoTab">2D</button><button id="threeTab">3D</button><button id="ports">Настроить порты…</button><button id="firmware" disabled title="Восстановление прошивки через браузер пока недоступно">Прошивка…</button><button id="checkCode" title="Проверить программу (F7)">Проверить</button><button id="uploadTop" data-act="uploadRobot">Загрузить</button><button id="into3d" hidden>В 3D</button>
-<div id="doc" hidden><input id="title" maxlength="80" aria-label="Название проекта"><span id="meta" hidden></span></div></header>
+<nav id="phoneEdit"><button id="goUndo" title="Отменить" aria-label="Отменить">↶</button><button id="goRedo" title="Повторить" aria-label="Повторить">↷</button><button id="mobileCommands">Команды</button><button id="lessIndent" aria-label="Уменьшить отступ">⇤</button><button id="moreIndent" aria-label="Увеличить отступ">⇥</button></nav><div id="doc" hidden><input id="title" maxlength="80" aria-label="Название проекта"><span id="meta" hidden></span></div></header>
 <main id="start">
 <section id="landing">
-<div class="intro"><img src="home/logo.png" alt=""><div><h1>RoboMost <small>2.0.0</small></h1><p>Программирование и моделирование роботов</p></div>
-<div class="grow"></div><div class="tools"><button id="about" aria-label="О программе">?</button><button id="changes">Список изменений</button><button id="settings">Настройки…</button><button id="color">Оформление ⌄</button></div></div>
+<div class="intro"><a href="/" class="logoHome" title="На главную сайта" aria-label="На главную сайта"><img src="home/logo.png" alt=""><div><h1>RoboMost <small>2.0.1</small></h1><p>Программирование и моделирование роботов</p></div></a>
+<div class="grow"></div><div class="tools"><button id="guide" title="Справка и презентации" aria-label="Справка и презентации">?</button><button id="about" hidden>О программе</button><button id="changes">Список изменений</button><button id="settings">Настройки…</button><button id="color">Оформление ⌄</button><button id="register201" hidden>Регистрация</button><button id="profile201">Вход</button></div></div>
 <div id="actions"><button id="createAll"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" aria-hidden="true"><path d="M5 2h10l4 4v16H5z M14 2v6h5 M12 11v7 M8.5 14.5h7"/></svg>Создать проект</button><button id="openProjects"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" aria-hidden="true"><path d="M2 5h8l2 3h10v12H2z M2 10h20"/></svg>Открыть проект…</button><button id="openProgram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" aria-hidden="true"><path d="M7 6l-6 6 6 6 M17 6l6 6-6 6 M14 4l-4 16"/></svg>Открыть программу…</button></div>
 <div id="cards"></div><div class="caption"><h2>Недавние проекты</h2><span>Хранятся в этом браузере</span></div>
 <div id="recent"></div></section>
-<footer>При загрузке на робота программы, требующие компиляции, собираются на сервере RoboMost. Для переноса на другой компьютер скачайте проект отдельным файлом. <a href="THIRD_PARTY_NOTICES.md">Компоненты</a> · <a href="licenses.txt">Веб-библиотеки</a></footer>
+<footer>При загрузке на робота программы, требующие компиляции, собираются на сервере RoboMost. Для переноса на другой компьютер скачайте проект отдельным файлом. <a href="components.html">Компоненты</a> · <a href="licenses.html">Веб-библиотеки</a></footer>
 </main>
 <main id="work" hidden>
-<div id="studio"><div id="editing"><nav id="bar"><button id="connect"><i></i><span>Подключить</span></button><button id="run" title="Запустить в симуляторе" aria-label="Запустить">▶</button><button id="stop" title="Остановить" aria-label="Остановить" disabled>■</button><button id="uploadRobot" aria-label="Загрузить на робота" title="Загрузить на робота (F6)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" aria-hidden="true"><path d="M12 16V3 M6 9l6-6 6 6 M3 15v6h18v-6"/></svg><b>Загрузить на робота</b></button><button id="memory">Ячейки памяти</button><select id="target" aria-label="Контроллер программы" title="Сменить контроллер программы"><option>E6</option><option>M6</option><option>E7</option></select><span id="binding"></span><span class="grow"></span><button id="map" title="Миникарта кода" aria-label="Миникарта кода">▤</button></nav>
+<div id="studio"><div id="editing"><nav id="bar"><button id="connect"><i></i><span>Подключить</span></button><button id="run" title="Запустить в симуляторе" aria-label="Запустить">▶</button><button id="stop" title="Остановить" aria-label="Остановить" disabled>■</button><button id="uploadRobot" aria-label="Загрузить на робота" title="Загрузить на робота (F6)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" aria-hidden="true"><path d="M12 16V3 M6 9l6-6 6 6 M3 15v6h18v-6"/></svg><b>Загрузить на робота</b></button><button id="debugRobot" title="Отладка на роботе">Отладка</button><button id="memory">Ячейки памяти</button><select id="target" aria-label="Контроллер программы" title="Сменить контроллер программы"><option>E6</option><option>M6</option><option>E7</option></select><span id="binding"></span><span class="grow"></span><button id="map" title="Миникарта кода" aria-label="Миникарта кода">▤</button></nav>
 <section id="view"><div id="code"></div><canvas id="overview" width="100" height="700" hidden></canvas><iframe title="Редактор" id="visual" hidden></iframe>
-<div id="two" hidden><div id="paper"><canvas id="canvas"></canvas></div>
-<aside><h3 id="robotName">Робот</h3><label>Полигон<select id="field"><option value="wide">Линия S · широкая</option><option value="narrow">Узкая линия 1 см</option><option value="coordinateGrid">Координатная сетка</option><option value="empty">Чистое поле</option></select></label>
+<div id="two" hidden>
+<nav id="fieldBar">
+<button id="myCourses">Полигоны ▾</button><select id="courseMode" aria-label="Режим поля"><option value="tasks">Задания</option><option value="training">Тренировка</option></select>
+<select id="field" aria-label="Полигон"></select><button id="loadCourse">Загрузить</button><button id="variant">Новый вариант</button>
+<button id="keepField">В мои полигоны</button><button id="blankField">Пустое поле</button><button id="fieldOptions">Настройки 2D ▾</button>
+<select id="fieldRate" aria-label="Скорость модели"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select>
+</nav>
+<section id="fieldTools"><div id="brushes"></div>
+<div class="fieldRow"><button id="undo2" title="Отменить">↶</button><button id="redo2" title="Повторить">↷</button></div>
+<div class="fieldRow"><button id="background2">Фон…</button><button id="del2">Удалить</button></div>
+<div id="fieldRun"><div class="fieldRow"><button id="run2" title="Запустить">▶</button><button id="stop2" title="Остановить">■</button><button id="reset" title="К старту">↤</button><button id="chart2" title="График показаний">⌁</button></div>
+<small id="fieldTime">Время модели · 0 с</small><button id="fit2">Вписать поле</button><small id="score2">Готов к запуску</small></div></section>
+<div id="paper"><canvas id="canvas"></canvas><span id="ruler">20 см</span><button id="fieldLock">Поле заблокировано</button></div>
+<aside id="side2">
+<div class="fieldRow"><select id="robot2" aria-label="Робот на поле"></select><button id="add2" aria-label="Добавить робота">+</button><button id="remove2" aria-label="Убрать робота">−</button></div>
+<nav id="tabs2"><button data-pane="meters2">Показания</button><button data-pane="config2">Робот</button><button data-pane="task2">Задание</button><button data-pane="output2">Вывод</button></nav>
+<section id="meters2"><pre id="telemetry"></pre><canvas id="plot2" width="520" height="270"></canvas><p>Датчики света слева и справа</p></section>
+<section id="config2"><button id="assign2">Программа робота…</button><button id="ports2">Устройства и порты…</button><button id="gridMemory">Ячейки памяти…</button>
+<h3 id="robotName">Робот</h3>
 <div class="pair"><label>Левый мотор<select id="left"></select></label><label>Правый мотор<select id="right"></select></label></div>
 <div class="pair"><label>Свет слева<select id="lightL"></select></label><label>Свет справа<select id="lightR"></select></label></div>
-<label>Ультразвук<select id="sonar"></select></label><label>Ячейки памяти · JSON<textarea id="cells" rows="2"></textarea></label>
-<p>Щелчок по полю меняет стартовую точку.</p><button id="reset">К старту</button>
-<pre id="telemetry"></pre></aside></div>
+<label>Ультразвук<select id="sonar"></select></label><textarea hidden id="cells"></textarea>
+<div class="fieldRow"><button id="position2">Старт и угол…</button><button id="model2">Конструкция…</button></div>
+<p id="portIssue" role="status"></p><p id="fieldInfo"></p></section>
+<section id="task2"><h3 id="taskTitle"></h3><div id="taskDetail"></div><pre id="taskResult"></pre></section>
+<section id="output2"><pre id="out2"></pre><button id="clear2">Очистить</button></section>
+</aside></div>
+
 <iframe title="3D-модель" id="three" hidden></iframe></section>
 </div><div id="commands"><div class="docktitle"><span id="cmdTitle"></span><button id="hideTree" title="Скрыть">×</button></div><button id="basicList">Только основные команды</button><div id="tree"></div></div><div id="help" hidden><div class="docktitle">Справка<button id="hideHelp">×</button></div><div id="helpBody"></div></div></div>
 <div id="split"></div><details id="out"><summary>Вывод и сборка <span id="last"></span></summary><pre id="console"></pre></details>
 <div id="foot"><span id="status" role="status"></span><span id="chrono">0.00 с</span></div>
 </main>
-<dialog id="new"><form id="create"><div class="caption"><h2 id="family"></h2><button type="button" id="cancel" aria-label="Закрыть">×</button></div><label>Название<input id="name" maxlength="80" required></label><label>Контроллер<select id="controller"></select></label><label>Режим<select id="kind"></select></label><p id="support"></p><button class="primary">Создать проект</button></form></dialog>
+<dialog id="new"><form id="create"><div class="caption"><h2 id="family"></h2><button type="button" id="cancel" aria-label="Закрыть">×</button></div><label>Название<input id="name" maxlength="80" required></label><label>Контроллер<select id="controller"></select></label><label id="modeLabel">Режим<select id="kind"></select></label><p id="support"></p><button class="primary">Создать проект</button></form></dialog>
 <input type="file" id="file" accept=".robomost,.rforma,.py,.bas,.sb,.bp,.cpp,.c,.ino,.nxc,.zmblocks,.rmdiagram" hidden><div id="toast" hidden role="alert"></div>
 <dialog id="config"><div class="caption"><h2 id="configTitle"></h2><button id="cancelConfig">×</button></div><div id="controls"></div><p id="configError"></p><button class="primary" id="acceptConfig">Применить</button></dialog>
 <dialog id="hardware" aria-labelledby="sendTitle">

@@ -73,7 +73,7 @@ export async function pack(doc){
    if(m?.scene3D && !p.scene3D)delete project.scene3D;
   }
  }
- project.web={version:1,id:doc.id,sourceId:m?.web?.id,controller:p.controller,field:p.field,scene3D:p.scene3D,modelId:p.modelId,boardScenes:p.boardScenes};
+ project.web={version:1,vexConfig:p.vexConfig,standalone:p.standalone,boundId:p.boundId,slotPrograms:p.slotPrograms,programTitle:p.programTitle,selected2D:p.selected2D,slots2D:p.slots2D,id:doc.id,sourceId:m?.web?.id,controller:p.controller,field:p.field,scene3D:p.scene3D,modelId:p.modelId,boardScenes:p.boardScenes};
  if(m?.format==='ev3-studio-project'&&p.scene)project.scene=p.scene;
  const entries=(base.entries||[]).filter(e=>e.path!==file).map(e=>({...e}));
  if(m?.field2D&&p.scene&&m.format==='robomost-folder-project'){
@@ -176,5 +176,5 @@ async function readBundle(b){
  const source=entry?str(bytes(entry.data)):'';
  const model=visual(kind)?inline||JSON.parse(source):null;
  return {controller:model?.controller||m.web?.controller||m.programControllers?.[name]||scene?.robots?.find(r=>r.id===m.activeRobot)?.controller||m.controller||'E6',
- kind,file:name,inline:!!inline,visual:model,code:visual(kind)?'':source,scene:scene?.robots?.length?scene:null,scene3D:three,modelId:m.web?.modelId,boardScenes:m.web?.boardScenes,original:b,field:m.web?.field||scene?.id||'wide'};
+ kind,vexConfig:m.web?.vexConfig,standalone:m.web?.standalone,boundId:m.web?.boundId,slotPrograms:m.web?.slotPrograms,programTitle:m.web?.programTitle,selected2D:m.web?.selected2D,slots2D:m.web?.slots2D,file:name,inline:!!inline,visual:model,code:visual(kind)?'':source,scene:scene?.robots?.length?scene:null,scene3D:three,modelId:m.web?.modelId,boardScenes:m.web?.boardScenes,original:b,field:m.web?.field||scene?.id||'wide'};
 }

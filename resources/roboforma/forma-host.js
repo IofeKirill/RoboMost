@@ -49,8 +49,7 @@
     let next;
     if(msg.source===null){
      const c=msg.controller;
-     const brand=['E6','E7','M6'].includes(c)?'z':['IQ1','IQ2'].includes(c)?'v':'l';
-     next=fresh(brand==='l'?'45544-1':'',undefined,brand);
+     next=fresh();
      if(['E6','E7','M6','EV3','NXT','SPIKE','IQ1','IQ2','UNO'].includes(c))next.robot.controller=c;
     }
     else{

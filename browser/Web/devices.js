@@ -1,6 +1,7 @@
 // Device grants stay with the browser. Discovery does not open ports or send commands.
 const $=i=>document.getElementById(i);
-const saved=new Map(),zm=b=>['E6','E7','M6'].includes(b);
+export const phone=()=>/Android.+Mobile|iPhone|iPod|Windows Phone/i.test(navigator.userAgent)||navigator.userAgentData?.mobile===true||matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<=600;
+const verifiedNames=new WeakMap(),saved=new Map(),zm=b=>['E6','E7','M6'].includes(b);
 const service='0000ffe0-0000-1000-8000-00805f9b34fb';
 const key=b=>zm(b)?'zm':b;
 let db;
@@ -24,7 +25,8 @@ function type(b,m){
  return 'serial'
 }
 function filter(b,m,pb){
- if(m==='bt')return [];
+ if(m==='bt')return [{bluetoothServiceClassId:'00001101-0000-1000-8000-00805f9b34fb'}];
+ if(m==='legacy')return [];
  if(b==='SPIKE')return (pb?[9,13,16]:[9]).map(usbProductId=>({usbVendorId:0x0694,usbProductId}));
  if(b==='IQ2')return [{usbVendorId:0x2888,usbProductId:0x0200}];
  if(b==='NXT'||b==='EV3')return [{vendorId:0x0694,productId:b==='NXT'?2:5}];
@@ -38,7 +40,10 @@ export function identify(d){
 export function label(d,m,i=0){
  const info=d.getInfo?.()||{};
  const id=[info.usbVendorId,info.usbProductId].filter(n=>n!=null).map(n=>n.toString(16).padStart(4,'0')).join(' / ');
- return d.productName||d.name||(m==='bt'?'Bluetooth · порт '+(i+1):id?'USB · '+id:'USB · устройство '+(i+1))
+ return verifiedNames.get(d)||d.productName||d.name||(m==='bt'?'Bluetooth · устройство '+(i+1):m==='legacy'?'Последовательный порт '+(i+1):id?'USB · '+id:'USB · устройство '+(i+1))
+}
+export function knownPort(b,m,device){
+ const entry=saved.get(key(b));return !!entry&&entry.method===m&&entry.device===device
 }
 export function preferred(b){
  const v=saved.get(key(b));return v?.method||localStorage.getItem('rm.method.'+key(b))
@@ -46,11 +51,12 @@ export function preferred(b){
 export function showSelection(b){
  const rec=saved.get(key(b)),button=$('connect');
  button.classList.toggle('selected',!!rec);
- button.querySelector('span').textContent=rec?(zm(b)&&!rec.model?'USB-диск':(rec.method.startsWith('b')?'Bluetooth':'USB')+' · '+(rec.model||b)):'Подключить';
+ button.querySelector('span').textContent=rec?(zm(b)&&!rec.model?'USB-диск':(rec.method.startsWith('b')||rec.method==='legacy'?'Bluetooth':'USB')+' · '+(rec.model||b)):'Подключить';
  button.title=rec?'Выбрано устройство — '+label(rec.device,rec.method)+'. Изменить подключение':'Подключить'
 }
 export function remember(b,m,device,model){
  const k=key(b);
+ if((m==='bt'||m==='legacy')&&model)verifiedNames.set(device,model);
  saved.set(k,{method:m,device,model});
  localStorage.setItem('rm.method.'+k,m);
  if(device.id&&m==='ble')localStorage.setItem('rm.ble.'+k,device.id);
@@ -78,8 +84,9 @@ export async function discover(b,m,pb){
  const result=rows.filter(d=>{
   if(t==='bluetooth')return d===old||!!id&&id===d.id||zm(b)&&/^(E6|M6|E7)/i.test(d.name||'');
   const info=t==='serial'?d.getInfo?.()||{}:d;
+  if(m==='bt')return d===old&&(info.bluetoothServiceClassId===0x1101||String(info.bluetoothServiceClassId).toLowerCase()===filters[0].bluetoothServiceClassId);
   if(filters.length)return filters.some(filter=>Object.entries(filter).every(([k,v])=>info[k]===v));
-  if(m==='bt')return !info.usbVendorId;
+  if(m==='legacy')return d===old&&!info.usbVendorId;
   return d===old||[0x2341,0x2a03,0x1a86,0x0403,0x10c4].includes(info.usbVendorId)
  });
  return [...new Set(result)].sort((a,c)=>Number(c===old)-Number(a===old))
@@ -95,7 +102,12 @@ export async function chooseDevice(b,m,pb,existing){
   return window.showDirectoryPicker({id:'robot-drive',mode:'readwrite'})
  }
  if(!api)throw Error('Этот способ подключения недоступен в браузере. Попробуй Chrome или Edge на компьютере.');
- if(t==='serial')return api.requestPort(filters.length?{filters}:{});
+ if(t==='serial'){
+  const port=await api.requestPort(filters.length?{filters}:{});
+  if(m==='bt'&&!['4353','00001101-0000-1000-8000-00805f9b34fb'].includes(String(port.getInfo?.().bluetoothServiceClassId).toLowerCase()))throw Error('Браузер не подтвердил Bluetooth. Проверь сопряжение блока.'+(phone()?'':' Для старых адаптеров выбери порт вручную.'));
+  if(m==='legacy'&&port.getInfo?.().usbVendorId)throw Error('Выбран USB-порт. Выбери исходящий порт Bluetooth своего блока.');
+  return port
+ }
  if(t==='hid')return (await api.requestDevice({filters}))[0];
  if(t==='usb')return api.requestDevice({filters});
  const uuid=zm(b)?service:pb?'c5f50001-8280-46da-89f4-6d8051e4aeef':'0000fd02-0000-1000-8000-00805f9b34fb';

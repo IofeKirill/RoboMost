@@ -235,7 +235,7 @@
             const command=commandCatalog().byId[node.fields.commandId];
             return {color:blockColor(command?.category || 'algorithm'),icon:icons.command(command?.icon || node.fields.commandId || '')};
         }
-        if (node.kind === 'call') return {color:blockColor('algorithm'),icon:'ƒ'};
+        if (node.kind === 'call') return {color:'#8245c2',icon:'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><path fill="none" stroke="white" stroke-width="2.7" stroke-linejoin="round" d="M3 8h34v24H3z M9 8v24M31 8v24 M13 20h13m-6-6 6 6-6 6"/></svg>')};
         const data = kinds[node.kind];
         const icon = icons.flow(node.kind);
         return {color:blockColor(data?.category || 'algorithm'),icon:icon || data?.icon || '?'};
@@ -281,6 +281,17 @@
     function commandProperties(node) {
         const {fields}=node, command=commandCatalog().byId[fields.commandId];
         if (!command) return [];
+        if(command.id==='rcu.SetDisplayString'){
+          const mode=fields.displayMode||'expression';
+          const arg=(i,label,fallback,inline=false)=>({key:'arg:'+i,label,value:fields.args?.[i]??fallback,inline,
+            set(v){(fields.args||=['1','','0xFFE0','0x0000'])[i]=v}});
+          const rows=[arg(0,'Строка','1',true),
+            keyProperty(fields,'displayMode','Вывод',{value:mode,options:[['text','Текст'],['variable','Переменная'],['combined','Текст и переменная'],['expression','Выражение']],refresh:true})];
+          if(mode!=='variable')rows.push(arg(1,mode==='expression'?'Выражение':'Текст','',true));
+          if(['variable','combined'].includes(mode))rows.push(keyProperty(fields,'displayVar','Переменная',{inline:true}));
+          if(mode==='combined')rows.push(keyProperty(fields,'suffix','Текст после значения',{value:fields.suffix??'   '}));
+          return [...rows,arg(2,'Цвет текста · 0xFFFF','0xFFE0'),arg(3,'Цвет фона · 0x0000','0x0000')];
+        }
         const data=command.args.map((argument,index)=>{
             const port=portTypes.has(argument.type);
             const fallback=argDefault(argument);
@@ -740,14 +751,37 @@
             if (key==='procedures' && !query)
                 section.append(button('Создать подпрограмму…',()=>openDefinition(null,true),'create-procedure'));
             for (const item of items) {
-                const row=button('',()=>{
+                const routine=item.id.startsWith('call:') ? definitionFor(item.id.slice(5)) : null;
+                let pendingInsert=null;
+                const cancelInsert=()=>{clearTimeout(pendingInsert);pendingInsert=null};
+                const insert=()=>{
                     const rect=$('canvas').getBoundingClientRect();
                     const point=canvas.screenToWorld(rect.left+rect.width/2,rect.top+rect.height/2);
                     addNode(item.id,point.x,point.y);
+                };
+                const row=button('',event=>{
+                    if(!routine || (event.detail===0 && !event.pointerType)){insert();return}
+                    if(pendingInsert!==null){
+                        cancelInsert();
+                        if(definitionFor(routine.id)===routine)switchGraph(routine.id);
+                        return;
+                    }
+                    // Delay only mouse/touch insertion of a procedure, so opening never edits the graph.
+                    const origin=graph();
+                    pendingInsert=setTimeout(()=>{
+                        pendingInsert=null;
+                        if(row.isConnected && graph()===origin && definitionFor(routine.id)===routine)insert();
+                    },450);
                 },'palette-command');
                 row.draggable=true;
                 row.title=(isSpike() && cataloguedCommand(item)?.signature) ||
                     commandReference.tooltip(project.controller,item.id,item.title);
+                if(routine){
+                    row.title+=' · Двойной щелчок открывает подпрограмму';
+                    row.style.touchAction='manipulation';
+                    row.addEventListener('contextmenu',cancelInsert);
+                    row.addEventListener('dragstart',cancelInsert);
+                }
                 row.setAttribute('aria-haspopup','menu');
                 row.addEventListener('contextmenu',event=>{
                     event.preventDefault();
@@ -857,9 +891,11 @@
         let kind=separator===-1?id:id.slice(0,separator);
         const command=separator===-1?'':id.slice(separator+1);
         let fields = {};
-        if (kind === 'command' && catalog.byId[command]) {
+        if (kind==='text' && isPython()) fields={text:'',mode:'native'};
+        else if (kind === 'command' && catalog.byId[command]) {
             const data=catalog.byId[command];
             fields={commandId:command,args:initialCommandArgs(data)};
+            if(command==='rcu.SetDisplayString')Object.assign(fields,{args:['1','Текст','0xFFE0','0x0000'],displayMode:'text',suffix:'   '});
         } else if (kind === 'call' && definitionFor(command)) {
             fields={functionId:command,args:definitionFor(command).parameters.map(()=>''),result:''};
         } else if (kind === 'wait' && waitProfile().presets[command]) {
@@ -1608,6 +1644,17 @@
         const current=definitionFor(active) || (item?.kind==='call' && definitionFor(item.fields.functionId));
         select.replaceChildren(...project.functions.map(fn=>new Option(fn.name,fn.id)));
         if (current) select.value=current.id;
+        let choices=$('rmChoices');
+        if(!choices){choices=document.createElement('div');choices.id='rmChoices';select.closest('label').after(choices)}
+        const multi=kind==='saveSubprogramLibrary';
+        select.closest('label').hidden=multi;select.disabled=multi;
+        choices.replaceChildren();choices.style.cssText='max-height:48vh;overflow:auto';
+        if(multi)for(const fn of project.functions){
+            const l=document.createElement('label'),c=document.createElement('input');
+            c.type='checkbox';c.checked=select.value===fn.id;c.value=fn.id;
+            l.style.cssText='display:flex;align-items:center;gap:8px;padding:8px';c.style.width='auto';
+            l.append(c,document.createTextNode(fn.name));choices.append(l)
+        }
         subprogramExportAction=kind;
         dialog.showModal();
         select.focus();
@@ -1747,7 +1794,9 @@
     $('addParameter').onclick=()=>addParameter();
     $('subprogramExportForm').onsubmit=event=>{
         event.preventDefault();
-        const record=subprograms.exportSubprogram(project,$('subprogramToSave').value);
+        const ids=subprogramExportAction==='saveSubprogramLibrary'?[...$('rmChoices').querySelectorAll('input:checked')].map(e=>e.value):[$('subprogramToSave').value];
+        if(!ids.length){$('rmChoices').querySelector('input')?.focus();return}
+        const record=subprograms.exportSubprogram(project,ids[0],ids.slice(1));
         $('subprogramExport').close();
         bridge.send({type:'diagram-subprogram-file',revision,action:subprogramExportAction,subprogram:record});
     };
@@ -1758,7 +1807,7 @@
         const key=event.key.toLowerCase();
         const editing=event.target.closest('input,textarea,select,[contenteditable]');
         const historyKey=key==='z'||key==='y' ? key : {KeyZ:'z',KeyY:'y'}[event.code];
-        const clipboardKey=key==='c'||key==='v' ? key : {KeyC:'c',KeyV:'v'}[event.code];
+        const clipboardKey=['x','c','v'].includes(key)?key:{KeyC:'c',KeyV:'v',KeyX:'x'}[event.code];
         if (key==='f5'||key==='f6'||key==='f7') {
             event.preventDefault();
             action(key==='f7'?'compile':key==='f6'?'upload':event.shiftKey?'stop':ctrl?'run2d':'open2d');
@@ -1772,7 +1821,12 @@
         } else if (ctrl && clipboardKey && !event.altKey && !event.shiftKey && !event.isComposing &&
                 !event.repeat && !event.defaultPrevented && !editing && !$('definition').open &&
                 !event.target.closest('#codePanel') && !getSelection()?.toString()) {
-            if (clipboardKey==='c') {
+            if(clipboardKey==='x'){
+                if(copySelection()){
+                    event.preventDefault();
+                    removeSelection({type:'nodes',ids:clipboard.nodes.map(n=>n.id)});
+                }
+            } else if (clipboardKey==='c') {
                 if (copySelection()) event.preventDefault();
             } else {
                 event.preventDefault();

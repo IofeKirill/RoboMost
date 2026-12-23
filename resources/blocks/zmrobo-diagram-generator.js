@@ -82,7 +82,7 @@
     function parseNode(node, command) {
         const fields = node.fields;
         switch (node.kind) {
-        case 'text': return fields.mode === 'native' ? {native: nativePythonRows(fields.text ?? '')}
+        case 'text': return fields.mode === 'native' || /^\s*(?:if|elif|else|while|for)\b[^\n]*:\s*(?:#.*)?$/m.test(fields.text||'') ? {native: nativePythonRows(fields.text ?? '')}
             : {statements: expressions.parseText(fields.text || '', {dottedCalls: true})};
         case 'while': case 'if': case 'waitUntil': return {condition: parse(fields.condition || '')};
         case 'repeat': return {count: parse(fields.count || '')};
@@ -90,7 +90,20 @@
         case 'switch': return {choice: parse(fields.value || ''), cases: (fields.cases || []).map(parse)};
         case 'return': return {value: String(fields.value ?? '').trim() ? parse(fields.value) : null};
         case 'command': case 'call': case 'timerRead': {
-            const rawArgs = fields.args ?? [];
+            const screen=fields.commandId==='rcu.SetDisplayString';
+            const rawArgs = Array.isArray(fields.args)?fields.args.slice():fields.args??[];
+            if(screen&&Array.isArray(rawArgs)){
+                if(fields.displayMode==='text')rawArgs[1]=JSON.stringify(String(rawArgs[1]??''));
+                if(['combined','variable'].includes(fields.displayMode)){
+                    if(!String(fields.displayVar||'').trim())fail('Укажи переменную для вывода.',node);
+                    rawArgs[1]=fields.displayVar;
+                }
+                for(const i of [2,3]){
+                    const v=String(rawArgs[i]??(i===2?'0xFFE0':'0x0000')).trim();
+                    if(/^0x[0-9a-f]{1,4}$/i.test(v))rawArgs[i]=String(Number(v));
+                    else if(/^0x/i.test(v))fail('Цвет от 0x0000 до 0xFFFF.',node);
+                }
+            }
             if (!Array.isArray(rawArgs)) fail('Аргументы команды должны быть списком.', node);
             const args = rawArgs.map((arg, index) => {
                 if (arg == null || String(arg).trim() === '') return null;
@@ -333,6 +346,16 @@
                 const actual = command.args.map((arg, index) => {
                     const input = args[index];
                     let code = input ? lower(input) : python.literal(arg.default);
+                    if(command.id==='rcu.SetDisplayString'){
+                        const f=syntax.fields||{};
+                        if(index===1&&f.displayMode==='combined')
+                            return JSON.stringify(String(f.args?.[1]??''))+' + str('+code+') + '+JSON.stringify(String(f.suffix??'   '));
+                        if(index===1&&f.displayMode==='variable')return 'str('+code+')';
+                        if(index>=2&&/^\d+$/.test(code)){
+                            if(Number(code)>65535)fail('Цвет от 0x0000 до 0xFFFF.',syntax);
+                            return '0x'+Number(code).toString(16).toUpperCase().padStart(4,'0');
+                        }
+                    }
                     if (arg.restrictPorts) {
                         const port = !input ? arg.default : input.type === 'literal' ? input.value :
                             aliases.get(input.name) ?? (/^[1-8]$/.test(code) ? Number(code) : undefined);

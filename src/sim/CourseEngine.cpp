@@ -482,10 +482,32 @@ class Judge {
         m["time"] = now;
     }
 
+    static bool shortestReturn(const QJsonObject &maze, const QJsonArray &cells) {
+        const auto path = maze["path"].toArray(), edges = maze["edges"].toArray();
+        if (cells.isEmpty() || cells.size() != path.size() || cells.first() != path.last() ||
+            cells.last() != path.first())
+            return false;
+        for (int i = 1; i < cells.size(); ++i) {
+            if (edges.isEmpty()) {
+                if (cells.at(i) != path.at(path.size() - 1 - i)) return false;
+                continue;
+            }
+            const auto a = cells.at(i - 1), b = cells.at(i);
+            if (!edges.contains(QJsonArray{a, b}) && !edges.contains(QJsonArray{b, a}))
+                return false;
+        }
+        return true;
+    }
+
     void travel(const QJsonObject &r) {
         const auto stages = c["stages"].toArray();
+        const auto atGate = [&](const QJsonArray &p) {
+            if (c["travelVersion"] != "4.2" || p.size() < 3) return near(r, p);
+            const auto v = pos(r) - point(p);
+            return std::max(std::abs(v.x()), std::abs(v.y())) <= p.at(2).toDouble();
+        };
         int step = stage();
-        if (step < stages.size() && near(r, stages[step].toArray())) {
+        if (step < stages.size() && (step == 3 ? near(r, stages[step].toArray()) : atGate(stages[step].toArray()))) {
             static const int awards[]{40, 80, 40, 0};
             event("stage-" + QString::number(step), QString("Пройден этап %1").arg(step + 1),
                   step < 4 ? awards[step] : 0);
@@ -552,6 +574,8 @@ class Judge {
         for (int i = stages.size() - 2; i >= 0; --i)
             targets.append(stages[i]);
         targets.append(c["home"]);
+        if (c["returnZones"].toArray().size() == targets.size())
+            targets = c["returnZones"].toArray();
         const int index = stages.size() - 2 - m["returnStage"].toInt();
         if (index == 2) {
             const auto maze = c["travelMaze"].toObject();
@@ -562,34 +586,43 @@ class Judge {
             auto target = at(stages, 1).toArray();
             if (target.size() > 2)
                 target[2] = 35;
-            if (!inside && !near(r, target)) {
+            if (!inside && !near(r, target) && !atGate(at(targets, 2).toArray())) {
                 fail("Робот покинул лабиринт на обратном пути.");
                 return;
             }
             if (inside) {
                 auto cells = m["returnCells"].toArray();
                 const int cellId = cx + cy * maze["cols"].toInt();
-                if (cells.isEmpty() || cells.last().toInt() != cellId)
+                if (cells.isEmpty() || cells.last().toInt() != cellId) {
                     cells.append(cellId);
+                    m["returnCellSince"] = now;
+                } else if (now - m["returnCellSince"].toDouble(now) >= 30) {
+                    fail("Робот не покидает ячейку лабиринта 30 секунд.");
+                    return;
+                }
                 m["returnCells"] = cells;
             }
         }
-        if (index == 1 || index == 3) {
+        const bool enteredMaze = index == 1 && c["travelVersion"] == "4.2" &&
+                                 atGate(at(targets, 1).toArray());
+        if (enteredMaze) {
+            const auto maze = c["travelMaze"].toObject();
+            m["returnCells"] = QJsonArray{maze["cols"].toInt() - 1};
+            m["returnCellSince"] = now;
+        }
+        if ((index == 1 && !enteredMaze) || index == 3) {
             const auto line = at(c["stageLines"].toArray(), index == 1 ? 2 : 0).toArray();
             if (!detour(r) && pathDistance(pos(r), line) > extent(r) + 1.5) {
                 fail("Сход с линии на обратном пути.");
                 return;
             }
         }
-        if (index < targets.size() && near(r, targets[index].toArray())) {
+        if (index < targets.size() && atGate(targets[index].toArray())) {
             const auto cargo = props.value(c["cargo"].toString());
             const bool carried =
                 magnitude(pos(cargo) - pos(r)) < extent(r) + cargo["radius"].toDouble(33) / 10 + 2;
-            auto path = c["travelMaze"].toObject()["path"].toArray();
-            QJsonArray reversed;
-            for (int i = path.size() - 1; i >= 0; --i)
-                reversed.append(path[i]);
-            const bool shortest = index == 2 && m["returnCells"].toArray() == reversed;
+            const bool shortest = index == 2 &&
+                shortestReturn(c["travelMaze"].toObject(), m["returnCells"].toArray());
             const double award = shortest ? (carried ? 80 : 40) : (carried ? 40 : 20);
             event("return-" + QString::number(index),
                   index == 0 ? "Выход из кегельринга" : QString("Обратный этап %1").arg(index), award);
@@ -597,8 +630,12 @@ class Judge {
                 event("shortest-return", "Обратный лабиринт пройден по кратчайшему пути.");
             m["returnStage"] = m["returnStage"].toInt() - 1;
             if (index == targets.size() - 1) {
-                if (carried && magnitude(pos(cargo) - point(c["home"].toArray())) <=
-                                   17.5 + cargo["radius"].toDouble(33) / 10)
+                const auto home = c["home"].toArray();
+                const auto offset = pos(cargo) - point(home);
+                const double half = at(home, 2).toDouble(15);
+                if (carried && std::hypot(std::max(0., std::abs(offset.x()) - half),
+                                          std::max(0., std::abs(offset.y()) - half)) <=
+                               cargo["radius"].toDouble(33) / 10)
                     finish("success", "Центральная кегля доставлена на старт.");
                 else
                     fail("Робот вернулся без центральной кегли.");
@@ -1018,14 +1055,14 @@ class Judge {
             for (const auto &v : c["white"].toArray())
                 if (done(v.toString()))
                     ++cans;
-            check("cans", "Вытолкнутые банки", cans, 8);
+            check("cans", "Вытолкнутые кегли", cans, 8);
             if (c["return"].toBool()) {
                 int back = 0;
                 for (int i = 0; i < 4; ++i)
                     if (done("return-" + QString::number(i)))
                         ++back;
                 check("back", "Обратные этапы", back, 4);
-                check("cargo", "Доставка центральной банки", status == "success" ? 1 : 0, 1);
+                check("cargo", "Доставка центральной кегли", status == "success" ? 1 : 0, 1);
             }
         } else if (c["rescue"].toBool()) {
             check("tiles", "Плитки по порядку", stage(), c["tiles"].toArray().size());

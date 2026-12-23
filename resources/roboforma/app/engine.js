@@ -57,8 +57,28 @@ const isCable=id=>cableIds.has(meta(id)?.orig||id);
 
 
 function makeStep(name=''){return {name,note:'',arrow:'',ax:50,ay:44,photo:'',view:null,manual:false,review:false}}
-function fresh(kit='45544-1',title=rfT("engine.32abfc576"),b='l'){
- return {format:'RoboForma',version:1,portSchema:2,title,...(arguments[1]===undefined?{titleKey:'ui.newTitle'}:{}),brand:RF.kits[kit]?.b||b,kit,counts:{},strict:false,items:[],links:[],wires:[],steps:[makeStep()],robot:{controller:'EV3',front:'+Z',diameter:56,track:120,mass:550,rpm:160,gear:1},page:{layout:1,land:false,frame:true,parts:true,highlight:true,guide:false,bom:true}}}
+for(const d of RF.stockParts) if(!byId.has(d.id))byId.set(d.id,{...d,ports:[],legacy:[]});
+function stockModel(i){
+ const t=RF.stock[i], m=fresh('',t.title),groups=new Map(),seen=new Set();
+ Object.assign(m.robot,{front:'+X',controller:t.controller,diameter:t.diameter,track:t.track});
+ m.items=t.items.map(([id,p,q,role,port,group])=>{
+  const a=instance(id,'',p,q);
+  if(group>=0){
+    if(!groups.has(group))groups.set(group,uid());
+    a.g=groups.get(group);
+    if(seen.has(a.g)&&!['left','right'].includes(role)){role='part';port=''}
+    seen.add(a.g);
+  }
+  if(Object.hasOwn(roleTitle,role))a.role=role;
+  a.port=port;return a
+ });
+ const counts=new Map();
+ for(const a of m.items)counts.set(a.g,1+(counts.get(a.g)||0));
+ for(const a of m.items)if(counts.get(a.g)===1)a.g='';
+ rebuildLinks(m);return validate(m)
+}
+function fresh(kit='',title=rfT("engine.32abfc576"),b='l'){
+ return {format:'RoboForma',version:1,portSchema:2,title,...(arguments[1]===undefined?{titleKey:'ui.newTitle'}:{}),brand:RF.kits[kit]?.b||(kit?b:'*'),kit,counts:{},strict:false,items:[],links:[],wires:[],steps:[makeStep()],robot:{controller:'EV3',front:'+Z',diameter:56,track:120,mass:550,rpm:160,gear:1},page:{layout:1,land:false,frame:true,parts:true,highlight:true,guide:false,bom:true}}}
 function instance(id,c='',p=[0,0,0],q=[0,0,0,1],s=0){return {u:uid(),id,c:String(c),p:pretty(p),q:Q(q).toArray(),s,g:'',hide:false,role:guess(id),port:'',aim:'auto',rev:false}}
 const v3=(p,n=3)=>Array.isArray(p)&&p.length===n&&p.every(x=>Number.isFinite(x)&&Math.abs(x)<100000);
 function validate(m){
@@ -401,26 +421,30 @@ function counts(m,step=-1){
 }
 const flatHoses=new Set(['21766-F1','63540-F1','26438-F1','BL_5102C12']);
 const legacyCombos={'9580+9585':['9580-1','9585-1'],'9686+9688':['9686-1','9688-1'],'9686+9641':['9686-1','9641-1'],'9686+9688+9641':['9686-1','9688-1','9641-1']};
+const groupKits=new Map([['lego-all','l'],['zmrobo-all','z'],['vex-all','v']]);
+function unlimitedBrands(picked){return new Set([...picked.keys()].map(k=>groupKits.get(k)).filter(Boolean))}
 function kitSelection(m){
  const items=Array.isArray(m.kitIds)?m.kitIds:[m.kit],selection=new Map();
  for(const k of items){
   if(typeof k!=='string')continue;
   const ids=Object.hasOwn(legacyCombos,k)?legacyCombos[k]:[k];
-  for(const id of ids)if(Object.hasOwn(RF.kits,id)||id==='vex-all')
-   selection.set(id,id==='vex-all'?1:clamp(Math.trunc(Number(m.counts?.[k]))||1,1,100))
+  for(const id of ids)if(Object.hasOwn(RF.kits,id)||groupKits.has(id))
+   selection.set(id,groupKits.has(id)?1:clamp(Math.trunc(Number(m.counts?.[k]))||1,1,100))
  }
+ const free=unlimitedBrands(selection);
+ for(const id of selection.keys())if(free.has(RF.kits[id]?.b))selection.delete(id);
  return selection
 }
 function applyKits(m,items){
  m.kitIds=Array.from(items.keys());m.kit=m.kitIds[0]||'';
- const brands=new Set(m.kitIds.map(id=>RF.kits[id]?.b||'v'));
+ const brands=new Set(m.kitIds.map(id=>groupKits.get(id)||RF.kits[id]?.b));
  m.brand=brands.size===1?[...brands][0]:'*';
  m.counts=Object.fromEntries(items);if(!m.kit)m.strict=false
 }
 function kitRows(m){
  const totals=new Map();
  for(const [id,n] of kitSelection(m)){
-  if(id==='vex-all')continue;
+  if(groupKits.has(id))continue;
   for(const [part,color,num] of RF.kits[id].rows){
    const key=part+'|'+color;
    if(!totals.has(key))totals.set(key,[part,color,0]);
@@ -431,13 +455,13 @@ function kitRows(m){
 }
 function stock(m,kit=m.kit){
  let bag=new Map(),n=1;if(!kit)return bag;
- const freeVex=kitSelection(m).has('vex-all');
+ const free=unlimitedBrands(kitSelection(m));
  for(const [id,c,count] of kitRows(m)){
   if(isCable(id)&&(!m.wires?.length||id==='VX-228-2780'))continue;
   let k=id+'|'+c;if(!bag.has(k))bag.set(k,{id,c,count:0,rest:0});let r=bag.get(k);r.count+=n*count;r.rest+=n*count
  }
  for(const a of [...m.items,...cableRows(m)]){
-  if(freeVex&&meta(a.id).b==='v')continue;
+  if(free.has(meta(a.id).b))continue;
   let k=a.id+'|'+a.c;
   if(!bag.has(k)&&a.c===meta(a.id).default&&bag.has(a.id+'|'))k=a.id+'|';
   if(!bag.has(k))bag.set(k,{id:a.id,c:a.c,count:0,rest:0});
@@ -605,6 +629,19 @@ function modelData(id){
  if(!templates.has(id)){
   let task=(async()=>{
    let d=meta(id);if(!d)throw Error((rfT("engine.e66ae76c6")+" ")+id);
+   if(d.stock){
+    if(!RF.stockMesh[id])await loadScript('lib/stock/'+id+'.js');
+    const [runs,str]=RF.stockMesh[id],bytes=await inflate(un64(str)),g=new T.Group();
+    let offset=0;
+    for(const [nv,ni,col] of runs){
+     const geom=new T.BufferGeometry();
+     geom.setAttribute('position',new T.BufferAttribute(new Float32Array(bytes.buffer,offset,3*nv),3));offset+=12*nv;
+     geom.setIndex(new T.BufferAttribute(new Uint32Array(bytes.buffer,offset,ni),1));offset+=ni*4;
+     geom.computeVertexNormals();
+     g.add(new T.Mesh(geom,new T.MeshStandardMaterial({color:new T.Color(...col),side:T.DoubleSide,roughness:.65})))
+    }
+    assets.set(id,g);return g
+   }
    if(d.io)return ioGeometry(id);
    if(!RF.raw[id]){let key=d.chunk;if(!packs.has(key))packs.set(key,loadScript('lib/geo/'+String(key).padStart(3,'0')+'.js'));await packs.get(key)}
    let bytes=await inflate(un64(RF.raw[id])),arr=bytes.buffer,g=new T.Group();

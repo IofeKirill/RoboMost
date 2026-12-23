@@ -348,6 +348,7 @@ class World(Devices):
                 obj.material=settings.get('material','silver' if obj.role=='live' else 'matte')
                 if obj.role=='obstacle':obj.radius=8.;obj.mass=100.
                 elif obj.role=='baton':obj.radius=2.5
+                elif obj.role in ('white','cargo') and ((scene.get('task') or {}).get('course') or {}).get('travelVersion')=='4.2':obj.radius=2.5
                 elif obj.role in ('white','black'):obj.radius=3.5
                 elif obj.role in ('live','dead'):obj.radius=2.25;obj.mass=.08
                 obj.motion=settings.get('motion');obj.motion_direction=1

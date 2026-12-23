@@ -183,6 +183,18 @@ async function openFile(file){
 
 // glTF 2.0. Geometry buffers are shared by instances. Robot axes use metres, +X forward, +Y up.
 function robotFrame(m){
+ if(m.wires?.length){
+  m={...m,items:m.items.map(a=>({...a}))};
+  const all=new Map(m.items.map(a=>[a.u,a]));
+  for(const w of m.wires){
+   for(const [start,end] of [[w.from,w.to],[w.to,w.from]]){
+    const hub=all.get(start?.u),a=all.get(end?.u),match=/^([MP])([1-8])$/.exec(start?.slot);
+    if(!match||!hub||!a||!wireHub(hub)||wireFamily(hub)!=='z'||wireHub(a))continue;
+    if(!a.role||a.role==='part')a.role=guess(a.id);
+    if((match[1]==='M')===(a.role==='motor'))a.port=match[2];
+   }
+  }
+ }
  let r=m.robot,wheels=['left','right'].map(k=>m.items.find(a=>a.role===k)),real=wheels.every(Boolean);
  let rot=Q().setFromAxisAngle(V([0,1,0]),({'+X':0,'-X':180,'+Z':90,'-Z':-90}[r.front])*RAD);
  let box=bounds(m.items),origin=box.getCenter(V()),warnings=[];

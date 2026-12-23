@@ -34,10 +34,13 @@
             else if (input?.workspace?.xml && !Array.isArray(input.body)) {
                 if (!root.Blockly || !root.RoboBlocks) throw Error('Открой блочный проект в редакторе перед компиляцией.');
                 temporary=new root.Blockly.Workspace();
+                root.Blockly.Events.disable();
                 try {
                     root.RoboBlocks.loadXml(root.Blockly.Xml.textToDom(input.workspace.xml),temporary);
                     program=root.RoboBlocks.workspaceToProgram(temporary,input.controller||options.controller||'EV3');
-                } finally { temporary.dispose(); }
+                } finally {
+                    try { temporary.dispose(); } finally {root.Blockly.Events.enable();}
+                }
             }
             if (!program || program.version!==1 || program.controller!=='EV3' || !Array.isArray(program.variables) || !Array.isArray(program.functions) || !Array.isArray(program.body))
                 throw Error('Неверный формат программы EV3.');

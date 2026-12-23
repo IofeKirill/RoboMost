@@ -3,7 +3,7 @@ const zm=b=>['E6','M6','E7'].includes(b);
 const motor=v=>/^[A-H]$/i.test(v)?v.toUpperCase().charCodeAt(0)-64:Number(v);
 export function inspectPorts(p,board){
  const maxM=board==='E7'?8:4,maxP=board==='M6'?5:8;
- const robot=p.scene.robots.find(r=>r.id===p.original?.project.activeRobot)||p.scene.robots[0];
+ const robot=p.scene.robots.find(r=>r.id===(p.selected2D??p.original?.project.activeRobot))||p.scene.robots[0];
  const warnings=new Set();
  const inspect=(sensor,n)=>{if(n>(sensor?maxP:maxM))warnings.add((sensor?'P':'M')+n)};
  for(const device of robot.sensors||[])inspect(true,+device.port);
@@ -26,7 +26,8 @@ export async function switchModel(p,board,upload=false){
  if(!confirm(prompt))return false;
  const def=(await preset(p.field,board)).robots[0];
  const history=p.boardScenes??={};
- history[old]={robot:structuredClone(robot),scene3D:p.scene3D,modelId:p.modelId};
+ history[old]={robot:structuredClone(robot),scene3D:p.scene3D,modelId:p.modelId,boundId:p.boundId,slotPrograms:p.slotPrograms};
+ p.boundId=history[board]?.boundId;p.slotPrograms=history[board]?.slotPrograms;
  const next=structuredClone(history[board]?.robot||def);
  if(!history[board]){
   for(const k of ['leftPort','rightPort','reverseRight','motorTypes','motorReverse'])

@@ -56,7 +56,7 @@
                 const syntax = fields.mode !== 'native' ? diagramTokens : platform === 'zmrobo' ? pythonTokens : cppTokens;
                 fields.text = rewriteCode(fields.text, replace, syntax);
             }
-            for (const key of ['condition', 'count', 'start', 'end', 'step', 'value']) {
+            for (const key of ['displayVar','condition', 'count', 'start', 'end', 'step', 'value']) {
                 if (typeof fields[key] === 'string') fields[key] = rewriteCode(fields[key], replace, diagramTokens);
             }
             if (Array.isArray(fields.cases))
@@ -75,14 +75,15 @@
         }
     }
 
-    function exportSubprogram(project, entryId) {
+    function exportSubprogram(project, entryId, extra=[]) {
         const entry = project.functions.find(item => item.id === entryId);
         if (!entry) throw new Error('Выбери подпрограмму для сохранения.');
         const routines = [...project.functions, ...project.tasks];
         const byName = new Map(routines.map(item => [item.name, item]));
         const byId = new Map(routines.map(item => [item.id, item]));
-        const included = new Set([entry]);
-        const queue = [entry];
+        const selected=[entry,...project.functions.filter(fn=>extra.includes(fn.id)&&fn!==entry)];
+        const included = new Set(selected);
+        const queue = [...selected];
         for (const item of queue) {
             visitReferences(copy(item), (kind, key) => {
                 const dependency = kind === 'name' ? byName.get(key)
@@ -93,7 +94,7 @@
                 }
             }, project.platform);
         }
-        return {format, version: 1, platform: project.platform, name: entry.name, entryId,
+        return {format, version: 1, platform: project.platform, name: selected.map(e=>e.name).join(' + ').slice(0,100), entryId,
             functions: project.functions.filter(item => included.has(item)).map(copy),
             tasks: project.tasks.filter(item => included.has(item)).map(copy)};
     }

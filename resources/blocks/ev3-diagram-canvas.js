@@ -864,7 +864,8 @@
         recordNodeClick(event, node) {
             const now = { node, at: event.timeStamp, position: point(event.clientX, event.clientY) };
             const last = this.lastNodeClick;
-            if (last && last.node === node && now.at - last.at <= 450 && distance(now.position, last.position) <= 7) {
+            const touch=event.pointerType==='touch';
+            if (last && last.node === node && now.at - last.at <= 450 && distance(now.position, last.position) <= (touch ? 18 : 7)) {
                 this.lastNodeClick = null;
                 this.emit('onEditNode', node);
             } else {

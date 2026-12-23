@@ -1,0 +1,90 @@
+/* Installed only by the browser host. Leave native layouts alone. */
+html.compact #simulationLayout,html.compact[data-desktop-project] #simulationLayout,html.compact #diagramLayout{position:relative;display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important;min-width:0!important;overflow:hidden}
+html.compact #simulationSidebarResize,html.compact #diagramSidebarResize,html.compact #diagramPropertiesResize,html.compact #simulationLayout>.panel-splitter,html.compact #diagramLayout>.panel-splitter{display:none!important}
+html.compact #viewport,html.compact #diagramLayout>.work-area{min-width:0!important;grid-column:1!important;grid-row:1!important;width:100%!important}
+html.compact #simulationSidebar,html.compact #diagramSidebar{position:absolute!important;inset:0 0 0 auto!important;z-index:16;display:none!important;width:min(380px,100%)!important;max-width:100%;height:100%;min-width:0;min-height:0;overflow:auto;background:var(--panel,#24242a);box-shadow:-8px 0 18px #0004}
+html.compact[data-drawer=robot] #simulationSidebar{display:flex!important;flex-direction:column}
+html.compact #simulationSidebar #robotTabs{overflow-x:auto;flex-wrap:wrap}
+html.compact #simulationSidebar #simulationLogResize{display:none}
+html.compact #simulationSidebar #log{min-height:65px;flex-shrink:0}
+html.compact #editorDock{display:none!important}
+html.compact[data-drawer=tools] #editorDock{display:flex!important;max-height:calc(100% - 14px);overflow:auto;top:7px;left:6px;max-width:97%}
+html.compact #toggleEditor{display:none!important}
+html.compact #viewport .camera-tools{top:6px;left:6px;right:6px;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 12px);pointer-events:none}
+html.compact .camera-tools>*{pointer-events:auto}
+html.compact #viewport .run-tools{left:6px;bottom:6px;max-width:98%;gap:5px}
+html.compact #viewport :is(#run,#stop){display:none!important}
+html.compact #viewport #reset{width:37px;height:37px}
+html.compact body:has(#simulationLayout)>header{height:auto;min-height:37px;padding:3px 6px}
+html.compact body:has(#simulationLayout)>header .toolbar{gap:4px;flex-wrap:nowrap;overflow-x:auto}
+html.compact body:has(#simulationLayout)>header .toolbar button{min-height:31px;height:33px;padding:4px 8px}
+html.compact[data-drawer=inspect] #diagramSidebar,html.compact[data-drawer=palette] #diagramSidebar{display:flex!important;flex-direction:column}
+html.compact #diagramLayout #diagramProperties,html.compact #diagramLayout .palette-panel,html.compact #diagramLayout #codePanel{height:auto!important;flex:1;min-height:0;max-height:none;overflow:auto}
+html.compact[data-drawer=palette] #diagramSidebar :is(#diagramProperties,#codePanel),html.compact[data-drawer=inspect] #diagramSidebar .palette-panel,html.compact #diagramSidebar:has(#codePanel:not([hidden])) #diagramProperties{display:none!important}
+html.compact #palette .palette-command{min-height:42px}
+html.compact #canvas{touch-action:none;-webkit-touch-callout:none}
+html.compact #paletteCommandMenu{max-width:calc(100vw - 8px);max-height:calc(100dvh - 8px);overflow:auto;z-index:24}
+html.compact #paletteCommandMenu button{min-height:42px;padding:7px 16px}
+html.compact #diagramRemove{color:var(--error)}
+html.compact #canvas .ev3-diagram-wire-hit{stroke-width:22px}
+html.compact #workspace .blocklySelected>.blocklyPath{stroke:#f6cb49;stroke-width:3px}
+html.compact .blocklyContextMenu .goog-menuitem{min-height:34px;display:flex;align-items:center}
+html.compact .zoom-controls button{min-height:34px;min-width:34px}
+html.compact body:has(#workspace)>main{position:relative;grid-template-columns:minmax(0,1fr)!important;min-width:0}
+html.compact #codePane{position:absolute!important;inset:0!important;width:100%!important;z-index:10;max-width:none!important}
+html.compact body:has(#workspace) :is(.blocklyTreeRow,.blocklyToolboxCategory){min-height:33px}
+html.compact body:has(#workspace) .blocklyToolboxDiv{max-width:34vw;overflow:auto}
+html.compact body:has(#workspace) .blocklyTreeLabel{font-size:12px;white-space:normal}
+html.compact #workspace{min-width:0}
+html.compact #workspace .blocklyFlyout{max-width:100%}
+html.compact dialog{max-width:96vw!important;max-height:92dvh!important;overflow:auto}
+@media(max-height:350px){html.compact .simulation-timer{display:none}
+html.compact #viewport .camera-tools{justify-content:flex-end}
+html.compact #diagramLayout .tab-strip{min-height:30px}
+html.compact #simulationSidebar .pane{overflow:visible;flex-shrink:0}}
+
+html.compact #viewport .camera-tools{bottom:auto!important;height:auto!important;align-items:flex-start!important;align-content:flex-start!important;gap:3px}
+html.compact #viewport .camera-tools>*{flex:none!important;height:33px!important;min-height:0!important;padding:4px 7px!important;font-size:12px}
+html.compact body:has(#workspace)>header{display:none}
+html.compact body:has(#workspace)>footer{display:none}
+html.compact #workspace :is(#categoryResize,#paletteResize),html.compact #codeResize{display:none!important}
+html.compact:not([data-drawer=library]) #workspace :is(.blocklyToolboxDiv,.blocklyFlyout){display:none!important}
+html.compact[data-drawer=library] #workspace .blocklyToolboxDiv{max-width:none!important}
+html.compact[data-drawer=library] #workspace .blocklyFlyout{display:block}
+html.compact #workspace .blocklyToolboxDiv .blocklyTreeLabel{font-size:11px}
+html.compact #workspace .blocklyFlyout{z-index:7}
+html.compact #workspace .blocklyToolboxDiv{z-index:8}
+html.compact #workspace .blockNavigation{left:auto;bottom:10px;right:6px}
+html.compact #workspace .actionToolbar{bottom:59px}
+html.compact #workspace .blocklyToolboxDiv{max-width:36vw}
+html.compact body:has(#workspace) #workspace{flex:1}
+html.compact #codePane[hidden]{display:none!important}
+html.compact #viewport canvas{touch-action:none}
+
+html.compact[data-drawer=tools] #viewport .camera-tools{display:none!important}
+html.compact[data-drawer=tools] #editorDock{background:var(--panel,#24242a);border-radius:8px;padding:5px}
+html.compact #workspace .scratchCategoryMenuItem{min-height:40px;height:auto;white-space:normal}
+html.compact #workspace .scratchCategoryMenuItemLabel{font-size:11px;white-space:normal;overflow-wrap:anywhere;line-height:1.2}
+html.compact[data-drawer=library] #workspace :is(.blockNavigation,.actionToolbar){display:none}
+
+html.compact #simulationSidebar #log:empty,html.compact #simulationSidebar .console-head:has(+#log:empty) {display:none!important}
+html.compact #simulationSidebar #log:not(:empty){flex:0 1 auto!important;min-height:2em!important;height:auto!important;max-height:min(20vh,95px);overflow:auto!important}
+html.compact #simulationSidebar .pane.active{flex:1 1 0%!important;min-height:0!important;overflow:auto!important;padding:8px 10px!important;overscroll-behavior:contain}
+html.compact #simulationSidebar #robotTabs{flex:0 0 auto;flex-wrap:nowrap;overflow-x:auto;padding:0 2px}
+html.compact #simulationSidebar #robotTabs .tab{padding:7px 3px;min-width:0;font-size:clamp(10px,2.85vw,12px);flex:1 0 auto}
+html.compact #simulationSidebar #output.active{container-type:size}
+html.compact #simulationSidebar #robotDisplay{width:min(100%,max(90px,calc((100cqh - 42px) * .74)))!important;margin:0 auto}
+html.compact #simulationSidebar .robot-roster{padding:5px 8px;gap:4px;flex-shrink:0}
+html.compact #simulationSidebar .robot-roster button{min-height:30px}
+html.compact #simulationSidebar #variables{height:auto;min-height:4rem;max-height:24vh}
+html.compact #simulationSidebar .robot-roster:has(~.pane.active:not(#program):not(#robot)) .row{display:none!important}
+html.compact #simulationSidebar:has(#output.active) .robot-roster{display:none!important}
+html.compact #viewport canvas{touch-action:none!important}
+@media(max-height:400px){
+ html.compact #simulationSidebar{width:100%!important}
+ html.compact #simulationSidebar .robot-roster{display:flex;flex-flow:row;align-items:center;overflow:auto}
+ html.compact #simulationSidebar .robot-roster>*{min-width:210px}
+ html.compact #simulationSidebar #output h2{display:none}
+ html.compact #simulationSidebar #robotDisplay{width:min(100%,max(70px,calc((100cqh - 5px) * .74)))!important}
+}
+

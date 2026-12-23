@@ -36,6 +36,7 @@ class QDockWidget;
 class QLineEdit;
 
 namespace studio {
+class LocalAccount;
 namespace arduino { class CircuitWorkspace; class SchematicWorkspace; class SchematicDocument; }
 class World;
 class MemoryGrid;
@@ -280,6 +281,7 @@ class MainWindow : public QMainWindow {
     void syncFieldControls();
     void editTask();
     void createDocks();
+    LocalAccount *account201 = nullptr;
     void applyTheme();
     void setTheme(bool light);
     void addAppearanceMenus(QMenu *parent, bool mainMenu = false);

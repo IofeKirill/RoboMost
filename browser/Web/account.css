@@ -1,0 +1,32 @@
+#account201{width:min(410px,94vw);padding:22px;border-radius:16px;box-sizing:border-box;max-height:92dvh;overflow:auto}
+#account201 .acHead,#account201 .acPrefs{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#account201 .acHead strong{font-size:21px}
+#account201 label{display:grid;min-width:0;gap:6px;flex:1;margin:12px 0}
+#account201 p{line-height:1.45;opacity:.82;white-space:normal;margin:12px 0}
+#account201 #acWho{overflow-wrap:anywhere}
+#account201 input,#account201 select,#account201 button{min-height:40px;box-sizing:border-box}
+#account201 input,#account201 select{width:100%;min-width:0}
+#account201 #acCode{letter-spacing:.3em;font:20px monospace}
+#account201 [hidden]{display:none!important}
+#account201 #acStatus{font-size:13px}
+#profile201{white-space:nowrap}
+#landing .tools{flex-wrap:wrap}
+
+#account201::backdrop{background:rgb(8 10 14 / 62%)}
+#account201:focus-within #acCode{font-variant-numeric:tabular-nums}
+@media(max-width:520px){#landing .tools{display:flex;flex-wrap:wrap;gap:6px;max-width:100%}#landing .tools #profile201{display:inline-flex;align-items:center;min-height:36px;width:auto}#account201{padding:16px}#account201 input,#account201 select{font-size:16px}#account201 .acPrefs{flex-wrap:wrap}#account201 #acSession{display:flex;gap:6px;flex-wrap:wrap}}
+#landing .tools [hidden]{display:none!important}
+#landing .tools{justify-content:flex-end;align-items:center}
+#profile201{background:var(--green);color:#18230a;font-weight:600;border-color:transparent}
+#account201 .primary,#acOffline{width:100%;margin-top:14px}
+#account201 input{display:block}
+#account201 small,#acStatus,#acHint{color:var(--mute)}
+#account201 .link,#account201 a{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+#account201 .link{padding:0;border:0;background:none;white-space:normal;text-align:left}
+#account201 #acFoot{margin-top:14px;text-align:center;line-height:1.75}
+#account201 #acStatus:empty{display:none}
+#account201 #acStatus{opacity:1;color:var(--ink)}
+#account201 #acWho{display:block;margin:12px 0;color:var(--accent)}
+#account201 #acOut{background:transparent}
+#account201 button{white-space:normal}
+@media(max-width:520px){#landing .tools{justify-content:flex-start}#landing .tools button{min-height:36px}#account201 .acPrefs{display:grid;grid-template-columns:1fr;gap:0}#account201{max-height:88dvh}}

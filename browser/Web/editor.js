@@ -3561,7 +3561,7 @@
   };
   function splitSelector(selector) {
     if (/^@/.test(selector)) return [selector];
-    let result = [], depth = 0, inStr = null, lastNonSpace = 0, cut = 0;
+    let result = [], depth2 = 0, inStr = null, lastNonSpace = 0, cut = 0;
     for (let i2 = 0; i2 < selector.length; i2++) {
       let next = selector[i2];
       if (next == "\\") {
@@ -3570,10 +3570,10 @@
         if (next == inStr) inStr = false;
         else if (!inStr) inStr = next;
       } else if ((next == "[" || next == "(") && !inStr) {
-        depth++;
+        depth2++;
       } else if ((next == "]" || next == ")") && !inStr) {
-        depth--;
-      } else if (next == "," && !depth && !inStr) {
+        depth2--;
+      } else if (next == "," && !depth2 && !inStr) {
         result.push(selector.slice(cut, lastNonSpace));
         cut = i2 + 1;
       }
@@ -5887,10 +5887,10 @@
       this.wrapperPos = 0;
       this.lastGapEnd = 0;
     }
-    addText(text, marks2, openStart, tile) {
+    addText(text, marks3, openStart, tile) {
       var _a2;
       this.flushBuffer();
-      let parent = this.ensureMarks(marks2, openStart);
+      let parent = this.ensureMarks(marks3, openStart);
       let prev = parent.lastChild;
       if (prev && prev.isText() && !(prev.flags & 8) && prev.length + text.length < 512) {
         this.cache.reused.set(
@@ -5953,20 +5953,20 @@
       this.pos = composition.range.toB;
       head.append(text);
     }
-    addInlineWidget(widget, marks2, openStart) {
+    addInlineWidget(widget, marks3, openStart) {
       let noSpace = this.afterWidget && widget.flags & 48 && (this.afterWidget.flags & 48) == (widget.flags & 48);
       if (!noSpace)
         this.flushBuffer();
-      let parent = this.ensureMarks(marks2, openStart);
+      let parent = this.ensureMarks(marks3, openStart);
       if (!noSpace && !(widget.flags & 16))
         parent.append(this.getBuffer(1));
       parent.append(widget);
       this.pos += widget.length;
       this.afterWidget = widget;
     }
-    addMark(tile, marks2, openStart) {
+    addMark(tile, marks3, openStart) {
       this.flushBuffer();
-      let parent = this.ensureMarks(marks2, openStart);
+      let parent = this.ensureMarks(marks3, openStart);
       parent.append(tile);
       this.pos += tile.length;
       this.afterWidget = null;
@@ -6010,11 +6010,11 @@
       if (!this.curLine)
         this.addLineStart(attrs);
     }
-    ensureMarks(marks2, openStart) {
+    ensureMarks(marks3, openStart) {
       var _a2;
       let parent = this.curLine;
-      for (let i2 = marks2.length - 1; i2 >= 0; i2--) {
-        let mark = marks2[i2], last2;
+      for (let i2 = marks3.length - 1; i2 >= 0; i2--) {
+        let mark = marks3[i2], last2;
         if (openStart > 0 && (last2 = parent.lastChild) && last2 instanceof MarkTile && last2.mark.eq(mark)) {
           parent = last2;
           openStart--;
@@ -6435,24 +6435,24 @@
       }
     }
     getCompositionContext(text) {
-      let marks2 = [], line = null;
+      let marks3 = [], line = null;
       for (let parent = text.parentNode; ; parent = parent.parentNode) {
         let tile = Tile.get(parent);
         if (parent == this.view.contentDOM)
           break;
         if (tile instanceof MarkTile)
-          marks2.push(tile);
+          marks3.push(tile);
         else if (tile === null || tile === void 0 ? void 0 : tile.isLine())
           line = tile;
         else if (tile instanceof BlockWrapperTile) ;
         else if (parent.nodeName == "DIV" && !line)
           line = new LineTile(parent, lineBaseAttrs);
         else if (!line)
-          marks2.push(MarkTile.of(new MarkDecoration({ tagName: parent.nodeName.toLowerCase(), attributes: getAttrs(parent) }), parent));
+          marks3.push(MarkTile.of(new MarkDecoration({ tagName: parent.nodeName.toLowerCase(), attributes: getAttrs(parent) }), parent));
       }
       if (!line)
         return null;
-      return { line, marks: marks2 };
+      return { line, marks: marks3 };
     }
   };
   function hasContent(tile, requireText) {
@@ -7267,7 +7267,7 @@
   function moveByChar(view, start, forward, by) {
     let line = view.state.doc.lineAt(start.head), spans = view.bidiSpans(line);
     let direction = view.textDirectionAt(line.from);
-    for (let cur2 = start, check = null; ; ) {
+    for (let cur2 = start, check2 = null; ; ) {
       let next = moveVisually(line, spans, direction, cur2, forward), char = movedOver;
       if (!next) {
         if (line.number == (forward ? view.state.doc.lines : 1))
@@ -7277,11 +7277,11 @@
         spans = view.bidiSpans(line);
         next = forward ? EditorSelection.cursor(line.from, -1) : EditorSelection.cursor(line.to, 1);
       }
-      if (!check) {
+      if (!check2) {
         if (!by)
           return next;
-        check = by(char);
-      } else if (!check(char)) {
+        check2 = by(char);
+      } else if (!check2(char)) {
         return cur2;
       }
       cur2 = next;
@@ -14644,15 +14644,15 @@
     }
   }();
   var activeLineGutterHighlighter = /* @__PURE__ */ gutterLineClass.compute(["selection"], (state) => {
-    let marks2 = [], last2 = -1;
+    let marks3 = [], last2 = -1;
     for (let range of state.selection.ranges) {
       let linePos = state.doc.lineAt(range.head).from;
       if (linePos > last2) {
         last2 = linePos;
-        marks2.push(activeLineGutterMarker.range(linePos));
+        marks3.push(activeLineGutterMarker.range(linePos));
       }
     }
-    return RangeSet.of(marks2);
+    return RangeSet.of(marks3);
   });
   function highlightActiveLineGutter() {
     return activeLineGutterHighlighter;
@@ -15818,7 +15818,7 @@
     get node() {
       if (!this.buffer)
         return this._tree;
-      let cache2 = this.bufferNode, result = null, depth = 0;
+      let cache2 = this.bufferNode, result = null, depth2 = 0;
       if (cache2 && cache2.context == this.buffer) {
         scan: for (let index = this.index, d = this.stack.length; d >= 0; ) {
           for (let c = cache2; c; c = c._parent)
@@ -15826,13 +15826,13 @@
               if (index == this.index)
                 return c;
               result = c;
-              depth = d + 1;
+              depth2 = d + 1;
               break scan;
             }
           index = this.stack[--d];
         }
       }
-      for (let i2 = depth; i2 < this.stack.length; i2++)
+      for (let i2 = depth2; i2 < this.stack.length; i2++)
         result = new BufferNode(this.buffer, result, this.stack[i2]);
       return this.bufferNode = new BufferNode(this.buffer, result, this.index);
     }
@@ -15851,11 +15851,11 @@
     skipped, and `leave` isn't called for it.
     */
     iterate(enter, leave) {
-      for (let depth = 0; ; ) {
+      for (let depth2 = 0; ; ) {
         let mustLeave = false;
         if (this.type.isAnonymous || enter(this) !== false) {
           if (this.firstChild()) {
-            depth++;
+            depth2++;
             continue;
           }
           if (!this.type.isAnonymous)
@@ -15865,12 +15865,12 @@
           if (mustLeave && leave)
             leave(this);
           mustLeave = this.type.isAnonymous;
-          if (!depth)
+          if (!depth2)
             return;
           if (this.nextSibling())
             break;
           this.parent();
-          depth--;
+          depth2--;
           mustLeave = true;
         }
       }
@@ -15906,7 +15906,7 @@
     let cursor2 = Array.isArray(buffer) ? new FlatBufferCursor(buffer, buffer.length) : buffer;
     let types2 = nodeSet.types;
     let contextHash = 0, lookAhead = 0;
-    function takeNode(parentStart, minPos, children2, positions2, inRepeat, depth) {
+    function takeNode(parentStart, minPos, children2, positions2, inRepeat, depth2) {
       let { id: id2, start, end, size } = cursor2;
       if (size < 0) {
         cursor2.next();
@@ -15950,7 +15950,7 @@
               groupLookAhead = lookAhead;
             }
             cursor2.next();
-          } else if (depth > 2500) {
+          } else if (depth2 > 2500) {
             takeFlatNode(start, endPos, localChildren, localPositions);
           } else {
             if (localInRepeat >= 0 && cursor2.size == -1 && reused[cursor2.id].type == nodeSet.types[localInRepeat]) {
@@ -15960,7 +15960,7 @@
               lastEnd = cursor2.start;
               groupLookAhead = lookAhead;
             }
-            takeNode(start, endPos, localChildren, localPositions, localInRepeat, depth + 1);
+            takeNode(start, endPos, localChildren, localPositions, localInRepeat, depth2 + 1);
           }
         }
         if (localInRepeat >= 0 && lastGroup > 0 && lastGroup < localChildren.length)
@@ -17205,6 +17205,17 @@
   function syntaxTree(state) {
     let field = state.field(Language.state, false);
     return field ? field.tree : Tree.empty;
+  }
+  function ensureSyntaxTree(state, upto, timeout = 50) {
+    var _a2;
+    let parse = (_a2 = state.field(Language.state, false)) === null || _a2 === void 0 ? void 0 : _a2.context;
+    if (!parse)
+      return null;
+    let oldVieport = parse.viewport;
+    parse.updateViewport({ from: 0, to: upto });
+    let result = parse.isDone(upto) || parse.work(timeout, upto) ? parse.tree : null;
+    parse.updateViewport(oldVieport);
+    return result;
   }
   var DocInput = class {
     /**
@@ -18483,14 +18494,14 @@
     return [bracketMatchingConfig.of(config2), bracketMatchingUnique];
   }
   var bracketMatchingHandle = /* @__PURE__ */ new NodeProp();
-  function matchingNodes(node, dir, brackets) {
+  function matchingNodes(node, dir, brackets2) {
     let byProp = node.prop(dir < 0 ? NodeProp.openedBy : NodeProp.closedBy);
     if (byProp)
       return byProp;
     if (node.name.length == 1) {
-      let index = brackets.indexOf(node.name);
+      let index = brackets2.indexOf(node.name);
       if (index > -1 && index % 2 == (dir < 0 ? 1 : 0))
-        return [brackets[index + dir]];
+        return [brackets2[index + dir]];
     }
     return null;
   }
@@ -18499,31 +18510,31 @@
     return hasHandle ? hasHandle(node.node) : node;
   }
   function matchBrackets(state, pos, dir, config2 = {}) {
-    let maxScanDistance = config2.maxScanDistance || DefaultScanDist, brackets = config2.brackets || DefaultBrackets;
+    let maxScanDistance = config2.maxScanDistance || DefaultScanDist, brackets2 = config2.brackets || DefaultBrackets;
     let tree = syntaxTree(state), node = tree.resolveInner(pos, dir);
     for (let cur2 = node; cur2; cur2 = cur2.parent) {
-      let matches = matchingNodes(cur2.type, dir, brackets);
+      let matches = matchingNodes(cur2.type, dir, brackets2);
       if (matches && cur2.from < cur2.to) {
         let handle = findHandle(cur2);
         if (handle && (dir > 0 ? pos >= handle.from && pos < handle.to : pos > handle.from && pos <= handle.to))
-          return matchMarkedBrackets(state, pos, dir, cur2, handle, matches, brackets);
+          return matchMarkedBrackets(state, pos, dir, cur2, handle, matches, brackets2);
       }
     }
-    return matchPlainBrackets(state, pos, dir, tree, node.type, maxScanDistance, brackets);
+    return matchPlainBrackets(state, pos, dir, tree, node.type, maxScanDistance, brackets2);
   }
-  function matchMarkedBrackets(_state, _pos, dir, token, handle, matching, brackets) {
+  function matchMarkedBrackets(_state, _pos, dir, token, handle, matching, brackets2) {
     let parent = token.parent, firstToken = { from: handle.from, to: handle.to };
-    let depth = 0, cursor2 = parent === null || parent === void 0 ? void 0 : parent.cursor();
+    let depth2 = 0, cursor2 = parent === null || parent === void 0 ? void 0 : parent.cursor();
     if (cursor2 && (dir < 0 ? cursor2.childBefore(token.from) : cursor2.childAfter(token.to)))
       do {
         if (dir < 0 ? cursor2.to <= token.from : cursor2.from >= token.to) {
-          if (depth == 0 && matching.indexOf(cursor2.type.name) > -1 && cursor2.from < cursor2.to) {
+          if (depth2 == 0 && matching.indexOf(cursor2.type.name) > -1 && cursor2.from < cursor2.to) {
             let endHandle = findHandle(cursor2);
             return { start: firstToken, end: endHandle ? { from: endHandle.from, to: endHandle.to } : void 0, matched: true };
-          } else if (matchingNodes(cursor2.type, dir, brackets)) {
-            depth++;
-          } else if (matchingNodes(cursor2.type, -dir, brackets)) {
-            if (depth == 0) {
+          } else if (matchingNodes(cursor2.type, dir, brackets2)) {
+            depth2++;
+          } else if (matchingNodes(cursor2.type, -dir, brackets2)) {
+            if (depth2 == 0) {
               let endHandle = findHandle(cursor2);
               return {
                 start: firstToken,
@@ -18531,36 +18542,36 @@
                 matched: false
               };
             }
-            depth--;
+            depth2--;
           }
         }
       } while (dir < 0 ? cursor2.prevSibling() : cursor2.nextSibling());
     return { start: firstToken, matched: false };
   }
-  function matchPlainBrackets(state, pos, dir, tree, tokenType, maxScanDistance, brackets) {
+  function matchPlainBrackets(state, pos, dir, tree, tokenType, maxScanDistance, brackets2) {
     if (dir < 0 ? !pos : pos == state.doc.length)
       return null;
     let startCh = dir < 0 ? state.sliceDoc(pos - 1, pos) : state.sliceDoc(pos, pos + 1);
-    let bracket2 = brackets.indexOf(startCh);
+    let bracket2 = brackets2.indexOf(startCh);
     if (bracket2 < 0 || bracket2 % 2 == 0 != dir > 0)
       return null;
     let startToken = { from: dir < 0 ? pos - 1 : pos, to: dir > 0 ? pos + 1 : pos };
-    let iter = state.doc.iterRange(pos, dir > 0 ? state.doc.length : 0), depth = 0;
+    let iter = state.doc.iterRange(pos, dir > 0 ? state.doc.length : 0), depth2 = 0;
     for (let distance = 0; !iter.next().done && distance <= maxScanDistance; ) {
       let text = iter.value;
       if (dir < 0)
         distance += text.length;
       let basePos = pos + distance * dir;
       for (let pos2 = dir > 0 ? 0 : text.length - 1, end = dir > 0 ? text.length : -1; pos2 != end; pos2 += dir) {
-        let found = brackets.indexOf(text[pos2]);
+        let found = brackets2.indexOf(text[pos2]);
         if (found < 0 || tree.resolveInner(basePos + pos2, 1).type != tokenType)
           continue;
         if (found % 2 == 0 == dir > 0) {
-          depth++;
-        } else if (depth == 1) {
+          depth2++;
+        } else if (depth2 == 1) {
           return { start: startToken, end: { from: basePos + pos2, to: basePos + pos2 + 1 }, matched: found >> 1 == bracket2 >> 1 };
         } else {
-          depth--;
+          depth2--;
         }
       }
       if (dir > 0)
@@ -18882,6 +18893,23 @@
   var redo = /* @__PURE__ */ cmd(1, false);
   var undoSelection = /* @__PURE__ */ cmd(0, true);
   var redoSelection = /* @__PURE__ */ cmd(1, true);
+  function depth(side) {
+    return function(state) {
+      let histState = state.field(historyField_, false);
+      if (!histState)
+        return 0;
+      let branch = side == 0 ? histState.done : histState.undone;
+      return branch.length - (branch.length && !branch[0].changes ? 1 : 0);
+    };
+  }
+  var undoDepth = /* @__PURE__ */ depth(
+    0
+    /* BranchName.Done */
+  );
+  var redoDepth = /* @__PURE__ */ depth(
+    1
+    /* BranchName.Undone */
+  );
   var HistEvent = class _HistEvent {
     constructor(changes, effects, mapped, startSelection, selectionsAfter) {
       this.changes = changes;
@@ -20075,11 +20103,11 @@
   }
   var matchDeco = /* @__PURE__ */ Decoration.mark({ class: "cm-selectionMatch" });
   var mainMatchDeco = /* @__PURE__ */ Decoration.mark({ class: "cm-selectionMatch cm-selectionMatch-main" });
-  function insideWordBoundaries(check, state, from, to) {
-    return (from == 0 || check(state.sliceDoc(from - 1, from)) != CharCategory.Word) && (to == state.doc.length || check(state.sliceDoc(to, to + 1)) != CharCategory.Word);
+  function insideWordBoundaries(check2, state, from, to) {
+    return (from == 0 || check2(state.sliceDoc(from - 1, from)) != CharCategory.Word) && (to == state.doc.length || check2(state.sliceDoc(to, to + 1)) != CharCategory.Word);
   }
-  function insideWord(check, state, from, to) {
-    return check(state.sliceDoc(from, from + 1)) == CharCategory.Word && check(state.sliceDoc(to - 1, to)) == CharCategory.Word;
+  function insideWord(check2, state, from, to) {
+    return check2(state.sliceDoc(from, from + 1)) == CharCategory.Word && check2(state.sliceDoc(to - 1, to)) == CharCategory.Word;
   }
   var matchHighlighter = /* @__PURE__ */ ViewPlugin.fromClass(class {
     constructor(view) {
@@ -20094,14 +20122,14 @@
       let { state } = view, sel = state.selection;
       if (sel.ranges.length > 1)
         return Decoration.none;
-      let range = sel.main, query, check = null;
+      let range = sel.main, query, check2 = null;
       if (range.empty) {
         if (!conf.highlightWordAroundCursor)
           return Decoration.none;
         let word = state.wordAt(range.head);
         if (!word)
           return Decoration.none;
-        check = state.charCategorizer(range.head);
+        check2 = state.charCategorizer(range.head);
         query = state.sliceDoc(word.from, word.to);
       } else {
         let len = range.to - range.from;
@@ -20109,8 +20137,8 @@
           return Decoration.none;
         if (conf.wholeWords) {
           query = state.sliceDoc(range.from, range.to);
-          check = state.charCategorizer(range.head);
-          if (!(insideWordBoundaries(check, state, range.from, range.to) && insideWord(check, state, range.from, range.to)))
+          check2 = state.charCategorizer(range.head);
+          if (!(insideWordBoundaries(check2, state, range.from, range.to) && insideWord(check2, state, range.from, range.to)))
             return Decoration.none;
         } else {
           query = state.sliceDoc(range.from, range.to);
@@ -20123,7 +20151,7 @@
         let cursor2 = new SearchCursor(state.doc, query, part.from, part.to);
         while (!cursor2.next().done) {
           let { from, to } = cursor2.value;
-          if (!check || insideWordBoundaries(check, state, from, to)) {
+          if (!check2 || insideWordBoundaries(check2, state, from, to)) {
             if (range.empty && from <= range.from && to >= range.to)
               deco.push(mainMatchDeco.range(from, to));
             else if (from >= range.to || to <= range.from)
@@ -22699,14 +22727,14 @@
               scan.next(behind);
               scanPos = from;
             }
-            for (let check = from; ; ) {
-              if (check >= to) {
+            for (let check2 = from; ; ) {
+              if (check2 >= to) {
                 widget = true;
                 break;
               }
-              if (!scan.lineBreak && scanPos + scan.value.length > check)
+              if (!scan.lineBreak && scanPos + scan.value.length > check2)
                 break;
-              check = scanPos + scan.value.length;
+              check2 = scanPos + scan.value.length;
               scanPos += scan.value.length;
               scan.next();
             }
@@ -23407,13 +23435,13 @@
     */
     reduce(action) {
       var _a2;
-      let depth = action >> 19, type = action & 65535;
+      let depth2 = action >> 19, type = action & 65535;
       let { parser: parser3 } = this.p;
       let lookaheadRecord = this.reducePos < this.pos - 25 && this.setLookAhead(this.pos);
       let dPrec = parser3.dynamicPrecedence(type);
       if (dPrec)
         this.score += dPrec;
-      if (depth == 0) {
+      if (depth2 == 0) {
         if (type < parser3.minRepeatTerm && this.reducePos < this.pos)
           this.reducePos = this.pos;
         this.reduceContext(type, this.reducePos);
@@ -23422,7 +23450,7 @@
           this.storeNode(type, this.reducePos, this.reducePos, lookaheadRecord ? 8 : 4, true);
         return;
       }
-      let base2 = this.stack.length - (depth - 1) * 3 - (action & 262144 ? 6 : 0);
+      let base2 = this.stack.length - (depth2 - 1) * 3 - (action & 262144 ? 6 : 0);
       let start = base2 ? this.stack[base2 - 2] : this.p.ranges[0].from;
       if (type < parser3.minRepeatTerm && start == this.reducePos && this.reducePos < this.pos)
         this.reducePos = this.pos;
@@ -23664,8 +23692,8 @@
       if ((reduce & 65536) == 0)
         return false;
       if (!parser3.validAction(this.state, reduce)) {
-        let depth = reduce >> 19, term = reduce & 65535;
-        let target = this.stack.length - depth * 3;
+        let depth2 = reduce >> 19, term = reduce & 65535;
+        let target = this.stack.length - depth2 * 3;
         if (target < 0 || parser3.getGoto(this.stack[target], term, false) < 0) {
           let backup = this.findForcedReduction();
           if (backup == null)
@@ -23686,21 +23714,21 @@
     */
     findForcedReduction() {
       let { parser: parser3 } = this.p, seen = [];
-      let explore = (state, depth) => {
+      let explore = (state, depth2) => {
         if (seen.includes(state))
           return;
         seen.push(state);
         return parser3.allActions(state, (action) => {
           if (action & (262144 | 131072)) ;
           else if (action & 65536) {
-            let rDepth = (action >> 19) - depth;
+            let rDepth = (action >> 19) - depth2;
             if (rDepth > 1) {
               let term = action & 65535, target = this.stack.length - rDepth * 3;
               if (target >= 0 && parser3.getGoto(this.stack[target], term, false) >= 0)
                 return rDepth << 19 | 65536 | term;
             }
           } else {
-            let found = explore(action, depth + 1);
+            let found = explore(action, depth2 + 1);
             if (found != null)
               return found;
           }
@@ -23844,14 +23872,14 @@
       this.base = this.stack.length;
     }
     reduce(action) {
-      let term = action & 65535, depth = action >> 19;
-      if (depth == 0) {
+      let term = action & 65535, depth2 = action >> 19;
+      if (depth2 == 0) {
         if (this.stack == this.start.stack)
           this.stack = this.stack.slice();
         this.stack.push(this.state, 0, 0);
         this.base += 3;
       } else {
-        this.base -= (depth - 1) * 3;
+        this.base -= (depth2 - 1) * 3;
       }
       let goto = this.start.p.parser.getGoto(this.stack[this.base - 3], term, true);
       this.state = goto;
@@ -25259,16 +25287,16 @@
     if (context.flags) return;
     let prev = input.peek(-1);
     if (prev == newline || prev == carriageReturn) {
-      let depth = 0, chars = 0;
+      let depth2 = 0, chars = 0;
       for (; ; ) {
-        if (input.next == space) depth++;
-        else if (input.next == tab) depth += 8 - depth % 8;
+        if (input.next == space) depth2++;
+        else if (input.next == tab) depth2 += 8 - depth2 % 8;
         else break;
         input.advance();
         chars++;
       }
-      if (depth != context.indent && input.next != newline && input.next != carriageReturn && input.next != hash) {
-        if (depth < context.indent) input.acceptToken(dedent, -chars);
+      if (depth2 != context.indent && input.next != newline && input.next != carriageReturn && input.next != hash) {
+        if (depth2 < context.indent) input.acceptToken(dedent, -chars);
         else input.acceptToken(indent);
       }
     }
@@ -25287,10 +25315,10 @@
   }
   var topIndent2 = new Context(null, 0, 0);
   function countIndent(space2) {
-    let depth = 0;
+    let depth2 = 0;
     for (let i2 = 0; i2 < space2.length; i2++)
-      depth += space2.charCodeAt(i2) == tab ? 8 - depth % 8 : 1;
-    return depth;
+      depth2 += space2.charCodeAt(i2) == tab ? 8 - depth2 % 8 : 1;
+    return depth2;
   }
   var stringFlags = new Map([
     [stringStart, 0],
@@ -26211,7 +26239,7 @@
   ]);
   var oneDark = [oneDarkTheme, /* @__PURE__ */ syntaxHighlighting(oneDarkHighlightStyle)];
 
-  // deps/webeditor.js
+  // next/webeditor.js
   function basic(view) {
     const doc2 = view.state.doc, defs = /* @__PURE__ */ new Set(), uses = [], ignore = /^(true|false|for|to|step|if|then|elseif|else|endif|endfor|sub|endsub|return|mod|not|or|and|while|endwhile|goto)$/i;
     for (let i2 = 1; i2 <= doc2.lines; i2++) {
@@ -26232,7 +26260,265 @@
     const names = [...ctx.state.doc.toString().matchAll(/\b(?:def\s+|class\s+)?([a-z_]\w*)\s*(?==|\()/ig)].map((x) => x[1]);
     return { from: match.from, options: [.../* @__PURE__ */ new Set([...api, ...names])].map((label) => ({ label, type: "variable" })) };
   }
-  window.makeEditor = (parent, doc2, kind, dark, changed) => new EditorView({ doc: doc2, parent, extensions: [basicSetup, keymap.of([indentWithTab]), dark ? oneDark : [], kind === "python" ? [python(), autocompletion({ override: [complete] })] : kind === "basic" ? linter(basic) : cpp(), EditorView.updateListener.of((u2) => {
-    if (u2.docChanged) changed();
-  })] });
+  var builtins = new Set("__name__ __file__ __debug__ print enumerate sum len int str bool float list dict tuple set range reversed zip max min iter next any all chr abs ord sorted input slice super pow getattr hasattr setattr map filter bytes bytearray memoryview open help type complex repr object dir locals globals format round bin breakpoint oct hex hash id divmod isinstance issubclass callable classmethod staticmethod property frozenset ascii delattr eval exec compile exception BaseException Exception ValueError KeyError TypeError NameError AssertionError ImportError IndexError RuntimeError ZeroDivisionError AttributeError KeyboardInterrupt OSError StopIteration SystemExit NotImplementedError IOError FileNotFoundError TimeoutError EOFError BufferError OverflowError Ellipsis NotImplemented True False None".split(" "));
+  var vexNames = new Set("Motor MotorGroup Brain Ports Controller Color DirectionType VelocityUnits RotationUnits TimeUnits DistanceUnits BrakeType TurnType FontType AxisType OrientationType DriveTrain SmartDrive Inertial Sonar Vision ColorSensor AiVision Optical Touchled Bumper Gyro Distance Pneumatic Thread Timer RemoteControlCodeEnabled wait sleep vex screen".split(" "));
+  var nativeGlobals = new Set("vex std cout cin cerr endl forward reverse true false null nullptr this left right brake hold coast msec sec mm inches degrees turns rpm pct seconds byte word string size_t uint8_t uint16_t uint32_t int8_t int16_t int32_t HIGH LOW OUTPUT INPUT INPUT_PULLUP Serial Wire SPI Serial1 Serial2 Serial3 LED_BUILTIN PI NULL PORTA PORTB PORTC PORTD outA outB outC outD".split(" "));
+  function check(view, kind) {
+    const s = view.state, py = kind === "python", source = s.doc.toString();
+    if (source.length > 18e4) return [];
+    const tree = ensureSyntaxTree(s, s.doc.length, 30) || syntaxTree(s);
+    const defs = new Set(py ? builtins : nativeGlobals), uses = [], scopes = /* @__PURE__ */ new Map(), star = /from\s+vex\s+import\s+\*/.test(source);
+    if (!py) for (let m of source.matchAll(/^\s*#\s*define\s+(\w+)/gm)) defs.add(m[1]);
+    function scope(n) {
+      for (let a2 = n.parent; a2; a2 = a2.parent) if (/^(FunctionDefinition|ClassDefinition|LambdaExpression)$/.test(a2.name)) return a2;
+    }
+    function local(n) {
+      let a2 = scope(n);
+      if (!a2) return defs;
+      let id2 = a2.from;
+      if (!scopes.has(id2)) scopes.set(id2, /* @__PURE__ */ new Set());
+      return scopes.get(id2);
+    }
+    tree.iterate({ enter(ref) {
+      if (ref.name !== (py ? "VariableName" : "Identifier")) return;
+      const n = ref.node, p = n.parent, word = source.slice(n.from, n.to), prev = n.prevSibling?.name, after = n.nextSibling?.name;
+      if (!p || word.length > 120 || /Comment|String|Preproc/.test(p.name)) return;
+      if (py) {
+        if (p.name === "ImportStatement" || p.name === "ScopeStatement") {
+          defs.add(word);
+          return;
+        }
+        if (/^(Class|Function)Definition$/.test(p.name)) {
+          local(p).add(word);
+          return;
+        }
+        if (p.name === "ArgList" && after === "AssignOp") return;
+        if (p.name === "ParamList" || p.name === "LambdaExpression" && after !== void 0 || prev === "as" || p.name === "ForStatement" && after !== "Body" && prev !== "in" || p.name === "AssignStatement" && after === "AssignOp" || after === "TypeDef" || after === ":=") {
+          local(n).add(word);
+          return;
+        }
+        if (/^(TupleExpression|ArrayExpression|Pattern|AssignStatement|ComprehensionExpression|ArrayComprehensionExpression)$/.test(p.name) && (/^[^=]*$/.test(source.slice(p.from, n.from)) && /^\s*[,)\]]/.test(source.slice(n.to)) && /^[^=]*=(?!=)/.test(source.slice(n.to, p.parent.to).split("\n")[0]) || after === "in" || prev === "for")) {
+          local(n).add(word);
+          return;
+        }
+        if (star && (vexNames.has(word) || /^[A-Z][A-Z_0-9]+$/.test(word))) return;
+      } else {
+        if (/^(FunctionDeclarator|Declaration|ParameterDeclaration|Enumerator|TypeDefinition|NamespaceDefinition|UsingDeclaration|PointerDeclarator|ArrayDeclarator|ReferenceDeclarator)$/.test(p.name) || p.name === "InitDeclarator" && n.from === p.firstChild.from) {
+          defs.add(word);
+          return;
+        }
+        if (/^(ScopedIdentifier|QualifiedIdentifier|PreprocDirective|FieldDeclarator)$/.test(p.name) || /^[A-Z][A-Z_0-9]+$/.test(word) || /^\s*(?:\(|::)/.test(source.slice(n.to, n.to + 16)) || /::\s*$/.test(source.slice(Math.max(0, n.from - 6), n.from))) return;
+      }
+      uses.push({ word, n });
+    } });
+    const issues = [];
+    for (let { word, n } of uses) {
+      if (defs.has(word)) continue;
+      if(py && /(?:^|\n)\s*(?:import\s+ev3\b|from\s+ev3\s+import\b)/.test(source) && /^[ABCD]$/.test(word) && /\bev3\.\w*Motor\w*\(\s*(?:[ABCD]\s*,\s*)*$/.test(source.slice(Math.max(0,n.from-100),n.from)))continue;
+      let found = false;
+      for (let a2 = scope(n); a2; a2 = scope(a2)) if (scopes.get(a2.from)?.has(word)) {
+        found = true;
+        break;
+      }
+      if (!found) issues.push({ from: n.from, to: n.to, severity: "error", message: "\u0418\u043C\u044F \xAB" + word + "\xBB \u043D\u0435 \u043E\u043F\u0440\u0435\u0434\u0435\u043B\u0435\u043D\u043E. \u041F\u0440\u043E\u0432\u0435\u0440\u044C \u043D\u0430\u043F\u0438\u0441\u0430\u043D\u0438\u0435 \u0438 \u043E\u0431\u044A\u044F\u0432\u043B\u0435\u043D\u0438\u0435." });
+      if (issues.length === 100) break;
+    }
+    return issues;
+  }
+  function brackets(state, kind) {
+    const text = state.doc.toString(), tokens = [], stack = [], closing2 = { "(": ")", "[": "]", "{": "}" };
+    const match = (pos, ch) => {
+      const token = { pos, level: stack.length % 5, ok: false };
+      tokens.push(token);
+      if (closing2[ch]) {
+        token.end = closing2[ch];
+        stack.push(token);
+      } else if (stack.length && stack[stack.length - 1].end === ch) {
+        const open = stack.pop();
+        token.ok = open.ok = true;
+        token.level = open.level;
+      }
+    };
+    if (kind === "basic") {
+      for (const m of text.matchAll(/"(?:[^"\n]|"")*(?:"|$)|'.*$|\brem\b.*$|[()[\]{}]/gim)) if (m[0].length === 1 && "()[]{}".includes(m[0])) match(m.index, m[0]);
+    } else {
+      const tree = syntaxTree(state), spans = [];
+      tree.iterate({ enter(n) {
+        if (/String|Comment|CharLiteral|CharConstant|CharacterLiteral|SystemLibString/.test(n.name)) {
+          spans.push([n.from, n.to]);
+          return false;
+        }
+      } });
+      let i2 = 0;
+      for (const m of text.matchAll(/[()[\]{}]/g)) {
+        while (i2 < spans.length && spans[i2][1] <= m.index) i2++;
+        if (!spans[i2] || m.index < spans[i2][0]) match(m.index, m[0]);
+      }
+    }
+    return tokens;
+  }
+  function guides(v, pairs) {
+    const spans = [], seen = /* @__PURE__ */ new Set();
+    for (const { from, to } of v.visibleRanges) {
+      for (let l = v.state.doc.lineAt(from); l.from <= to; ) {
+        if (!seen.has(l.number)) {
+          seen.add(l.number);
+          let i2 = 0, level = 0;
+          for (const g of l.text.match(/^[\t ]*/)[0].matchAll(/\t| {1,4}/g)) {
+            const tab2 = g[0] === "	", size = g[0].length;
+            spans.push(Decoration.mark({ class: "rm-level rm-level-" + level++ % 5 + (tab2 ? " rm-tab" : " rm-spaces"), attributes: { title: tab2 ? "\u0422\u0430\u0431\u0443\u043B\u044F\u0446\u0438\u044F" : "\u041F\u0440\u043E\u0431\u0435\u043B\u044B \xB7 " + size } }).range(l.from + i2, l.from + i2 + size));
+            i2 += size;
+          }
+        }
+        if (l.number === v.state.doc.lines) break;
+        l = v.state.doc.line(l.number + 1);
+      }
+      for (const { pos, ok, level } of pairs) {
+        if (pos < from) continue;
+        if (pos >= to) break;
+        spans.push(Decoration.mark({ class: "rm-pair " + (ok ? "rm-level-" + level : "rm-unpaired"), attributes: ok ? {} : { title: "\u041D\u0435\u0442 \u043F\u0430\u0440\u043D\u043E\u0439 \u0441\u043A\u043E\u0431\u043A\u0438" } }).range(pos, pos + 1));
+      }
+    }
+    return Decoration.set(spans, true);
+  }
+  function marks2(kind) {
+    return ViewPlugin.fromClass(class {
+      constructor(v) {
+        this.tree = syntaxTree(v.state);
+        this.pairs = brackets(v.state, kind);
+        this.decorations = guides(v, this.pairs);
+      }
+      update(u2) {
+        const tree = syntaxTree(u2.state), changed = u2.docChanged || this.tree !== tree;
+        if (changed) {
+          this.tree = tree;
+          this.pairs = brackets(u2.state, kind);
+        }
+        if (changed || u2.viewportChanged) this.decorations = guides(u2.view, this.pairs);
+      }
+    }, { decorations: (i2) => i2.decorations });
+  }
+  function newline2(view, kind) {
+    const s = view.state;
+    if (s.readOnly || s.selection.ranges.length > 1) return false;
+    const { from, to } = s.selection.main, line = s.doc.lineAt(from), pre = s.sliceDoc(line.from, from), post = s.sliceDoc(to, s.doc.lineAt(to).to);
+    const same = pre.match(/^[\t ]*/)[0], step = same.includes("	") ? "	" : "    ";
+    const start = kind === "python" ? /:\s*(#.*)?$/.test(pre) : kind === "basic" ? /^\s*(if\b.*\bthen|for\b.*|while\b.*|else(?:if\b.*)?|sub\b.*)\s*$/i.test(pre) : /\{\s*(\/\/.*)?$/.test(pre);
+    const prefix = "\n" + same + (start ? step : ""), insert2 = prefix + (start && /^\s*\}/.test(post) ? "\n" + same : "");
+    view.dispatch({ changes: { from, to, insert: insert2 }, selection: { anchor: from + prefix.length }, userEvent: "input.type", scrollIntoView: true });
+    return true;
+  }
+// Android WebView may include the call name and opening '(' in a smart selection.
+// Only intervene during a stationary press on an argument. Keep native menus,
+// dragging, ordinary taps and selection outside the code editor intact.
+const rmArgumentPress = ViewPlugin.fromClass(class {
+  constructor(view) {
+    this.view = view;
+    this.events = ['touchstart','touchmove','touchend','touchcancel','contextmenu','beforeinput','keydown','blur'];
+    for (const type of this.events) view.contentDOM.addEventListener(type,this,{passive:true,capture:true});
+  }
+  clear() {
+    clearTimeout(this.timer);
+    clearTimeout(this.expire);
+    cancelAnimationFrame(this.frame);
+    this.press = null;
+  }
+  handleEvent(e) {
+    const v=this.view;
+    if(e.type==='touchstart') {
+      this.clear();
+      if(e.touches.length!==1 || v.composing || v.state.readOnly) return;
+      const t=e.touches[0],x=t.clientX,y=t.clientY;
+      const pos=v.posAtCoords({x,y});
+      if(pos==null) return;
+      const word=v.state.wordAt(pos);
+      if(!word) return;
+      const line=v.state.doc.lineAt(word.from);
+      if(!/[(,][ \t]*$/.test(v.state.sliceDoc(line.from,word.from))) return;
+      const a=v.coordsAtPos(word.from,1),b=v.coordsAtPos(word.to,-1);
+      if(!a || !b || (a.top===b.top && (x<Math.min(a.left,b.left)-1 || x>Math.max(a.left,b.left)+1))) return;
+      this.press={x,y,word,doc:v.state.doc,start:performance.now(),held:false};
+      this.timer=setTimeout(()=>this.select(),520);
+      this.expire=setTimeout(()=>this.clear(),2200);
+      return;
+    }
+    const p=this.press;
+    if(!p) return;
+    if(e.type==='touchmove') {
+      const t=e.touches[0];
+      if(e.touches.length!==1 || Math.hypot(t.clientX-p.x,t.clientY-p.y)>9) this.clear();
+    } else if(e.type==='contextmenu') {
+      this.schedule();
+    } else if(e.type==='touchend' || e.type==='touchcancel') {
+      if(!p.held && (e.type==='touchcancel' || performance.now()-p.start<500)) return this.clear();
+      clearTimeout(this.timer);
+      this.schedule();
+      clearTimeout(this.expire);
+      this.expire=setTimeout(()=>this.clear(),240);
+    } else this.clear();
+  }
+  schedule() {
+    cancelAnimationFrame(this.frame);
+    this.frame=requestAnimationFrame(()=>this.select());
+  }
+  select() {
+    const p=this.press,v=this.view;
+    if(!p || !v.contentDOM.isConnected || p.doc!==v.state.doc || v.composing) return this.clear();
+    const {from,to}=p.word;
+    p.held=true;
+    v.focus();
+    const current=v.state.selection.main;
+    if(current.from!==from || current.to!==to)
+      v.dispatch({selection:{anchor:from,head:to},userEvent:'select.pointer'});
+  }
+  update(u) {
+    const p=this.press;
+    if(!p) return;
+    if(u.docChanged) return this.clear();
+    if(!u.selectionSet) return;
+    const r=u.state.selection.main;
+    // Some WebViews expand the range asynchronously after their context menu.
+    if(!r.empty && r.from<=p.word.from && r.to>=p.word.to &&
+       (r.from!==p.word.from || r.to!==p.word.to) &&
+       (p.held || performance.now()-p.start>=250)) this.schedule();
+  }
+  destroy() {
+    this.clear();
+    for(const type of this.events) this.view.contentDOM.removeEventListener(type,this,true);
+  }
+});
+
+  window.makeEditor = (parent, doc2, kind, dark, changed) => {
+    const signal = (v) => window.dispatchEvent(new CustomEvent("rmcursor", { detail: { undo: undoDepth(v.state), redo: redoDepth(v.state) } }));
+    const view = new EditorView({ doc: doc2, parent, extensions: [
+      basicSetup,
+      EditorState.tabSize.of(4),
+      indentUnit.of("    "),
+      marks2(kind), rmArgumentPress,
+      Prec.highest(keymap.of([{ key: "Enter", run: (v) => newline2(v, kind) }, indentWithTab])),
+      Prec.highest(EditorView.domEventHandlers({ beforeinput(e, v) {
+        if (!e.isComposing && e.cancelable && ["insertLineBreak", "insertParagraph"].includes(e.inputType)) {
+          e.preventDefault();
+          return newline2(v, kind);
+        }
+      } })),
+      dark ? oneDark : [],
+      kind === "python" ? [python(), autocompletion({ override: [complete] })] : kind === "basic" ? [] : cpp(),
+      linter((v) => kind === "basic" ? basic(v) : check(v, kind), { delay: 320 }),
+      EditorView.updateListener.of((u2) => {
+        if (u2.docChanged) changed();
+        if (u2.docChanged || u2.selectionSet) signal(u2.view);
+      })
+    ] });
+    view.rmHistory = (back) => {
+      let ok = (back ? undo : redo)(view);
+      if (ok) view.focus();
+      return ok;
+    };
+    view.rmIndent = (remove2) => {
+      if (remove2) return indentWithTab.shift(view);
+      return indentWithTab.run(view);
+    };
+    return view;
+  };
 })();

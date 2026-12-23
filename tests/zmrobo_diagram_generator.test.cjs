@@ -158,3 +158,17 @@ test('validation retains unsupported-command warnings and source locations', () 
     assert.equal(firstDiagnostic.nodeId,'text');
     assert.equal(firstDiagnostic.line,2);
 });
+
+test('2.0.1 display combines text, variable, trailing spaces and RGB565',()=>{
+    const main=graph([['s','start'],['v','text',{text:'var = 5'}],
+      ['d','command',{commandId:'rcu.SetDisplayString',displayMode:'combined',args:['1','text = ','0xFFE0','0x0000'],displayVar:'var',suffix:'   '}],['e','end']],
+      [['s','v'],['v','d'],['d','e']]);
+    const {code}=compile(project(main));
+    assert.ok(code.includes('rcu.SetDisplayString(1, "text = " + str(var) + "   ", 0xFFE0, 0x0000)'), code);
+});
+test('2.0.1 text node preserves Python conditions and indentation',()=>{
+    const main=graph([['s','start'],['v','text',{text:'a = 1\nif a:\n    a = 2\n    motor.SetMotor(1, a)'}],['e','end']],[['s','v'],['v','e']]);
+    const {code}=compile(project(main));
+    assert.match(code,/if a:\n +a = 2/);
+    python(sdkStubs+code+'\nassert commands == [(1, 2)]\n')
+});

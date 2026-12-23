@@ -195,11 +195,11 @@ function shelf(force=false){
  const key=[b,k,chosen,term,cat,favoritesOnly,JSON.stringify(project.counts),...prefs.favorites,...counts(project).map(d=>d.id+d.c+'.'+d.n)].join('|');
  if(!force&&key===shelfKey)return;shelfKey=key;
  const scroll=host.scrollTop;
- const picked=kitSelection(project),vex=picked.has('vex-all');
- $('kit').textContent=!picked.size?rfT('rm2.all'):picked.size===1?(vex?'VEX IQ':RFText.kit(k,RF.kits[k].name)+(picked.get(k)>1?' ×'+picked.get(k):'')):rfT('rm2.kits')+' · '+picked.size;
+ const picked=kitSelection(project),free=unlimitedBrands(picked);
+ $('kit').textContent=!picked.size?rfT('rm2.all'):picked.size===1?(groupKits.has(k)?kitGroupTitle(k):RFText.kit(k,RF.kits[k].name)+(picked.get(k)>1?' ×'+picked.get(k):'')):rfT('rm2.kits')+' · '+picked.size;
  const variants=new Map();
  for(const row of rows||[]){if(!variants.has(row[0]))variants.set(row[0],[]);variants.get(row[0]).push(row)}
- const available=RF.list.filter(d=>!isCable(d.id)&&!flatHoses.has(d.id)&&(!picked.size||variants.has(d.id)||vex&&d.b==='v')).sort(compareParts);
+ const available=RF.list.filter(d=>!isCable(d.id)&&!flatHoses.has(d.id)&&(!picked.size||variants.has(d.id)||free.has(d.b))).sort(compareParts);
  const rank=x=>shelfOrder.includes(x)?shelfOrder.indexOf(x):shelfOrder.length;
  const visual=d=>zmType(d)||d.cat;
  const baseCats=[...new Set(available.map(t=>t.cat))].sort((a,b)=>rank(a)-rank(b)||a.localeCompare(b,'ru'));
@@ -709,16 +709,23 @@ function featureDialog(){
  });
  const update=()=>{let t=byUid($('targetPart').value),used=occupiedPorts(project,selection),v=meta(t.id).ports.map((x,i)=>!used.has(slotKey(t,i))&&!used.has(slotKey(a,+$('port1').value))&&can(pts[+$('port1').value].t,x.t)?option(x,i):null).filter(Boolean);$('port2').innerHTML=opts(v,v[0]?.[0])||("<option value=\"\">"+rfT("ui.6412b6d4a")+"</option>")};$('port1').onchange=$('targetPart').onchange=update;update()
 }
+function kitGroupTitle(id){
+ return rfT('rm2.group').replace('%s',({'lego-all':'LEGO','zmrobo-all':'ZMROBO','vex-all':'VEX IQ'})[id])
+}
 function dialogsStock(){
  const current=kitSelection(project);
  const ids=Object.keys(RF.kits).filter(k=>!Object.hasOwn(legacyCombos,k));
  const groups=[['l','LEGO'],['z','ZMROBO'],['v','VEX IQ']];
  const row=k=>{
-  const label=k==='vex-all'?rfT('rm2.vex'):RFText.kit(k,RF.kits[k].name);
-  const title=k==='vex-all'?'':k.replace(/-1$/,'');
-  return '<div class="kitChoice" data-set="'+esc(k)+'"><label><input type="checkbox" '+(current.has(k)?'checked':'')+'><span>'+esc(label)+(title&&!label.includes(title)?'<small> '+esc(title)+'</small>':'')+'</span></label>'+(k==='vex-all'?'<b>∞</b>':'<input aria-label="'+esc(label)+'" type="number" min="1" max="100" step="1" value="'+(current.get(k)||1)+'">')+'</div>'
+  const label=groupKits.has(k)?kitGroupTitle(k):RFText.kit(k,RF.kits[k].name);
+  const title=groupKits.has(k)?'':k.replace(/-1$/,'');
+  return '<div class="kitChoice" data-set="'+esc(k)+'"><label><input type="checkbox" '+(current.has(k)?'checked':'')+'><span>'+esc(label)+(title&&!label.includes(title)?'<small> '+esc(title)+'</small>':'')+'</span></label>'+(groupKits.has(k)?'<b>∞</b>':'<input aria-label="'+esc(label)+'" type="number" min="1" max="100" step="1" value="'+(current.get(k)||1)+'">')+'</div>'
  };
- const html=groups.map(([brand,name])=>'<section><h3>'+name+'</h3>'+ids.filter(id=>RF.kits[id].b===brand).map(row).join('')+(brand==='v'?row('vex-all'):'')+'</section>').join('');
+ const html='<label id="allChoice"><input type="checkbox" id="everyKit">'+esc(rfT('rm2.every'))+'</label>'+
+ groups.map(([brand,name])=>{
+   const full=[...groupKits].find(([,b])=>b===brand)[0];
+   return '<section><h3>'+name+'</h3>'+row(full)+ids.filter(id=>RF.kits[id].b===brand).map(row).join('')+'</section>'
+ }).join('');
  modal(rfT('rm2.kits'),'<div id="kitChoices"><p>'+esc(rfT('rm2.hint'))+'</p><input type="search" id="kitSearch" placeholder="'+esc(rfT('rm2.filter'))+'"><div id="kitOptions">'+html+'</div><div class="row"><button id="unpick" type="button">'+esc(rfT('rm2.clear'))+'</button><output id="kitCount"></output></div><label><input id="strict" type="checkbox" '+(project.strict?'checked':'')+'>'+esc(rfT("ui.e659d7806"))+'</label></div>',rfT("ui.768af6776"),()=>change(()=>{
   const chosen=new Map();
   for(const r of rows)if(r.querySelector('input').checked)chosen.set(r.dataset.set,clamp(Math.floor(Number(r.querySelector('[type=number]')?.value))||1,1,100));
@@ -727,18 +734,30 @@ function dialogsStock(){
   $('query').value='';$('category').value='';
  }),true);
  const rows=Array.from($('kitOptions').querySelectorAll('[data-set]'));
+ const every=$('everyKit'),box=r=>r.querySelector('input[type=checkbox]');
+ const brand=r=>groupKits.get(r.dataset.set)||RF.kits[r.dataset.set]?.b;
  function recount(){
-  const n=rows.filter(r=>r.querySelector('input').checked).length;
-  $('kitCount').textContent=rfT('rm2.selected')+' · '+n;
+  const n=rows.filter(r=>box(r).checked).length;
+  every.checked=n===0;
+  $('kitCount').textContent=n?rfT('rm2.selected')+' · '+n:rfT('rm2.all');
   $('strict').disabled=!n
  }
+ function clear(){for(const r of rows)box(r).checked=false;recount()}
  $('kitSearch').oninput=e=>{
-  const term=e.target.value.trim().toLowerCase();
-  for(const r of rows)r.hidden=!(r.dataset.set+' '+r.textContent).toLowerCase().includes(term);
-  for(const g of $('kitOptions').children)g.hidden=!g.querySelector('.kitChoice:not([hidden])')
+  const term=e.target.value.toLowerCase().trim();
+  for(const r of rows)r.hidden=!(r.dataset.set+' '+r.textContent+' '+r.parentElement.querySelector('h3').textContent).toLowerCase().includes(term);
+  for(const g of $('kitOptions').querySelectorAll('section'))g.hidden=!g.querySelector('.kitChoice:not([hidden])')
  };
- $('unpick').onclick=()=>{for(const r of rows)r.querySelector('input').checked=false;recount()};
- $('kitOptions').oninput=e=>{if(e.target.type==='number')e.target.parentElement.querySelector('input').checked=true;recount()};
+ $('unpick').onclick=clear;
+ $('kitOptions').oninput=e=>{
+  if(e.target===every)return clear();
+  const r=e.target.closest('[data-set]');if(!r)return;
+  if(e.target.type==='number')box(r).checked=true;
+  if(box(r).checked)for(const other of rows){
+   if(other!==r&&brand(other)===brand(r)&&(groupKits.has(r.dataset.set)||groupKits.has(other.dataset.set)))box(other).checked=false
+  }
+  recount()
+ };
  recount()
 }
 function bom(){
@@ -791,11 +810,13 @@ async function act(action,el){
  case 'details':detailExpanded=!detailExpanded;paletteExpanded=false;return inspector();
  case 'colors':paletteExpanded=!paletteExpanded;detailExpanded=false;return inspector();
  case 'last':if(window.RoboMostNative?.embedded)return window.formaLastRequest?.();return safeguard(()=>{const prev=readStorage('rf-current');if(!prev?.items?.length)return notify(rfT("ui.0c0091eab"));registerCustom(prev?.custom);return openModel(validate(prev))});
- case 'files':return menu(el,[['new',rfT("ui.5f010f078")],['open',rfT("ui.30bd25c1a")],['last',rfT("ui.02fe23bb2")],['save',rfT("ui.55e775757")],['rename',rfT("ui.715e8f0c3")],null,['examples',rfT('render.examples')]]);
+ case 'stock201':return modal('Роботы из 3D', '<div style="display:grid;gap:6px;max-height:62vh;overflow:auto">'+RF.stock.map((r,i)=>btn('pickstock:'+i,esc(r.title)+' · '+r.items.length)).join('')+'</div>');
+ case 'pickstock':$('dialog').close();return safeguard(()=>openModel(stockModel(+s),true));
+ case 'files':return menu(el,[['stock201','Роботы из 3D…'],['new',rfT("ui.5f010f078")],['open',rfT("ui.30bd25c1a")],['last',rfT("ui.02fe23bb2")],['save',rfT("ui.55e775757")],['rename',rfT("ui.715e8f0c3")],null,['examples',rfT('render.examples')]]);
  case 'photoStudio':return openPhoto();
  case 'export':return menu(el,[...(canRender()?[['photoStudio',rfT('render.title')+'…'],null]:[]),['rm',rfT("ui.5e402d26d")],['out:zm3d',rfT("ui.d0adf69fb")],['out:kit',rfT("ui.9f873c403")],['out:glb',rfT("ui.1ffdfa33f")],['stepout',rfT("ui.918e705e7")],null,['text',rfT("ui.4eb90e7e7")],['print',rfT("ui.73a93ea82")],['bom',rfT("ui.f9ffdcdd1")]]);
  case 'options':return settings();case 'help':return modal(rfT("ui.76c64d539"),("<b>"+rfT("ui.930d47253")+"</b><p>"+rfT("ui.a4789b95e")+"</p><p>"+rfT("ui.9707d2330")+"</p><b>"+rfT("ui.82869aea9")+"</b><p>"+rfT("ui.40edf5e70")+"</p><b>"+rfT("ui.457969b00")+"</b><p>"+rfT("ui.62724b3c1")+"</p><b>"+rfT("ui.5a15a8096")+"</b><p>"+rfT("ui.b2075be03")+"</p><b>"+rfT("engine.a71a775fd")+"</b><p>"+rfT("ui.d52b26958")+"</p><b>"+rfT("ui.0e54bc252")+"</b><p>"+rfT("ui.c24b71c33")+"</p><b>"+rfT("ui.3293ac18d")+"</b><p>"+rfT("ui.bfd6ff991")+"</p><b>"+rfT("ui.a4c6b9909")+"</b><p>"+rfT("ui.c0507d91e")+"</p><b>"+rfT("ui.c89fec446")+"</b><p>"+rfT("ui.e1bc08c84")+"</p><b>"+rfT("ui.e88597e10")+"</b><p>"+rfT("ui.407bfab3f")+"</p>"));
- case 'new':return safeguard(()=>{let m=fresh(project.kit,undefined,project.brand);applyKits(m,kitSelection(project));m.strict=project.strict;m.robot.controller=project.brand==='z'?'E7':project.brand==='v'?'IQ2':project.kit.startsWith('45678')?'SPIKE':project.kit.startsWith('979')?'NXT':'EV3';replaceProject(m)});
+ case 'new':return safeguard(()=>replaceProject(fresh()));
  case 'sample':return safeguard(()=>openModel(sample(s)));
  case 'rename':return ask(rfT("ui.1d6f6875c"),rfT("ui.3de49828e"),fieldText(project,'title'),t=>{if(t)change(()=>{delete project.titleKey;project.title=t})});
  case 'open':return safeguard(()=>{$('upload').value='';$('upload').click()});

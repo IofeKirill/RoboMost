@@ -316,3 +316,8 @@ nav button.active:hover:not(:disabled){background:var(--a);color:var(--at)}
 #kitChoices .row{justify-content:space-between;flex-wrap:wrap}
 #kitChoices small,#kitChoices p{color:var(--muted)}
 .wirePane h3{white-space:normal}
+
+#kitOptions #allChoice{display:flex;align-items:center;gap:9px;min-height:44px;padding:4px 6px;font-weight:600;border-bottom:1px solid var(--line,#8884)}
+#kitOptions input[type=checkbox]{min-width:17px;min-height:17px}
+#kitOptions [data-set$="-all"] span{font-weight:600}
+#kitOptions .kitChoice[hidden]{display:none!important}

@@ -1,3 +1,7 @@
+import './compact.js';
+import {chooseModel,chooseSource,loadEntry,entryFile} from './assign.js';
+import {debugRobot} from './debug.js';
+import {guide,whatsNew} from './guide.js';
 import {wire,display,elapsed} from './studio.js';
 import {switchModel} from './switch.js';
 import {uploadDialog,build,languageFor} from './connect.js';
@@ -36,9 +40,14 @@ const icons=['M4 2h16v20H4z M7 5h4v4H7z M15 5h2v4h-2z M7 13h10 M7 17h10',plug,pl
 'M3 5h18v14H3z M2 8h3v7H2z M9 9h7v6H9z M7 2v3 M12 2v3 M17 2v3 M7 19v3 M12 19v3 M17 19v3',
 'M2 3h20v18H2z M3 16c12 3 6-11 18-8 M8 6v12 M16 6v12',cube,cube+' M10 6h4 M6 12v3 M18 12v3',
 'M1 6q5-6 11 0t11 0 M1 12q5-6 11 0t11 0 M1 18q5-6 11 0t11 0'];
+async function directScene(family){
+ const c=localStorage.getItem('rm.board'),controller=families[family][4].includes(c)?c:'E6';
+ const p={kind:'python',controller,field:'wide',code:'',standalone:true};
+ await openDoc(fresh('robomost','Новый проект',p),family===4?'two':'three')
+}
 for(const i of [1,0,2,3,4,5,7,6]){
  const [title,subtitle,image]=families[i];
- const b=btn('',()=>i===6?openDoc(fresh('roboforma','Новая модель',null)):i===7?info('Аквароботы','<p>Водные полигоны доступны в настольном RoboMost.</p>'):choose(i));b.className='card';b.dataset.family=i;
+ const b=btn('',()=>i===4||i===5?directScene(i):i===6?openDoc(fresh('roboforma','Новая модель',null)):i===7?info('Аквароботы','<p>Водные полигоны доступны в настольном RoboMost.</p>'):choose(i));b.className='card';b.dataset.family=i;
  b.innerHTML='<i><svg viewBox="-1 -1 26 26" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.5" aria-hidden="true"><path d="'+icons[i]+'"/></svg></i>';
  const strong=document.createElement('strong'),sub=document.createElement('span'),im=new Image();im.src='home/card-layers-2x/'+image+'.png';im.alt='';strong.textContent=title;sub.textContent=subtitle;b.append(strong,sub,im);$('cards').append(b)
 }
@@ -52,8 +61,9 @@ $('pickProject').onclick=()=>{$('chooser').close();$('file').accept='.robomost,.
 $('openProgram').onclick=()=>{$('file').accept=formats.replace('.robomost,.rforma,','');$('file').click()};
 $('color').onclick=()=>$('theme').click();
 function info(title,html){$('infoTitle').textContent=title;$('infoText').innerHTML=html;$('info').showModal()}
-$('about').onclick=()=>info('RoboMost 2.0.0','<p>Проекты сохраняются в текущем браузере. Для переноса на другой компьютер нажми «Скачать».</p><p>Для записи на контроллер открой программу и нажми F6. После сборки выбери устройство в браузере. Для VEX IQ первого поколения доступен экспорт проекта в VEXcode IQ.</p><p>Программа создана с помощью искусственного интеллекта.</p><a href="THIRD_PARTY_NOTICES.md">Сторонние компоненты</a>');
-$('changes').onclick=()=>info('Список изменений','<h3>2.0.0</h3><ul><li>Смена E6, M6 и E7 внутри программы. Новые проекты без демонстрационной поездки.</li><li>Меню и панель команд настольного редактора. Поиск разрешённых устройств.</li><li>Загрузка через браузер по USB или Bluetooth. Для VEX IQ1 предусмотрен обмен с VEXcode IQ.</li><li>Главный экран и стартовая трасса «Линия S · широкая».</li><li>В RoboForma можно выбирать несколько наборов, настраивать клавиши и прокладывать пневматические трубки по точкам.</li></ul>');
+$('about').onclick=()=>info('RoboMost 2.0.1','<p>Проекты сохраняются в текущем браузере. Для переноса на другой компьютер нажми «Скачать».</p><p>Для записи на контроллер открой программу и нажми F6. После сборки выбери устройство в браузере. Для VEX IQ первого поколения доступен экспорт проекта в VEXcode IQ.</p><p>Программа создана с помощью искусственного интеллекта.</p><a href="components.html">Сторонние компоненты</a>');
+$('changes').onclick=()=>info('Список изменений',whatsNew);
+$('guide').onclick=()=>info('Справка и презентации',guide);
 function fontSize(){const n=Number(localStorage.getItem('rm.size'));return [13,15,17,19,21].includes(n)?n:15}
 function font(){document.body.style.setProperty('--editor-font',fontSize()+'px')}font();
 $('settings').onclick=()=>{
@@ -66,21 +76,22 @@ function transferData(){
  return {controller:p.controller,kind:p.kind,name:current.name,language:p.visual?.codeLanguage,enhanced:p.visual?.nxtEnhancedFirmware===true,source:source()}
 }
 async function retarget(board,upload=false){
+ if(fieldPending)await fieldPending;
  const p=current.payload;
  if(!p||!loaded||worker){toast('Останови программу и дождись готовности редактора.');return false}
  if(board===p.controller)return true;
  snapshot();
  const original=current;
- $('target').disabled=true;
+ $('target').disabled=true;$('field').disabled=true;
  try{if(!await switchModel(p,board,upload)||original!==current)return false}
- finally{if(original===current)$('target').disabled=false}
+ finally{if(original===current){$('target').disabled=false;$('field').disabled=false}}
  ready3=false;frameChanged=false;$('three').src='about:blank';field.init(p);
  if(visual(p.kind)){
    loaded=false;enableTools(false);
    send('visual',{type:'initialize',project:p.visual,robot:{controller:board,platform:'zmrobo'},revision:crypto.randomUUID(),dark});
  }
  $('meta').textContent=board+' · '+lang[p.kind];display(current,view,!!editor);mark();
- message('Контроллер программы — '+board);editor?.focus();return true
+ if(view==='three')await changeView('three');else{message('Контроллер программы — '+board);if(view==='code')editor?.focus()}return true
 }
 $('target').onchange=async()=>{try{await retarget($('target').value)}finally{$('target').value=current.payload.controller}};
 function hardware(connect){
@@ -100,6 +111,13 @@ function hardware(connect){
 }
 $('uploadRobot').onclick=()=>hardware(false);
 $('connect').onclick=()=>hardware(true);
+$('debugRobot').onclick=()=>{try{
+ if(worker||!current||!loaded)return toast('Останови симуляцию и дождись готовности редактора.');
+ const d=transferData();
+ if(platform(d.controller)!=='zmrobo'||languageFor(d)!=='python')return toast('Отладка доступна для Python ZMROBO и визуальных программ с выводом в Python.');
+ debugRobot(d,log)
+ }catch(e){error(e)}
+};
 $('checkCode').onclick=async()=>{
  const doc=current;$('out').open=true;$('checkCode').disabled=true;
  try{
@@ -134,7 +152,7 @@ function choose(i,file=null){
  options('controller',file?Object.keys(modes).filter(k=>modes[k].includes(file.kind)):families[i][4]);const pref=localStorage.getItem('rm.board');if([...$('controller').options].some(o=>o.value===pref))$('controller').value=pref;$('controller').onchange();$('new').showModal();$('name').select();
 }
 $('controller').onchange=()=>{
- const items=modes[$('controller').value];options('kind',pending?[pending.kind]:[4,5].includes(family)?items.filter(kind=>sim({controller:$('controller').value,kind})):items,lang);$('kind').onchange()
+ $('modeLabel').hidden=['UNO','NANO','MEGA'].includes($('controller').value);const items=modes[$('controller').value];options('kind',pending?[pending.kind]:[4,5].includes(family)?items.filter(kind=>sim({controller:$('controller').value,kind})):items,lang);$('kind').onchange()
 };
 $('kind').onchange=()=>{const p={kind:$('kind').value,controller:$('controller').value};
  $('support').textContent=(sim(p)?'Запуск на моделях 2D и 3D. ':spatial(p)?'Запуск на модели 3D. ':'')+(p.controller==='IQ1'?'Экспорт .iqcpp для отправки из VEXcode IQ в браузере.':'Для передачи на контроллер нажми «Загрузить» или F6.');};
@@ -159,12 +177,13 @@ function sample(c,k){
 }
 const canLeave=()=>!dirty||confirm('Есть несохранённые изменения. Выйти без сохранения?');
 function closeDoc(){
+ compiledVisual=null;warm?.terminate();warm=null;bytecode.clear();
  stop();ready3=false;loaded=false;current=null;dirty=false;view='';frameChanged=false;
  editor?.destroy();editor=null;
  for(const id of ['three','visual']){$(id).src='about:blank';show($(id),false)}
  $('console').textContent=$('last').textContent='';$('out').open=false;
 }
-$('home').onclick=()=>{if(!canLeave())return;closeDoc();document.body.classList.add('front');show($('into3d'),false);show($('openFolder'));for(let id of ['work','doc','save','export'])show($(id),false);show($('start'));show($('ver'));recent()};
+$('home').onclick=()=>{if(!canLeave())return;if(returnScene?.model===current?.id){const {doc}=returnScene;returnScene=null;dirty=false;openDoc(doc,'three').then(mark);return}closeDoc();document.body.classList.add('front');show($('into3d'),false);show($('openFolder'));for(let id of ['work','doc','save','export'])show($(id),false);show($('start'));show($('ver'));recent()};
 $('openFolder').onclick=()=>$('folder').click();
 $('folder').onchange=async()=>{
  const files=[...$('folder').files];$('folder').value='';if(!files.length)return;
@@ -192,15 +211,17 @@ $('into3d').onclick=async()=>{
  const c=scene3D.options.controller;
  if(platform(c)!=='zmrobo'&&c!=='IQ2')throw Error('Для этой сборки используйте «Экспорт» в RoboForma и откройте файл в приложении. Веб-симулятор сейчас запускает E6, M6, E7 и IQ2.');
  snapshot();const saved=await repository.write(current);current.revision=saved.revision;w.rmLibrary.saved();dirty=false;
- const code=sample(c,'python');
- await openDoc(fresh('robomost',current.name+' · 3D',{controller:c,kind:'python',code,scene3D,field:'wide',modelId:current.id}),'three');
+ if(returnScene?.model===current.id){const {doc}=returnScene;returnScene=null;addAfterLoad=scene3D.options;await openDoc(doc,'three');mark();return}
+ const code='';
+ await openDoc(fresh('robomost',current.name+' · 3D',{controller:c,kind:'python',code,standalone:true,scene3D,field:'wide',modelId:current.id}),'three');
 };
 
 async function openDoc(doc,initial='code'){
  if(!canLeave())return;
+ document.body.classList.remove('showField');
  const rf=doc.kind==='roboforma',p=doc.payload;show($('into3d'),rf);show($('openFolder'),false);
  if(!rf){if(!Object.hasOwn(modes,p.controller)||!Object.hasOwn(lang,p.kind))throw Error('Этот контроллер пока не поддерживается.');
- p.scene??=await preset(p.field,p.controller);if(p.scene3D&&spatial(p))initial='three'}
+ p.scene??=await preset(p.field,p.controller);if(p.scene3D&&spatial(p)&&initial==='code')initial='three';if(initial==='edit')initial='code'}
  closeDoc();enableTools(false);document.body.classList.remove('front');current=doc;show($('start'),false);show($('ver'),false);
  for(const id of ['work','doc','save','export'])show($(id));
  for(const id of ['bar','out'])show($(id),!rf);
@@ -234,7 +255,9 @@ function enableTools(ready){
 function getVisual(){return $('visual').contentWindow.RoboMostEditor}
 function snapshot(){
  if(!loaded)throw Error('Редактор ещё загружается.');
- if(ready3&&current.kind==='robomost')current.payload.scene3D=$('three').contentWindow.RMWebScene.snapshot();
+ if(ready3&&current.kind==='robomost'){const p=current.payload;let code='';try{code=source()}catch{}
+  if(p.boundId&&!p.standalone){cacheProgram(p,code);if(!worker)sceneAPI().assign(binding(p.boundId,p.slotPrograms[p.boundId]))}
+  p.scene3D=sceneAPI().snapshot()}
  current.name=$('title').value.trim()||'Проект';
  const p=current.payload;
  if(current.kind==='roboforma')current.payload=$('visual').contentWindow.rmLibrary.get();
@@ -253,36 +276,73 @@ $('export').onclick=async()=>{
 window.addEventListener('keydown',e=>{if(current&&(e.ctrlKey||e.metaKey)&&e.code==='KeyS'){e.preventDefault();$('save').click()}});
 function send(id,payload){$(id).contentWindow.postMessage({rmIn:payload},location.origin)}
 const tell=message=>send('three',{type:'scene',message});
+// Scope generated source to the current editor and all of its compilation inputs.
+let compiledVisual;
 function source(){
  if(editor)return editor.state.doc.toString();
- const result=getVisual()?.compile();
+ const visualEditor=getVisual(),p=current.payload;
+ const key=JSON.stringify([p.controller,p.kind,p.ports,p.vexConfig,visualEditor?.project(),view]);
+ if(compiledVisual?.editor===visualEditor&&compiledVisual.key===key)return compiledVisual.code;
+ const result=visualEditor?.compile();
  if(!result)throw Error('Подождите загрузки программы.');
  if(result.errors?.length)throw Error(result.errors.map(m=>m.message||m).join('\n'));
- return result.code||result.source||'';
+ const code=result.code||result.source||'';
+ if(code)compiledVisual={key,editor:visualEditor,code};
+ return code;
 }
 async function changeView(next){
  if(worker)stop();
  view=next;display(current,next,!!editor);
  for(const tab of ['code','two','three']){$(tab+'Tab').classList.toggle('active',tab===view);show($(tab),tab===view&&(tab!=='code'||!!editor))}
  show($('visual'),next==='code'&&!editor);
+ document.body.dataset.view=next;document.body.classList.remove('showField');
  const p=current.payload;if(current.kind==='roboforma')return;
+ $('run').title=!spatial(p)&&p.kind==='python'?'Запустить Python в консоли без робота':'Запустить в симуляторе';
+ if(next==='two')$('out').open=false;
  if(next==='three'){
+  $('out').open=false;
   if(!ready3){$('three').src='simulator3d/index.html';message('Загрузка 3D…')}
   else await connect3(false)
- }else message(sim(p)?(next==='code'?'Остановлено':p.controller+' · 2D'):spatial(p)?'Запуск в 3D · Python':p.kind==='python'?'Стандартный Python':'Загрузка на робота · F6');
+ }else message(sim(p)?(next==='code'?'Остановлено':p.controller+' · 2D'):spatial(p)?'Запуск в 3D · Python':p.kind==='python'?'Python · консоль без робота':'Загрузка на робота · F6');
  $('run').disabled=(!spatial(p)&&p.kind!=='python')||(view==='three'&&!ready3)||!loaded;
  editor?.requestMeasure();getVisual()?.workspace?.resize?.()
 }
 for(const v of ['code','two','three'])$(v+'Tab').onclick=()=>changeView(v);
-$('field').onchange=async()=>{
- const p=current.payload;const id=$('field').value;
- if(p.original){$('field').value=p.field;throw Error('Чтобы заменить поле, создайте новый проект. В исходном файле могут быть другие роботы и программы.')}
- const next=await preset(id,p.controller);next.robots[0]={...p.scene.robots[0],x:next.robots[0].x,y:next.robots[0].y,angle:next.robots[0].angle};
+let fieldPending=null,fieldToken=0;
+$('field').onchange=event=>{
+ const token=++fieldToken;
+ fieldPending=loadField(event,token).catch(e=>{if(current?.payload)$('field').value=current.payload.field;error(e)}).finally(()=>{if(fieldToken===token)fieldPending=null});
+};
+async function loadField(event,token){
+ const p=current.payload;const id=$('field').value,training=$('courseMode').value==='training',rate=+$('fieldRate').value;
+ if(worker||!p||$('target').disabled){if(p)$('field').value=p.field;return}
+ if(p.original&&!p.original.project?.web){$('field').value=p.field;throw Error('Чтобы заменить поле, создайте новый проект. В исходном файле могут быть другие роботы и программы.')}
+ const board=p.controller,next=await preset(id,board,event?.detail?.variant||0);
+ if(p!==current?.payload||token!==fieldToken||worker)return;
+ if(board!==p.controller)return loadField(event,token);
+ next.training=training;next.rate=rate;
+ if(!id.startsWith('mine-'))next.robots=next.robots.map((r,i)=>{
+  const keep=p.scene.robots[i]||p.scene.robots[0],config=structuredClone(keep);
+  if(r.car&&!keep.car){config.webBeforeCar=keep.bodySize;config.car=true;config.bodySize=392}
+  if(!r.car&&keep.car&&keep.webBeforeCar){config.bodySize=keep.webBeforeCar;config.car=false;delete config.webBeforeCar}
+  if(r.bodySize===170&&config.bodySize===180){config.webRing=true;config.bodySize=170}
+  if(r.bodySize!==170&&config.webRing){if(config.bodySize===170&&!r.car)config.bodySize=180;delete config.webRing}
+  return {...config,id:r.id,name:i&&!p.scene.robots[i]?r.name:keep.name,x:r.x,y:r.y,angle:r.angle}
+ });
+ p.fieldEdited=true;
  p.scene=next;p.field=id;field.init(p);ready3=false;p.scene3D=null;$('three').src='about:blank';mark();
 };
-let runId=0,replyBuffer,failed=false;
+let runId=0,failed=false,warm=null;
+const bytecode=new Map();
+function prepareNext(){
+ if(!warm&&current?.kind==='robomost'&&!document.hidden){
+   const next=warm=new Worker('worker.js');
+   next.onerror=()=>{next.terminate();if(warm===next)warm=null};
+ }
+}
+const runningPrograms=new Map();let startQueue=null;
 function stop(done=false){
- if(worker){worker.terminate();worker=null;if(view==='three')tell({kind:done?'finished':'stopped'})}
+ if(worker){for(const slot of runningPrograms.values())slot.w.terminate();runningPrograms.clear();startQueue=null;worker=null;setTimeout(prepareNext,100);if(view==='three')tell({kind:done?'finished':'stopped'})}
  $('stop').disabled=true;$('run').disabled=!current||current.kind!=='robomost'||(!spatial(current.payload)&&current.payload.kind!=='python');
  for(let id of ['field','reset','left','right','lightL','lightR','sonar','cells'])$(id).disabled=false;
  message(failed?'Ошибка':done?'Завершено':'Остановлено');
@@ -291,39 +351,71 @@ $('stop').onclick=()=>stop();
 function requestRun(remote){
  if(!crossOriginIsolated||typeof SharedArrayBuffer==='undefined')throw Error('Для запуска откройте RoboMost в отдельной вкладке Chrome или Edge по HTTPS.');
  if(worker)return;
- const p=current.payload,program={filename:'/main.py',source:source()};
+ const p=current.payload;
+ const jobs=remote?.robots||[remote];
+ const batch=jobs.map(task=>{
+  const id=task?.id||task?.robotId||remote&&sceneAPI().active();
+  const programData=id&&id!==p.boundId?p.slotPrograms?.[id]:null;
+  const code=programData?programData.source||programData.code:id&&id!==p.boundId?sceneAPI().binding(id)?.source:source();
+  if(!code?.trim())throw Error('Добавь команды в программу робота.');
+  if(task&&task.options.controller!==(programData?.controller||p.controller))throw Error('Проверь контроллер робота '+id);
+  if(task&&(programData?.controller||p.controller)==='IQ2'&&
+     ((programData?.kind||p.kind)==='cpp'||(programData?.visual?.codeLanguage||(!programData&&visual(p.kind)&&getVisual()?.project()?.codeLanguage))==='cpp'))throw Error('Для запуска в браузере выбери Python.');
+  return {task,id,code}
+ });
+ const ids=remote?.robots?batch.map(r=>r.id):null;
+ $('console').textContent=$('last').textContent='';message('Запуск Python…');failed=false;
+ let waiting=batch.length;startQueue=[];
+ try{for(const {task,id,code} of batch)startProgram(task,id,code,()=>{
+  if(--waiting)return;
+  message('Выполняется');if(remote)tell({kind:'started',robotIds:ids});
+  const queue=startQueue;startQueue=null;for(const fn of queue)fn()
+ })}catch(e){stop();throw e}
+}
+function startProgram(remote,robotId,code,started){
+ const p=current.payload,program={filename:'/main.py',source:code};
  if(!program.source.trim())throw Error('Добавьте команды в программу.');
  const request={program};
  if(remote){
    const o=remote.options;
-   if(p.controller==='IQ2'&&visual(p.kind)&&getVisual().project().codeLanguage!=='python'&&program.source.includes('#include'))throw Error('Для запуска VEX IQ2 в браузере выберите Python в редакторе.');
-   if(o.controller!==p.controller)throw Error('Выберите в 3D робота '+p.controller);
+
    const ports=o.ports||[1,3];
    request.robot={model:o.controller,drive:o.drive,wheel_ports:ports,count:o.controller==='E7'?8:4,sensors:Object.fromEntries(Object.entries(o.devices||{}).map(([k,v])=>[k,[v.kind,0,0,0]])),left:ports[0],right:ports[1],left_mount_sign:1,reversed:o.reversed||[false,false],encoders:{},cells:remote.cells||{},targets:{}};
- }else if(sim(p)){request.scene=field.scene();field.paint(null)}
- else request.plain=true;
- $('console').textContent=$('last').textContent='';message('Запуск Python…');failed=false;
- worker=new Worker('worker.js');const w=worker,seq=++runId;
- replyBuffer=new SharedArrayBuffer(1048576);
+ }else if(sim(p)){request.scene=field.scene();request.rate=p.scene.rate||1;request.training=!!p.scene.training;field.paint(null)}
+ else {request.plain=true;request.controller=p.controller}
+ const cacheKey=JSON.stringify([p.controller,p.kind,!!remote,!!request.plain,code]);
+ const w=warm||new Worker('worker.js'),seq=++runId;warm=null;
+ let allowCode=true;
+ worker=w;const replyBuffer=new SharedArrayBuffer(1048576);runningPrograms.set(seq,{w,replyBuffer});
  $('stop').disabled=false;$('run').disabled=true;
  for(let id of ['field','reset','left','right','lightL','lightR','sonar','cells'])$(id).disabled=true;
- w.onerror=e=>{if(worker===w){failed=true;error(e.message);stop()}};
+ w.onerror=e=>{if(runningPrograms.has(seq)){failed=true;error(e.message);stop()}};
  w.onmessage=({data:m})=>{
-  if(worker!==w)return;
+  if(!runningPrograms.has(seq))return;
+  if(m.kind==='compiled'){
+    if(allowCode&&m.code instanceof Uint8Array&&m.code.length<=1048576&&code.length<=524288){
+        if(bytecode.size>=6)bytecode.delete(bytecode.keys().next().value);
+        bytecode.set(cacheKey,m.code);
+    }
+    allowCode=false;return
+  }
+  allowCode=false;
+  if(m.kind!=='ready'&&m.kind!=='error'&&startQueue){startQueue.push(()=>w.onmessage({data:m}));return}
   switch(m.kind){
-   case 'ready':message('Выполняется');if(remote)tell({kind:'started'});break;
-   case 'call':tell({...m,id:seq+'-'+m.id});break;
+   case 'ready':started();break;
+   case 'call':tell({...m,robotId,id:seq+'-'+m.id});break;
    case 'log':log(m.text);$('out').open=true;break;
    case 'state':elapsed(m.time);field.paint(m);break;
-   case 'error':failed=true;error(m.text);break;
-   case 'display':case 'variables':if(remote)tell(m);else if(m.text)log(m.text+'\n');break;
-   case 'done':stop(true);break;
+   case 'error':failed=true;error(m.text);stop();break;
+   case 'display':case 'variables':if(remote)tell({...m,robotId});else if(m.text)log(m.text+'\n');break;
+   case 'done':if(remote&&robotId)tell({kind:'robotFinished',robotId});runningPrograms.delete(seq);w.terminate();if(!runningPrograms.size)stop(true);break;
   }
  };
- w.postMessage({request,buffer:replyBuffer})
+ w.postMessage({request,compiled:bytecode.get(cacheKey),buffer:replyBuffer})
 }
 $('run').onclick=async()=>{
- if(view==='three'){await connect3(false);$('three').contentWindow.RMWebScene.play();return}
+ if(fieldPending)await fieldPending;
+ if(view==='three'){await connect3(false);if(!sceneAPI().binding()?.assigned&&current.payload.standalone)return toast('Выбери программу во вкладке «Робот» или напиши код.');$('three').contentWindow.RMWebScene.play();return}
  if(view==='code'&&current.payload.controller==='IQ2'){await changeView('three');if(!ready3){frameChanged=true;return}return $('three').contentWindow.RMWebScene.play()}
  if(view==='code'&&sim(current.payload))await changeView('two');requestRun()
 };
@@ -333,8 +425,14 @@ async function connect3(first){
  let polygon;
  if(first&&!p.scene3D?.fieldData&&p.field!=='empty'){
   const items=await fetch('simulator3d/all-presets.json').then(r=>r.json());polygon=items.find(a=>a.id===p.field);
+  if(polygon?.family==='travel' && p.scene?.courseRules?.travelVersion==='4.2')polygon.variantSeed=p.scene.seed;
  }
- await api.connect(profile,polygon,{title:current.name,code:editor?.state.doc.toString()||''});
+ let code=editor?.state.doc.toString()||'';if(loaded&&visual(p.kind)){try{code=source()}catch{}}
+ if(p.standalone&&code.trim()&&!p.detached&&!p.boundId&&view==='three')p.standalone=false;
+ if(p.boundId&&first&&p.scene3D&&!api.binding(p.boundId)?.assigned&&!p.slotPrograms?.[p.boundId]){p.boundId=null;p.standalone=true;p.detached=true}
+ await api.connect(profile,polygon,p.standalone?null:{id:p.boundId,title:p.programTitle||current.name,code,kind:p.kind,ext:ext[p.kind]});
+ if(!p.standalone){p.boundId||=api.active();cacheProgram(p,code)}
+ if(first&&addAfterLoad){const o=addAfterLoad;addAfterLoad=null;await api.add(o);mark()}
  ready3=true;message('3D · '+p.controller);$('run').disabled=!loaded;
 }
 window.addEventListener('message',async event=>{
@@ -345,7 +443,7 @@ window.addEventListener('message',async event=>{
   if(d.type==='ready'&&current.kind==='robomost'){
    const controller=p.controller,base=p.kind==='diagram'?null:{...getVisual().project(),controller,...(controller==='IQ2'?{codeLanguage:'python'}:{})};
    send('visual',{type:'initialize',project:p.visual||base,robot:{controller,platform:platform(controller)},revision:'1',dark})
-  }else if(d.type==='initialized'){loaded=true;enableTools(true);message('Готово');$('run').disabled=!spatial(p)||view==='three'&&!ready3}
+  }else if(d.type==='initialized'){loaded=true;enableTools(true);if(view==='three'&&ready3)await connect3(false);message('Готово');$('run').disabled=!spatial(p)||view==='three'&&!ready3}
   else if(d.type==='change'&&loaded&&!d.initial&&!d.result?.initial)mark();
   else if(d.type==='e6-preview'||d.type==='ev3-preview')send('visual',{...d,error:'Предпросмотр на другом языке доступен в приложении.'});
   else if(d.type==='error')error(d.message);
@@ -369,14 +467,16 @@ window.addEventListener('message',async event=>{
   const host=$('three').contentWindow;
   await connect3(true);if(frameChanged&&view==='three'){frameChanged=false;host.RMWebScene.play()}
   host.addEventListener('keydown',hotkey,true);
-  host.document.querySelector('#openBound').onclick=()=>changeView('code');
+
   host.document.addEventListener('change',()=>{if(!worker)mark()});
-  host.document.querySelector('#programHint').textContent='Программа открыта в основной вкладке. Для редактирования вернитесь к коду.';
+
  }
+ if(['createProgram','chooseProgram','openProgram','clearProgram','saveEntry','loadEntry','webForma'].includes(m.kind)&&ready3&&!worker)await sceneAction(m);
  if(m.kind==='run'){try{requestRun(m)}catch(e){tell({kind:'stopped'});error(e)}}
  if(m.kind==='stop')stop();
  if(m.kind==='frontendError')error(m.text);
- if(m.kind==='reply'&&worker&&String(m.id).startsWith(runId+'-')){
+ if(m.kind==='reply'&&worker){
+  const replyBuffer=runningPrograms.get(Number(String(m.id).split('-')[0]))?.replyBuffer;if(!replyBuffer)return;
   const h=new Int32Array(replyBuffer,0,2),data=new Uint8Array(replyBuffer,8);
   let b=new TextEncoder().encode(JSON.stringify(m));
   if(b.length>data.length)b=new TextEncoder().encode('{"error":"Слишком большой ответ 3D"}');
@@ -390,3 +490,80 @@ if(new URLSearchParams(location.search).get('open')==='roboforma'){
  history.replaceState(null,'',location.pathname);
  document.querySelector('[data-family="6"]').click()
 }
+
+let returnScene=null,addAfterLoad=null;
+const sceneAPI=()=>$('three').contentWindow.RMWebScene;
+function currentProgram(){
+ const p=current.payload;let compiled='';try{compiled=source()}catch{}
+ return {controller:p.controller,kind:p.kind,title:p.programTitle||current.name,
+ code:editor?.state.doc.toString()||'',visual:visual(p.kind)?getVisual()?.project():undefined,source:compiled,vexConfig:p.vexConfig}
+}
+function cacheProgram(p,code){
+ if(!p.boundId||!loaded)return;
+ (p.slotPrograms??={})[p.boundId]={...currentProgram(),source:code}
+}
+function binding(id,program){
+ return {assigned:true,robotId:id,name:program.title,source:program.source||program.code||'',reference:{kind:program.kind,path:program.title+'.'+ext[program.kind]}}
+}
+async function setProgram(program,slot,edit=true){
+ if(worker||!loaded)return false;
+ const doc=current,p=doc.payload;
+ if(!spatial(program))throw Error('Для этой модели нужен Python, блоки или блок-схема ZMROBO либо IQ2.');
+ if(p.original&&program.kind!==p.kind)throw Error('Для смены языка импортированного проекта создай отдельный проект.');
+ snapshot();
+ if(slot){
+  const api=sceneAPI();api.assign(binding(slot,program));p.scene3D=api.snapshot();(p.slotPrograms??={})[slot]=program
+ }
+ if(!edit){mark();return}
+ if(!slot&&p.scene3D&&p.boundId)slot=p.boundId;
+ if(p.controller!==program.controller){
+  const target=await preset(p.field,program.controller);
+  if(p.scene?.items){const r=p.scene.robots[0];Object.assign(target.robots[0],{x:r.x,y:r.y,angle:r.angle});target.items=p.scene.items;target.width=p.scene.width;target.height=p.scene.height}
+  p.scene=target;
+ }
+ Object.assign(p,{controller:program.controller,kind:program.kind,programTitle:program.title,code:program.code||'',visual:program.visual,vexConfig:program.vexConfig,standalone:false,detached:false,boundId:slot||null});
+ if(!p.original)delete p.file;
+ dirty=false;await openDoc(doc,'edit');mark()
+}
+async function sceneAction(m){
+ const api=sceneAPI(),id=api.active(),p=current.payload,b=api.binding(),c=api.options().options?.controller;
+ const saved=id===p.boundId?currentProgram():p.slotPrograms?.[id]||(b?.assigned?{controller:c,title:b.name,source:b.source,kind:'python',code:b.source}:null);
+ if(m.kind==='webForma'){
+  const open=async(model,data,name)=>{
+   snapshot();const doc=current;
+   if(dirty){const stored=await repository.write(doc);doc.revision=stored.revision;dirty=false}
+   model||=fresh('roboforma',name||'Новая модель',data||null);
+   returnScene={doc,model:model.id};await openDoc(model)
+  };
+  if(m.action==='library')return chooseModel(open);
+  return open()
+ }
+ if(m.kind==='loadEntry')return loadEntry(async(o,cells,prog)=>{
+  const slot=await api.add(o,cells);if(!slot)throw Error('Не удалось добавить робота.');
+  api.assign(binding(slot,prog));(p.slotPrograms??={})[slot]=prog;mark()
+ });
+ if(!id)return toast('Добавь робота на поле.');
+ if(m.kind==='saveEntry')return entryFile(m.options,m.cells,saved);
+ if(m.kind==='clearProgram'){
+  api.assign({assigned:false,robotId:id});if(p.slotPrograms)delete p.slotPrograms[id];
+  if(id===p.boundId){p.standalone=true;p.detached=true;p.boundId=null}mark();return
+ }
+ if(m.kind==='openProgram'){
+  if(id===p.boundId)return changeView('code');
+  if(saved)return setProgram(saved,id);
+ }
+ if(!['E6','E7','M6','IQ2'].includes(c))return toast('В браузере поддержаны программы E6, M6, E7 и IQ2.');
+ return chooseSource(c,prog=>setProgram(prog,id),m.kind==='createProgram',p.controller===c?currentProgram():null)
+}
+window.addEventListener('rmProgram2D',e=>{
+ if(!current||!loaded||worker)return;
+ const p=current.payload;
+ if(e.detail==='edit')return changeView('code');
+ chooseSource(p.controller,program=>setProgram(program,null),e.detail==='new',currentProgram())
+});
+
+
+import {setupAccount} from './account.js';
+setupAccount({atHome:()=>!current,changeTheme:()=>$('theme').click(),});
+if ('serviceWorker' in navigator && location.pathname.startsWith('/robomost/web/'))
+ navigator.serviceWorker.register('./offline201.js').catch(()=>{});

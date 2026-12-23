@@ -37,7 +37,7 @@
 })();
 (() => {
   try {
-    if (!localStorage.getItem('rf-prefs')) {
+    if (localStorage.getItem('rm.account201')||!localStorage.getItem('rf-prefs')) {
       const t=localStorage.getItem('robomost.theme');
       prefs.light = t ? t==='light' : matchMedia('(prefers-color-scheme:light)').matches;
       updateColors();

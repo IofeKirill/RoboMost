@@ -37,13 +37,26 @@
             return JSON.stringify(v);
         throw Error('Недопустимое значение.');
     }
-    function generate(program, catalog) {
+    function generate(program, catalog, {scene3D = true, portNames} = {}) {
+        if (program?.controller === 'H')
+            throw Error('Контроллер H-RCU больше не поддерживается в RoboMost.');
         const commands = new Map(catalog.map(c => [c.id, c]));
-        if (!program || program.version !== 1 || !['E6', 'M6', 'E7', 'H'].includes(program.controller) || !Array.isArray(program.variables) || !Array.isArray(program.body) || !Array.isArray(program.functions))
+        if (!program || program.version !== 1 || !['E6', 'M6', 'E7'].includes(program.controller) || !Array.isArray(program.variables) || !Array.isArray(program.body) || !Array.isArray(program.functions))
             throw Error('Неверный формат программы.');
         if (JSON.stringify(program).length > 1000000)
             throw Error('Программа слишком большая.');
         const names = new Map(), usedNames = new Set(), funcs = new Map(), imports = new Set(), used = new Set();
+        const portAliases = {motor:new Map(), sensor:new Map()};
+        for (const [kind, group] of [['motor', 'motorNames'], ['sensor', 'sensorNames']]) {
+            for (const [key, name] of Object.entries(portNames?.[group] || {})) {
+                if (!name) continue;
+                const port = kind === 'motor' && /^[A-H]$/.test(key) ? key.charCodeAt(0) - 64 : Number(key);
+                if (!identifier(name) || usedNames.has(name) || !Number.isInteger(port) || port < 1 || port > 8)
+                    throw Error('Недопустимое или повторяющееся имя порта: ' + name);
+                portAliases[kind].set(port, name);
+                usedNames.add(name);
+            }
+        }
         let serial = 0, nodes = 0;
         const helpers = new Set();
         function declare(id, name, map) {
@@ -77,7 +90,7 @@
                 throw e;
             }
         }
-        function call(n, ctx) {
+        function call(n, ctx, argNames) {
             const c = commands.get(n.id);
             if (!c || !c.sets[program.controller])
                 throw Error('Команда недоступна для ' + program.controller + ': ' + n.id);
@@ -87,12 +100,13 @@
                 checkDrive(n.id, n.args.map(a => a.type === 'literal' ? a.value : undefined));
             imports.add(c.name.split('.')[0]);
             used.add(c.id);
-            return c.name + '(' + n.args.map(x => expr(x, ctx)).join(', ') + ')';
+            return c.name + '(' + (argNames || n.args.map(x => expr(x, ctx))).join(', ') + ')';
         }
         function expr(n, ctx) {
             return visit(n, () => {
                 switch (n.type) {
                     case 'literal':
+                        if (portAliases[n.portKind]?.has(n.value)) return portAliases[n.portKind].get(n.value);
                         if (n.hex) {
                             if (!Number.isInteger(n.value) || n.value < 0 || n.value > 0xffffff)
                                 throw Error('Некорректный цвет RGB.');
@@ -102,16 +116,16 @@
                     case 'variable': return name(n.id, ctx);
                     case 'list': return '[' + n.items.map(x => expr(x, ctx)).join(', ') + ']';
                     case 'binary':
+                        if (['<','>','<=','>='].includes(n.op) && n.left.type==='literal' && n.right.type==='literal'
+                            && typeof n.left.value!==typeof n.right.value && [n.left.value,n.right.value].some(v=>typeof v==='string'))
+                            throw Error('Заполни оба поля сравнения. Используй два числа или две строки.');
+                        if (['/','%'].includes(n.op) && n.right.type==='literal' && n.right.value===0)
+                            throw Error('Делитель не может быть нулём.');
                         if (!['+', '-', '*', '/', '%', '**', '<', '<=', '>', '>=', '==', '!=', 'and', 'or', 'in'].includes(n.op))
                             throw Error('Неизвестный оператор.');
                         return '(' + expr(n.left, ctx) + ' ' + n.op + ' ' + expr(n.right, ctx) + ')';
+                    case 'negate': return '(-(' + expr(n.value,ctx) + '))';
                     case 'not': return '(not ' + expr(n.value, ctx) + ')';
-                    case 'negate': {
-                        const value = expr(n.value, ctx);
-                        // Keep unary minus grouped when used as the base of a
-                        // power, and keep a negative operand readable as -(-3).
-                        return '(-' + (value.startsWith('-') ? '(' + value + ')' : value) + ')';
-                    }
                     case 'command': return call(n, ctx);
                     case 'procedure': {
                         const f = program.functions.find(f => f.id === n.id);
@@ -123,6 +137,8 @@
                         const allowed = { sgn: 1, abs: 1, round: 1, int: 1, float: 1, str: 1, len: 1, bool: 1, sum: 1, min: 1, max: 1, sorted: 1, list: 1 };
                         if (allowed[n.name] !== n.args.length)
                             throw Error('Неизвестная функция.');
+                        if (n.name==='float' && n.args[0]?.type==='literal' && typeof n.args[0].value==='string' && !n.args[0].value.trim())
+                            throw Error('Введи число для преобразования строки.');
                         if (n.name === 'sgn') helpers.add('sgn');
                         return n.name + '(' + n.args.map(x => expr(x, ctx)).join(', ') + ')';
                     }
@@ -201,6 +217,21 @@
                         imports.add('motor');
                         return p + encoderSetup(program.controller, expr(n.port, ctx), n.pulses) + '\n';
                     case 'command': {
+                        // Only the last direct, continuous motion in the main stack owns the idle wait.
+                        // Timed moves, calls inside loops/procedures and subsequent instructions remain nonblocking.
+                        const speeds = {'motor.SetMotor':[1],'motor.SetMotorConstSpeed':[1],
+                            'move.SetMoveRun':[1],'move.SetMovePower':[0,1],'move.SetMoveSpeed':[0,1]};
+                        if (rows===program.body && rows[rows.length-1]===n && Object.hasOwn(speeds,n.id)) {
+                            const slots=speeds[n.id];
+                            const dynamic=slots.some(i=>n.args[i]?.type!=='literal');
+                            if (dynamic || slots.some(i=>Number(n.args[i].value)!==0)) {
+                                imports.add('rcu');used.add('rcu.SetWaitForTime');
+                                const vars=dynamic?n.args.map((_,i)=>'_zm_motion_'+i):null;
+                                const prepare=dynamic?n.args.map((arg,i)=>p+vars[i]+' = '+expr(arg,ctx)+'\n').join(''):'';
+                                const guard=dynamic?slots.map(i=>vars[i]+' != 0').join(' or '):'True';
+                                return prepare+p+call(n,ctx,vars)+'\n'+p+'while '+guard+':\n'+p+'    rcu.SetWaitForTime(0.05)\n';
+                            }
+                        }
                         const code = call(n, ctx);
                         const wait = program.controller === 'E7' && commands.get(n.id).e7ButtonWait;
                         return wait ? p + 'while ' + wait + ':\n' + p + '    rcu.SetWaitForTime(0.01)\n' : p + code + '\n';
@@ -293,8 +324,15 @@
         const range = helpers.has('range') ? 'def _zm_range(start, end, step):\n    if step == 0:\n        raise ValueError("Шаг цикла не может быть нулём")\n    step = abs(step) if start <= end else -abs(step)\n    value = start\n    while value <= end if step > 0 else value >= end:\n        yield value\n        value += step\n\n' : '';
         const extraHelpers = { sgn: 'def sgn(value):\n    if value > 0:\n        return 1\n    if value < 0:\n        return -1\n    return 0\n\n', "threshold": "_zm_light_thresholds = {}\n_zm_line_thresholds = {}\n\ndef _zm_light_digital(port):\n    if int(port) in _zm_light_thresholds:\n        return sensor.GetLightSensor(port) < _zm_light_thresholds[int(port)]\n    return bool(sensor.GetLightSensorData(port))\n\ndef _zm_line_digital(port, channel):\n    key = (int(port), int(channel))\n    if key in _zm_line_thresholds:\n        return trace.GetTraceV2I2C(port, channel) < _zm_line_thresholds[key]\n    return bool(trace.GetTraceV2I2CState(port, channel))\n\n", "list": "def _zm_list_pos(index, values, insert=False):\n    if index == 'last':\n        return len(values) if insert else len(values) - 1\n    if index == 'random':\n        return random.randrange(len(values) + (1 if insert else 0))\n    index = int(index)\n    if index < 1:\n        raise IndexError('Нумерация элементов начинается с 1')\n    return index - 1\n\ndef _zm_list_find(values, value):\n    try:\n        return values.index(value) + 1\n    except ValueError:\n        return 0\n\ndef _zm_list_delete(values, index):\n    if index == 'all':\n        values.clear()\n    else:\n        del values[_zm_list_pos(index, values)]\n\n" };
         const helperSource = [...helpers].map(key => extraHelpers[key] || '').join('');
-        const source = [...imports].sort().map(n => 'import ' + n + '\n').join('') + '\n' + (helpers.has('index') ? 'def _zm_index(value):\n    value = int(value)\n    if value < 1:\n        raise IndexError("Нумерация элементов начинается с 1")\n    return value - 1\n\n' : '') + range + helperSource + init + '\n' + definitions + main;
-        return { source: source.trim() + '\n', commands: [...used], unsupported: [...used].filter(id => !commands.get(id)?.sim), compatibility: [...used].filter(id => commands.get(id)?.simMode === 'compat'), raw: JSON.stringify(program).includes('"type":"raw"') };
+        const assignments = Object.values(portAliases).flatMap(ports => [...ports].map(([port, name]) => name + ' = ' + port + '\n')).join('');
+        const source = [...imports].sort().map(n => 'import ' + n + '\n').join('') + '\n' + (assignments ? assignments + '\n' : '') + (helpers.has('index') ? 'def _zm_index(value):\n    value = int(value)\n    if value < 1:\n        raise IndexError("Нумерация элементов начинается с 1")\n    return value - 1\n\n' : '') + range + helperSource + init + '\n' + definitions + main;
+        const unsupported = [...used].filter(id => {
+            const command = commands.get(id);
+            return !command?.sim && !(scene3D && command?.sim3d) &&
+                !(program.controller === 'E7' && command?.e7ButtonWait);
+        });
+        const compatibility=[...used].filter(id=>scene3D?commands.get(id)?.simMode==="compat":commands.get(id)?.compat2d);
+        return { source: source.trim() + '\n', commands: [...used], unsupported, compatibility, raw: JSON.stringify(program).includes('"type":"raw"') };
     }
     return { generate, identifier, literal, encoderSetup, checkDrive };
 });

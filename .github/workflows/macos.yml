@@ -1,8 +1,8 @@
-name: RoboMost 2.0.0 macOS (encrypted)
+name: RoboMost 2.0.1 macOS (encrypted)
 
 on:
   push:
-    branches: [build/2.0.0-macos]
+    branches: [release/2.0.1]
   workflow_dispatch:
 
 permissions:
@@ -136,7 +136,7 @@ jobs:
           name: RoboMost-${{ matrix.arch }}-M-0
           path: sealed-parts/0.cms.part
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 3
           compression-level: 0
 
       - name: Deliver encrypted part 1
@@ -146,7 +146,7 @@ jobs:
           name: RoboMost-${{ matrix.arch }}-M-1
           path: sealed-parts/1.cms.part
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 3
           compression-level: 0
 
       - name: Deliver encrypted part 2
@@ -156,7 +156,7 @@ jobs:
           name: RoboMost-${{ matrix.arch }}-M-2
           path: sealed-parts/2.cms.part
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 3
           compression-level: 0
 
       - name: Deliver encrypted part 3
@@ -166,7 +166,7 @@ jobs:
           name: RoboMost-${{ matrix.arch }}-M-3
           path: sealed-parts/3.cms.part
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 3
           compression-level: 0
 
       - name: Deliver encrypted part 4
@@ -176,7 +176,7 @@ jobs:
           name: RoboMost-${{ matrix.arch }}-M-4
           path: sealed-parts/4.cms.part
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 3
           compression-level: 0
 
       - name: Deliver encrypted part 5
@@ -186,7 +186,7 @@ jobs:
           name: RoboMost-${{ matrix.arch }}-M-5
           path: sealed-parts/5.cms.part
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 3
           compression-level: 0
 
       - name: Deliver encrypted part 6
@@ -196,7 +196,7 @@ jobs:
           name: RoboMost-${{ matrix.arch }}-M-6
           path: sealed-parts/6.cms.part
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 3
           compression-level: 0
 
       - name: Deliver encrypted part 7
@@ -206,7 +206,7 @@ jobs:
           name: RoboMost-${{ matrix.arch }}-M-7
           path: sealed-parts/7.cms.part
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 3
           compression-level: 0
 
       - name: Deliver encrypted part 8
@@ -216,7 +216,7 @@ jobs:
           name: RoboMost-${{ matrix.arch }}-M-8
           path: sealed-parts/8.cms.part
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 3
           compression-level: 0
 
       - name: Deliver encrypted part 9
@@ -226,7 +226,7 @@ jobs:
           name: RoboMost-${{ matrix.arch }}-M-9
           path: sealed-parts/9.cms.part
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 3
           compression-level: 0
 
       - name: Deliver encrypted part 10
@@ -236,7 +236,7 @@ jobs:
           name: RoboMost-${{ matrix.arch }}-M-10
           path: sealed-parts/10.cms.part
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 3
           compression-level: 0
 
       - name: Deliver encrypted part 11
@@ -246,7 +246,7 @@ jobs:
           name: RoboMost-${{ matrix.arch }}-M-11
           path: sealed-parts/11.cms.part
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 3
           compression-level: 0
 
       - name: Deliver encrypted part 12
@@ -256,7 +256,7 @@ jobs:
           name: RoboMost-${{ matrix.arch }}-M-12
           path: sealed-parts/12.cms.part
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 3
           compression-level: 0
 
       - name: Deliver encrypted part 13
@@ -266,7 +266,7 @@ jobs:
           name: RoboMost-${{ matrix.arch }}-M-13
           path: sealed-parts/13.cms.part
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 3
           compression-level: 0
 
       - name: Deliver encrypted part 14
@@ -276,7 +276,7 @@ jobs:
           name: RoboMost-${{ matrix.arch }}-M-14
           path: sealed-parts/14.cms.part
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 3
           compression-level: 0
 
       - name: Deliver encrypted part 15
@@ -286,7 +286,7 @@ jobs:
           name: RoboMost-${{ matrix.arch }}-M-15
           path: sealed-parts/15.cms.part
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 3
           compression-level: 0
 
       - name: Deliver encrypted part 16
@@ -296,7 +296,7 @@ jobs:
           name: RoboMost-${{ matrix.arch }}-M-16
           path: sealed-parts/16.cms.part
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 3
           compression-level: 0
 
       - name: Deliver encrypted part 17
@@ -306,7 +306,7 @@ jobs:
           name: RoboMost-${{ matrix.arch }}-M-17
           path: sealed-parts/17.cms.part
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 3
           compression-level: 0
 
       - name: Deliver encrypted part 18
@@ -316,7 +316,7 @@ jobs:
           name: RoboMost-${{ matrix.arch }}-M-18
           path: sealed-parts/18.cms.part
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 3
           compression-level: 0
 
       - name: Deliver encrypted part 19
@@ -326,7 +326,7 @@ jobs:
           name: RoboMost-${{ matrix.arch }}-M-19
           path: sealed-parts/19.cms.part
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 3
           compression-level: 0
 
       - name: Deliver encrypted part 20
@@ -336,7 +336,7 @@ jobs:
           name: RoboMost-${{ matrix.arch }}-M-20
           path: sealed-parts/20.cms.part
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 3
           compression-level: 0
 
       - name: Deliver encrypted part 21
@@ -346,7 +346,7 @@ jobs:
           name: RoboMost-${{ matrix.arch }}-M-21
           path: sealed-parts/21.cms.part
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 3
           compression-level: 0
 
       - name: Deliver encrypted part 22
@@ -356,7 +356,7 @@ jobs:
           name: RoboMost-${{ matrix.arch }}-M-22
           path: sealed-parts/22.cms.part
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 3
           compression-level: 0
 
       - name: Deliver encrypted part 23
@@ -366,7 +366,7 @@ jobs:
           name: RoboMost-${{ matrix.arch }}-M-23
           path: sealed-parts/23.cms.part
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 3
           compression-level: 0
 
       - name: Deliver encrypted part 24
@@ -376,7 +376,7 @@ jobs:
           name: RoboMost-${{ matrix.arch }}-M-24
           path: sealed-parts/24.cms.part
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 3
           compression-level: 0
 
       - name: Deliver encrypted part 25
@@ -386,7 +386,7 @@ jobs:
           name: RoboMost-${{ matrix.arch }}-M-25
           path: sealed-parts/25.cms.part
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 3
           compression-level: 0
 
       - name: Deliver encrypted part 26
@@ -396,7 +396,7 @@ jobs:
           name: RoboMost-${{ matrix.arch }}-M-26
           path: sealed-parts/26.cms.part
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 3
           compression-level: 0
 
       - name: Deliver encrypted part 27
@@ -406,7 +406,7 @@ jobs:
           name: RoboMost-${{ matrix.arch }}-M-27
           path: sealed-parts/27.cms.part
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 3
           compression-level: 0
 
       - name: Deliver encrypted part 28
@@ -416,7 +416,7 @@ jobs:
           name: RoboMost-${{ matrix.arch }}-M-28
           path: sealed-parts/28.cms.part
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 3
           compression-level: 0
 
       - name: Deliver encrypted part 29
@@ -426,7 +426,7 @@ jobs:
           name: RoboMost-${{ matrix.arch }}-M-29
           path: sealed-parts/29.cms.part
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 3
           compression-level: 0
 
       - name: Deliver encrypted part 30
@@ -436,7 +436,7 @@ jobs:
           name: RoboMost-${{ matrix.arch }}-M-30
           path: sealed-parts/30.cms.part
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 3
           compression-level: 0
 
       - name: Deliver encrypted part 31
@@ -446,7 +446,7 @@ jobs:
           name: RoboMost-${{ matrix.arch }}-M-31
           path: sealed-parts/31.cms.part
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 3
           compression-level: 0
 
       - name: Deliver encrypted part 32
@@ -456,7 +456,7 @@ jobs:
           name: RoboMost-${{ matrix.arch }}-M-32
           path: sealed-parts/32.cms.part
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 3
           compression-level: 0
 
       - name: Deliver encrypted part 33
@@ -466,6 +466,6 @@ jobs:
           name: RoboMost-${{ matrix.arch }}-M-33
           path: sealed-parts/33.cms.part
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 3
           compression-level: 0
 

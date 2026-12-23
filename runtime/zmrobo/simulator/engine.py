@@ -312,6 +312,7 @@ class World(Devices):
                 obj.role=settings.get('role','')
                 if obj.role=='obstacle':obj.radius=8.;obj.mass=100.
                 elif obj.role=='baton':obj.radius=2.5
+                elif obj.role in ('white','cargo') and ((scene.get('task') or {}).get('course') or {}).get('travelVersion')=='4.2':obj.radius=2.5
                 elif obj.role in ('white','black'):obj.radius=3.5
                 obj.motion=settings.get('motion');obj.motion_direction=1
                 obj.object_id=key

@@ -62,7 +62,7 @@ export function commands(q,write){
    check((await request(0x87))[5]===13,'Блок не подтвердил выход из режима загрузки.')
   }catch(e){await request(0x87,2500).catch(()=>{});throw e}
  }
- return {request,put}
+ return {request,put,q,write,exchange}
 }
 export async function connectZm(device,status,fn){
  return ble(service,async svc=>{
@@ -109,7 +109,6 @@ export async function sendZm(channel,a,model,progress){
  }
  files.push([a.filename,a.kind==='bin'?a.body:encode(new TextDecoder().decode(a.body))]);
  check(files.every(([n,b])=>!n.endsWith('.py')||b.length<=12288),'Для программы больше 12 КиБ используй USB.');
- if(!confirm('Остановить программу на '+model+' и записать '+files.map(x=>x[0]).join(', ')+'?\nФайлы с такими именами будут заменены.'))throw new DOMException('Отменено','AbortError');
  for(const [name,bytes] of files)await channel.put(name,bytes,progress);
  return model+' подтвердил запись по Bluetooth. Запусти '+a.filename+' на блоке.'
 }

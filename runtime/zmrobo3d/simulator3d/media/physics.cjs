@@ -10187,28 +10187,8 @@ var require_course_fields = __commonJS({
         restrictions: "\u0413\u0430\u0431\u0430\u0440\u0438\u0442 \u2014 \u043D\u0435 \u0431\u043E\u043B\u0435\u0435 20 \xD7 20 \u0441\u043C \u0438 \u043D\u0435 \u043C\u0435\u043D\u044F\u0435\u0442\u0441\u044F \u0432 \u0437\u0430\u0435\u0437\u0434\u0435. \u0422\u043E\u043B\u044C\u043A\u043E \u043A\u043E\u0440\u043F\u0443\u0441 \u0438 \u043D\u0435\u043F\u043E\u0434\u0432\u0438\u0436\u043D\u044B\u0435 \u043A\u043B\u0435\u0448\u043D\u0438. \u041F\u043E\u043B\u043D\u044B\u0439 \u0432\u044B\u0445\u043E\u0434 \u0437\u0430 \u0431\u0435\u043B\u044B\u0439 \u043A\u0440\u0443\u0433 \u043F\u0440\u0435\u043A\u0440\u0430\u0449\u0430\u0435\u0442 \u043F\u043E\u043F\u044B\u0442\u043A\u0443.",
         result: "\u0412\u0440\u0435\u043C\u044F +15 \u0441\u0435\u043A\u0443\u043D\u0434 \u0437\u0430 \u0432\u044B\u0442\u043E\u043B\u043A\u043D\u0443\u0442\u0443\u044E \u0447\u0451\u0440\u043D\u0443\u044E \u0431\u0430\u043D\u043A\u0443 \u0438 +10 \u0441\u0435\u043A\u0443\u043D\u0434 \u0437\u0430 \u043E\u0441\u0442\u0430\u0432\u0448\u0443\u044E\u0441\u044F \u0431\u0435\u043B\u0443\u044E \u043F\u043E \u0438\u0441\u0442\u0435\u0447\u0435\u043D\u0438\u0438 \u043C\u0438\u043D\u0443\u0442\u044B. \u0415\u0441\u043B\u0438 \u043D\u0435 \u0432\u044B\u0442\u043E\u043B\u043A\u043D\u0443\u0442\u0430 \u043D\u0438 \u043E\u0434\u043D\u0430 \u0431\u0435\u043B\u0430\u044F \u0438\u043B\u0438 \u0440\u043E\u0431\u043E\u0442 \u043D\u0435 \u043E\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u043B\u0441\u044F \u043A \u043B\u0438\u043C\u0438\u0442\u0443 \u2014 \u043F\u043E\u0440\u0430\u0436\u0435\u043D\u0438\u0435."
       },
-      travelJunior: {
-        limit: 180,
-        maxSize: 25,
-        strictSize: true,
-        source: "\u0411\u043E\u043B\u044C\u0448\u043E\u0435 \u043F\u0443\u0442\u0435\u0448\u0435\u0441\u0442\u0432\u0438\u0435, \u043C\u043B\u0430\u0434\u0448\u0430\u044F \u043A\u0430\u0442\u0435\u0433\u043E\u0440\u0438\u044F: \u043E\u0431\u0440\u0430\u0437\u043E\u0432\u0430\u0442\u0435\u043B\u044C\u043D\u044B\u0435 \u043A\u043E\u043D\u0441\u0442\u0440\u0443\u043A\u0442\u043E\u0440\u044B, \u0432\u0435\u0440\u0441\u0438\u044F 4.1 \u043E\u0442 20.04.2025, \u043F\u043F. 2\u20136",
-        goal: "\u041F\u043E\u0441\u043B\u0435\u0434\u043E\u0432\u0430\u0442\u0435\u043B\u044C\u043D\u043E \u043F\u0440\u043E\u0439\u0434\u0438 \u043B\u0438\u043D\u0438\u044E \u0441 \u043A\u0438\u0440\u043F\u0438\u0447\u043E\u043C, \u043B\u0430\u0431\u0438\u0440\u0438\u043D\u0442, \u043B\u0438\u043D\u0438\u044E \u0441 \u0433\u043E\u0440\u043A\u043E\u0439 \u0438 \u043E\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0441\u044C \u0432\u043D\u0443\u0442\u0440\u0438 \u043A\u0435\u0433\u0435\u043B\u044C\u0440\u0438\u043D\u0433\u0430. \u0412\u044B\u0442\u0430\u043B\u043A\u0438\u0432\u0430\u0439 \u0431\u0430\u043D\u043A\u0438, \u0447\u0442\u043E\u0431\u044B \u043F\u043E\u043B\u0443\u0447\u0438\u0442\u044C \u0434\u043E\u043F\u043E\u043B\u043D\u0438\u0442\u0435\u043B\u044C\u043D\u044B\u0435 \u0431\u0430\u043B\u043B\u044B.",
-        start: "\u041E\u0434\u0438\u043D \u0440\u043E\u0431\u043E\u0442 \u0432 \u0437\u0435\u043B\u0451\u043D\u043E\u0439 \u0437\u043E\u043D\u0435 \u043F\u0435\u0440\u0432\u043E\u0433\u043E \u0443\u0447\u0430\u0441\u0442\u043A\u0430. \u041A\u0438\u0440\u043F\u0438\u0447 \u043E\u0431\u044A\u0435\u0437\u0436\u0430\u0439 \u0442\u043E\u043B\u044C\u043A\u043E \u043C\u0435\u0436\u0434\u0443 \u0434\u0432\u0443\u043C\u044F \u0431\u0435\u043B\u044B\u043C\u0438 \u043C\u0435\u0442\u043A\u0430\u043C\u0438.",
-        restrictions: "\u0413\u0430\u0431\u0430\u0440\u0438\u0442 \u2014 \u043C\u0435\u043D\u0435\u0435 25 \xD7 25 \u0441\u043C. \u041D\u0430 \u043B\u0438\u043D\u0435\u0439\u043D\u044B\u0445 \u0443\u0447\u0430\u0441\u0442\u043A\u0430\u0445 \u043D\u0435\u043B\u044C\u0437\u044F \u0442\u0435\u0440\u044F\u0442\u044C \u043B\u0438\u043D\u0438\u044E \u0432\u043D\u0435 \u0437\u043E\u043D\u044B \u043E\u0431\u044A\u0435\u0437\u0434\u0430. \u0412 \u043B\u0430\u0431\u0438\u0440\u0438\u043D\u0442\u0435 \u043D\u0435\u043B\u044C\u0437\u044F \u043F\u0440\u043E\u0445\u043E\u0434\u0438\u0442\u044C \u0441\u043A\u0432\u043E\u0437\u044C \u0441\u0442\u0435\u043D\u043A\u0438 \u0438 \u0437\u0430\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u0442\u044C\u0441\u044F \u0432 \u044F\u0447\u0435\u0439\u043A\u0435 \u043D\u0430 30 \u0441\u0435\u043A\u0443\u043D\u0434.",
-        result: "\u0417\u0430 \u0443\u0447\u0430\u0441\u0442\u043A\u0438 1\u20133: 40, 80, 40 \u0431\u0430\u043B\u043B\u043E\u0432; \u0437\u0430 \u043A\u0430\u0436\u0434\u0443\u044E \u0438\u0437 8 \u0431\u0430\u043D\u043E\u043A \u2014 5. \u041C\u0430\u043A\u0441\u0438\u043C\u0443\u043C \u2014 200. \u041F\u043E\u0441\u043B\u0435\u0434\u043D\u0438\u0439 \u044D\u0442\u0430\u043F \u0437\u0430\u0432\u0435\u0440\u0448\u0451\u043D \u043F\u043E\u0441\u043B\u0435 \u043E\u0441\u0442\u0430\u043D\u043E\u0432\u043A\u0438 \u0432\u043D\u0443\u0442\u0440\u0438 \u0440\u0438\u043D\u0433\u0430.",
-        adaptation: "\u0413\u043E\u0440\u043A\u0430 \u043F\u0440\u0435\u0434\u0441\u0442\u0430\u0432\u043B\u0435\u043D\u0430 \u043D\u0430 \u043E\u0431\u0449\u0435\u0439 \u043F\u043B\u043E\u0441\u043A\u043E\u0441\u0442\u0438. \u0421\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u0430 \u043F\u0440\u0438\u0441\u043B\u0430\u043D\u043D\u0430\u044F \u043A\u043E\u043C\u043F\u043E\u043D\u043E\u0432\u043A\u0430: \u044F\u0447\u0435\u0439\u043A\u0438 \u043B\u0430\u0431\u0438\u0440\u0438\u043D\u0442\u0430 35 \u0441\u043C \u0438 \u043A\u043E\u043B\u044C\u0446\u043E \u043E\u043A\u043E\u043B\u043E 117 \u0441\u043C \u0432\u043C\u0435\u0441\u0442\u043E \u0440\u0435\u0433\u043B\u0430\u043C\u0435\u043D\u0442\u043D\u044B\u0445 30 \u0438 100 \u0441\u043C."
-      },
-      travelSenior: {
-        limit: 300,
-        maxSize: 25,
-        strictSize: true,
-        source: "\u0411\u043E\u043B\u044C\u0448\u043E\u0435 \u043F\u0443\u0442\u0435\u0448\u0435\u0441\u0442\u0432\u0438\u0435, \u0441\u0442\u0430\u0440\u0448\u0430\u044F \u043A\u0430\u0442\u0435\u0433\u043E\u0440\u0438\u044F, \u0432\u0435\u0440\u0441\u0438\u044F 4.1 \u043E\u0442 20.04.2025, \u043F\u043F. 2\u20136",
-        goal: "\u041F\u0440\u043E\u0439\u0434\u0438 \u043B\u0438\u043D\u0438\u044E \u0441 \u043F\u043E\u0434\u0432\u0438\u0436\u043D\u043E\u0439 \u0431\u0430\u043D\u043A\u043E\u0439, \u043B\u0430\u0431\u0438\u0440\u0438\u043D\u0442, \u0438\u043D\u0432\u0435\u0440\u0441\u043D\u0443\u044E \u043B\u0438\u043D\u0438\u044E \u0438 \u043A\u0435\u0433\u0435\u043B\u044C\u0440\u0438\u043D\u0433. \u0417\u0430\u0431\u0435\u0440\u0438 \u043A\u0440\u0430\u0441\u043D\u0443\u044E \u0446\u0435\u043D\u0442\u0440\u0430\u043B\u044C\u043D\u0443\u044E \u0431\u0430\u043D\u043A\u0443 \u0438 \u0432\u0435\u0440\u043D\u0438 \u0435\u0451 \u043D\u0430 \u0441\u0442\u0430\u0440\u0442 \u0447\u0435\u0440\u0435\u0437 \u0442\u0435 \u0436\u0435 \u0443\u0447\u0430\u0441\u0442\u043A\u0438 \u0432 \u043E\u0431\u0440\u0430\u0442\u043D\u043E\u043C \u043F\u043E\u0440\u044F\u0434\u043A\u0435.",
-        start: "\u041E\u0434\u0438\u043D \u0440\u043E\u0431\u043E\u0442 \u0432 \u0437\u0435\u043B\u0451\u043D\u043E\u0439 \u0437\u043E\u043D\u0435. \u041F\u043E\u0434\u0432\u0438\u0436\u043D\u0430\u044F \u0431\u0430\u043D\u043A\u0430 \u043F\u043E\u044F\u0432\u043B\u044F\u0435\u0442\u0441\u044F \u043D\u0430 \u043E\u0434\u043D\u043E\u0439 \u0438\u0437 \u0434\u0432\u0443\u0445 \u043F\u0440\u044F\u043C\u044B\u0445 \u0438 \u043C\u0435\u043D\u044F\u0435\u0442 \u043D\u0430\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u0438\u0435 \u0443 \u0431\u0435\u043B\u044B\u0445 \u043C\u0435\u0442\u043E\u043A.",
-        restrictions: "\u0413\u0430\u0431\u0430\u0440\u0438\u0442 \u2014 \u043C\u0435\u043D\u0435\u0435 25 \xD7 25 \u0441\u043C. \u041E\u0431\u044A\u0435\u0437\u0434 \u0440\u0430\u0437\u0440\u0435\u0448\u0451\u043D \u043C\u0435\u0436\u0434\u0443 \u0431\u0435\u043B\u044B\u043C\u0438 \u043C\u0435\u0442\u043A\u0430\u043C\u0438. \u041D\u0430 \u043E\u0441\u0442\u0430\u043B\u044C\u043D\u044B\u0445 \u043B\u0438\u043D\u0435\u0439\u043D\u044B\u0445 \u0443\u0447\u0430\u0441\u0442\u043A\u0430\u0445 \u043D\u0435\u043B\u044C\u0437\u044F \u0442\u0435\u0440\u044F\u0442\u044C \u043B\u0438\u043D\u0438\u044E. \u0412 \u043B\u0430\u0431\u0438\u0440\u0438\u043D\u0442\u0435 \u043D\u0435\u043B\u044C\u0437\u044F \u043F\u0435\u0440\u0435\u0441\u0435\u043A\u0430\u0442\u044C \u0441\u0442\u0435\u043D\u043A\u0438 \u0438 \u0437\u0430\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u0442\u044C\u0441\u044F \u0432 \u043E\u0434\u043D\u043E\u0439 \u044F\u0447\u0435\u0439\u043A\u0435 \u043D\u0430 30 \u0441\u0435\u043A\u0443\u043D\u0434.",
-        result: "\u0412\u043F\u0435\u0440\u0451\u0434: 40 + 80 + 40; \u043F\u0435\u0440\u0438\u0444\u0435\u0440\u0438\u0439\u043D\u044B\u0435 \u0431\u0430\u043D\u043A\u0438 \u2014 \u043F\u043E 5. \u0412\u044B\u0445\u043E\u0434 \u0438\u0437 \u0440\u0438\u043D\u0433\u0430 \u0438 \u043A\u0430\u0436\u0434\u044B\u0439 \u043E\u0431\u0440\u0430\u0442\u043D\u044B\u0439 \u0443\u0447\u0430\u0441\u0442\u043E\u043A \u2014 40 \u0441 \u0446\u0435\u043D\u0442\u0440\u0430\u043B\u044C\u043D\u043E\u0439 \u0431\u0430\u043D\u043A\u043E\u0439 \u0438\u043B\u0438 20 \u0431\u0435\u0437 \u043D\u0435\u0451. \u041A\u0440\u0430\u0442\u0447\u0430\u0439\u0448\u0438\u0439 \u043E\u0431\u0440\u0430\u0442\u043D\u044B\u0439 \u043B\u0430\u0431\u0438\u0440\u0438\u043D\u0442 \u2014 80 \u0441 \u0431\u0430\u043D\u043A\u043E\u0439 \u0438\u043B\u0438 40 \u0431\u0435\u0437, \u0432\u043C\u0435\u0441\u0442\u043E \u043E\u0431\u044B\u0447\u043D\u044B\u0445 40/20. \u041C\u0430\u043A\u0441\u0438\u043C\u0443\u043C \u2014 400. \u0414\u043E\u0441\u0442\u0430\u0432\u043A\u0430 \u2014 \u043F\u0435\u0440\u0435\u0441\u0435\u0447\u0435\u043D\u0438\u0435 \u0431\u0430\u043D\u043A\u043E\u0439 \u0437\u043E\u043D\u044B \u0441\u0442\u0430\u0440\u0442\u0430.",
-        adaptation: "\u0421\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u0430 \u043F\u0440\u0438\u0441\u043B\u0430\u043D\u043D\u0430\u044F \u043A\u043E\u043C\u043F\u043E\u043D\u043E\u0432\u043A\u0430 \u0441 \u044F\u0447\u0435\u0439\u043A\u0430\u043C\u0438 \u043B\u0430\u0431\u0438\u0440\u0438\u043D\u0442\u0430 35 \u0441\u043C \u0438 \u043A\u043E\u043B\u044C\u0446\u043E\u043C \u043E\u043A\u043E\u043B\u043E 117 \u0441\u043C \u0432\u043C\u0435\u0441\u0442\u043E \u0440\u0435\u0433\u043B\u0430\u043C\u0435\u043D\u0442\u043D\u044B\u0445 30 \u0438 100 \u0441\u043C."
-      },
+      travelJunior: {"limit":180,"maxSize":25,"strictSize":true,"source":"РобоФинист. Большое путешествие, младшая категория, образовательные конструкторы, версия 4.2 от 11.12.2026, разделы 2–6","goal":"Объедь кирпичи, пройди лабиринт и линию с горками. Вытолкни кегли и остановись целиком внутри белого круга.","start":"Один робот полностью в зелёном квадрате 30 × 30 см. Объезд разрешён между белыми метками.","restrictions":"Габариты робота менее 25 × 25 см. Не теряй линию вне зоны объезда. Не задерживайся в одной ячейке лабиринта 30 секунд.","result":"Первые три этапа дают 40, 80 и 40 баллов. Каждая из восьми серых кеглей даёт 5 баллов за полное выталкивание. Максимум 200 баллов.","adaptation":"«Новый вариант» меняет лабиринт и расстановку кеглей. Кирпичей и горок бывает по одному или по два. Их количество выбирается независимо. Кирпичи меняют опорную грань. В 2D показана проекция горок, в 3D моделируется подъём."},
+      travelSenior: {"limit":300,"maxSize":25,"strictSize":true,"source":"РобоФинист. Большое путешествие, старшая категория, версия 4.2 от 11.12.2026, разделы 2–6","goal":"Объедь движущиеся цилиндры, пройди лабиринт и инверсную линию. Вытолкни серые кегли, захвати красную и вернись с ней по обратному маршруту.","start":"Один робот полностью в зелёном квадрате 30 × 30 см. Объезд разрешён между белыми метками.","restrictions":"Габариты робота менее 25 × 25 см. Не теряй линию вне зоны объезда. Не задерживайся в одной ячейке лабиринта 30 секунд.","result":"Первые три этапа дают 40, 80 и 40 баллов. Каждая из восьми серых кеглей даёт 5 баллов за полное выталкивание. Выход из ринга и каждый обратный этап дают по 40 баллов с красной кеглей или по 20 без неё. Любой кратчайший обратный путь по лабиринту удваивает баллы за него. Максимум 400.","adaptation":"«Новый вариант» меняет лабиринт и расстановку кеглей. На линии от одного до двух цилиндров со скоростью 50–100 мм/с. Меняются повороты и число инверсий."},
       twins: {
         limit: 180,
         maxSize: 25,
@@ -10298,9 +10278,9 @@ var require_course_fields = __commonJS({
         return id;
       };
       const point2 = (id, name, p, size = 30, color2 = "#347db0", visible = false) => add2(id, name, [p[0] - size / 2, p[1] - size / 2, size, size], color2, visible);
-      b.starts = data.starts.map((p, i) => point2("check-start-" + i, data.starts.length > 1 ? "\u0421\u0442\u0430\u0440\u0442 \u0440\u043E\u0431\u043E\u0442\u0430 " + (i + 1) : "\u0421\u0442\u0430\u0440\u0442", p, c.car ? 60 : c.relay ? 30 : c.travel ? 35 : c.maxSize === 40 ? 40 : 30, "#2c9c55", true));
+      b.starts = data.starts.map((p, i) => point2("check-start-" + i, data.starts.length > 1 ? "\u0421\u0442\u0430\u0440\u0442 \u0440\u043E\u0431\u043E\u0442\u0430 " + (i + 1) : "\u0421\u0442\u0430\u0440\u0442", p, c.car ? 60 : c.relay ? 30 : c.travel ? 30 : c.maxSize === 40 ? 40 : 30, "#2c9c55", true));
       const home = c.home ?? data.starts[0];
-      b.home = point2("check-home", "\u0412\u043E\u0437\u0432\u0440\u0430\u0442 / \u0441\u0442\u0430\u0440\u0442", home, c.maze?.cell ?? (c.travel ? 35 : 30), "#2c9c55");
+      b.home = point2("check-home", "\u0412\u043E\u0437\u0432\u0440\u0430\u0442 / \u0441\u0442\u0430\u0440\u0442", home, c.maze?.cell ?? (c.travel ? 30 : 30), "#2c9c55");
       if (c.finish) b.finish = point2("check-finish", "\u0424\u0438\u043D\u0438\u0448", c.finish, c.maze?.cell ?? (c.rescue ? 30 : (c.finish[2] ?? 15) * 2), "#c63737", true);
       else {
         b.finish = point2("check-finish", "\u0421\u0442\u0430\u0440\u0442 / \u0444\u0438\u043D\u0438\u0448", data.starts[0], c.car ? 60 : 40, "#c63737", true);
@@ -10880,99 +10860,164 @@ var require_course_fields = __commonJS({
           data.starts = [[275, 0, 0]];
           data.rules.centerline = points;
         } else if (entry.family === "travel") {
-          const senior = id === "travelSenior", base = approved.travel, ringShiftY = senior ? 235.93 - 251.45833 : 0;
-          data.rules.limit = senior ? 480 : 180;
-          data.rules.travel = true;
-          data.shapes = structuredClone(base.shapes).map((sh, i) => {
-            if (i >= 31) sh.points = sh.points.map(([x2, y2]) => [x2, y2 + ringShiftY]);
-            return sh;
-          }).filter((sh, i) => ![17, 18, 19, 20].includes(i));
-          data.starts = [base.start.slice()];
-          const firstIndices = [2, 3, 4, 5, 6, 7, 8, 9, 13, 10, 14, 11, 15, 12, 16], thirdIndices = [21, 27, 22, 28, 23, 29, 25, 30, 24];
-          const first = [[77.25, 178.2], ...firstIndices.flatMap((i) => sample(base.shapes[i]))];
-          let third = thirdIndices.flatMap((i) => sample(base.shapes[i]));
-          const shapeCount = data.shapes.length, m = maze(5, 5, 240.925, 162.325, true, 35), mm = data.rules.maze;
-          data.shapes.splice(shapeCount);
-          data.starts = [base.start.slice()];
-          const reflect = (x2) => 2 * mm.origin[0] + mm.cols * 35 - x2, cell2 = (i) => Math.floor(i / 5) * 5 + 4 - i % 5;
-          data.segments = data.segments.map(([x2, y2, xx, yy, w]) => [reflect(x2), y2, reflect(xx), yy, w]);
-          mm.edges = mm.edges.map((pair) => pair.map(cell2));
-          mm.path = mm.path.map(cell2);
-          const ox = mm.origin[0], oy = mm.origin[1];
-          data.segments = data.segments.filter((s) => !(s[0] === s[2] && (s[0] === ox || s[0] === ox + 175)));
-          data.segments.push([ox, oy, ox, oy + 140, 1.6], [ox + 175, oy + 35, ox + 175, oy + 175, 1.6]);
-          data.rules.travelMaze = mm;
-          data.rules.maze = null;
-          data.rules.terrain = { platform: { rect: [mm.origin[0], mm.origin[1], 175, 175], height: 1.6 }, ramps: [{ point: [mm.origin[0] - 15, mm.origin[1] + 157.5], length: 30, width: 30, height: 1.6, heading: 0 }, { point: [mm.origin[0] + 190, mm.origin[1] + 17.5], length: 30, width: 30, height: 1.6, heading: 180 }] };
-          if (!senior) {
-            const [ha, hb] = base.shapes[22].points;
-            data.rules.terrain.hill = { point: ha.map((v, k) => (v + hb[k]) / 2), length: 60, width: 30, height: 10, heading: Math.atan2(hb[1] - ha[1], hb[0] - ha[0]) * 180 / Math.PI };
-          }
-          const lane = senior && rand() < 0.5 ? 15 : 13, a = base.shapes[lane].points[0], b = base.shapes[lane].points[1], dx = b[0] - a[0], dy = b[1] - a[1], length = Math.hypot(dx, dy), ux = dx / length, uy = dy / length, t = 0.35 + rand() * 0.3, x = a[0] + dx * t, y = a[1] + dy * t;
-          data.rules.detours = [[Math.min(a[0], b[0]) - 25, Math.min(a[1], b[1]) - 5, Math.abs(dx) + 50, Math.abs(dy) + 10]];
-          if (senior) {
-            data.rules.obstacle = prop(x, y, "can", { color: "#eeeeee", role: "obstacle", motion: { min: 20, max: length - 20, speed: 6, originX: a[0], originY: a[1], heading: Math.atan2(dy, dx) } });
-            for (const at of [20, length - 20]) disk(a[0] + ux * at, a[1] + uy * at, 0.5, "#ffffff");
-            data.rules.motionLane = lane;
-          } else {
-            for (const at of [20, length - 20]) disk(a[0] + ux * at, a[1] + uy * at, 0.5, "#ffffff");
-            const brick = (cx, cy, ux2, uy2) => {
-              const segment = [cx - uy2 * 3 - ux2 * 3.25, cy + ux2 * 3 - uy2 * 3.25, cx + uy2 * 3 - ux2 * 3.25, cy - ux2 * 3 - uy2 * 3.25, 6.5];
-              data.segments.push(segment);
-              data.rules.bricks ??= [];
-              data.rules.bricks.push({ point: [cx, cy], segment });
+          // RoboFinist 4.2 (11.12.2026). Coordinates in centimetres, +Y down.
+          const senior = id === "travelSenior", rules = data.rules;
+          const slot = ((seed >>> 0) % 10 + 9) % 10;
+          const random = rng(42001 + slot + (senior ? 100 : 0));
+          const mix = xs => {
+            for (let i=xs.length-1;i>0;i--) {
+              const j=Math.floor(random()*(i+1));
+              [xs[i],xs[j]]=[xs[j],xs[i]];
+            }
+            return xs;
+          };
+          Object.assign(rules,{travel:true,travelVersion:"4.2",return:senior,line:false,maze:null,
+            home:[15,15,15],finish:senior?[15,15,15]:[525,75,50],
+            stages:[[165,135,15],[315,15,15],[450,75,15],[525,75,50]],
+            returnZones:[[435,75,15],[285,15,15],[135,135,15],[15,15,15]],
+            detours:[],bricks:[],obstacles:[],terrain:{hills:[],ramps:[]},white:[],black:[]});
+          data.starts=[[15,15,90]];
+          const ink="#080808", paper="#ffffff", green="#18ad4d";
+          rect(0,0,600,150,paper);
+          // Keep the tangents fixed even when a rounded bend becomes a right angle.
+          function route42(vertices,mask) {
+            const path=[vertices[0]], straight=p=>{
+              const a=path.at(-1);
+              if(a[0]!==p[0]||a[1]!==p[1]){line(a,p,3,ink);path.push(p)}
             };
-            brick(x, y, ux, uy);
-            data.rules.bricks[0].sourceLine = lane;
-            const [ba, bb] = base.shapes[15].points, bdx = bb[0] - ba[0], bdy = bb[1] - ba[1], bl = Math.hypot(bdx, bdy), bt = (20 + rand() * (bl - 40)) / bl, bx = ba[0] + bdx * bt, by = ba[1] + bdy * bt;
-            brick(bx, by, bdx / bl, bdy / bl);
-            data.rules.bricks[1].sourceLine = 15;
-            for (const at of [15, bl - 15]) disk(ba[0] + bdx / bl * at, ba[1] + bdy / bl * at, 0.5, "#ffffff");
-            data.rules.detours.push([Math.min(ba[0], bb[0]) - 25, Math.min(ba[1], bb[1]) - 5, Math.abs(bdx) + 50, Math.abs(bdy) + 10]);
+            for(let i=1;i<vertices.length-1;i++){
+              const v=vertices[i];
+              if(mask & (1<<(i-1))){straight(v);continue}
+              const tangent=(p,r)=>v.map((n,k)=>n+Math.sign(p[k]-n)*r);
+              const a=tangent(vertices[i-1],15), b=tangent(vertices[i+1],15);
+              const c=tangent(a,15*(1-0.5522847498307936)), d=tangent(b,15*(1-0.5522847498307936));
+              straight(a);
+              shape("cubicBezier",[a,b,c,d],3,ink);
+              for(let n=1;n<=12;n++){
+                const t=n/12, u=1-t;
+                path.push(a.map((x,k)=>x*u*u*u+3*c[k]*t*u*u+3*d[k]*t*t*u+b[k]*t*t*t));
+              }
+            }
+            straight(vertices.at(-1));
+            return path;
           }
-          if (senior) {
-            data.shapes = data.shapes.filter((sh) => ![...thirdIndices, 26].some((i) => JSON.stringify(base.shapes[i]) === JSON.stringify(sh)));
-            const inv = inversePath(445, 165.93, 28);
-            third = inv.points;
-            const begin = [415.925, 179.93], end = [601.425, 235.93];
-            strokePath([begin, inv.points[0]], 3.5);
-            Object.assign(data.shapes.at(-1), { lineCap: "butt", marker: "ramp-line-exit" });
-            const tail = [inv.points.at(-1), end];
-            strokePath(tail, 3.5);
-            line([end[0], end[1] - 15], [end[0], end[1] + 15], 3.5);
-            third = [begin, ...third, end];
+          rules.cornerMask=senior?[0,5,18,31,9,20,1,26,12,23][slot]:0;
+          const first=route42([[15,15],[15,135],[55,135],[55,15],[100,15],[100,135],[150,135]],rules.cornerMask);
+          rect(0,0,30,30,green);
+          const count=[1,2,2,1,2,1,1,2,2,1][slot];
+          const faces=[[25,12,6.5],[25,6.5,12],[12,6.5,25]];
+          for(let i=0;i<count;i++){
+            const x=count===1 && slot%2 ? 100 : [55,100][i], y=71+8*random();
+            for(const yy of [46,104]) rect(x-.5,yy-.5,1,1,paper);
+            rules.detours.push([x-24,46,48,58]);
+            if(senior){
+              const motion={originX:x,originY:46,heading:Math.PI/2,min:0,max:58,speed:5+Math.floor(random()*6)};
+              const key=prop(x,y,"can",{role:"obstacle",color:paper,radius:8,height:20,motion});
+              rules.obstacles.push(key);
+              if(!i)rules.obstacle=key;
+            }else{
+              // Circular schedule. Even across 10 -> 1 no brick retains its support face.
+              const face=[0,1,2,0,1,2,0,1,2,1][slot], [w,t,h]=faces[face];
+              const segment=[x-w/2,y,x+w/2,y,t];
+              data.segments.push(segment);
+              rules.bricks.push({point:[x,y],segment,height:h,face});
+            }
           }
-          const center = [679.51525, 251.45833 + ringShiftY], radius = 58.5;
-          data.rules.ring = { cx: center[0], cy: center[1], radius };
-          data.rules.white = [];
-          data.rules.black = [];
-          const marks = base.shapes.slice(32).map((sh) => sh.points[0].map((v, k) => (v + sh.points[1][k]) / 2 + (k === 1 ? ringShiftY : 0)));
-          const unique = marks.filter((p, i) => marks.findIndex((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 1) === i);
-          for (const p of shuffle(unique).slice(0, 8)) data.rules.white.push(prop(...p, "can", { color: "#eeeeee", role: "white" }));
-          if (senior) data.rules.cargo = prop(...center, "can", { color: "#e12929", role: "cargo" });
-          data.rules.line = false;
-          data.rules.home = [77.25, 178.2, 15];
-          data.rules.finish = [...center, 15];
-          data.rules.return = senior;
-          data.rules.stages = [[258.425, 320, 13], [432.5, 179.93, 13], [601.425, senior ? 235.93 : 250.175, 13], [...center, 40]];
-          if (!senior) {
-            strokePath([[ox + 175, 179.93], base.shapes[21].points[0]], 3.5);
-            Object.assign(data.shapes.at(-1), { lineCap: "butt", marker: "ramp-line-exit" });
-            const main = data.shapes.find((sh) => sh.kind === "line" && JSON.stringify(sh.points) === JSON.stringify(base.shapes[21].points));
-            Object.assign(main, { lineCap: "butt", marker: "ramp-line-exit-main" });
-            third = [[ox + 175, 179.93], ...third];
+          // A passage is an edge. A missing edge is a wall. BFS counts all shortest paths.
+          const links=[];
+          for(let i=0;i<25;i++){
+            if(i%5!==4)links.push([i,i+1]);
+            if(i<20)links.push([i,i+5]);
           }
-          line(base.shapes[16].points[1], [ox, base.shapes[16].points[1][1]], 3.5);
-          Object.assign(data.shapes.at(-1), { lineCap: "butt", marker: "ramp-line-entry" });
-          first.push([ox, base.shapes[16].points[1][1]]);
-          data.rules.stageLines = [first, null, third, null];
-          for (const [index, ramp] of data.rules.terrain.ramps.entries()) {
-            const heading = ramp.heading * Math.PI / 180, along = [Math.cos(heading), Math.sin(heading)], across = [-along[1], along[0]], width = 3, bar = ramp.point.map((v, k) => v + (ramp.length / 2 - width / 2) * along[k]);
-            line(bar.map((v, k) => v - across[k] * ramp.width / 2), bar.map((v, k) => v + across[k] * ramp.width / 2), width);
-            Object.assign(data.shapes.at(-1), { lineCap: "butt", marker: index ? "ramp-crossing-exit" : "ramp-crossing-entry" });
+          function buildMaze(){
+            for(let attempt=0;attempt<2048;attempt++){
+              const graph=Array.from({length:25},()=>[]), edges=[], parent=graph.map((_,i)=>i);
+              const root=i=>parent[i]===i?i:root(parent[i]);
+              const connect=(a,b)=>{graph[a].push(b);graph[b].push(a);edges.push([a,b])};
+              const open=(a,b)=>graph[a].includes(b);
+              for(const [a,b] of mix(links.slice()))if(root(a)!==root(b)){
+                parent[root(a)]=root(b);connect(a,b);
+              }
+              if(!senior && (graph[20].length!==1 || graph[4].length!==1)) continue;
+              if(senior)for(const [a,b] of mix(links.slice())){
+                if(open(a,b))continue;
+                const side=b-a===1?5:1;
+                if([side,-side].some(k=>open(a,a+k)&&open(b,b+k)&&open(a+k,b+k)))continue;
+                connect(a,b);
+                if(edges.length===28+slot%3)break;
+              }
+              const prev=[], dist=[], ways=[], queue=[20];
+              dist[20]=0;ways[20]=1;
+              for(const a of queue)for(const b of graph[a]){
+                if(dist[b]==null){dist[b]=dist[a]+1;ways[b]=0;prev[b]=a;queue.push(b)}
+                if(dist[b]===dist[a]+1)ways[b]+=ways[a];
+              }
+              if(senior && ways[4]<2)continue;
+              const path=[4];
+              while(path[0]!==20)path.unshift(prev[path[0]]);
+              if(!senior){
+                const walk=sign=>{
+                  let a=20,d=0;
+                  for(let n=0;n<100;n++){
+                    if(a===4)return n;
+                    d=[sign,0,-sign,2].map(k=>(d+k+4)%4).find(k=>open(a,a+[1,5,-1,-5][k]));
+                    a+=[1,5,-1,-5][d];
+                  }
+                  throw Error("Invalid maze");
+                };
+                const right=walk(1),left=walk(-1);
+                if(right!==left)continue;
+                rules.handLengths=[right,left];
+              }
+              for(const [a,b] of links)if(!open(a,b)){
+                const x=150+(a%5)*30, y=Math.floor(a/5)*30;
+                data.segments.push(b-a===1?[x+30,y,x+30,y+30,1.6]:[x,y+30,x+30,y+30,1.6]);
+              }
+              data.segments.push([150,0,300,0,1.6],[150,150,300,150,1.6],[150,0,150,120,1.6],[300,30,300,150,1.6]);
+              return {cols:5,rows:5,cell:30,origin:[150,0],edges,path,shortestCount:ways[4]};
+            }
+            throw Error("Нет допустимого лабиринта");
           }
-          data.rules.stages[0] = [ox + 17.5, oy + 157.5, 13];
-          data.rules.stages[1] = [ox + 175 + 12, oy + 17.5, 10];
+          rules.travelMaze=buildMaze();
+          const third=route42([[300,15],[330,15],[330,135],[375,135],[375,15],[420,15],[420,75],[450,75]],0);
+          rules.stageLines=[first,null,third,null];
+          if(!senior){
+            const n=[1,1,2,2,1,2,1,2,1,2][slot];
+            for(let i=0;i<n;i++){
+              const x=(i||n===1&&slot%2)?375:330,y=71+8*random();
+              rules.terrain.hills.push({point:[x,y],length:60,width:30,height:10,heading:90});
+              // The survey outlines are not painted into the light-sensor image.
+              shape("rectangle",[[x-15,y-30],[x+15,y+30]],.25,"#89939b",null,true);
+              shape("line",[[x-15,y],[x+15,y]],.25,"#89939b",null,true);
+            }
+            rules.terrain.hill=rules.terrain.hills[0];
+          }else{
+            const rows=[3,6,9,6,3,9,3,6,9,6][slot],step=90/rows;
+            rules.inverseRows=rows;
+            rules.transitions=0;
+            for(let col=0;col<3;col++){
+              const x=[330,375,420][col],w=[30,60,30][col];
+              for(let r=0;r<(col===2?rows/3:rows);r++)if((r+col)%2===0){
+                const y=30+r*step;
+                rect(x-w/2,y,w,step,ink);
+                rect(x-1.5,y,3,step,paper);
+                rules.transitions+=2;
+              }
+            }
+          }
+          for(const [x,y] of [[150,135],[300,15],[450,75]])rect(x-1,y-15,2,30,green);
+          const center=[525,75];
+          rules.ring={cx:525,cy:75,radius:50,border:5};
+          disk(...center,55,ink);
+          disk(...center,50,paper);
+          const marks=[];
+          for(let i=0;i<16;i++){
+            const a=i*Math.PI/8,r=i%2?27:40,x=525+r*Math.cos(a),y=75+r*Math.sin(a);
+            marks.push([x,y]);
+            shape("ellipse",[[x-4,y-4],[x+4,y+4]],.2,"#f4cc16");
+          }
+          for(const p of mix(marks).slice(0,8))rules.white.push(prop(...p,"can",{color:"#9da2a6",role:"white",radius:2.5,height:10,appearance:"relay-baton"}));
+          if(senior)rules.cargo=prop(...center,"can",{color:"#db2025",role:"cargo",radius:2.5,height:10,appearance:"relay-baton"});
         } else if (id === "relay") {
           data.shapes = structuredClone(approved.relay.shapes).map((sh) => ({ ...sh, lineCap: "round" }));
           const points = data.shapes.filter((sh) => sh.width === 5).flatMap(sample);
@@ -12937,8 +12982,8 @@ function upgrade65SurfaceLayout(d) {
       }
     }
   }
-  if (d.presetId === "travelJunior" || d.presetId === "travelSenior") {
-    const [ox, oy] = source.rules.terrain.platform.rect, old = [[[ox, oy + 140], [ox, oy + 175]], [[ox + 175, oy], [ox + 175, oy + 35]]];
+  if (source.rules.terrain?.platform && (d.presetId === "travelJunior" || d.presetId === "travelSenior")) {
+      const [ox, oy] = source.rules.terrain.platform.rect, old = [[[ox, oy + 140], [ox, oy + 175]], [[ox + 175, oy], [ox + 175, oy + 35]]];
     for (const [index, points] of old.entries()) {
       const target = source.shapes.find((s) => s.marker === (index ? "ramp-crossing-exit" : "ramp-crossing-entry"));
       for (const s of d.shapes) if (s.kind === "line" && /^shape-\d+$/.test(s.id || "") && samePoints(s.points, points.map(point2)) && near(s.width, 0.03) && s.stroke === "#111111") {
@@ -13019,7 +13064,7 @@ function upgrade64Field(d) {
   if (/^maze/.test(d.presetId)) {
     for (const w of d.objects) if (w.kind === "wall" && /^wall-\d+$/.test(w.id || "") && w.color === "#ce6b22") w.color = "#ffffff";
   }
-  if (d.presetId === "travelJunior") {
+  if (d.presetId === "travelJunior" && !source.rules.travelVersion) {
     const h = d.objects.find((o) => o.id === "travel-hill"), oldPoint = point2([478.642375, 179.91789875]);
     if (h && near(h.x, oldPoint[0], 1e-3) && near(h.z, oldPoint[1], 1e-3) && Math.abs(h.heading || 0) < 0.01) {
       const hill = source.rules.terrain.hill, p = point2(hill.point);
@@ -13095,9 +13140,9 @@ function augmentCourse(d, scene, point2) {
       const [x, z] = point2(r.point);
       d.objects.push({ id: "travel-ramp-" + i, kind: "ramp", x, z, size: [r.length / 100, r.height / 100, r.width / 100], heading: -r.heading * Math.PI / 180, mass: 0, color: "#ffffff", surface: true });
     }
-    if (terrain.hill) {
-      const r = terrain.hill, [x, z] = point2(r.point);
-      d.objects.push({ id: "travel-hill", kind: "hill", x, z, size: [r.length / 100, r.height / 100, r.width / 100], heading: -r.heading * Math.PI / 180, mass: 0, color: "#ffffff", surface: true });
+    for (const [hillIndex,r] of (terrain.hills ?? (terrain.hill ? [terrain.hill] : [])).entries()) {
+        const [x, z] = point2(r.point);
+      d.objects.push({ id: hillIndex ? "travel-hill-" + hillIndex : "travel-hill", kind: "hill", x, z, size: [r.length / 100, r.height / 100, r.width / 100], heading: -r.heading * Math.PI / 180, mass: 0, color: "#ffffff", surface: true });
     }
   }
   if (id === "rescue") {
@@ -13120,6 +13165,7 @@ function augmentCourse(d, scene, point2) {
   }
 }
 function upgradeKnownField(d) {
+    if (/^travel/.test(d.presetId)) return;
   if (!/^rally/.test(d.presetId) && !["travelJunior", "travelSenior", "rescue"].includes(d.presetId)) return;
   let source;
   try {
@@ -13169,6 +13215,14 @@ function upgradeKnownField(d) {
   d.courseGeometryVersion = 1;
 }
 function fieldFrom2D(scene) {
+    // Match the cm units of native scenes when the desktop imports an XML field.
+    const trip = scene.task?.course;
+    if (trip?.travelVersion==="4.2" && !scene.rules) {
+      const props = {...scene.propSettings};
+      for (const id of [...trip.white,trip.cargo].filter(Boolean))
+        props[id] = {...props[id],radius:2.5,height:10,appearance:"relay-baton"};
+      scene = {...scene, rules:trip, terrain:trip.terrain,propSettings:props};
+    }
   if (/^rally(Circle|Eight|Hard|Extreme)$/.test(scene.id) && (scene.rallyV7 || scene.rallySource === 7))
       return validateField(rallyV7(scene.id,scene.seed??1,scene.rallyV7 || {}));
     const presetId = scene.id || scene.fieldProfile?.id, family = scene.family || (/^rally/.test(presetId || "") ? "rally" : /^travel/.test(presetId || "") ? "travel" : presetId === "rescue" ? "rescue" : /^parking/.test(presetId || "") ? "parking" : /^maze/.test(presetId || "") ? "maze" : null);
@@ -13192,7 +13246,7 @@ function fieldFrom2D(scene) {
   d.starts = (scene.starts || [start]).map((s) => [...point2(s), s[2] * Math.PI / 180]);
   d.objects = (scene.props || []).map((p, i) => {
     const cfg = scene.propSettings?.[scene.propIds?.[i]] || {}, radius = cfg.radius != null ? cfg.radius / 100 : cfg.role === "obstacle" ? 0.08 : cfg.role === "baton" ? 0.025 : ["white", "black"].includes(cfg.role) ? 0.035 : ["live", "dead"].includes(cfg.role) ? 0.0225 : null, position = point2(p);
-    return { id: "prop-" + i, kind: p[2], x: position[0], z: position[1], color: cfg.color || (p[2] === "can" ? "#eeeeee" : BALLS[cfg.ballType || "tennis"].color), ...radius != null ? { radius } : {}, ...p[2] === "ball" ? { ballType: cfg.ballType || "tennis" } : p[2] === "can" ? { mass: CAN_MASS } : {}, ...cfg.role ? { role: cfg.role } : {}, ...cfg.material ? { material: cfg.material, metallic: cfg.material === "silver" } : {}, ...cfg.reflectance != null ? { reflectance: cfg.reflectance } : {}, ...cfg.role === "obstacle" ? { height: 0.2, material: "matte", mass: 0 } : {}, ...cfg.motion ? { motion: { min: cfg.motion.min / 100, max: cfg.motion.max / 100, speed: cfg.motion.speed / 100, originX: point2([cfg.motion.originX || 0, cfg.motion.originY || 0])[0], originZ: point2([cfg.motion.originX || 0, cfg.motion.originY || 0])[1], heading: cfg.motion.heading || 0 } } : {} };
+    return { id: "prop-" + i, kind: p[2], x: position[0], z: position[1], color: cfg.color || (p[2] === "can" ? "#eeeeee" : BALLS[cfg.ballType || "tennis"].color), ...radius != null ? { radius } : {}, ...p[2] === "ball" ? { ballType: cfg.ballType || "tennis" } : p[2] === "can" ? { mass: CAN_MASS } : {}, ...cfg.role ? { role: cfg.role } : {}, ...cfg.material ? { material: cfg.material, metallic: cfg.material === "silver" } : {}, ...cfg.reflectance != null ? { reflectance: cfg.reflectance } : {}, ...cfg.height != null ? {height:cfg.height/100} : {}, ...cfg.role === "obstacle" ? { height: 0.2, material: "matte", mass: 0 } : {}, ...cfg.motion ? { motion: { min: cfg.motion.min / 100, max: cfg.motion.max / 100, speed: cfg.motion.speed / 100, originX: point2([cfg.motion.originX || 0, cfg.motion.originY || 0])[0], originZ: point2([cfg.motion.originX || 0, cfg.motion.originY || 0])[1], heading: cfg.motion.heading || 0 } } : {} };
   });
   let courseRules = scene.rules || scene.task?.course || {};
   if (family === "parking" && !courseRules.blackWalls) {
@@ -13211,7 +13265,7 @@ function fieldFrom2D(scene) {
     const a = point2(s), b = point2(s.slice(2));
     const length = Math.hypot(a[0] - b[0], a[1] - b[1]);
     if (length < 1e-3) continue;
-    d.objects.push({ id: "wall-" + i, kind: "wall", x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, size: [length, wallHeight, s[4] / 100], mass: 0, heading: -Math.atan2(b[1] - a[1], b[0] - a[0]), color: brickKeys.has(segmentKey(s)) ? "#b17a43" : family === "maze" || courseRules.wallColor === "#ffffff" && family !== "travel" ? "#ffffff" : blackWalls.has(JSON.stringify(s)) ? "#111111" : "#ce6b22", ...brickKeys.has(segmentKey(s)) ? { role: "brick" } : {} });
+    d.objects.push({ id: "wall-" + i, kind: "wall", x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, size: [length, brickKeys.has(segmentKey(s)) ? ((courseRules.bricks.find(b=>segmentKey(b.segment)===segmentKey(s))?.height ?? 10) / 100) : wallHeight, s[4] / 100], mass: 0, heading: -Math.atan2(b[1] - a[1], b[0] - a[0]), color: brickKeys.has(segmentKey(s)) ? "#b17a43" : courseRules.travelVersion === "4.2" ? "#939eab" : family === "maze" || courseRules.wallColor === "#ffffff" && family !== "travel" ? "#ffffff" : blackWalls.has(JSON.stringify(s)) ? "#111111" : "#ce6b22", ...brickKeys.has(segmentKey(s)) ? { role: "brick" } : {} });
   }
   for (const [i, w] of (scene.walls || []).entries()) {
     const p = point2(w);

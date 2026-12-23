@@ -1043,7 +1043,8 @@ void World::rebuild(bool atStart, const QMap<int, QJsonObject> &livePoses) {
             const auto motion = o.value("motion").toObject();
             p.smoothCylinder = seniorTravel && type == "can" && o.value("role") == "obstacle" &&
                                !motion.isEmpty() &&
-                               o.value("id") == rules.value("obstacle").toString("course-0");
+                               (o.value("id") == rules.value("obstacle").toString("course-0") ||
+                                rules.value("obstacles").toArray().contains(o.value("id")));
             if (p.smoothCylinder && p.radius == 33)
                 p.radius = 80;
             p.color = validColor(o, "color", QColor("#e1e4ea"));

@@ -62,7 +62,7 @@ export async function build({controller,source,name,enhanced},language,slot,sign
  if(controller==='IQ1')return {kind:'iqcpp',body:iqProject(source,slot),filename:stem+'.iqcpp',stem,slot};
  const allowed=zm?['bin']:controller==='NXT'?['rxe']:controller==='EV3'?['elf','rbf']:controller==='SPIKE'?['mpy']:controller==='IQ2'?['vex']:['avr'];
  check(allowed.includes(obj.kind),'Формат сборки не подходит для контроллера.');
- return {kind:obj.kind,body,stem,slot,filename:stem+'.'+(['avr','vex'].includes(obj.kind)?'bin':obj.kind)}
+ return {kind:obj.kind,body,stem,slot,projectName:name,filename:stem+'.'+(['avr','vex'].includes(obj.kind)?'bin':obj.kind)}
 }
 async function disk(a,folder,b,progress,selected){
  const ext='.'+a.kind;
@@ -95,7 +95,7 @@ function saveAs(a){
  const href=URL.createObjectURL(new Blob([a.body],{type:'application/octet-stream'}));
  const link=document.createElement('a');link.download=a.filename;link.href=href;link.click();setTimeout(()=>URL.revokeObjectURL(href),30000)
 }
-import {chooseDevice,discover,identify,remember,forget,preferred,watch,label} from './devices.js';
+import {phone as isPhone,chooseDevice,knownPort,discover,identify,remember,forget,preferred,watch,label} from './devices.js';
 import {connectZm,sendZm,binary} from './zm-ble.js';
 export function uploadDialog(data,connectOnly=false,onTarget){
  const b=data.controller,lang=languageFor(data),zm=['E6','E7','M6'].includes(b),avr=['UNO','NANO','MEGA'].includes(b),pb=lang==='mpy',iq1=b==='IQ1';
@@ -104,19 +104,24 @@ export function uploadDialog(data,connectOnly=false,onTarget){
  let output,job,locked=false,scan=0,devices=[];
  const status=(s,error=false)=>{$('sendStatus').textContent=s;$('sendStatus').classList.toggle('bad',error)};
  const progress=(n,total,s)=>{meter.hidden=false;meter.value=n/total;status(s+' · '+Math.floor(meter.value*100)+' %')};
- const choices=zm?{usb:'USB-диск',ble:'Bluetooth'}:({EV3:{hid:'USB · EV3',bt:'Bluetooth · COM-порт'},NXT:{usb:'USB · NXT',bt:'Bluetooth · COM-порт'},SPIKE:{usb:'USB · '+(pb?'Pybricks':'SPIKE App 3'),ble:'Bluetooth · '+(pb?'Pybricks':'SPIKE App 3')},NANO:{usb:'USB · ATmega328P',old:'USB · старый загрузчик'}})[b]||{usb:'USB'};
+ const choices=zm?{usb:'USB-диск',ble:'Bluetooth'}:({EV3:{hid:'USB · EV3',bt:'Bluetooth',legacy:'Bluetooth · выбрать COM-порт вручную'},NXT:{usb:'USB · NXT',bt:'Bluetooth',legacy:'Bluetooth · выбрать COM-порт вручную'},SPIKE:{usb:'USB · '+(pb?'Pybricks':'SPIKE App 3'),ble:'Bluetooth · '+(pb?'Pybricks':'SPIKE App 3')},NANO:{usb:'USB · ATmega328P',old:'USB · старый загрузчик'}})[b]||{usb:'USB'};
+ const phone=isPhone();
+ if(phone)for(const m of Object.keys(choices))if(m!=='ble'&&!(m==='bt'&&navigator.serial))delete choices[m];
+ const exportOnly=phone&&!iq1&&!Object.keys(choices).length;
  method.replaceChildren(...Object.entries(choices).map(([v,t])=>new Option(t,v)));
  if(Object.hasOwn(choices,preferred(b)))method.value=preferred(b);
- $('methodRow').hidden=Object.keys(choices).length===1;
+ $('methodRow').hidden=exportOnly||iq1||!phone&&Object.keys(choices).length===1;
  $('slotRow').hidden=connectOnly||!(b==='SPIKE'&&!pb||b.startsWith('IQ'));
  slot.replaceChildren(...Array.from({length:iq1?4:b==='IQ2'?8:20},(_,i)=>new Option(String(i+(b==='SPIKE'?0:1)),String(i+(b==='SPIKE'?0:1)))));
  $('sendTitle').textContent=connectOnly?'Подключить':iq1?'Экспорт в VEXcode IQ':'Загрузить на робота';
  $('sendName').textContent=b+' · '+data.name;
- $('scanRow').hidden=iq1;
+ $('scanRow').hidden=iq1||exportOnly;
  const info=()=>{
+  if(exportOnly){$('sendInfo').textContent='Для '+b+' на этом телефоне нет доступного способа передачи. Скачай проект через «Проект → Скачать» и открой его на компьютере.';return}
   $('sendInfo').textContent=zm?(method.value==='ble'?'Включи Bluetooth на блоке. При запросе подтверди подключение на самом роботе.':'Выбери диск ZMROBO или папку программ. При повторном подключении проверь название диска.'):
    avr?'Выбери порт '+b+'. Запись заменит скетч. После сброса он запустится автоматически. Отключи питание приводов.':
-   method.value==='bt'?'Сначала выполни сопряжение в Windows. Выбери исходящий порт Bluetooth для '+b+'.':
+   method.value==='bt'?'Сначала выполни сопряжение с '+b+' в настройках Bluetooth. Затем выбери свой блок в окне браузера. Браузер называет канал Bluetooth последовательным портом.':
+   method.value==='legacy'?'Выбирай только исходящий COM-порт, назначенный Windows твоему '+b+'. Номер можно посмотреть в дополнительных параметрах Bluetooth.':
    b==='EV3'?'Подключи EV3 кабелем USB. Останови текущую программу на блоке.':
    b==='NXT'?'Выбери блок NXT. Если USB недоступен в браузере, подключись по Bluetooth.':
    b==='SPIKE'?(pb?'Pybricks · останови программу и выбери ячейку на хабе.':'Для SPIKE Prime нужна прошивка SPIKE App 3. Останови программу перед записью.'):
@@ -125,7 +130,7 @@ export function uploadDialog(data,connectOnly=false,onTarget){
  };
  const controls=()=>{
   const ready=!!output||connectOnly,disk=zm&&method.value==='usb',known=!!devices[+list.value];
-  send.hidden=!ready||iq1||disk;folder.hidden=!ready||!disk||!window.showDirectoryPicker&&!known;
+  send.hidden=!ready||iq1||disk||exportOnly;folder.hidden=!ready||!disk||!window.showDirectoryPicker&&!known;
   single.hidden=connectOnly||!output||!disk||!window.showSaveFilePicker||!!output.gyro;
   if(output)single.textContent='Выбрать файл .'+output.kind+' на диске…';
   send.textContent=connectOnly?'Подключить':known?'Загрузить':'Выбрать и загрузить';
@@ -134,14 +139,14 @@ export function uploadDialog(data,connectOnly=false,onTarget){
   if(ready&&disk&&folder.hidden&&single.hidden)status('Для прямой записи открой эту страницу в Chrome или Edge на компьютере.',true)
  };
  const refresh=async()=>{
-  if(iq1)return;
+  if(iq1||exportOnly)return;
   info();const seq=++scan;
   devices=[];list.replaceChildren(new Option('Поиск устройств…','-1'));controls();
   const found=await discover(b,method.value,pb);
   if(scan!==seq||!dialog.open)return;
   devices=found;
   list.replaceChildren(...found.map((d,i)=>new Option((found.length>1?(i+1)+'. ':'')+label(d,method.value,i),i)),new Option(found.length?'Выбрать другое устройство…':'Выбрать устройство в браузере…',-1));
-  if(found.length>1)list.value='-1';
+  if(found.length>1||['bt','legacy'].includes(method.value)&&!found.some(d=>knownPort(b,method.value,d)))list.value='-1';
   controls()
  };
  const unwatch=watch(()=>{if(!locked)refresh()});
@@ -167,7 +172,8 @@ export function uploadDialog(data,connectOnly=false,onTarget){
   try{
    const a=await build(data,lang,+slot.value,controller.signal);if(controller.signal.aborted||!dialog.open)return;
    output=a;meter.hidden=true;
-   status((iq1?'Готово к экспорту · ':'Готово к передаче · ')+a.filename+' · '+a.body.length.toLocaleString('ru')+' Б'+(a.gyro?'\nВместе с программой будет записана gyro_lib.py.':''));
+   status((iq1||exportOnly?'Готово к экспорту · ':'Готово к передаче · ')+a.filename+' · '+a.body.length.toLocaleString('ru')+' Б'+(a.gyro?'\nВместе с программой будет записана gyro_lib.py.':''));
+   if(zm&&method.value==='ble')$('sendInfo').textContent='Bluetooth · '+b+' · '+a.filename+(a.gyro?' и gyro_lib.py':'')+'. Загрузка остановит программу и заменит одноимённые файлы.';
    file.hidden=a.gyro||['elf','mpy','vex','avr'].includes(a.kind);file.textContent='Скачать '+a.filename;
    file.classList.toggle('primary',iq1);$('vexLink').hidden=!iq1;controls()
   }catch(e){if(!controller.signal.aborted)failure(e)}finally{if(!controller.signal.aborted)lock(false)}
@@ -208,11 +214,25 @@ export function uploadDialog(data,connectOnly=false,onTarget){
    if(!await target(hint,device,m)||finishSelection(hint))return;
    return disk(output,true,b,progress,device)
   }
+  if((b==='EV3'||b==='NXT')&&(m==='bt'||m==='legacy')){
+   let verified;
+   try{
+    status('Bluetooth · ждём ответ '+b+'…');
+    const result=await brain(b,'bt',connectOnly?null:output,progress,device,name=>{verified=name});
+    remember(b,m,device,verified);
+    if(connectOnly){dialog.close();return}
+    return result
+   }catch(e){
+    if(verified)throw Error('Bluetooth · '+verified+' · '+e.message.replace('Проверь порт и кабель.','Проверь связь с блоком.'));
+    await forget(b);await refresh();list.value='-1';controls();
+    throw Error('Нет ответа '+b+' по Bluetooth. Передача файла не начиналась. Проверь сопряжение и закрой другие программы, подключённые к блоку.'+(b==='EV3'?' В настройках Bluetooth на EV3 отключи режим iPhone/iPad/iPod.':'')+(phone?'':' При ручном выборе нужен исходящий COM-порт этого блока.'))
+   }
+  }
   if(finishSelection())return;
-  return avr?arduino(b,m,output,progress,device):b==='SPIKE'?spike(m,output,progress,device):b==='IQ2'?vex(output,progress,device):brain(b,m,output,progress,device)
+  return avr?arduino(b,m,output,progress,device):b==='SPIKE'?spike(m,output,progress,device):b==='IQ2'?vex(output,progress,device):brain(b,m==='legacy'?'bt':m,output,progress,device)
  });
  single.onclick=run(()=>disk(output,false,b,progress));
  meter.hidden=true;buildBtn.hidden=file.hidden=$('vexLink').hidden=true;
  status('');list.replaceChildren();lock(false);dialog.showModal();info();controls();refresh();
- if(!connectOnly)prepareNow()
+ if(!connectOnly&&!exportOnly)prepareNow()
 }

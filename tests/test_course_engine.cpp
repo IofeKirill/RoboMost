@@ -616,6 +616,62 @@ int main(int argc, char **argv) {
                 r = tick(original, memory);
                 check(r["status"].toString() == "running",
                       "Full exported source field passes native judge preflight");
+                if (name == "travelSenior" || name == "travelJunior") {
+                    const auto rules = original["courseRules"].toObject();
+                    check(rules["travelVersion"] == "4.2", "Travel preset uses the new rules");
+                    auto s42 = original;
+                    double seconds = 0;
+                    auto step42 = [&](double x, double y, bool cargo = false) {
+                        if (cargo) s42 = alterProp(s42, rules["cargo"].toString(), x, y, 0);
+                        s42 = move(s42, x, y, seconds += .3);
+                        r = tick(s42, memory);
+                    };
+                    step42(165, 135);
+                    step42(315, 15);
+                    step42(450, 75);
+                    for (auto k : rules["white"].toArray())
+                        s42 = alterProp(s42, k.toString(), 590, 75);
+                    step42(525, 75);
+                    step42(525, 75);
+                    if (name == "travelSenior") {
+                        step42(435, 75, true);
+                        step42(285, 15, true);
+                        const auto maze = rules["travelMaze"].toObject();
+                        QMap<int,QList<int>> adj;
+                        for (auto edge : maze["edges"].toArray()) {
+                            const int a = edge.toArray().first().toInt(), b = edge.toArray().last().toInt();
+                            adj[a].append(b);
+                            adj[b].append(a);
+                        }
+                        auto path = maze["path"].toArray();
+                        QMap<int,int> distance{{20,0}};
+                        QList<int> q{20};
+                        for (int i = 0; i < q.size(); ++i) {
+                            const int u = q.at(i);
+                            for (auto v : adj[u]) if (!distance.contains(v)) {
+                                distance[v] = distance[u]+1;
+                                q.append(v);
+                            }
+                        }
+                        bool different = false;
+                        for (int u=4; u!=20;) {
+                            int next=-1;
+                            for (int v : adj[u]) if (distance[v]+1 == distance[u]) {
+                                next=v;
+                                if (v!=path.at(distance[v]).toInt()) { different=true; break; }
+                            }
+                            if (next<0) break;
+                            u=next;
+                            step42(165+30*(u%5), 15+30*(u/5), true);
+                        }
+                        check(different, "Travel has an alternative shortest return");
+                        step42(135,135,true);
+                        step42(15,15,true);
+                    }
+                    check(r["status"]=="success" && r["score"].toInt()==(name=="travelSenior"?400:200),
+                          "Travel 4.2 full score and finish including alternative shortest path");
+                }
+
             }
         }
     }

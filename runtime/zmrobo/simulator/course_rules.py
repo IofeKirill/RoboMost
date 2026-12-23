@@ -28,6 +28,15 @@ def validate_spec(spec):
             for p in c[name]:
                 if not isinstance(p,list) or len(p) not in (2,3) or any(type(v) not in (int,float) for v in p):raise ValueError('Некорректная геометрия задания.')
 
+def shortest_return(maze, cells):
+    path=maze['path']
+    if not cells or len(cells)!=len(path) or cells[0]!=path[-1] or cells[-1]!=path[0]:
+        return False
+    if not maze.get('edges'):
+        return cells==path[::-1]
+    edges={tuple(sorted(edge)) for edge in maze['edges']}
+    return all(tuple(sorted(pair)) in edges for pair in zip(cells,cells[1:]))
+
 class CourseJudge:
     def __init__(self,scene,robots,checkpoint=None):
         validate_spec(scene['task']);self.spec=scene['task'];self.c=copy.deepcopy(self.spec['course']);self.regions={r['id']:copy.deepcopy(r) for r in scene.get('regions',[])};self.resolve_zones();self.robots=robots;self.players=list(robots)
@@ -113,10 +122,10 @@ class CourseJudge:
             rows.append({'id':id,'title':title,'value':value,'target':target,'unit':unit,'done':value>=target})
         if c.get('travel'):
             add('out','Прямые этапы',min(self.stage,4),4)
-            add('cans','Вытолкнутые банки',sum(id in self.done for id in c['white']),8)
+            add('cans','Вытолкнутые кегли',sum(id in self.done for id in c['white']),8)
             if c.get('return'):
                 add('back','Обратные этапы',sum('return-'+str(i) in self.done for i in range(4)),4)
-                add('cargo','Доставка центральной банки',int(self.status=='success'),1)
+                add('cargo','Доставка центральной кегли',int(self.status=='success'),1)
         elif c.get('slalom'):
             for i,p in enumerate(c['slalomCans']):add('can-'+str(i),'Банка '+str(i+1)+' · '+('слева' if p['side']=='left' else 'справа'),int('slalom-correct-'+str(i) in self.done),1)
             add('finish','Финиш',int(self.status=='success'),1)
@@ -348,7 +357,10 @@ class CourseJudge:
         elif c['type']=='ringBeginner' and not outside and self.stationary.get(key,0)>=2:self.finish(None,'Остановка внутри ринга на две секунды. Сохранено число вытолкнутых банок.')
     def travel(self,key,w):
         stages=self.c['stages']
-        if self.stage<len(stages) and self.near(w,stages[self.stage]):
+        def at_gate(p):
+            if self.c.get('travelVersion')!='4.2':return self.near(w,p)
+            return max(abs(w.x-p[0]),abs(w.y-p[1]))<=p[2]
+        if self.stage<len(stages) and (self.near(w,stages[self.stage]) if self.stage==3 else at_gate(stages[self.stage])):
             self.event('stage-'+str(self.stage),'Пройден этап '+str(self.stage+1),points=[40,80,40,0][self.stage]);self.stage+=1
         if self.stage==1 and not self.returning:
             m=self.c['travelMaze'];ox,oy=m['origin']
@@ -370,26 +382,35 @@ class CourseJudge:
             if not self.c.get('return') and (self.zone_coverage(self.c['zoneBindings']['finish'],w)>=.999 if self.c.get('zoneBindings') else self.near(w,self.c['finish'])) and self.stationary.get(key,0)>=.1:self.finish(True,'Большое путешествие завершено.')
             if self.c.get('return'):
                 if not self.returning:self.returning=True;self.return_stage=len(stages)-2
-                targets=list(reversed(stages[:-1]))+[self.c['home']]
+                targets=self.c.get('returnZones') or list(reversed(stages[:-1]))+[self.c['home']]
                 idx=len(stages)-2-self.return_stage
                 if idx==2:
                     m=self.c['travelMaze'];ox,oy=m['origin'];cx,cy=int((w.x-ox)//m.get('cell',30)),int((w.y-oy)//m.get('cell',30))
                     inside=0<=cx<m['cols'] and 0<=cy<m['rows']
-                    if not inside and not self.near(w,[*stages[1][:2],35]):self.finish(False,'Робот покинул лабиринт на обратном пути.');return
+                    if not inside and not self.near(w,[*stages[1][:2],35]) and not at_gate(targets[2]):self.finish(False,'Робот покинул лабиринт на обратном пути.');return
                     if inside:
                         cell=cx+cy*m['cols']
-                        if not self.travel_return_cells or self.travel_return_cells[-1]!=cell:self.travel_return_cells.append(cell)
-                if idx in (1,3):
+                        if not self.travel_return_cells or self.travel_return_cells[-1]!=cell:
+                            self.travel_return_cells.append(cell)
+                            self.cell_time[key]=self.time
+                        elif self.time-self.cell_time.get(key,self.time)>=30:
+                            self.finish(False,'Робот не покидает ячейку лабиринта 30 секунд.');return
+                entered=idx==1 and self.c.get('travelVersion')=='4.2' and at_gate(targets[1])
+                if entered:
+                    self.travel_return_cells=[self.c['travelMaze']['cols']-1]
+                    self.cell_time[key]=self.time
+                if idx in (1,3) and not entered:
                     line=self.c['stageLines'][2 if idx==1 else 0]
                     detour=any(x<=w.x<=x+ww and y<=w.y<=y+h for x,y,ww,h in self.c.get('detours',[]))
                     if not detour and self.path_distance(w,line)>w.extent+1.5:self.finish(False,'Сход с линии на обратном пути.');return
-                if idx<len(targets) and self.near(w,targets[idx]):
+                if idx<len(targets) and at_gate(targets[idx]):
                     cargo=self.objects[self.c['cargo']];carried=math.hypot(cargo.x-w.x,cargo.y-w.y)<w.extent+cargo.radius+2
-                    self.event('return-'+str(idx),('Выход из кегельринга' if idx==0 else 'Обратный этап '+str(idx)),points=(80 if carried else 40) if idx==2 and self.travel_return_cells==list(reversed(self.c['travelMaze']['path'])) else 40 if carried else 20)
-                    if idx==2 and self.travel_return_cells==list(reversed(self.c['travelMaze']['path'])):self.event('shortest-return','Обратный лабиринт пройден по кратчайшему пути.')
+                    self.event('return-'+str(idx),('Выход из кегельринга' if idx==0 else 'Обратный этап '+str(idx)),points=(80 if carried else 40) if idx==2 and shortest_return(self.c['travelMaze'],self.travel_return_cells) else 40 if carried else 20)
+                    if idx==2 and shortest_return(self.c['travelMaze'],self.travel_return_cells):self.event('shortest-return','Обратный лабиринт пройден по кратчайшему пути.')
                     self.return_stage-=1
                     if idx==len(targets)-1:
-                        if carried and math.hypot(cargo.x-self.c['home'][0],cargo.y-self.c['home'][1])<=17.5+cargo.radius:self.finish(True,'Центральная кегля доставлена на старт.')
+                        x,y,r=self.c['home']
+                        if carried and math.hypot(max(0,abs(cargo.x-x)-r),max(0,abs(cargo.y-y)-r))<=cargo.radius:self.finish(True,'Центральная кегля доставлена на старт.')
                         else:self.finish(False,'Робот вернулся без центральной кегли.')
     def twins(self,worlds):
         for pair in self.c['pairs']:

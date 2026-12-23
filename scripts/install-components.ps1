@@ -63,7 +63,7 @@ if ($Mode -eq 'Prepare') {
         if ($prior.version -match '^\d+\.\d+\.\d+$' -and [version]$prior.version -gt [version]$plan.version) {
             throw 'Cannot install an older version of RoboMost.'
         }
-        foreach ($row in $prior.files) { $old[$row.path] = $row.sha256 }
+        foreach ($row in $prior.files) { $old[([string]$row.path).Replace('\','/') -replace '^(\./)+',''] = $row.sha256 }
     }
     $check = 'Verify destination files'
     foreach ($file in $plan.files) {
@@ -73,8 +73,10 @@ if ($Mode -eq 'Prepare') {
             $destination = Get-Target $file.path
             if ($plan.schema -eq 1 -and [IO.File]::Exists($destination)) {
                 $present = (Get-FileHash -LiteralPath $destination -Algorithm SHA256).Hash
-                if ($present -ine $file.sha256 -and $present -ine $old[$file.path]) {
-                    throw "A local file would be overwritten: $destination"
+                $key = ([string]$file.path).Replace('\','/') -replace '^(\./)+',''
+                if ($present -ine $file.sha256 -and $present -ine $old[$key]) {
+                    $why = if (-not [IO.File]::Exists($ownership)) { 'distribution-manifest.json missing' } elseif (-not $old.ContainsKey($key)) { 'no record in previous manifest' } else { 'file differs from previous manifest' }
+                    throw "A local file would be overwritten: $destination. $why. Local SHA256=$present. No changes were made to this file. Keep this installation and choose a new, empty installation folder."
                 }
             }
         }

@@ -725,8 +725,15 @@ BuildManager::BuildManager(QObject *parent) : QObject(parent) {
                         emit output(tr("Компилятор создал файл неподходящего формата. Для EV3 требуется "
                                        "статический ELF32 ARM EABI5 с программной плавающей точкой.\n"));
                 }
-                if (!success && !m_cancelled && m_stage == BrickBuild && !m_brickFirstError.isEmpty())
-                    emit output(brickLogText(m_brickFirstError) + '\n');
+                if (!success && !m_cancelled && m_stage == BrickBuild) {
+                    if (m_brickFirstError.isEmpty()) {
+                        forwardCompilerOutput(QByteArray("\n"), m_brickErrorLine);
+                        forwardCompilerOutput(QByteArray("\n"), m_brickOutputLine);
+                    }
+                    emit output(tr("Код завершения сборки %1. Каталог %2").arg(code).arg(m_buildDirectory) + '\n');
+                    if (!m_brickFirstError.isEmpty()) emit output(brickLogText(m_brickFirstError) + '\n');
+                    else emit output(tr("Сохрани полный вывод компилятора, включая строки перед сообщением Ninja.") + '\n');
+                }
                 m_stage = Idle;
                 emit finished(success && QFileInfo::exists(m_binary), m_binary, m_target);
             });

@@ -1,1 +1,1 @@
-#connect,.fileMenu,#file,#upload,#uploadLanguage,.runbar,[data-action=compile],[data-action=upload],[data-action=stop],[data-standalone-simulation],#createProgram,#choose,#clearProgram,#nativePortDevices,#extractProgram,#addRobot,#removeRobot{display:none!important}
+#connect,.fileMenu,#file,#upload,#uploadLanguage,.runbar,[data-action=compile],[data-action=upload],[data-action=stop],[data-standalone-simulation],#nativePortDevices,#extractProgram{display:none!important}

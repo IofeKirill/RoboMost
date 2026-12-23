@@ -39,15 +39,40 @@ export async function ev3(io,a,progress){
  };
  check(a.kind==='elf'?a.body[0]===127&&utf.decode(a.body.slice(1,4))==='ELF'&&word(a.body,18)===40:
   a.kind==='rbf'&&utf.decode(a.body.slice(0,4))==='LEGO'&&int(a.body,4)===a.body.length,'Неверная программа EV3.');
- let menu,dir;
- for(let i=0;i<32;i++){
-  menu='RMW_'+a.stem.slice(0,16)+(i?'_'+(i+1):'');dir='../prjs/'+menu;
+ // Match the project by its full name, never by its (truncated) menu text alone.
+ check(/^[A-Za-z0-9_]{1,30}$/.test(a.stem),'Проверь имя проекта EV3.');
+ const name=String(a.projectName||a.stem).trim().normalize('NFC');
+ const hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',cat(name)))].map(n=>n.toString(16).padStart(2,'0')).join('');
+ const owner='RoboMost-Web\n1\n'+hash+'\n';
+ let menu,dir,writeOwner=false,reused=false;
+ async function read(op,file,size){
+  const r=await ask(op,le(size),file,0);
+  if(![0,8].includes(r[0]))requireAck('Чтение папки EV3',r[0]);
+  check(r.length>=6,'EV3 вернул неполные сведения о папке.');
+  const length=int(r,1);
+  if(length>r.length-6){
+   if(r[0]===0&&r[5]!==255)await ask(0x98,r[5]);
+   throw Error('На EV3 слишком много файлов в папке проекта. Проверь её содержимое.')
+  }
+  return utf.decode(r.slice(6,6+length))
+ }
+ for(let attempt=0;attempt<2;attempt++){
+  menu='RMW_'+(attempt?a.stem.slice(0,10)+'_'+hash.slice(0,8):a.stem.slice(0,16));dir='../prjs/'+menu;
   const [code]=await ask(0x9b,dir,0);
-  if(!code)break;
+  if(!code){writeOwner=true;break}
   if(code!==5&&code!==7)requireAck('Создание папки EV3',code);
-  if(i===31)throw Error('EV3 не дал создать папку. Проверь память или измени имя программы.')
+  // CREATE_DIR can report NO_PERMISSION for an existing directory.
+  const entries=(await read(0x99,dir,900)).split(/\r?\n/).map(s=>s.trim().replace(/^[a-f0-9]{32}\s+[a-f0-9]{8}\s+/i,'')).filter(Boolean);
+  if(entries.includes('owner.id')){
+   if(await read(0x94,dir+'/owner.id',256)===owner){reused=true;break}
+  }else if(!attempt&&entries.includes(menu+'.rbf')&&entries.every(n=>[menu+'.rbf','program.elf','program.pid','output.log','./','../'].includes(n))){
+   if(!confirm('На EV3 есть программа из прежней версии RoboMost в папке '+menu+'. Обновить её файлом «'+name+'»?'))throw new DOMException('Отменено','AbortError');
+   writeOwner=true;reused=true;break
+  }
+  if(attempt)throw Error('Папка на EV3 занята другим проектом. Измени название программы.')
  }
  const files=a.kind==='elf'?[['program.elf',a.body],[menu+'.rbf',launcher(menu)]]:[[menu+'.rbf',a.body]];
+ if(writeOwner)files.unshift(['owner.id',cat(owner)]);
  let done=0;const total=files.reduce((s,f)=>s+f[1].length,0);
  for(const [name,bytes] of files){
   const [status,h]=await ask(0x92,long(bytes.length),dir+'/'+name,0);
@@ -64,7 +89,7 @@ export async function ev3(io,a,progress){
    if(open){const [code]=await ask(0x98,h);open=false;requireAck('Закрытие файла EV3',code)}
   }finally{if(open)await ask(0x98,h).catch(()=>{})}
  }
- return 'EV3 подтвердил запись. Открой на блоке папку '+menu+'.'
+ return (reused?'Программа на EV3 обновлена. ':'EV3 подтвердил запись. ')+'Открой на блоке папку '+menu+'.'
 }
 export async function nxt(transfer,a,progress){
  check(a.kind==='rxe'&&utf.decode(a.body.slice(0,13))==='MindstormsNXT','Неверная программа NXT.');
@@ -93,9 +118,34 @@ export async function nxt(transfer,a,progress){
  }
  return 'NXT подтвердил запись '+name+'.'
 }
-export function brain(board,method,a,progress,selected){
+// Read identity on the same connection that will transmit the program.
+export async function identity(board,{q,send}){
+ if(board==='EV3'){
+  const counter=0x4721;
+  // Direct command, 32 global bytes, opCOM_GET / GET_BRICKNAME, LC1(32), GV0.
+  const body=cat(le(counter),0,le(32),0xd3,0x0d,0x81,32,0x60);
+  await send(cat(le(body.length),body));
+  const reply=await serialPacket(q,64);
+  check(word(reply)===counter&&reply[2]===2&&reply.length===35,'Выбранное устройство не подтвердило протокол EV3.');
+  const raw=reply.slice(3),end=raw.indexOf(0);
+  const name=utf.decode(raw.subarray(0,end<0?32:end)).replace(/[\x00-\x1f\x7f]/g,'').trim();
+  return name||'EV3'
+ }
+ await send(cat(le(2),1,0x88));
+ const msg=await serialPacket(q,64);
+ check(msg.length===7&&msg[0]===2&&msg[1]===0x88&&msg[2]===0,'Нет подтверждения от NXT.');
+ return 'NXT'
+}
+export function brain(board,method,a,progress,selected,onVerified){
  check(['EV3','NXT'].includes(board));
- if(board==='EV3')return method==='hid'?hid(io=>ev3(io,a,progress),selected):serial(115200,null,io=>ev3(io,a,progress),null,selected);
+ if(method==='hid'&&board==='EV3')return hid(io=>ev3(io,a,progress),selected);
  const put=tx=>nxt(tx,a,progress);
- return method==='usb'?nxtUsb(put,selected):serial(115200,null,({q,send})=>put(async data=>{await send(cat(le(data.length),data));return serialPacket(q,64)}),null,selected)
+ if(method==='usb'&&board==='NXT')return nxtUsb(put,selected);
+ check(method==='bt','Проверь способ подключения LEGO.');
+ return serial(115200,null,async io=>{
+  const name=await identity(board,io);
+  onVerified?.(name);if(!a)return;
+  if(board==='EV3')return ev3(io,a,progress);
+  return put(async data=>{await io.send(cat(le(data.length),data));return serialPacket(io.q,64)})
+ },null,selected)
 }

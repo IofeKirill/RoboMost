@@ -1,0 +1,398 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Сторонние компоненты · RoboMost</title><link rel="stylesheet" href="notices.css"><main><nav><a href="./">← RoboMost</a><a href="THIRD_PARTY_NOTICES.md" download>Скачать оригинал</a></nav><h1 id="сторонние-компоненты">Сторонние компоненты</h1>
+<h2 id="arduino--схемы">Arduino — схемы</h2>
+<p>AVR-прошивки исполняет отдельная программа
+<code>robomost-avr-helper</code>, основанная на simavr v1.7
+(GPL-3.0-or-later). Она взаимодействует с RoboMost через поток JSON;
+основной процесс не линкуется с simavr. Исходники, лицензии,
+происхождение и описание ограничений сборки находятся в
+<code>third_party/simavr</code>, <code>cmake/Simavr.cmake</code> и
+<code>src/arduino/avr_helper.cpp</code>. Соответствующие исходники
+поставляются вместе с архивом разработки. Регистровые заголовки avr-libc
+сохраняют собственные уведомления. В помощнике отсутствует сетевой GDB;
+HEX читается непосредственно, без libelf.</p>
+<p>Windows-обновление Arduino включает готовую папку
+<code>arduino-sdk</code>: официальный Arduino CLI 1.6.0, AVR Boards
+1.8.8, соответствующие GCC/avrdude и 22 Arduino-библиотеки. Приложение
+проверяет комплект и готовит отдельный доступный для записи профиль
+пользователя. Версии, исходные архивы и контрольные суммы каждого файла
+записаны в <code>arduino-sdk/ROBOMOST_BUNDLED_SDK.json</code>; исходный
+проверенный кэш — в ранее переданном
+<code>RoboMost_Arduino_Offline_SDK.zip</code>. Скрипт
+<code>scripts/prepare_arduino_bundle.py</code> воспроизводит комплект из
+этого кэша без скачивания. Лицензии CLI, инструментов, ядер и библиотек
+сохраняются в своих каталогах. Библиотечные примеры не добавляются в
+меню готовых уроков. Подключение пакета для компиляции не доказывает
+наличие виртуальной модели его устройства.</p>
+<p>Изображения Arduino-компонентов предоставлены владельцем проекта.
+Общие изображения микросхем разрезаны на отдельные PNG; происхождение,
+SHA-256 оригинала, область вырезания и геометрия контактов сохранены в
+<code>resources/arduino/components/manifest.json</code>. Исходные
+изображения входят в архив исходников, в
+<code>references/component_originals</code>. Эти сведения не присваивают
+сторонним изображениям новую лицензию.</p>
+<h2 id="существующая-поставка">Существующая поставка</h2>
+<p>Аппаратная библиотека c4ev3 находится в
+<code>runtime/vendor/c4ev3</code>. Сохранены исходники, файл
+<code>LICENSE</code>, ссылка на upstream и идентификатор версии
+<code>UPSTREAM_COMMIT</code>. Лицензия upstream: GPL-2.0-or-later.</p>
+<p>Полная Windows-поставка содержит динамические библиотеки и плагины
+Qt, компиляторы и средства сборки в папке приложения. Архив исходников
+может распространяться отдельно, без этих больших двоичных комплектов.
+Версии и контрольные суммы конкретной поставки записаны в
+<code>distribution-manifest.json</code> и
+<code>toolchains/manifest.json</code>.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Компонент Windows-комплекта: сохранённые инструменты 0.4 в RoboMost
+0.6</th>
+<th>Лицензии и сведения в поставке</th>
+<th>Исходный проект / исходники</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Qt 6.8.3: динамические библиотеки, платформенный плагин, SVG и
+другие используемые плагины</td>
+<td><code>licenses/qt/</code>; тексты LGPL-3.0 и GPL-3.0; сведения
+отдельных модулей сохраняются из Qt</td>
+<td><a href="https://download.qt.io/archive/qt/6.8/6.8.3/single/">Qt
+6.8.3</a></td>
+</tr>
+<tr class="even">
+<td>Компилятор ПК: Qt-поставка MinGW-w64 GCC 13.1, Windows x86_64</td>
+<td><code>toolchains/desktop/licenses/</code>; лицензии GCC, GCC Runtime
+Library Exception и уведомления MinGW-w64, winpthreads и библиотек
+комплекта</td>
+<td><a
+href="https://download.qt.io/online/qtsdkrepository/windows_x86/desktop/tools_mingw1310/qt.tools.win64_mingw1310/13.1.0-202407240918mingw1310.7z">Архив
+Qt MinGW 13.1</a>, <a href="https://gcc.gnu.org/">GCC</a>, <a
+href="https://www.mingw-w64.org/">MinGW-w64</a></td>
+</tr>
+<tr class="odd">
+<td>Компилятор EV3: C4EV3 GCC 8.1, Windows i686 → ARM GNU/Linux; целевая
+glibc 2.8</td>
+<td><code>toolchains/licenses/COPYING*</code>,
+<code>GCC-RUNTIME-EXCEPTION.txt</code>, <code>GLIBC-LGPL-2.1.txt</code>;
+GCC — GPL, библиотека GCC — с применимым Runtime Library Exception,
+glibc — LGPL</td>
+<td><a
+href="https://github.com/c4ev3/C4EV3.Toolchain/releases/tag/2018-05-15">C4EV3
+2018-05-15</a>, <a href="https://ftp.gnu.org/gnu/gcc/gcc-8.1.0/">GCC
+8.1.0</a>, <a href="https://ftp.gnu.org/gnu/glibc/">glibc 2.8</a></td>
+</tr>
+<tr class="even">
+<td>GNU binutils 2.31.1 для Windows i686 → ARM GNU/Linux</td>
+<td><code>toolchains/ev3/licenses/binutils/</code>; GPL и применимые
+уведомления исходного проекта</td>
+<td><a
+href="https://ftp.gnu.org/gnu/binutils/binutils-2.31.1.tar.xz">Исходный
+архив GNU binutils 2.31.1</a></td>
+</tr>
+<tr class="odd">
+<td>32-разрядная <code>libwinpthread-1.dll</code> для
+Windows-компилятора EV3</td>
+<td><code>toolchains/licenses/winpthreads-copyright.txt</code>;
+уведомления MinGW-w64 из Debian</td>
+<td><a
+href="https://deb.debian.org/debian/pool/main/m/mingw-w64/">Исходный
+пакет MinGW-w64 в Debian</a></td>
+</tr>
+<tr class="even">
+<td>CMake 3.31.6</td>
+<td><code>licenses/cmake/Copyright.txt</code>,
+<code>toolchains/licenses/CMake-Copyright.txt</code>; BSD-3-Clause и
+уведомления включённых компонентов</td>
+<td><a
+href="https://github.com/Kitware/CMake/releases/tag/v3.31.6">CMake
+3.31.6</a></td>
+</tr>
+<tr class="odd">
+<td>Ninja 1.12.1</td>
+<td><code>licenses/ninja/COPYING</code>,
+<code>toolchains/licenses/Ninja-COPYING</code>; Apache-2.0</td>
+<td><a
+href="https://github.com/ninja-build/ninja/releases/tag/v1.12.1">Ninja
+1.12.1</a></td>
+</tr>
+</tbody>
+</table>
+<p>В исходном Windows-архиве C4EV3 отсутствовали рабочие двоичные файлы
+части assembler/linker. Они заменены нативной Windows-сборкой GNU
+binutils 2.31.1 с целевой платформой <code>arm-linux-gnueabi</code>;
+параметры сборки, происхождение DLL и ссылки на исходные архивы
+сохранены в <code>toolchains/licenses/COMPONENT_SOURCES.txt</code>.
+Отладочные секции Windows-инструментов удалены для уменьшения размера;
+целевые ARM-заголовки и библиотеки сохраняют содержимое upstream.</p>
+<p>Тексты лицензий и уведомления должны оставаться рядом с компонентами
+при переносе полной папки. Qt используется динамически. Указанные
+лицензии компиляторов, библиотек и прочих компонентов различаются;
+полные условия находятся в сохранённых файлах, а не заменяются этой
+таблицей.</p>
+<p>Структурная проверка PE/DLL, запуск инструментов на Windows,
+статическая ARM-сборка и выполнение на настоящем EV3 отмечаются
+раздельно. <code>candidate</code> в manifest не означает успешный запуск
+Windows или проверку робота. Готовая программа выполняет локальную
+автоматическую проверку компилятора при первом использовании; результаты
+сохраняются в пользовательском кэше.</p>
+<p>Каталог полей адаптирован из предоставленного пользователем проекта
+ZMROBO 5.2.5. Python runtime и импорт XML/переносимых проектов сверены с
+предоставленной версией 5.2.7. Происхождение runtime сохранено в
+<code>runtime/zmrobo/SOURCE.json</code>; сведения каталога находятся в
+<code>resources/fields/README.md</code>.</p>
+<p>Готовые учебные программы и демонстрационные проекты в текущую
+поставку не входят. Проверочные фикстуры исходников предназначены для
+тестирования самой среды.</p>
+<p>Русские подписи стандартных окон Qt обеспечиваются неизменённым
+каталогом <code>qtbase_ru.qm</code> из Qt 6.8.3, встроенным в
+приложение. Источники, контрольные суммы и исходные лицензии сохранены в
+<code>resources/translations/SOURCE.json</code> и
+<code>resources/translations/licenses/</code>.</p>
+<p>Кириллические глифы экранного рендерера заданы вручную в
+<code>runtime/screen.cpp</code> и используются одинаково на ПК и
+EV3.</p>
+<p>Шрифт кода JetBrains Mono NL 2.304 используется без изменений.
+Лицензия SIL Open Font License 1.1 находится в
+<code>resources/blocks/fonts/OFL.txt</code>. <a
+href="https://github.com/JetBrains/JetBrainsMono/tree/v2.304">Исходный
+выпуск JetBrains Mono 2.304</a></p>
+<h2 id="блочный-редактор-robomost-050">Блочный редактор RoboMost
+0.5.0</h2>
+<p>Основное имя приложения — <code>RoboMost.exe</code>; дополнительный
+<code>EV3Studio.exe</code> в текущую поставку не входит. Старый ярлык
+нужно направить на <code>RoboMost.exe</code>. Это не меняет версии
+перечисленных выше компиляторов и средств сборки: их исходные
+уведомления и идентификатор комплекта сохраняются.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Новый компонент</th>
+<th>Лицензии и сведения в поставке</th>
+<th>Происхождение</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Scratch Blocks и локальные справочные файлы Blockly 13.4.0</td>
+<td><code>resources/blocks/vendor/LICENSE</code>: Apache-2.0;
+<code>resources/blocks/vendor/SOURCE.json</code>: SHA-256 конкретных
+файлов и источник предоставленной копии</td>
+<td>Google / Scratch Foundation; предоставленное владельцем проекта
+расширение ZMROBO Блоки 4.4.3 с движком RoboCode; <a
+href="https://github.com/scratchfoundation/scratch-blocks">Scratch
+Blocks</a>, <a href="https://github.com/google/blockly">Blockly</a>.
+Точный upstream commit варианта Scratch Blocks в исходном архиве не
+указан.</td>
+</tr>
+<tr class="even">
+<td>Значки, курсоры и звуки исходного блочного интерфейса</td>
+<td><code>resources/blocks/THIRD_PARTY_NOTICES.md</code>, происхождение
+и сводные контрольные суммы каталогов в
+<code>vendor/SOURCE.json</code></td>
+<td>Предоставленные владельцем проекта каталоги
+<code>vendor/media</code> и <code>vendor/robocode-media</code>; файлы
+сохраняются без изменения. Новая лицензия сторонним материалам этим
+уведомлением не присваивается.</td>
+</tr>
+<tr class="odd">
+<td>Microsoft WebView2 SDK 1.0.1150.38: заголовок интерфейсов и
+<code>WebView2Loader.dll</code> x64</td>
+<td>BSD-3-Clause:
+<code>resources/blocks/native/WebView2-LICENSE.txt</code>; версия, URL
+пакета и SHA-256 в <code>WebView2-SOURCE.json</code>. Исходники
+сохраняют те же сведения в <code>src/blocks/vendor/webview2/</code></td>
+<td><a
+href="https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.1150.38">Официальный
+пакет Microsoft.Web.WebView2 1.0.1150.38</a>. В заголовке добавлен
+совместимый с MinGW выбор регистра имени <code>eventtoken.h</code>;
+загрузчик не изменён.</td>
+</tr>
+</tbody>
+</table>
+<p>В Windows загрузчик SDK обращается к локальной папке
+<code>web-runtime</code>, если она включена в поставку, либо к
+установленному Evergreen WebView2 Runtime. Упаковщик принимает готовый
+автономный Runtime через <code>-WebRuntimeRoot</code> и сохраняет все
+входящие в него файлы, лицензии и уведомления. Сам упаковщик ничего не
+скачивает и не обновляет установленные компоненты. Инструкция по
+необязательному дополнению находится в
+<code>resources/blocks/WEB_RUNTIME_RU.md</code> и рядом с готовой
+программой.</p>
+<p>Microsoft WebView2 Runtime распространяется отдельно от SDK. Лицензия
+BSD заголовка и загрузчика не заменяет условия Microsoft для браузерного
+Runtime; сведения конкретного автономного дополнения, его версия и
+контрольные суммы сохраняются внутри <code>web-runtime</code>.
+Дополнительные сведения: <a
+href="https://learn.microsoft.com/microsoft-edge/webview2/concepts/distribution">распространение
+WebView2</a>, <a
+href="https://developer.microsoft.com/microsoft-edge/webview2/">страница
+Microsoft WebView2</a>.</p>
+<h2 id="инструменты-и-python-runtime-robomost-06">Инструменты и Python
+runtime RoboMost 0.6</h2>
+<p>Версии ниже проверены по включённым файлам <code>SOURCE.json</code>,
+<code>runtime.json</code> и метаданным установленных пакетов. Это
+дополнительные компоненты к сохранённым инструментам EV3 и блочному
+редактору из таблиц выше.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Компонент</th>
+<th>Лицензия и сохранённые файлы</th>
+<th>Происхождение</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>NBC/NXC 1.2.1.r4, <code>nbc.exe</code></td>
+<td>MPL-1.1: <code>runtime/nxt/nbc/LICENSE-MPL-1.1.txt</code>. Полный
+исходный архив <code>nbc-1.2.1.r4.src.tgz</code> находится рядом с
+компилятором; URL и SHA-256 обоих файлов — в
+<code>runtime/nxt/nbc/SOURCE.json</code></td>
+<td>Оригинальный неизменённый компилятор <a
+href="https://bricxcc.sourceforge.net/nbc/release/index.html">NBC/NXC</a>,
+выпуск 1.2.1 r4. Компилирует NXC в <code>.rxe</code>; наличие
+компилятора не означает реализованную передачу на NXT</td>
+</tr>
+<tr class="even">
+<td>CPython 3.13.13, Windows x64 embedded</td>
+<td><code>runtime/zmrobo/python/LICENSE.txt</code>: PSF License и
+исторические условия Python, условия Windows-сборки и уведомления
+включённых библиотек. Полный файл сохранён без сокращения; состав и
+SHA-256 — в <code>runtime/zmrobo/python/runtime.json</code></td>
+<td>Переносимый Python из предоставленного ZMROBO 5.2.7; <a
+href="https://www.python.org/">Python Software Foundation</a>. Этот
+интерпретатор также используется отдельным worker SPIKE</td>
+</tr>
+<tr class="odd">
+<td>bleak 3.0.2</td>
+<td>MIT, Henrik Blidh:
+<code>runtime/zmrobo/python/site-packages/bleak-3.0.2.dist-info/licenses/LICENSE</code>;
+версия и License-Expression сохранены в <code>METADATA</code></td>
+<td><a href="https://github.com/hbldh/bleak">bleak</a>, пакет в
+предоставленном Python-комплекте</td>
+</tr>
+<tr class="even">
+<td>pyserial 3.5</td>
+<td>BSD-3-Clause, Chris Liechti:
+<code>runtime/zmrobo/python/licenses/pyserial-3.5-LICENSE.txt</code>.
+SPDX-обозначение также сохранено в
+<code>site-packages/serial/__init__.py</code></td>
+<td>Полный текст взят из <a
+href="https://github.com/pyserial/pyserial/blob/v3.5/LICENSE.txt">тега
+v3.5</a>; URL и SHA-256 в
+<code>runtime/zmrobo/python/licenses/SOURCE.json</code></td>
+</tr>
+<tr class="odd">
+<td>typing_extensions 4.16.0</td>
+<td>PSF-2.0:
+<code>runtime/zmrobo/python/site-packages/typing_extensions-4.16.0.dist-info/licenses/LICENSE</code>;
+License-Expression в <code>METADATA</code></td>
+<td><a
+href="https://github.com/python/typing_extensions">typing_extensions</a>,
+пакет в предоставленном Python-комплекте</td>
+</tr>
+<tr class="even">
+<td>PyWinRT 3.2.1: <code>winrt-runtime</code> и проекции Windows
+Runtime</td>
+<td>MIT, Microsoft Corporation и David Lechner:
+<code>runtime/zmrobo/python/licenses/pywinrt-3.2.1-LICENSE.txt</code>;
+все входящие <code>winrt_*.dist-info/METADATA</code> сохраняют версию и
+License-Expression</td>
+<td>Полный текст взят из <a
+href="https://github.com/pywinrt/pywinrt/blob/v3.2.1/LICENSE">тега
+v3.2.1</a>; URL и SHA-256 в
+<code>runtime/zmrobo/python/licenses/SOURCE.json</code></td>
+</tr>
+<tr class="odd">
+<td>Исходный Python runtime, транспорт и данные ZMROBO 5.2.7</td>
+<td>MIT, Copyright (c) 2024 Iofe Kirill: неизменённый исходный
+<code>runtime/zmrobo/LICENSE.md</code>. Происхождение файлов и список
+адаптаций — в <code>runtime/zmrobo/SOURCE.json</code></td>
+<td>Предоставленное владельцем проекта расширение ZMROBO 5.2.7. Его
+MIT-лицензия не заменяет отдельные лицензии включённых сторонних
+компонентов</td>
+</tr>
+</tbody>
+</table>
+<p>В состав PyWinRT входят <code>winrt-runtime</code>,
+Windows.Devices.Bluetooth, Windows.Devices.Bluetooth.Advertisement,
+Windows.Devices.Bluetooth.GenericAttributeProfile,
+Windows.Devices.Enumeration, Windows.Devices.Radios, Windows.Foundation,
+Windows.Foundation.Collections и Windows.Storage.Streams версии 3.2.1.
+Полные тексты лицензий pyserial и PyWinRT добавлены рядом с runtime,
+поскольку предоставленные wheel-пакеты содержали обозначения лицензий,
+но не отдельные полные тексты. Лицензии bleak и typing_extensions
+сохранены в исходных каталогах пакетов.</p>
+<p><code>runtime/spike/api.py</code> и worker SPIKE — собственный
+адаптер RoboMost для общей 2D-модели. Он не является дистрибутивом
+прошивки LEGO или MicroPython; ссылки на использованную документацию и
+границы API находятся в <code>runtime/spike/SOURCE.json</code>.
+Изображения контроллеров, датчиков и конструкций происходят из
+предоставленных владельцем проекта изображений и моделей Studio; эта
+сводка не присваивает им новую стороннюю лицензию. В
+<code>runtime/spike/compiler</code> входят части Pybricks Dev Tools
+2.3.2 (MIT), MicroPython mpy-cross и его обёртки из пакетов
+mpy-cross-v5/v6 1.1.2 для Windows x64 и Linux x64. Лицензия и авторы
+Pybricks сохранены в
+<code>common/pybricksdev-2.3.2.dist-info/licenses/</code>, лицензия
+MicroPython — в <code>MICROPYTHON-LICENSE.txt</code>.
+<code>compile.py</code> адаптирован для переносимого запуска из RoboMost
+и имён файлов с пробелами и точками. <a
+href="https://pypi.org/project/pybricksdev/2.3.2/">Pybricks Dev
+Tools</a>, <a
+href="https://github.com/micropython/micropython">MicroPython</a>.</p>
+<p>Тексты лицензий, сведения об источниках и исходный архив NBC
+сохраняются вместе с полной распространяемой папкой. Обозначения
+торговых марок относятся к их владельцам; RoboMost не заявляет
+официальное одобрение изготовителей конструкторов.</p>
+<h2 id="nxt-usb-preparation-additions">NXT USB preparation
+additions</h2>
+<p>NeXTTool, copyright John Hansen, is included unmodified from <a
+href="https://bricxcc.sourceforge.net/nexttool.zip">https://bricxcc.sourceforge.net/nexttool.zip</a>
+. Documentation: <a
+href="https://bricxcc.sourceforge.net/nexttool_docs.html">https://bricxcc.sourceforge.net/nexttool_docs.html</a>
+. BricxCC source: <a
+href="https://sourceforge.net/p/bricxcc/code/HEAD/tree/">https://sourceforge.net/p/bricxcc/code/HEAD/tree/</a>
+.</p>
+<p>Enhanced NBC/NXC firmware 1.32 and legacy 1.07 are included
+unmodified from <a
+href="https://bricxcc.sourceforge.net/lms_arm_nbcnxc.zip">https://bricxcc.sourceforge.net/lms_arm_nbcnxc.zip</a>
+. Authors include John Hansen, Nicolas Schodet and Mindsensors
+contributors; upstream firmware and source information: <a
+href="https://bricxcc.sourceforge.net/firmware.html">https://bricxcc.sourceforge.net/firmware.html</a>
+, <a
+href="https://sourceforge.net/p/mindboards/code/HEAD/tree/">https://sourceforge.net/p/mindboards/code/HEAD/tree/</a>
+.</p>
+<p>LEGO NXT USB Driver x64 installer and its original CAB files are
+preserved from the driver download offered by <a
+href="https://www.robotc.net/">https://www.robotc.net/</a> . This
+remains third-party LEGO software with its original installer and
+license acceptance; it is not a RoboMost-authored driver. Exact source
+URLs and SHA256 are recorded in runtime/nxt/PROVENANCE.json.</p>
+<h2 id="3d-модель-zmrobo">3D-модель ZMROBO</h2>
+<p>Код, модели и поля из предоставленных исходников расширения ZMROBO
+6.1.3. Three.js 0.180.0 и cannon-es 0.20.0 входят в готовый локальный
+JS-комплект. Уведомления о лицензиях — в
+<code>docs/ZMROBO_3D_THIRD_PARTY.md</code>,
+<code>runtime/zmrobo3d/ZMROBO-LICENSE.md</code> и
+<code>resources/simulator3d/compiler/vendor/LICENSE</code>. Node.js
+24.11.1 x64 для Windows находится в <code>runtime/zmrobo3d/node</code>
+вместе с лицензией.</p>
+<p>Физические модели LEGO построены из предоставленных Studio-файлов.
+Для недостающих деталей использована стандартная библиотека LDraw.
+Лицензии библиотеки и сведения об источниках находятся в
+resources/simulator3d/lego-ev3/licenses. Превью получены отрисовкой
+моделей RoboMost.</p>
+<h2 id="виртуальные-ии-камеры">Виртуальные ИИ-камеры</h2>
+<p>Симуляция камер BE-1743 и BE-1756 перенесена из ZMROBO 6.1.6.
+Исходный код доступен на условиях MIT, текст лицензии находится в
+<code>runtime/zmrobo3d/ZMROBO-LICENSE.md</code>.</p>
+<p>Карточки QR создаёт QR Code Generator for JavaScript 2.0.4, Copyright
+(c) 2009 Kazuhiko Arase. Текст лицензии MIT находится в
+<code>licenses/qrcode-generator/LICENSE.txt</code>. QR Code является
+товарным знаком DENSO WAVE INCORPORATED. Рисунки AprilTag 36h11 получены
+из словаря OpenCV <code>DICT_APRILTAG_36h11</code>. Для работы
+симулятора OpenCV не требуется. <a
+href="https://github.com/kazuhikoarase/qrcode-generator">Исходники QR
+Code Generator</a></p>
+</main></html>
