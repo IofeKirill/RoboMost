@@ -99,6 +99,10 @@ def host_tool(cpp=False):
             path = folder / name
             if path.is_file():
                 return str(path)
+    if sys.platform == 'darwin':
+        driver = 'clang++' if cpp else 'clang'
+        bundled = DATA / 'toolchains/desktop/bin' / driver
+        return str(bundled) if bundled.is_file() else executable(driver)
     if cpp:
         return executable('g++')
     return shutil.which('gcc') or shutil.which('cc') or executable('gcc')
@@ -197,10 +201,14 @@ def _run(source_path, source, board='E6', language=None):
         flags = ['-x', 'c++', '-std=gnu++17', '-fno-exceptions', '-fno-rtti'] if cpp else ['-x', 'c', '-std=gnu99', '-Werror=implicit-function-declaration']
         if cpp and os.name == 'nt':
             flags.extend(['-static-libgcc', '-static-libstdc++'])
+        apple = sys.platform == 'darwin'
+        shared = '-dynamiclib' if apple else '-shared'
+        limit = '-ferror-limit=20' if apple else '-fmax-errors=20'
+        symbols = '-Wl,-undefined,error' if apple else '-Wl,--no-undefined'
         try:
-            run_tool(work, host_tool(cpp), [*flags, '-fsigned-char', '-shared', '-fPIC',
-                '-fdiagnostics-color=never', '-fmax-errors=20', '-I', work, '-I', source_path.parent,
-                'bridge.c', '-Wl,--no-undefined', '-lm', '-o', library])
+            run_tool(work, host_tool(cpp), [*flags, '-fsigned-char', shared, '-fPIC',
+                '-fdiagnostics-color=never', limit, '-I', work, '-I', source_path.parent,
+                'bridge.c', symbols, '-lm', '-o', library])
         except ValueError as exc:
             raise ModelError('compile', source_path, exc) from exc
         try:
