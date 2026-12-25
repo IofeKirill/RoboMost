@@ -181,6 +181,16 @@ int main(int argc,char **argv){
             checked=n;count=total;
         });
         CHECK(checked>0 && checked==count);
+        for(auto mode:{Inspection::Download,Inspection::Apply}){
+            const auto planned=plan(root,"1.0.0",release,data,{},{},mode);
+            CHECK(planned.inventory==plan1.inventory && planned.fetch.keys()==plan1.fetch.keys());
+            save("RoboMost.exe","edit");
+            reject([&]{plan(root,"1.0.0",release,data,{},{},mode);});
+            save("RoboMost.exe","orig");
+            CHECK(QFile::remove(d.filePath("steady")));
+            CHECK(plan(root,"1.0.0",release,data,{},{},mode).fetch.contains(digest("X")));
+            save("steady","X");
+        }
         CHECK(plan1.fetch.size()==2 && plan1.bytes==8 && plan1.changes.size()==4);
         atomicWrite(t.filePath("release.json"),raw);
         atomicWrite(t.filePath(digest(data)),data);

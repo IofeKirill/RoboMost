@@ -435,7 +435,30 @@
             if (gesture?.kind === 'move' && gesture.origins.has(String(edge.from)) && gesture.origins.has(String(edge.to))) {
                 return bends.map(bend => point(bend.x + gesture.delta.x, bend.y + gesture.delta.y));
             }
+            // Recompute only the exact automatic elbows on a single-end move.
+            // Retain every hand-placed bend, including explicit detours.
+            if (gesture?.kind === 'move' && this.snapToGrid && bends.length &&
+                (gesture.origins.has(String(edge.from)) || gesture.origins.has(String(edge.to)))) {
+                const from=this.nodes.get(String(edge.from)), to=this.nodes.get(String(edge.to));
+                if (from && to) {
+                    const old=this.connectionBends(centerOf(from),centerOf(to));
+                    if (old.length===bends.length && old.every((v,i)=>distance(v,bends[i])<.01)) {
+                        const a=centerOf(this.nodePosition(from)), b=centerOf(this.nodePosition(to));
+                        if ((a.x===b.x || a.y===b.y) && !this.obstructed(a,b,from,to)) return [];
+                    }
+                }
+            }
             return bends;
+        }
+
+        obstructed(a,b,from,to) {
+            for (const n of this.nodes.values()) {
+                if(n===from || n===to)continue;
+                const c=centerOf(this.nodePosition(n));
+                if (Math.abs(c.x-(a.x+b.x)/2) < Math.abs(a.x-b.x)/2+halfNode &&
+                    Math.abs(c.y-(a.y+b.y)/2) < Math.abs(a.y-b.y)/2+halfNode) return true;
+            }
+            return false;
         }
 
         wireGeometry(edge, from, to, port = this.outputGeometry(from, edge.output)) {
@@ -464,10 +487,50 @@
             return { points: [start, ...bends, end], bends };
         }
 
+        spaceLoopArrows(lanes) {
+            // Offset coincident endpoints on the same side of a loop, in view
+            // coordinates only. Do not write geometry back into the project.
+            const shifted=new Set();
+            for(const group of lanes.values()){
+                if(group.length<2)continue;
+                group.forEach(({geom,axis,atStart},i)=>{
+                    if(shifted.has(geom) && geom.points.length===2)return;
+                    const delta=(i-(group.length-1)/2)*Math.min(14,32/(group.length-1));
+                    const pts=geom.points.slice();
+                    const offset=j=>{pts[j]={...pts[j],[axis]:pts[j][axis]+delta};};
+                    offset(atStart?0:pts.length-1);
+                    offset(atStart?1:pts.length-2);
+                    geom.points=pts;
+                    shifted.add(geom);
+                });
+            }
+        }
+
         drawWires() {
             this.wires.textContent = '';
             const wires = document.createDocumentFragment();
             this.wirePaths.clear();
+            const routes=new Map(), lanes=new Map();
+            for(const edge of this.edges) {
+                const from=this.nodes.get(String(edge.from)),to=this.nodes.get(String(edge.to));
+                if(!from||!to)continue;
+                const geom=this.wireGeometry(edge,from,to);
+                routes.set(edge,geom);
+                if(from.kind!=='while' && to.kind!=='while')continue;
+                const pts=geom.points;
+                for(const atStart of [true,false]){
+                    const node=atStart?from:to;
+                    if(node.kind!=='while')continue;
+                    const end=atStart?pts[0]:pts.at(-1), near=atStart?pts[1]:pts.at(-2);
+                    if(distance(end,near)<1)continue;
+                    const axis=end.x===near.x?'x':end.y===near.y?'y':null;
+                    if(!axis)continue;
+                    const key=[node.id,end.x,end.y,axis].join(':');
+                    if(!lanes.has(key))lanes.set(key,[]);
+                    lanes.get(key).push({geom,axis,atStart});
+                }
+            }
+            this.spaceLoopArrows(lanes);
             for (const edge of this.edges) {
                 const from = this.nodes.get(String(edge.from));
                 const to = this.nodes.get(String(edge.to));
@@ -479,7 +542,7 @@
                 group.classList.toggle('is-invalid', Boolean(edge.error) || containsError(this.edgeErrors, id));
                 group.classList.toggle('is-drop-target', this.dropEdge === id);
                 const port = this.outputGeometry(from, edge.output);
-                const geometry = this.wireGeometry(edge, from, to, port);
+                const geometry = routes.get(edge);
                 const { points, bends } = geometry;
                 this.wirePaths.set(id, { ...geometry, from: String(edge.from), to: String(edge.to) });
 
@@ -817,7 +880,8 @@
             const nodes = [...gesture.origins.keys()].filter(id => this.nodes.has(id))
                 .map(id => ({ id, ...this.nodePosition(this.nodes.get(id)) }));
             const changedEdges = this.edges.filter(edge => edge.bends?.length
-                && gesture.origins.has(String(edge.from)) && gesture.origins.has(String(edge.to)));
+                && ((gesture.origins.has(String(edge.from)) && gesture.origins.has(String(edge.to)))
+                    || this.bendsFor(edge).length!==edge.bends.length));
             const bends = changedEdges.map(edge => ({ id: String(edge.id), bends: this.bendsFor(edge) }));
             this.clearGesture(gesture);
             for (const id of gesture.origins.keys()) this.nodeElements.get(id)?.classList.remove('is-moving');

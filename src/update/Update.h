@@ -41,10 +41,12 @@ QByteArray readBounded(const QString &path,qint64 limit);
 QByteArray readObject(const QString &path,const Blob &b);
 QString fileHash(const QString &path,const std::function<bool()> &cancel={});
 void atomicWrite(const QString &path,const QByteArray &data);
+enum class Inspection { Full, Download, Apply };
 enum class Phase { Check, Prepare, Replace };
 using ProgressSink = std::function<void(Phase, int, int)>;
 Plan plan(const QString &root,const QString &version,const Release &release,
-          const QByteArray &manifest,const std::function<bool()> &cancel={},const ProgressSink &report={});
+          const QByteArray &manifest,const std::function<bool()> &cancel={},const ProgressSink &report={},
+          Inspection inspection=Inspection::Full);
 void recover(const QString &root);
 void install(const QString &root,const QString &version,const QString &stage,
              const QByteArray &key,const std::function<void(int)> &afterMove={},const ProgressSink &report={});

@@ -303,9 +303,12 @@ protected:
             horizontalScrollBar()->setValue(horizontalScrollBar()->value()-delta.x());
             verticalScrollBar()->setValue(verticalScrollBar()->value()-delta.y()); if(viewChanged)viewChanged();e->accept(); return;
         }
-        if(cursorMoved&&cursorMoved(mapToScene(e->pos()),e->modifiers())){if(viewChanged)viewChanged();e->accept();return;}
+        // Hover still updates the pin highlight. Only a drag can move
+        // the selected item and require repositioning the floating panels.
+        const bool dragging=e->buttons()!=Qt::NoButton;
+        if(cursorMoved&&cursorMoved(mapToScene(e->pos()),e->modifiers())){if(dragging&&viewChanged)viewChanged();e->accept();return;}
         QGraphicsView::mouseMoveEvent(e);
-        if(viewChanged)viewChanged();
+        if(dragging&&viewChanged)viewChanged();
     }
     void mouseReleaseEvent(QMouseEvent *e) override {
         if(e->button()==Qt::MiddleButton&&panning_) {panning_=false;unsetCursor();e->accept();return;}
@@ -353,6 +356,8 @@ public:
     const PinRef &ref() const{return ref_;}
     QString label() const{return label_;}
     void indicate(bool connected,bool highlighted,bool endpoint,bool light){
+        if(data(2).isValid() && connected_==connected && highlighted_==highlighted &&
+           endpoint_==endpoint && light_==light)return;
         connected_=connected;highlighted_=highlighted;endpoint_=endpoint;light_=light;
         setData(2,highlighted);setData(3,connected);update();
     }
@@ -737,7 +742,11 @@ public:
         auto *part=parts.value(selectedComponent());
         if(!part){if(rotationHandle){scene->removeItem(rotationHandle);delete rotationHandle;rotationHandle=nullptr;}return;}
         if(!rotationHandle){rotationHandle=new RotationHandle;scene->addItem(rotationHandle);}
-        rotationHandle->setData(1,part->id);rotationHandle->light=light;rotationHandle->setPos(part->mapToScene(part->boundingRect().topRight()+QPointF(15,-15)));rotationHandle->update();
+        const auto anchor=part->mapToScene(part->boundingRect().topRight()+QPointF(15,-15));
+        if(rotationHandle->data(1).toString()==part->id && rotationHandle->light==light &&
+           rotationHandle->pos()==anchor)return;
+        rotationHandle->setData(1,part->id);rotationHandle->light=light;
+        rotationHandle->setPos(anchor);rotationHandle->update();
     }
     void positionRunControls(){
         if(!runControls||!workspaceTabs||!codePage||!view)return;

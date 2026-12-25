@@ -1,8 +1,8 @@
-name: RoboMost 2.0.1 macOS (encrypted)
+name: RoboMost 2.0.2 macOS (encrypted)
 
 on:
   push:
-    branches: [release/2.0.1]
+    branches: [release/2.0.2]
   workflow_dispatch:
 
 permissions:
@@ -22,7 +22,7 @@ jobs:
       matrix:
         include:
           - arch: arm64
-            runner: macos-15
+            runner: macos-26
           - arch: x86_64
             runner: macos-15-intel
     env:
@@ -81,6 +81,10 @@ jobs:
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_OSX_ARCHITECTURES="$TARGET_ARCH" \
             -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0
+          # The macOS 26 SDK no longer ships AGL. Qt 6.8 still adds this unused link flag.
+          if [ ! -d "$(xcrun --show-sdk-path)/System/Library/Frameworks/AGL.framework" ]; then
+            python3 -c 'from pathlib import Path; p=Path("build-macos/build.ninja"); p.write_text(p.read_text().replace("-framework AGL ", ""))'
+          fi
           cmake --build build-macos --parallel 3 --target EV3Studio -- -k 0
 
       - name: Save C++ compilation cache

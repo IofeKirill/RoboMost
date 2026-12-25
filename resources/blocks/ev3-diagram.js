@@ -891,7 +891,7 @@
         let kind=separator===-1?id:id.slice(0,separator);
         const command=separator===-1?'':id.slice(separator+1);
         let fields = {};
-        if (kind==='text' && isPython()) fields={text:'',mode:'native'};
+        if (kind==='text' && isPython()) fields={text:'',mode:''};
         else if (kind === 'command' && catalog.byId[command]) {
             const data=catalog.byId[command];
             fields={commandId:command,args:initialCommandArgs(data)};

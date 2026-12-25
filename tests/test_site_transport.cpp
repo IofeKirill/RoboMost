@@ -15,7 +15,7 @@ struct MemoryReply:QNetworkReply{
     MemoryReply(const QNetworkRequest &r,int status,QByteArray data,QObject *parent):
       QNetworkReply(parent),bytes(data){
         setUrl(r.url());setRequest(r);setOperation(QNetworkAccessManager::GetOperation);
-        setAttribute(QNetworkRequest::HttpStatusCodeAttribute,status);
+        if(status>=0)setAttribute(QNetworkRequest::HttpStatusCodeAttribute,status);
         open(QIODevice::ReadOnly);
         if(status==302)setAttribute(QNetworkRequest::RedirectionTargetAttribute,QUrl("https://example.invalid"));
         if(status==-1)setError(QNetworkReply::HostNotFoundError,"offline");
@@ -32,6 +32,7 @@ struct MemoryReply:QNetworkReply{
 class MockNet final:public QNetworkAccessManager{
 public:
     int status=200,requests=0;
+    bool recover=false;
     QByteArray bytes;
     QString path;
     QNetworkReply *createRequest(Operation op,const QNetworkRequest &req,QIODevice *body)override{
@@ -44,6 +45,7 @@ public:
         EXPECT(req.attribute(QNetworkRequest::CookieSaveControlAttribute)==QNetworkRequest::Manual);
         EXPECT(req.attribute(QNetworkRequest::AuthenticationReuseAttribute)==QNetworkRequest::Manual);
         EXPECT(req.rawHeader("Accept")== (path==stablePath?"application/json":"application/octet-stream"));
+        if(recover && requests==1)return new MemoryReply(req,503,{},this);
         return new MemoryReply(req,status,bytes,this);
     }
 };
@@ -57,12 +59,25 @@ int main(int argc,char **argv){
     EXPECT(pinnedKey().size()==32);
     QTemporaryDir dir(QDir::tempPath()+"/RoboMost-XXXXXXXXXXXX");
     EXPECT(dir.isValid());EXPECT(QFileInfo(dir.path()).fileName().size()==21);
-    for(int status:{-1,204,302,404,500,502,200,0}){
+    for(int status:{-1,204,302,404,429,500,502,200,0}){
         MockNet net;net.status=status;net.path=stablePath;
         Progress ui(nullptr);if(status==0)QTimer::singleShot(0,&ui,[&]{ui.canceled();});
         bool ok=false;
         try{ok=receive(net,ui).isEmpty();}catch(const Error &){}
-        EXPECT(ok==(status==204));EXPECT(net.requests==1);
+        EXPECT(ok==(status==204));const bool retryable=status==-1 || status==429 || status==500 || status==502;
+        EXPECT(net.requests==(retryable?3:1));
+    }
+    {
+        MockNet net;net.recover=true;net.path=stablePath;net.bytes="recovered";
+        Progress ui(nullptr);
+        EXPECT(receive(net,ui)==net.bytes);EXPECT(net.requests==2);
+    }
+    {
+        MockNet net;net.path=stablePath;net.status=503;
+        Progress ui(nullptr);QTimer::singleShot(100,&ui,[&]{ui.cancel();});
+        bool canceled=false;
+        try{receive(net,ui);}catch(const Error &){canceled=ui.wasCanceled();}
+        EXPECT(canceled && net.requests==1);
     }
     for(int n:{1,65536,65537,200000}){
         MockNet net;net.path=stablePath;net.bytes=QByteArray(n,'x');
@@ -75,6 +90,7 @@ int main(int argc,char **argv){
         Progress ui(nullptr);
         bool ok=false;try{receive(net,ui,dir.path(),b);ok=true;}catch(const Error &){}
         EXPECT(ok==(bytes=="good"));
+        EXPECT(net.requests==(bytes=="xx"?3:1));
         EXPECT(ok==QFileInfo::exists(dir.filePath(b.hash)));
     }
     qInfo()<<count<<"transport and UI checks passed";

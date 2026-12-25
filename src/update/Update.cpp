@@ -15,6 +15,7 @@
 #include <QScopeGuard>
 #include <sodium.h>
 #include <cmath>
+#include "Retry.h"
 #ifdef Q_OS_WIN
 #include <qt_windows.h>
 #else
@@ -59,9 +60,16 @@ void noLinks(const QString &p) {
     }
     require(!(attr&FILE_ATTRIBUTE_REPARSE_POINT),"Reparse point");
     if(!(attr&FILE_ATTRIBUTE_DIRECTORY)) {
-        HANDLE h=CreateFileW(native.c_str(),FILE_READ_ATTRIBUTES,FILE_SHARE_READ|FILE_SHARE_WRITE|FILE_SHARE_DELETE,
-                             nullptr,OPEN_EXISTING,FILE_FLAG_OPEN_REPARSE_POINT,nullptr);
-        require(h!=INVALID_HANDLE_VALUE,"Unavailable file");
+        HANDLE h=INVALID_HANDLE_VALUE;
+        for(int attempt=0;;++attempt) {
+            h=CreateFileW(native.c_str(),FILE_READ_ATTRIBUTES,FILE_SHARE_READ|FILE_SHARE_WRITE|FILE_SHARE_DELETE,
+                          nullptr,OPEN_EXISTING,FILE_FLAG_OPEN_REPARSE_POINT,nullptr);
+            if(h!=INVALID_HANDLE_VALUE)break;
+            const DWORD code=GetLastError();
+            const int delay=retry::lockDelay(attempt,code);
+            if(!delay)throw Error(QString("File attributes (Windows %1): %2").arg(code).arg(p).toStdString());
+            Sleep(delay);
+        }
         BY_HANDLE_FILE_INFORMATION info{};
         bool ok=GetFileInformationByHandle(h,&info);
         CloseHandle(h);
@@ -233,7 +241,18 @@ QByteArray readObject(const QString &path,const Blob &b) {
 }
 QString fileHash(const QString &path,const std::function<bool()> &cancel) {
     noLinks(path);
-    QFile f(path);require(f.open(QIODevice::ReadOnly),"File unavailable");
+    QFile f(path);
+#ifdef Q_OS_WIN
+    for(int attempt=0;!f.open(QIODevice::ReadOnly);++attempt) {
+        const auto why=f.errorString();
+        if(attempt>=4)throw Error((path+": "+why).toStdString());
+        Sleep(100u<<attempt);
+        checkRoot(QFileInfo(path).absolutePath());
+        noLinks(path);
+    }
+#else
+    require(f.open(QIODevice::ReadOnly),"File unavailable");
+#endif
     QCryptographicHash h(QCryptographicHash::Sha256);
     while(!f.atEnd()){
         require(!cancel || !cancel(),"Cancelled");
@@ -248,10 +267,12 @@ void atomicWrite(const QString &path,const QByteArray &data) {
     QSaveFile f(path);
     require(f.open(QIODevice::WriteOnly) && f.write(data)==data.size() && f.commit(),"Cannot save");
 }
-Plan plan(const QString &root,const QString &version,const Release &release,const QByteArray &raw,const std::function<bool()> &cancel,const ProgressSink &report) {
+Plan plan(const QString &root,const QString &version,const Release &release,const QByteArray &raw,const std::function<bool()> &cancel,const ProgressSink &report,Inspection inspection) {
     require(newer(release.version,version) && raw.size()==release.manifest.size && digest(raw)==release.manifest.hash);
     checkRoot(root);
-    auto old=object(readBounded(below(root,ownership),maxManifest));
+    const auto inventoryPath=below(root,ownership);
+    const auto inventoryTime=QFileInfo(inventoryPath).lastModified();
+    auto old=object(readBounded(inventoryPath,maxManifest));
     int selected=int(number(old["selectedMask"],0x7fffffff,1));
     auto previous=parse(old,version,selected,true);
     auto doc=object(raw);
@@ -284,9 +305,25 @@ Plan plan(const QString &root,const QString &version,const Release &release,cons
         Blob before;
         if(exists(local)) {
             require(!prior.path.isEmpty(),"File not owned by RoboMost");
+            // The download plan cannot authorize writes. Recheck paths and all
+            // replacements in the worker. Never overwrite an unowned/local edit.
+            const QFileInfo info(local);
+            const bool unchanged=prior.data.hash==file.data.hash &&
+                prior.data.size==file.data.size && info.isFile() && info.size()==file.data.size;
+            if(unchanged && inspection!=Inspection::Full) {
+                // In the worker, only exempt static resources and compiler inputs.
+                // Binaries, scripts, libraries and configuration still get a full hash.
+                static const QSet<QString> passive={"h","hpp","hxx","inl","inc","tcc","md","txt",
+                    "png","jpg","jpeg","webp","bmp","ico","glb","stl","obj","wav","ttf","woff","woff2"};
+                if(inspection==Inspection::Download ||
+                   (passive.contains(info.suffix().toLower()) && inventoryTime.isValid() &&
+                    info.lastModified().isValid() && info.lastModified()<=inventoryTime)){
+                    tick();continue;
+                }
+            }
             const auto h=fileHash(local,cancel);
             if(h==file.data.hash && QFileInfo(local).size()==file.data.size){tick();continue;}
-            require(h==prior.data.hash,"Local modifications");
+            if(h!=prior.data.hash)throw Error(("Local modifications: "+file.path).toStdString());
             before=prior.data;
         }
         result.changes.append({file.path,before,file.data});
@@ -316,8 +353,19 @@ void moveSafe(const QString &source,const QString &dest) {
     noLinks(source);noLinks(dest);
     require(!exists(dest));
 #ifdef Q_OS_WIN
-    require(MoveFileExW(QDir::toNativeSeparators(source).toStdWString().c_str(),
-        QDir::toNativeSeparators(dest).toStdWString().c_str(),MOVEFILE_WRITE_THROUGH)!=0,"File in use");
+    const auto src=QDir::toNativeSeparators(source).toStdWString();
+    const auto dst=QDir::toNativeSeparators(dest).toStdWString();
+    for(int attempt=0;;++attempt) {
+        if(MoveFileExW(src.c_str(),dst.c_str(),MOVEFILE_WRITE_THROUGH))break;
+        const DWORD code=GetLastError();
+        const int delay=retry::lockDelay(attempt,code);
+        if(!delay)throw Error(QString("Move failed (Windows %1): %2 -> %3")
+            .arg(code).arg(source,dest).toStdString());
+        Sleep(delay);
+        checkRoot(QFileInfo(source).absolutePath());
+        checkRoot(QFileInfo(dest).absolutePath());
+        noLinks(source);noLinks(dest);require(!exists(dest));
+    }
 #else
     require(QFile::rename(source,dest),"File in use");
 #endif
@@ -327,13 +375,15 @@ void copyChecked(const QString &src,const QString &out,const Blob &b) {
     QFile from(src);
     QSaveFile to(out);
     require(from.open(QIODevice::ReadOnly) && from.size()==b.size && to.open(QIODevice::WriteOnly));
+    QCryptographicHash sha(QCryptographicHash::Sha256);
     qint64 done=0;
     while(done<b.size) {
         const auto block=from.read(qMin<qint64>(b.size-done,1024*1024));
         require(block.size()>0 && block.size()<=b.size-done && to.write(block)==block.size());
+        sha.addData(block);
         done+=block.size();
     }
-    require(from.atEnd() && to.commit() && fileHash(out)==b.hash,"Staged file verification failed");
+    require(from.atEnd() && from.error()==QFileDevice::NoError && sha.result().toHex()==b.hash.toLatin1() && to.commit(),"Staged file verification failed");
 }
 QString target(const QString &root,const QString &relative) {
     require(relative==ownership || validPath(relative));
@@ -389,7 +439,11 @@ void install(const QString &root,const QString &version,const QString &stage,
     require(newer(release.version,version));
     const auto manifest=readObject(below(stage,release.manifest.hash),release.manifest);
     recover(root);
-    auto p=plan(root,version,release,manifest,{},report);
+    auto p=plan(root,version,release,manifest,{},report,Inspection::Apply);
+    for(const auto &c:p.changes) {
+        if(c.path.compare("RoboMostMaintenance.exe",Qt::CaseInsensitive)==0 && !c.before.hash.isEmpty())
+            throw Error("Updating the active maintenance launcher requires the full installer.");
+    }
     const auto current=below(root,ownership);
     p.changes.append({ownership,{fileHash(current),QFileInfo(current).size()},
         {digest(p.inventory),p.inventory.size()}});

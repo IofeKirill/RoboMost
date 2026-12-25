@@ -1,5 +1,6 @@
 #include "Client.h"
 #include "Update.h"
+#include "Retry.h"
 #include "../app/Localization.h"
 #include <QMenu>
 #include <QMessageBox>
@@ -59,7 +60,8 @@ public:
     }
 };
 // No shared cookies, cache or credentials. All object URLs are reconstructed locally.
-QByteArray receive(QNetworkAccessManager &net,Progress &ui,const QString &dir={},const Blob &blob={},qint64 offset=0,qint64 total=0) {
+struct Transient:Error { using Error::Error; };
+QByteArray attemptDownload(QNetworkAccessManager &net,Progress &ui,const QString &dir,const Blob &blob,qint64 offset,qint64 total) {
     const bool feed=dir.isEmpty();
     const qint64 limit=feed?maxFeed:blob.size;
     QSaveFile file(dir+"/"+blob.hash);
@@ -80,7 +82,7 @@ QByteArray receive(QNetworkAccessManager &net,Progress &ui,const QString &dir={}
     QEventLoop loop;
     QTimer clock;
     clock.setSingleShot(true);
-    bool failed=false;
+    bool failed=false,expired=false;
     const auto stop=[&](){failed=true;reply->abort();loop.quit();};
     const auto drain=[&](){
         while(!failed && reply->bytesAvailable()>0){
@@ -92,7 +94,7 @@ QByteArray receive(QNetworkAccessManager &net,Progress &ui,const QString &dir={}
         }
     };
     QObject::connect(&ui,&QProgressDialog::canceled,&loop,stop);
-    QObject::connect(&clock,&QTimer::timeout,&loop,stop);
+    QObject::connect(&clock,&QTimer::timeout,&loop,[&](){expired=true;stop();});
     QObject::connect(reply.data(),&QNetworkReply::readyRead,&loop,drain);
     QObject::connect(reply.data(),&QNetworkReply::finished,&loop,&QEventLoop::quit);
     // Publish cumulative bytes from the GUI event loop, never inside drain().
@@ -106,13 +108,43 @@ QByteArray receive(QNetworkAccessManager &net,Progress &ui,const QString &dir={}
     meter.stop();clock.stop();
     drain();
     const int status=reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-    ensure(!failed && !ui.wasCanceled() && reply->error()==QNetworkReply::NoError);
+    ensure(!ui.wasCanceled());
+    const auto error=reply->error();
+    if(expired || retry::transientHttp(status) || (!failed && (status==0 || status==200) &&
+        (error==QNetworkReply::TimeoutError || error==QNetworkReply::OperationCanceledError || error==QNetworkReply::TemporaryNetworkFailureError ||
+         error==QNetworkReply::RemoteHostClosedError || error==QNetworkReply::ConnectionRefusedError ||
+         error==QNetworkReply::HostNotFoundError || (!feed && status==200 &&
+             error==QNetworkReply::NoError && count<limit)))) {
+        throw Transient(QString("HTTP %1, network %2: %3").arg(status).arg(int(error))
+            .arg(feed?stablePath:blob.path()).toStdString());
+    }
+    if(failed || error!=QNetworkReply::NoError)
+        throw Error(QString("HTTP %1, network %2: %3").arg(status).arg(int(error))
+            .arg(feed?stablePath:blob.path()).toStdString());
     if(feed && status==204 && bytes.isEmpty())return {};
     ensure(status==200);
     if(feed)ensure(!bytes.isEmpty());
-    else ensure(count==limit && hash.result().toHex()==blob.hash.toLatin1() && file.commit());
+    else {
+        if(count!=limit || hash.result().toHex()!=blob.hash.toLatin1())
+            throw Error(("SHA-256: "+blob.hash).toStdString());
+        if(!file.commit())throw Error(file.errorString().toStdString());
+    }
     if(total>0)ui.download(offset+count,total);
     return bytes;
+}
+QByteArray receive(QNetworkAccessManager &net,Progress &ui,const QString &dir={},const Blob &blob={},qint64 offset=0,qint64 total=0) {
+    for(int attempt=0;;++attempt) {
+        try { return attemptDownload(net,ui,dir,blob,offset,total); }
+        catch(const Transient &){
+            const int delay=retry::downloadDelay(attempt);
+            if(!delay || ui.wasCanceled())throw;
+            QEventLoop wait;
+            QTimer::singleShot(delay,&wait,&QEventLoop::quit);
+            QObject::connect(&ui,&QProgressDialog::canceled,&wait,&QEventLoop::quit);
+            wait.exec();
+            ensure(!ui.wasCanceled());
+        }
+    }
 }
 Plan inspect(Progress &ui,const QString &root,const QString &current,const Release &release,const QByteArray &manifest) {
     std::atomic<bool> cancel{false};
@@ -127,7 +159,7 @@ Plan inspect(Progress &ui,const QString &root,const QString &current,const Relea
     QEventLoop loop;
     QScopedPointer<QThread> thread(QThread::create([&]{
         try{result=plan(root,current,release,manifest,[&]{return cancel.load();},
-            [&](Phase,int n,int limit){total=limit;done=n;});}
+            [&](Phase,int n,int limit){total=limit;done=n;},Inspection::Download);}
         catch(...){failure=std::current_exception();}
     }));
     QObject::connect(&ui,&QProgressDialog::canceled,&loop,[&](){cancel=true;});
@@ -176,7 +208,15 @@ void check(QWidget *parent) {
         qint64 offset=0;
         ui.download(0,changes.bytes);
         for(const auto &file:changes.fetch) {
-            receive(net,ui,stage.path(),file,offset,changes.bytes);
+            for(;;) {
+                try {receive(net,ui,stage.path(),file,offset,changes.bytes);break;}
+                catch(const Transient &e){
+                    if(ui.wasCanceled())return;
+                    ui.hide();
+                    if(!ask(parent,QString::fromUtf8(e.what()),text("Повторить"),text("Отмена")))return;
+                    ui.show();
+                }
+            }
             offset+=file.size;
         }
         ensure(!ui.wasCanceled());
@@ -192,10 +232,10 @@ void check(QWidget *parent) {
         }
         stage.setAutoRemove(false);
         QCoreApplication::quit();
-    } catch(const std::exception &) {
+    } catch(const std::exception &e) {
         ui.hide();
-        if(!ui.wasCanceled())ask(parent,offerManual?text("Автоматическое обновление недоступно. Страница загрузки")+
-            "\n"+manual:text("Не удалось проверить обновления"));
+        if(!ui.wasCanceled())ask(parent,(offerManual?text("Автоматическое обновление недоступно. Страница загрузки")+
+            "\n"+manual:text("Не удалось проверить обновления"))+"\n\n"+QString::fromUtf8(e.what()));
     }
 }
 }

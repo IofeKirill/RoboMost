@@ -122,7 +122,8 @@ def module_for(name):
     for controller in ("nxt", "spike"):
         if name.startswith((f"runtime/{controller}/", f"resources/{controller}/")):
             return controller
-    if name.startswith("runtime/zmrobo/python/") or name == "runtime/zmrobo/check_program.py":
+    if name.startswith("runtime/zmrobo/python/") or name in {
+            "runtime/zmrobo/check_program.py", "runtime/zmrobo/simulator/error_help.py"}:
         return "python"
     if name.startswith(("runtime/zmrobo/", "resources/zmrobo/")):
         return "zmrobo"
@@ -254,7 +255,7 @@ def stage_installation(args):
 
 
 def prepare_installer(args, stage):
-    version = "2.0.1" if args.stable else BETA_VERSION if args.private_beta else VERSION
+    version = "2.0.2" if args.stable else BETA_VERSION if args.private_beta else VERSION
     sources = {path.relative_to(stage).as_posix(): path for path in stage.rglob("*") if path.is_file()}
     license_file = ROOT / "RoboMost-LICENSE.txt"
     sources[license_file.name] = license_file
@@ -406,9 +407,18 @@ def main():
             cli.error('Stable packaging requires a completed robomost_stable build with the owner public key')
         if digest(stage/'RoboMost.exe') != digest(build/'RoboMost.exe'):
             cli.error('The supplied executable does not match the stable build')
+        # Keep the 2.0.1 launcher byte-identical across in-place updates.
+        # It runs from the install directory until its worker exits.
         for helper in ('RoboMostUpdate.exe','RoboMostMaintenance.exe'):
-            if not (stage/helper).exists() or not (stage/helper).samefile(build/helper):
-                shutil.copyfile(build/helper,stage/helper)
+            src = build / helper
+            if helper == 'RoboMostMaintenance.exe':
+                expected = '99c952fc7eeb63783cfbe46712e255b79efb3ee72a8c473f05a2d01a0a3e30a8'
+                if not src.is_file() or digest(src) != expected:
+                    src = ROOT / 'scripts' / 'compat-201' / helper
+                if not src.is_file() or digest(src) != expected:
+                    cli.error('Original 2.0.1 RoboMostMaintenance.exe required for stable packaging')
+            if not (stage/helper).exists() or not (stage/helper).samefile(src):
+                shutil.copyfile(src,stage/helper)
         (stage/'licenses').mkdir(exist_ok=True)
         if not (stage/'licenses/libsodium.txt').exists() or not (stage/'licenses/libsodium.txt').samefile(ROOT/'licenses/libsodium.txt'):
             shutil.copyfile(ROOT/'licenses/libsodium.txt',stage/'licenses/libsodium.txt')

@@ -22,8 +22,8 @@ RequestExecutionLevel user
 !ifdef STABLE_RELEASE
     !define APP "RoboMost"
     !define APP_SHORTCUT "RoboMost"
-    !define APP_VERSION "2.0.1"
-    !define APP_FILE_VERSION "2.0.1.0"
+    !define APP_VERSION "2.0.2"
+    !define APP_FILE_VERSION "2.0.2.0"
     !define APP_DESCRIPTION "Установщик RoboMost"
 !else ifdef PRIVATE_BETA
     !define LEGACY_BETA_MARKER "RoboMostBeta.install.ini"

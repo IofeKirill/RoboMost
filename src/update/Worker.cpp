@@ -81,5 +81,9 @@ int main(int argc,char **argv){
             [&](Phase phase,int n,int total){progress.update(phase,n,total);});
         registerVersion(root);
         return 0;
+    } catch(const std::exception &e) {
+        const auto detail=QString::fromUtf8(e.what()).toStdWString();
+        MessageBoxW(nullptr,detail.c_str(),L"RoboMost Update",MB_OK|MB_ICONERROR);
+        return 1;
     } catch(...){return 1;}
 }
